@@ -205,9 +205,11 @@ object Fmt {
             if (ft < 1000) return "${max(r(ft / 100) * 100, 100)} feet"
         }
         val mi = m / 1609.344
-        // Each said for what it's nearest: a quarter up to 3/8 of a mile, a half up to 5/8.
+        // Each said for what it's nearest: a quarter up to 3/8 of a mile, a half up to 0.55, and the
+        // far warning at about 1000 m as "0.6 miles" (it was "half a mile", a good 200 yards short).
         if (mi < 0.375) return if (yards) "a quarter of a mile" else "a quarter mile"
-        if (mi < 0.625) return "half a mile"
+        if (mi < 0.55) return "half a mile"
+        if (mi < 0.68) return "0.6 miles"
         if (mi < 0.9) return "three quarters of a mile"
         return if (mi < 1.05) "1 mile" else fmt("%.1f miles", mi)
     }

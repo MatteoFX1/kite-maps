@@ -9,13 +9,14 @@ Fixes from long test drives on both phones (Southampton, the M27, the M3 to Heat
 Oxford, the M4 in Wales and the M8 in Scotland):
 
 - **Speed cameras:** a row of cameras with the same limit (the M3's smart motorway) is warned once, not
-  10 times in 9 minutes. A camera whose map data says "20" on a fast road uses the road's own limit.
+  10 times in 9 minutes.
 - **Exits:** the banner no longer says "Take exit 42 onto M4" where you leave the M4.
 - **Mini roundabouts:** asked for again when the map server is busy, so they don't go missing.
 - **Roundabout pictures:** the small ones in "Then" and the far-turn banner go round the right way and
   out at your exit, instead of always one fixed "loop left".
 - **Lanes:** "Left lane" is never broken in two; "Then" moves under the lanes on a narrow phone.
-- **Spoken distances:** up to 650 yards is said in yards, and "half a mile" means about half a mile.
+- **Spoken distances:** up to 650 yards is said in yards, "half a mile" means about half a mile, and
+  the far warning at about 1000 m says "0.6 miles".
 
 ## 0.8.0 (iPhone and Android): one app for both phones
 

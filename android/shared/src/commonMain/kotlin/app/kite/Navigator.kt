@@ -560,17 +560,11 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             if (m >= meters[i] && m - meters[i] < 200 && routeCameras[j].camera.kind == cam.kind) spokenCameras.add(routeCameras[j].camera.id)
         }
         val ahead = meters[i] - p.alongMeters
-        // The road's own limit wins over a town-speed camera limit on a fast road: a camera saying 20 on a
-        // 50 mph A road is the camera's data that's wrong. Average cameras (roadworks) keep their own.
-        val roadLimit = route.speedLimit(meters[i])
-        val camLimit = cam.maxspeedKmh
-        val limit = if (cam.kind != RoadCamera.Kind.SPEED) null
-            else if (camLimit != null && roadLimit != null && !cam.average && camLimit <= 50 && roadLimit >= camLimit + 30) roadLimit
-            else camLimit ?: roadLimit
+        val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i])) else null
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
-        // The same posted limit, not the same figure: 70 mph is 112.65 km/h from OpenStreetMap and 113 from Waze,
-        // so a row of M3 cameras was said 10 times in 9 minutes.
+        // The same posted limit, not the same figure (a camera's own 70 mph and the road's mapped 70 can differ
+        // by a fraction of a km/h), so a row of M3 cameras was said 10 times in 9 minutes.
         val repeatRun = since(cameraSpokenAt) < 150 && limit?.let { Fmt.spokenSpeed(it) } == cameraSpokenLimit?.let { Fmt.spokenSpeed(it) }
         if (AppSettings.cameraWarnings && cam.kind == RoadCamera.Kind.SPEED && !cam.quiet) {
             chime()
