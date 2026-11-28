@@ -3,6 +3,20 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.1 (iPhone and Android)
+
+Fixes from long test drives on both phones (Southampton, the M27, the M3 to Heathrow, A roads to
+Oxford, the M4 in Wales and the M8 in Scotland):
+
+- **Speed cameras:** a row of cameras with the same limit (the M3's smart motorway) is warned once, not
+  10 times in 9 minutes. A camera whose map data says "20" on a fast road uses the road's own limit.
+- **Exits:** the banner no longer says "Take exit 42 onto M4" where you leave the M4.
+- **Mini roundabouts:** asked for again when the map server is busy, so they don't go missing.
+- **Roundabout pictures:** the small ones in "Then" and the far-turn banner go round the right way and
+  out at your exit, instead of always one fixed "loop left".
+- **Lanes:** "Left lane" is never broken in two; "Then" moves under the lanes on a narrow phone.
+- **Spoken distances:** up to 650 yards is said in yards, and "half a mile" means about half a mile.
+
 ## 0.8.0 (iPhone and Android): one app for both phones
 
 A milestone: Kite is now **one app**. The iPhone and Android versions run the very same code

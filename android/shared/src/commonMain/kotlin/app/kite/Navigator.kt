@@ -411,11 +411,21 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         }
         scope.launch {
             var r = start
-            Roundabouts.addMinis(r.deep())?.let { withMinis ->
+            // OpenStreetMap's server can be busy: ask again a little later rather than drive on with
+            // mini-roundabouts missing (a test drive lost two in Southampton that way).
+            suspend fun <T> retried(ask: suspend () -> Pair<T?, Boolean>): T? {
+                for (wait in listOf(0L, 15_000L, 45_000L)) {
+                    if (wait > 0) { delay(wait); if (route.id != r.id) return null }
+                    val (found, failed) = ask()
+                    if (found != null || !failed) return found
+                }
+                return null
+            }
+            retried { Roundabouts.addMinisOrFail(r.deep()) }?.let { withMinis ->
                 if (route.id == r.id) { useSteps(withMinis.maneuvers); r = route }
             }
             if (r.maneuvers.none { it.type == ManeuverType.ROUNDABOUT }) return@launch
-            val drawn = Roundabouts.apply(r.deep()) ?: return@launch
+            val drawn = retried { Roundabouts.applyOrFail(r.deep()) } ?: return@launch
             if (route.id != r.id || route.maneuvers.size != drawn.maneuvers.size) return@launch
             val steps = route.maneuvers.mapIndexed { i, m -> m.copy(roundabout = drawn.maneuvers[i].roundabout) }.toMutableList()
             // Only the pictures change, not the steps: the tracker keeps its place on the route,
@@ -550,10 +560,18 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             if (m >= meters[i] && m - meters[i] < 200 && routeCameras[j].camera.kind == cam.kind) spokenCameras.add(routeCameras[j].camera.id)
         }
         val ahead = meters[i] - p.alongMeters
-        val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i])) else null
+        // The road's own limit wins over a town-speed camera limit on a fast road: a camera saying 20 on a
+        // 50 mph A road is the camera's data that's wrong. Average cameras (roadworks) keep their own.
+        val roadLimit = route.speedLimit(meters[i])
+        val camLimit = cam.maxspeedKmh
+        val limit = if (cam.kind != RoadCamera.Kind.SPEED) null
+            else if (camLimit != null && roadLimit != null && !cam.average && camLimit <= 50 && roadLimit >= camLimit + 30) roadLimit
+            else camLimit ?: roadLimit
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
-        val repeatRun = since(cameraSpokenAt) < 150 && limit == cameraSpokenLimit
+        // The same posted limit, not the same figure: 70 mph is 112.65 km/h from OpenStreetMap and 113 from Waze,
+        // so a row of M3 cameras was said 10 times in 9 minutes.
+        val repeatRun = since(cameraSpokenAt) < 150 && limit?.let { Fmt.spokenSpeed(it) } == cameraSpokenLimit?.let { Fmt.spokenSpeed(it) }
         if (AppSettings.cameraWarnings && cam.kind == RoadCamera.Kind.SPEED && !cam.quiet) {
             chime()
             if (!repeatRun) {
