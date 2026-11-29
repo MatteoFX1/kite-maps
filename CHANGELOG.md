@@ -17,6 +17,8 @@ Oxford, the M4 in Wales and the M8 in Scotland):
 - **Lanes:** "Left lane" is never broken in two; "Then" moves under the lanes on a narrow phone.
 - **Spoken distances:** up to 650 yards is said in yards, "half a mile" means about half a mile, and
   the far warning at about 1000 m says "0.6 miles".
+- **Voice:** a street name at the start of a sentence keeps its capital ("In 200 yards, Fazeley Street"),
+  and it no longer says "onto Windhover Roundabout" when you're already on that roundabout.
 
 ## 0.8.0 (iPhone and Android): one app for both phones
 

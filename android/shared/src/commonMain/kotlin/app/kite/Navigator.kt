@@ -41,7 +41,18 @@ data class AircraftNear(val aircraft: PoliceAircraft, val meters: Double)
 
 private fun now() = nowMillis()
 private fun since(t: Long) = (now() - t) / 1000.0
-private fun String.lowercasedFirst() = if (isEmpty()) this else substring(0, 1).lowercase() + substring(1)
+/**
+ * "Turn left" becomes "turn left" after "In 600 yards, ", but a street name that starts the line stays
+ * as it is ("Fazeley St turns slightly left", not "fazeley St").
+ */
+private val instructionWords = setOf("turn", "keep", "continue", "take", "head", "at", "merge", "exit", "use", "go", "make",
+    "slight", "sharp", "bear", "enter", "leave", "drive", "walk", "cycle", "cross", "follow", "stay", "you", "your", "the",
+    "then", "straight", "join", "arrive", "destination", "in", "on", "onto", "towards", "toward", "ride", "get", "board")
+private fun String.lowercasedFirst(): String {
+    if (isEmpty()) return this
+    val first = substringBefore(' ').trimEnd(',', '.').lowercase()
+    return if (first in instructionWords) substring(0, 1).lowercase() + substring(1) else this
+}
 
 /**
  * One drive, walk or ride: follows the user along the route, speaks the turns, and reroutes
@@ -1086,6 +1097,6 @@ object LaneGuide {
 val Maneuver.spokenWords: String
     get() {
         val r = road?.trim()
-        if (type != ManeuverType.ROUNDABOUT || leavesRoundabout || r.isNullOrEmpty() || instruction.contains(" onto ") || instruction.contains(" toward")) return instruction
+        if (type != ManeuverType.ROUNDABOUT || leavesRoundabout || r.isNullOrEmpty() || r.contains("roundabout", ignoreCase = true) || instruction.contains(" onto ") || instruction.contains(" toward")) return instruction
         return "$instruction onto $r"
     }
