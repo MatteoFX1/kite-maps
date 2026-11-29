@@ -10,19 +10,19 @@
     "--use-date-from-apk"
   ],
   "disabled": [],
-  "endTimestamp": 1795423953887,
+  "endTimestamp": 1795938393186,
   "failedBuilds": {},
   "fdroiddata": {
-    "commitId": "b801d8b16d74d4ca12bea47cfdfd62ea4262f1b3",
+    "commitId": "a4b550045ee42c0323c94695702ac1dd36b63445",
     "isDirty": false,
     "modifiedFiles": [],
     "untrackedFiles": [
       "config.yml",
-      "repo/app.kite_800.apk"
+      "repo/app.kite_801.apk"
     ]
   },
-  "jarsigner": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-9/x64/bin/jarsigner",
-  "keytool": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-9/x64/bin/keytool",
+  "jarsigner": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/jarsigner",
+  "keytool": "/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/keytool",
   "needsUpdate": [
     "app.kite"
   ],
@@ -33,17 +33,17 @@
     "app.kite"
   ],
   "stages": {
-    "archive_old_apks archive": 1795423949176,
-    "delete_disabled_builds": 1795423947413,
-    "index.make archive": 1795423949177,
-    "index.make repo": 1795423951555,
-    "prepare_apps archive": 1795423949176,
-    "prepare_apps repo": 1795423951554,
-    "process_apks": 1795423947413,
-    "read_added_date_from_all_apks": 1795423949175,
-    "remove_apks": 1795423949175,
-    "scan_repo_files": 1795423949174
+    "archive_old_apks archive": 1795938387922,
+    "delete_disabled_builds": 1795938386094,
+    "index.make archive": 1795938387923,
+    "index.make repo": 1795938390755,
+    "prepare_apps archive": 1795938387922,
+    "prepare_apps repo": 1795938390754,
+    "process_apks": 1795938386094,
+    "read_added_date_from_all_apks": 1795938387921,
+    "remove_apks": 1795938387921,
+    "scan_repo_files": 1795938387920
   },
-  "startTimestamp": 1795423946000,
+  "startTimestamp": 1795938385000,
   "subcommand": "update"
 }
