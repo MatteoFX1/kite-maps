@@ -1,10 +1,10 @@
 {
-  "timestamp": 1795938390000,
+  "timestamp": 1796217121000,
   "version": 20002,
   "index": {
     "name": "/index-v2.json",
-    "sha256": "09544a95870724465eab3e243a7a13820bd94b6bca49ae4f70c8414aa040a350",
-    "size": 7310,
+    "sha256": "d30de473738c673e1fa137a61a15f2de323971b510969ee8016f41da6f4ff165",
+    "size": 7213,
     "numPackages": 1
   },
   "diffs": {}
