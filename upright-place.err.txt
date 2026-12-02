@@ -1,0 +1,4 @@
+2026-12-02 13:43:32.987 Kite[40242:114215] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-02 13:43:32.999 Kite[40242:114215] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-02 13:43:34.079 Kite[40242:114216] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=669x951, physical=2007x2853, scale=3.0)
+2026-12-02 13:43:34.640 Kite[40242:114292] [Warning] maplibre-compose: [General] Invalid geometry in line layer
