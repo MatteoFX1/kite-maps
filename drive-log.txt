@@ -1,0 +1,152 @@
+--------- beginning of main
+12-02 11:56:42.703 23664 23664 I KiteTrace: say: Starting route to Select Car Leasing Stadium. Continue on Bridge Street.
+12-02 11:56:42.710 23664 23664 I KiteVoice: say: Starting route to Select Car Leasing Stadium. Continue on Bridge Street.
+12-02 11:56:42.749 23664 23664 I KiteTrace: banner: Keep right at the fork | type FORK_RIGHT road null exit null lanes 0 hint null in 281 m
+12-02 11:56:42.751 23664 23664 I KiteTrace: at 51.45430,-0.97310 along 0 off 60 next 2 in 281 offRoute false speed 0
+12-02 11:56:46.198 23664 23664 I KiteTrace: at 51.45381,-0.97364 along 13 off 0 next 2 in 267 offRoute false speed 14
+12-02 11:56:49.370 23664 23664 I KiteTrace: at 51.45360,-0.97342 along 41 off 0 next 2 in 239 offRoute false speed 14
+12-02 11:56:49.371 23664 23664 I KiteTrace: say: In 250 yards, keep right at the fork
+12-02 11:56:49.372 23664 23664 I KiteVoice: say: In 250 yards, keep right at the fork
+12-02 11:56:53.470 23664 23664 I KiteTrace: at 51.45328,-0.97309 along 84 off 0 next 2 in 197 offRoute false speed 14
+12-02 11:56:57.754 23664 23664 I KiteTrace: at 51.45296,-0.97279 along 125 off 0 next 2 in 155 offRoute false speed 14
+12-02 11:57:01.922 23664 23664 I KiteTrace: at 51.45263,-0.97248 along 167 off 0 next 2 in 113 offRoute false speed 14
+12-02 11:57:04.501 23664 23664 I KiteTrace: waze browse: live map failed, drivers' reports 74 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-02 11:57:05.647 23664 23664 I KiteTrace: at 51.45231,-0.97218 along 209 off 0 next 2 in 71 offRoute false speed 14
+12-02 11:57:08.220 23664 23664 I KiteTrace: say: Keep right at the fork
+12-02 11:57:08.222 23664 23664 I KiteVoice: say: Keep right at the fork
+12-02 11:57:09.406 23664 23664 I KiteTrace: at 51.45202,-0.97181 along 251 off 0 next 2 in 29 offRoute false speed 14
+12-02 11:57:11.879 23664 23664 I KiteTrace: banner: Turn slight left onto A329 | type SLIGHT_LEFT road A329 exit null lanes 0 hint null in 75 m
+12-02 11:57:13.117 23664 23664 I KiteTrace: at 51.45185,-0.97131 along 293 off 0 next 3 in 61 offRoute false speed 14
+12-02 11:57:14.283 23664 23664 I KiteTrace: say: Turn slight left onto A329
+12-02 11:57:14.285 23664 23664 I KiteVoice: say: Turn slight left onto A329
+12-02 11:57:16.537 23664 23664 I KiteTrace: at 51.45151,-0.97140 along 335 off 0 next 3 in 19 offRoute false speed 14
+12-02 11:57:17.723 23664 23664 I KiteTrace: banner: Keep left at the fork onto A33 | type FORK_LEFT road A33 exit null lanes 0 hint null in 249 m
+12-02 11:57:17.733 23664 23664 I KiteTrace: say: In 250 yards, keep left at the fork onto A33
+12-02 11:57:17.736 23664 23664 I KiteVoice: say: In 250 yards, keep left at the fork onto A33
+12-02 11:57:20.070 23664 23664 I KiteTrace: at 51.45136,-0.97195 along 377 off 0 next 4 in 221 offRoute false speed 14
+12-02 11:57:24.096 23664 23664 I KiteTrace: at 51.45111,-0.97241 along 419 off 0 next 4 in 179 offRoute false speed 14
+12-02 11:57:27.851 23664 23664 I KiteTrace: at 51.45086,-0.97286 along 461 off 0 next 4 in 137 offRoute false speed 14
+12-02 11:57:31.902 23664 23664 I KiteTrace: at 51.45062,-0.97332 along 503 off 0 next 4 in 95 offRoute false speed 14
+12-02 11:57:35.764 23664 23664 I KiteTrace: at 51.45044,-0.97385 along 545 off 0 next 4 in 53 offRoute false speed 14
+12-02 11:57:35.765 23664 23664 I KiteTrace: say: Keep left at the fork onto A33
+12-02 11:57:35.768 23664 23664 I KiteVoice: say: Keep left at the fork onto A33
+12-02 11:57:39.735 23664 23664 I KiteTrace: at 51.45039,-0.97444 along 587 off 0 next 4 in 11 offRoute false speed 14
+12-02 11:57:40.750 23664 23664 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road A33 exit 2 lanes 0 hint null in 2735 m
+12-02 11:57:43.049 23664 23664 I KiteTrace: at 51.45023,-0.97498 along 629 off 0 next 5 in 2707 offRoute false speed 14
+12-02 11:57:46.606 23664 23664 I KiteTrace: at 51.44996,-0.97537 along 671 off 0 next 5 in 2665 offRoute false speed 14
+12-02 11:57:49.617 23664 23664 I KiteTrace: at 51.44959,-0.97545 along 713 off 0 next 5 in 2623 offRoute false speed 14
+12-02 11:57:52.628 23664 23664 I KiteTrace: at 51.44922,-0.97534 along 755 off 0 next 5 in 2581 offRoute false speed 14
+12-02 11:57:56.134 23664 23664 I KiteTrace: at 51.44887,-0.97515 along 797 off 0 next 5 in 2539 offRoute false speed 14
+12-02 11:57:59.959 23664 23664 I KiteTrace: at 51.44851,-0.97496 along 839 off 0 next 5 in 2497 offRoute false speed 14
+12-02 11:58:03.996 23664 23664 I KiteTrace: at 51.44814,-0.97479 along 881 off 0 next 5 in 2455 offRoute false speed 14
+12-02 11:58:08.156 23664 23664 I KiteTrace: at 51.44778,-0.97462 along 923 off 0 next 5 in 2413 offRoute false speed 14
+12-02 11:58:11.610 23664 23664 I KiteTrace: at 51.44742,-0.97447 along 966 off 0 next 5 in 2371 offRoute false speed 14
+12-02 11:58:15.048 23664 23664 I KiteTrace: at 51.44704,-0.97439 along 1008 off 0 next 5 in 2329 offRoute false speed 14
+12-02 11:58:16.583 23664 23664 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-02 11:58:18.361 23664 23664 I KiteTrace: at 51.44667,-0.97433 along 1050 off 0 next 5 in 2287 offRoute false speed 14
+12-02 11:58:21.365 23664 23664 I KiteTrace: at 51.44629,-0.97434 along 1092 off 0 next 5 in 2245 offRoute false speed 14
+12-02 11:58:24.373 23664 23664 I KiteTrace: at 51.44591,-0.97441 along 1133 off 0 next 5 in 2203 offRoute false speed 14
+12-02 11:58:27.417 23664 23664 I KiteTrace: at 51.44555,-0.97456 along 1176 off 0 next 5 in 2161 offRoute false speed 14
+12-02 11:58:30.453 23664 23664 I KiteTrace: at 51.44519,-0.97477 along 1218 off 0 next 5 in 2119 offRoute false speed 14
+12-02 11:58:33.458 23664 23664 I KiteTrace: at 51.44485,-0.97503 along 1260 off 0 next 5 in 2077 offRoute false speed 14
+12-02 11:58:36.466 23664 23664 I KiteTrace: at 51.44454,-0.97537 along 1302 off 0 next 5 in 2035 offRoute false speed 14
+12-02 11:58:39.477 23664 23664 I KiteTrace: at 51.44426,-0.97577 along 1344 off 0 next 5 in 1993 offRoute false speed 14
+12-02 11:58:42.491 23664 23664 I KiteTrace: at 51.44399,-0.97619 along 1386 off 0 next 5 in 1951 offRoute false speed 14
+12-02 11:58:45.573 23664 23664 I KiteTrace: at 51.44366,-0.97650 along 1428 off 0 next 5 in 1909 offRoute false speed 14
+12-02 11:58:48.576 23664 23664 I KiteTrace: at 51.44330,-0.97663 along 1470 off 0 next 5 in 1867 offRoute false speed 14
+12-02 11:58:51.609 23664 23664 I KiteTrace: at 51.44292,-0.97668 along 1512 off 0 next 5 in 1825 offRoute false speed 14
+12-02 11:58:54.633 23664 23664 I KiteTrace: at 51.44254,-0.97672 along 1554 off 0 next 5 in 1783 offRoute false speed 14
+12-02 11:58:57.672 23664 23664 I KiteTrace: at 51.44217,-0.97676 along 1596 off 0 next 5 in 1741 offRoute false speed 14
+12-02 11:59:00.749 23664 23664 I KiteTrace: at 51.44179,-0.97679 along 1638 off 0 next 5 in 1699 offRoute false speed 14
+12-02 11:59:03.764 23664 23664 I KiteTrace: at 51.44141,-0.97684 along 1680 off 0 next 5 in 1657 offRoute false speed 14
+12-02 11:59:06.770 23664 23664 I KiteTrace: at 51.44104,-0.97689 along 1722 off 0 next 5 in 1615 offRoute false speed 14
+12-02 11:59:09.780 23664 23664 I KiteTrace: at 51.44066,-0.97694 along 1764 off 0 next 5 in 1573 offRoute false speed 14
+12-02 11:59:12.895 23664 23664 I KiteTrace: at 51.44028,-0.97699 along 1806 off 0 next 5 in 1531 offRoute false speed 14
+12-02 11:59:15.939 23664 23664 I KiteTrace: at 51.43991,-0.97704 along 1848 off 0 next 5 in 1489 offRoute false speed 14
+12-02 11:59:18.952 23664 23664 I KiteTrace: at 51.43953,-0.97709 along 1890 off 0 next 5 in 1447 offRoute false speed 14
+12-02 11:59:21.961 23664 23664 I KiteTrace: at 51.43915,-0.97714 along 1932 off 0 next 5 in 1405 offRoute false speed 14
+12-02 11:59:25.397 23664 23664 I KiteTrace: at 51.43878,-0.97719 along 1974 off 0 next 5 in 1363 offRoute false speed 14
+12-02 11:59:28.556 23664 23664 I KiteTrace: at 51.43853,-0.97723 along 2002 off 0 next 5 in 1335 offRoute false speed 14
+12-02 11:59:32.486 23664 23664 I KiteTrace: at 51.43815,-0.97728 along 2044 off 0 next 5 in 1293 offRoute false speed 14
+12-02 11:59:36.451 23664 23664 I KiteTrace: at 51.43777,-0.97733 along 2086 off 0 next 5 in 1251 offRoute false speed 14
+12-02 11:59:39.615 23664 23664 I KiteTrace: at 51.43740,-0.97744 along 2128 off 0 next 5 in 1209 offRoute false speed 14
+12-02 11:59:43.411 23664 23664 I KiteTrace: at 51.43704,-0.97759 along 2170 off 0 next 5 in 1167 offRoute false speed 14
+12-02 11:59:45.658 23664 23664 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-02 11:59:46.641 23664 23664 I KiteTrace: at 51.43666,-0.97768 along 2212 off 0 next 5 in 1125 offRoute false speed 14
+12-02 11:59:49.690 23664 23664 I KiteTrace: at 51.43629,-0.97768 along 2254 off 0 next 5 in 1083 offRoute false speed 14
+12-02 11:59:52.780 23664 23664 I KiteTrace: at 51.43591,-0.97772 along 2296 off 0 next 5 in 1041 offRoute false speed 14
+12-02 11:59:55.879 23664 23664 I KiteTrace: at 51.43553,-0.97778 along 2338 off 0 next 5 in 999 offRoute false speed 14
+12-02 11:59:55.883 23664 23664 I KiteTrace: say: In 0.6 miles, at the roundabout, take the 2nd exit onto A33
+12-02 11:59:55.886 23664 23664 I KiteVoice: say: In 0.6 miles, at the roundabout, take the 2nd exit onto A33
+12-02 11:59:58.920 23664 23664 I KiteTrace: at 51.43516,-0.97782 along 2380 off 0 next 5 in 957 offRoute false speed 14
+12-02 12:00:01.948 23664 23664 I KiteTrace: at 51.43478,-0.97786 along 2422 off 0 next 5 in 915 offRoute false speed 14
+12-02 12:00:04.961 23664 23664 I KiteTrace: at 51.43440,-0.97790 along 2464 off 0 next 5 in 873 offRoute false speed 14
+12-02 12:00:07.979 23664 23664 I KiteTrace: at 51.43403,-0.97795 along 2506 off 0 next 5 in 831 offRoute false speed 14
+12-02 12:00:10.988 23664 23664 I KiteTrace: at 51.43365,-0.97798 along 2548 off 0 next 5 in 789 offRoute false speed 14
+12-02 12:00:14.023 23664 23664 I KiteTrace: at 51.43327,-0.97800 along 2590 off 0 next 5 in 747 offRoute false speed 14
+12-02 12:00:17.081 23664 23664 I KiteTrace: at 51.43290,-0.97804 along 2632 off 0 next 5 in 705 offRoute false speed 14
+12-02 12:00:20.098 23664 23664 I KiteTrace: at 51.43252,-0.97809 along 2674 off 0 next 5 in 663 offRoute false speed 14
+12-02 12:00:23.118 23664 23664 I KiteTrace: at 51.43214,-0.97816 along 2716 off 0 next 5 in 621 offRoute false speed 14
+12-02 12:00:26.124 23664 23664 I KiteTrace: at 51.43177,-0.97826 along 2758 off 0 next 5 in 579 offRoute false speed 14
+12-02 12:00:29.143 23664 23664 I KiteTrace: at 51.43140,-0.97840 along 2800 off 0 next 5 in 537 offRoute false speed 14
+12-02 12:00:32.154 23664 23664 I KiteTrace: at 51.43105,-0.97860 along 2842 off 0 next 5 in 495 offRoute false speed 14
+12-02 12:00:35.159 23664 23664 I KiteTrace: at 51.43069,-0.97881 along 2884 off 0 next 5 in 453 offRoute false speed 14
+12-02 12:00:38.268 23664 23664 I KiteTrace: at 51.43034,-0.97901 along 2926 off 0 next 5 in 411 offRoute false speed 14
+12-02 12:00:41.393 23664 23664 I KiteTrace: at 51.42998,-0.97922 along 2968 off 0 next 5 in 369 offRoute false speed 14
+12-02 12:00:44.530 23664 23664 I KiteTrace: at 51.42963,-0.97942 along 3010 off 0 next 5 in 327 offRoute false speed 14
+12-02 12:00:47.908 23664 23664 I KiteTrace: at 51.42927,-0.97963 along 3052 off 0 next 5 in 285 offRoute false speed 14
+12-02 12:00:51.362 23664 23664 I KiteTrace: at 51.42892,-0.97984 along 3094 off 0 next 5 in 243 offRoute false speed 14
+12-02 12:00:51.363 23664 23664 I KiteTrace: say: In 250 yards, at the roundabout, take the 2nd exit onto A33. Use the left 2 lanes
+12-02 12:00:51.374 23664 23664 I KiteVoice: say: In 250 yards, at the roundabout, take the 2nd exit onto A33. Use the left 2 lanes
+12-02 12:00:55.504 23664 23664 I KiteTrace: at 51.42857,-0.98006 along 3136 off 0 next 5 in 201 offRoute false speed 14
+12-02 12:00:58.937 23664 23664 I KiteTrace: at 51.42833,-0.98021 along 3164 off 0 next 5 in 173 offRoute false speed 14
+12-02 12:01:03.548 23664 23664 I KiteTrace: at 51.42798,-0.98043 along 3206 off 0 next 5 in 131 offRoute false speed 14
+12-02 12:01:07.472 23664 23664 I KiteTrace: at 51.42761,-0.98058 along 3248 off 0 next 5 in 89 offRoute false speed 14
+12-02 12:01:11.500 23664 23664 I KiteTrace: at 51.42724,-0.98065 along 3290 off 0 next 5 in 47 offRoute false speed 14
+12-02 12:01:11.500 23664 23664 I KiteTrace: say: At the roundabout, take the 2nd exit onto A33
+12-02 12:01:11.505 23664 23664 I KiteVoice: say: At the roundabout, take the 2nd exit onto A33
+12-02 12:01:16.072 23664 23664 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road South Oak Way exit 2 lanes 0 hint null in 540 m
+12-02 12:01:16.072 23664 23664 I KiteTrace: at 51.42687,-0.98059 along 3332 off 0 next 6 in 540 offRoute false speed 14
+12-02 12:01:16.099 23664 23664 I KiteTrace: say: In 600 yards, at the roundabout, take the 2nd exit onto South Oak Way
+12-02 12:01:16.110 23664 23664 I KiteVoice: say: In 600 yards, at the roundabout, take the 2nd exit onto South Oak Way
+12-02 12:01:20.253 23664 23664 I KiteTrace: at 51.42650,-0.98046 along 3374 off 0 next 6 in 498 offRoute false speed 14
+12-02 12:01:20.841 23664 23664 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-02 12:01:23.887 23664 23664 I KiteTrace: at 51.42613,-0.98035 along 3416 off 0 next 6 in 456 offRoute false speed 14
+12-02 12:01:27.562 23664 23664 I KiteTrace: at 51.42576,-0.98024 along 3458 off 0 next 6 in 414 offRoute false speed 14
+12-02 12:01:31.414 23664 23664 I KiteTrace: at 51.42538,-0.98020 along 3500 off 0 next 6 in 372 offRoute false speed 14
+12-02 12:01:34.831 23664 23664 I KiteTrace: at 51.42501,-0.98009 along 3542 off 0 next 6 in 330 offRoute false speed 14
+12-02 12:01:38.568 23664 23664 I KiteTrace: at 51.42466,-0.97988 along 3584 off 0 next 6 in 288 offRoute false speed 14
+12-02 12:01:42.556 23664 23664 I KiteTrace: at 51.42431,-0.97965 along 3626 off 0 next 6 in 246 offRoute false speed 14
+12-02 12:01:42.558 23664 23664 I KiteTrace: say: In 250 yards, at the roundabout, take the 2nd exit onto South Oak Way
+12-02 12:01:42.560 23664 23664 I KiteVoice: say: In 250 yards, at the roundabout, take the 2nd exit onto South Oak Way
+12-02 12:01:46.493 23664 23664 I KiteTrace: at 51.42397,-0.97939 along 3668 off 0 next 6 in 204 offRoute false speed 14
+12-02 12:01:50.098 23664 23664 I KiteTrace: at 51.42361,-0.97918 along 3710 off 0 next 6 in 162 offRoute false speed 14
+12-02 12:01:54.119 23664 23664 I KiteTrace: at 51.42325,-0.97900 along 3752 off 0 next 6 in 120 offRoute false speed 14
+12-02 12:01:57.686 23664 23664 I KiteTrace: at 51.42289,-0.97883 along 3794 off 0 next 6 in 78 offRoute false speed 14
+12-02 12:02:00.347 23664 23664 I KiteTrace: say: At the roundabout, take the 2nd exit onto South Oak Way
+12-02 12:02:00.349 23664 23664 I KiteVoice: say: At the roundabout, take the 2nd exit onto South Oak Way
+12-02 12:02:01.854 23664 23664 I KiteTrace: at 51.42251,-0.97880 along 3836 off 0 next 6 in 36 offRoute false speed 14
+12-02 12:02:05.514 23664 23664 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road South Oak Way exit 2 lanes 0 hint null in 50 m
+12-02 12:02:05.514 23664 23664 I KiteTrace: at 51.42216,-0.97871 along 3878 off 0 next 7 in 50 offRoute false speed 14
+12-02 12:02:09.429 23664 23664 I KiteTrace: at 51.42189,-0.97894 along 3920 off 0 next 7 in 8 offRoute false speed 14
+12-02 12:02:10.616 23664 23664 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road Hurst Way exit 2 lanes 0 hint null in 83 m
+12-02 12:02:13.201 23664 23664 I KiteTrace: at 51.42185,-0.97952 along 3962 off 0 next 8 in 55 offRoute false speed 14
+12-02 12:02:13.202 23664 23664 I KiteTrace: say: At the roundabout, take the 2nd exit onto Hurst Way
+12-02 12:02:13.204 23664 23664 I KiteVoice: say: At the roundabout, take the 2nd exit onto Hurst Way
+12-02 12:02:17.073 23664 23664 I KiteTrace: at 51.42161,-0.97998 along 4004 off 0 next 8 in 13 offRoute false speed 14
+12-02 12:02:18.350 23664 23664 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road Hurst Way exit 2 lanes 0 hint null in 58 m
+12-02 12:02:20.944 23664 23664 I KiteTrace: at 51.42132,-0.98031 along 4046 off 0 next 9 in 30 offRoute false speed 14
+12-02 12:02:23.419 23664 23664 I KiteTrace: banner: Turn right to stay on Hurst Way | type TURN_RIGHT road Hurst Way exit null lanes 0 hint null in 177 m
+12-02 12:02:23.449 23664 23664 I KiteTrace: say: In 200 yards, turn right to stay on Hurst Way
+12-02 12:02:23.464 23664 23664 I KiteVoice: say: In 200 yards, turn right to stay on Hurst Way
+12-02 12:02:24.732 23664 23664 I KiteTrace: at 51.42148,-0.98080 along 4088 off 0 next 10 in 163 offRoute false speed 14
+12-02 12:02:28.877 23664 23664 I KiteTrace: at 51.42135,-0.98135 along 4130 off 0 next 10 in 121 offRoute false speed 14
+12-02 12:02:32.714 23664 23664 I KiteTrace: at 51.42118,-0.98189 along 4172 off 0 next 10 in 79 offRoute false speed 14
+12-02 12:02:35.234 23664 23664 I KiteTrace: say: Turn right to stay on Hurst Way
+12-02 12:02:35.238 23664 23664 I KiteVoice: say: Turn right to stay on Hurst Way
+12-02 12:02:36.553 23664 23664 I KiteTrace: at 51.42116,-0.98248 along 4214 off 0 next 10 in 37 offRoute false speed 14
+12-02 12:02:41.062 23664 23664 I KiteTrace: say: You have arrived at Select Car Leasing Stadium.
+12-02 12:02:41.065 23664 23664 I KiteVoice: say: You have arrived at Select Car Leasing Stadium.
+12-02 12:02:42.242 23664 23664 I KiteTrace: test drive over: still driving
+12-02 12:02:45.110 23664 23664 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-02 12:04:15.569 23664 23664 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
