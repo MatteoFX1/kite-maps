@@ -14,7 +14,7 @@
       }
     },
     "address": "https://raw.githubusercontent.com/MatteoFX1/kite-maps/fdroid/repo",
-    "timestamp": 1796733933000,
+    "timestamp": 1796741834000,
     "categories": {
       "Navigation": {
         "name": {
@@ -26,7 +26,7 @@
   "packages": {
     "app.kite": {
       "metadata": {
-        "added": 1795423946000,
+        "added": 1795938385000,
         "categories": [
           "Navigation"
         ],

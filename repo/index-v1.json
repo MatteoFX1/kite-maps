@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1796733933000,
+    "timestamp": 1796741834000,
     "version": 20002,
     "name": "Kite Maps",
     "icon": "icon.png",
@@ -24,7 +24,7 @@
       "name": "Kite Maps",
       "sourceCode": "https://github.com/MatteoFX1/kite-maps",
       "summary": "Driving-first maps with speed cameras, lanes and live road alerts",
-      "added": 1795423946000,
+      "added": 1795938385000,
       "packageName": "app.kite",
       "lastUpdated": 1796733926000
     }
