@@ -243,6 +243,113 @@ jobs:
           git add apps.json && git commit -qm "AltStore source for build ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" altstore
 
+  testflight:
+    name: Send to TestFlight
+    # Signs Kite with Matteo's Apple developer account and sends it to TestFlight, for him only
+    # (internal testing: no Apple review, ready in the TestFlight app minutes after processing).
+    # Runs when a change is merged into main, or by hand (Actions > Build iPhone app > Run workflow).
+    # Skips itself until the four TESTFLIGHT_* / APPLE_TEAM_ID secrets are added (docs/testflight.md).
+    # The sideloading Kite.ipa above is untouched.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      KEY_ID: ${{ secrets.TESTFLIGHT_KEY_ID }}
+      ISSUER_ID: ${{ secrets.TESTFLIGHT_ISSUER_ID }}
+      KEY_P8: ${{ secrets.TESTFLIGHT_KEY }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check the TestFlight keys are set up
+        id: keys
+        run: |
+          if [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$KEY_P8" ] && [ -n "$TEAM_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::TestFlight skipped: the App Store Connect key isn't added yet (see docs/testflight.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.ready == 'true'
+      - name: Install XcodeGen
+        if: steps.keys.outputs.ready == 'true'
+        run: brew install xcodegen
+      - name: Set up Java (for the shared app's build)
+        if: steps.keys.outputs.ready == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        if: steps.keys.outputs.ready == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build the shared app (the same code as Android)
+        if: steps.keys.outputs.ready == 'true'
+        run: .github/ios/shared-app.sh release
+      - name: Make the Xcode project
+        if: steps.keys.outputs.ready == 'true'
+        run: xcodegen generate
+      - name: Put the App Store Connect key in place
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$KEY_ID.p8"
+          echo "KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$KEY_ID.p8" >> "$GITHUB_ENV"
+      - name: Archive (unsigned; signed in the next step)
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Kite.xcodeproj \
+            -scheme Kite \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Kite.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive | tail -n 100
+      - name: Stamp the build number
+        # TestFlight needs a new, higher number for every upload; this run's number always is.
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          APP=build/Kite.xcarchive/Products/Applications/Kite.app
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Info.plist"
+          for p in "$APP"/PlugIns/*.appex/Info.plist; do
+            [ -e "$p" ] && /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$p"
+          done
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+      - name: Sign and send to TestFlight
+        # Apple's own signing service makes the certificate and profiles from the key, so no
+        # certificate files are kept anywhere. "Internal testing only" keeps it to Matteo's team.
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          cat > ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>testFlightInternalTestingOnly</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath build/Kite.xcarchive \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" | tail -n 100
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
+
   duo:
     name: Screenshots (iPhone Duo)
     runs-on: xcode-27
