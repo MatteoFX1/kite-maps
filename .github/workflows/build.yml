@@ -9,9 +9,11 @@ on:
 permissions:
   contents: write
 
-# A newer push to the same pull request replaces the run still going.
+# A newer push to the same pull request replaces the run still going. Runs on main (merges and
+# Run workflow) each get their own group, so one never waits for or cancels another: before, a
+# second merge while the long screenshots ran was dropped, with no release and no TestFlight build.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
