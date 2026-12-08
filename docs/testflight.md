@@ -62,8 +62,8 @@ Add each one with **New repository secret** (name on top, value below):
 3. When a build has finished processing (about 10 to 30 minutes after it uploads), it appears in
    the TestFlight app. Tap **Install**. Later updates show up there too.
 
-The TestFlight Kite has its own ID (`app.kitemaps.ios`), so it can sit next to a sideloaded Kite
-(which keeps `app.vela.ios` from the Vela days). They don't share saved places.
+If a sideloaded Kite from before 0.8.3 is on the phone, delete it: since 0.8.3 Kite's ID is
+`app.kitemaps.ios`, so the old one is a separate app.
 
 TestFlight builds last 90 days; each merge makes a fresh one. To send a build without merging,
 go to **Actions > Build iPhone app > Run workflow** and pick a branch.

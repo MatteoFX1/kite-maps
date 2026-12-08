@@ -3,6 +3,16 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.3 (iPhone)
+
+- **Kite on TestFlight:** each update can now go to a private TestFlight, signed with Kite's own
+  Apple developer account.
+- **New app ID:** the iPhone app's hidden ID is now `app.kitemaps.ios` (it was `app.vela.ios`, from
+  the Vela days). **If you sideload Kite, install 0.8.3 as a new app** and delete the old one. Your
+  saved places, home and work don't carry over, so note them down first. AltStore and SideStore
+  list it as a new app in the same source.
+- Android: no changes (the number goes up to stay in step with the iPhone).
+
 ## 0.8.2 (iPhone and Android)
 
 A tidier Settings page. Every switch still works the same; only where things sit has changed.
