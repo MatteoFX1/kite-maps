@@ -54,11 +54,13 @@ fun BrowseOverlay(model: AppModel) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val full = maxHeight
         val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
+        // Room kept above the full-height sheet: the status bar and the search bar.
+        val sheetClearance = maxOf(full * 0.06f, statusTop + 72.dp)
         val sheetH = if (!hasSheet) 0.dp else when (model.detent) {
             SheetDetent.PEEK -> 230.dp
             SheetDetent.HALF -> full * 0.46f
             // Full height stops under the search bar, so the bar never covers the place's name.
-            SheetDetent.FULL -> minOf(full * 0.94f, full - statusTop - 72.dp)
+            SheetDetent.FULL -> full - sheetClearance
         }
         val navBottom = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
         // Turned sideways: the search and its cards keep to the left, so the map buttons can sit at
@@ -98,11 +100,11 @@ fun BrowseOverlay(model: AppModel) {
             val place = model.selected
             if (place != null) {
                 key(place.id) {
-                    BottomSheet(model.detent, { model.detent = it }, full, 230.dp,
+                    BottomSheet(model.detent, { model.detent = it }, full, 230.dp, topClearance = sheetClearance,
                         header = { PlaceHeader(model, place) }, content = { PlaceBody(model, place) })
                 }
             } else {
-                BottomSheet(model.detent, { model.detent = it }, full, 230.dp,
+                BottomSheet(model.detent, { model.detent = it }, full, 230.dp, topClearance = sheetClearance,
                     header = { ResultsHeader(model) }, content = { ResultsList(model) })
             }
         }

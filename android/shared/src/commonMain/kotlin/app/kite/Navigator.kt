@@ -530,7 +530,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             val start = Geo.slice(line, 0.0, 6000.0, cum)
             scope.launch {
                 val limits = !matcher.await()
-                Overpass.alongRoute(start, speed, plate, limits) ?: return@launch
+                val early = Overpass.alongRoute(start, speed, plate, limits) ?: return@launch
+                // The first few miles' level crossings, so one just after setting off isn't missed
+                // while the whole route's answer is still on its way.
+                if (route.id == id && !fullRoadData) routeCrossings = early.crossings
                 useKnown()
             }
         }

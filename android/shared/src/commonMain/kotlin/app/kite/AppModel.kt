@@ -417,6 +417,9 @@ class AppModel {
         val m = map ?: return
         browseFollowing = false
         browseLook = MapLook.NORTH
+        // Kite moves the map here, not the user: where it stops is the new spot to compare against,
+        // so closing the place doesn't offer "Search this area" for a map nobody moved.
+        if (results.isNotEmpty()) awaitingResultsView = true
         val zoom = max(MapCam.zoomFor(900.0, p.location.lat, mapWidthDp), min(m.cameraPosition.zoom, 18.0).let { if (it > 16) it else 0.0 })
         MapCam.animate(m, CameraPosition.Builder().target(p.location).zoom(zoom).tilt(0.0).bearing(0.0).build(),
             padding = intArrayOf(0, 120, 0, (mapHeightDp * 0.45f).toInt()), ms = 600)

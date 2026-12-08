@@ -38,6 +38,20 @@ class GpsCheckTests {
         assertTrue(f.accept(north(150.0), 60.0, -1.0, 1_000))
     }
 
+    @Test fun sharpFixAfterARoughStartIsKept() {
+        val f = JumpFilter()
+        // Start-up: a phone mast's guess 1.4 km off, ±2 km, then the real GPS fixes.
+        assertTrue(f.accept(north(1_460.0), 2_000.0, -1.0, 0))
+        for (i in 1..5) assertTrue(f.accept(north(i * 13.4), 8.0, 13.4, 1_000L * i))
+    }
+
+    @Test fun roughFixCantExcuseItsOwnJump() {
+        val f = JumpFilter()
+        assertTrue(f.accept(north(0.0), 8.0, 13.4, 0))
+        // A ±2 km guess 1.4 km away a second later is still thrown away.
+        assertFalse(f.accept(north(1_400.0), 2_000.0, -1.0, 1_000))
+    }
+
     @Test fun givesUpAfterAFewSeconds() {
         val f = JumpFilter()
         assertTrue(f.accept(north(0.0), 5.0, 1.0, 0))

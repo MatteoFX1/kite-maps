@@ -35,6 +35,9 @@ class JumpFilter(private val giveUpMs: Long = 5_000) {
         val slack = min(accuracy, 100.0) + min(k.accuracy, 100.0)
         val beyond = at.distanceTo(k.at) - slack
         if (beyond <= 0 || beyond / secs <= fastest(k.speed, speed)) return keep(at, accuracy, speed, ms)
+        // The last kept fix was a rough one (a phone mast's guess at start-up or out of a tunnel) and
+        // this sharper one lands inside its circle: that's the GPS settling, not a jump.
+        if (accuracy < k.accuracy && k.accuracy > 100 && at.distanceTo(k.at) <= k.accuracy + accuracy) return keep(at, accuracy, speed, ms)
         dropped++
         return false
     }
