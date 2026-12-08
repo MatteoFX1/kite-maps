@@ -323,9 +323,9 @@ jobs:
           APP=build/Kite.xcarchive/Products/Applications/Kite.app
           /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleVersion" build/Kite.xcarchive/Info.plist
-      - name: Sign and send to TestFlight
+      - name: Sign Kite with your Apple account
         # Apple's own signing service makes the certificate and profiles from the key, so no
-        # certificate files are kept anywhere. "Internal testing only" keeps it to Matteo's team.
+        # certificate files are kept anywhere. Makes build/export/Kite.ipa.
         if: steps.keys.outputs.ready == 'true'
         run: |
           cat > ExportOptions.plist <<PLIST
@@ -334,7 +334,7 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>export</string>
             <key>teamID</key><string>$TEAM_ID</string>
             <key>signingStyle</key><string>automatic</string>
             <key>testFlightInternalTestingOnly</key><true/>
@@ -343,25 +343,50 @@ jobs:
           </dict>
           </plist>
           PLIST
-          set -o pipefail
-          xcodebuild -exportArchive \
-            -archivePath build/Kite.xcarchive \
-            -exportOptionsPlist ExportOptions.plist \
-            -exportPath build/export \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" > export.log 2>&1 || {
-              # Show Apple's error on the run's summary page (the log needs a GitHub sign-in).
-              tail -n 60 export.log
-              grep -iE "error|fail|no .*profile|certificate|not found|invalid" export.log | grep -v "^\s*$" \
-                | sort -u | head -n 15 | while IFS= read -r l; do echo "::error title=TestFlight::${l:0:900}"; done
-              exit 1
-            }
-          tail -n 40 export.log
+          # Apple's servers sometimes answer with a passing error (a 500): try up to 3 times.
+          for try in 1 2 3; do
+            rm -rf build/export
+            if xcodebuild -exportArchive \
+                -archivePath build/Kite.xcarchive \
+                -exportOptionsPlist ExportOptions.plist \
+                -exportPath build/export \
+                -allowProvisioningUpdates \
+                -authenticationKeyPath "$KEY_PATH" \
+                -authenticationKeyID "$KEY_ID" \
+                -authenticationKeyIssuerID "$ISSUER_ID" > export.log 2>&1; then
+              tail -n 20 export.log; ls -la build/export; exit 0
+            fi
+            echo "Signing try $try failed:"; tail -n 30 export.log
+            [ $try -lt 3 ] && sleep 60
+          done
+          # Show Apple's error on the run's summary page (the log needs a GitHub sign-in).
+          grep -iE "error|fail|no .*profile|certificate|not found|invalid" export.log | grep -v "^\s*$" \
+            | sort -u | head -n 15 | while IFS= read -r l; do echo "::error title=Signing::${l:0:900}"; done
+          exit 1
+      - name: Send to TestFlight
+        # The same upload tool Transporter uses, with the same key.
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          cp "$KEY_PATH" ~/.appstoreconnect/private_keys/
+          IPA=$(ls build/export/*.ipa | head -1)
+          xcrun --find altool || { echo "::error title=Upload::altool is missing from this Xcode"; exit 1; }
+          for try in 1 2 3; do
+            if xcrun altool --upload-app -f "$IPA" -t ios \
+                --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" --output-format normal > upload.log 2>&1; then
+              cat upload.log; exit 0
+            fi
+            echo "Upload try $try failed:"; tail -n 40 upload.log
+            # Already there (an earlier try got through): nothing more to do.
+            grep -qiE "already been uploaded|bundle version must be higher|redundant binary" upload.log && exit 0
+            [ $try -lt 3 ] && sleep 90
+          done
+          grep -iE "error|fail|invalid|missing|status" upload.log | sort -u | head -n 15 \
+            | while IFS= read -r l; do echo "::error title=Upload::${l:0:900}"; done
+          exit 1
       - name: Remove the key
         if: always()
-        run: rm -rf "$RUNNER_TEMP/asc"
+        run: rm -rf "$RUNNER_TEMP/asc" ~/.appstoreconnect/private_keys
 
   duo:
     name: Screenshots (iPhone Duo)
