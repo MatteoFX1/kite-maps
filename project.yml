@@ -30,7 +30,7 @@ targets:
       properties:
         CFBundleDisplayName: Kite
         CFBundleShortVersionString: "0.8.3"
-        CFBundleVersion: "1"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         # Compose draws at the screen's full 120 Hz on ProMotion iPhones.
         CADisableMinimumFrameDurationOnPhone: true
@@ -73,7 +73,7 @@ targets:
       properties:
         CFBundleDisplayName: Kite
         CFBundleShortVersionString: "0.8.3"
-        CFBundleVersion: "1"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

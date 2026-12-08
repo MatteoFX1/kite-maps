@@ -307,6 +307,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/Kite.xcarchive \
             DEVELOPMENT_TEAM="$TEAM_ID" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             CODE_SIGNING_ALLOWED=NO \
             archive > archive.log 2>&1 || {
               tail -n 60 archive.log
@@ -314,16 +315,14 @@ jobs:
               exit 1
             }
           tail -n 20 archive.log
-      - name: Stamp the build number
-        # TestFlight needs a new, higher number for every upload; this run's number always is.
+      - name: Check the build number
+        # TestFlight needs a new, higher number for every upload; this run's number always is. It's
+        # set while archiving (above) so the archive's own record agrees with the app inside it.
         if: steps.keys.outputs.ready == 'true'
         run: |
           APP=build/Kite.xcarchive/Products/Applications/Kite.app
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Info.plist"
-          for p in "$APP"/PlugIns/*.appex/Info.plist; do
-            [ -e "$p" ] && /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$p"
-          done
-          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :ApplicationProperties:CFBundleVersion" build/Kite.xcarchive/Info.plist
       - name: Sign and send to TestFlight
         # Apple's own signing service makes the certificate and profiles from the key, so no
         # certificate files are kept anywhere. "Internal testing only" keeps it to Matteo's team.
