@@ -308,7 +308,12 @@ jobs:
             -archivePath build/Kite.xcarchive \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGNING_ALLOWED=NO \
-            archive | tail -n 100
+            archive > archive.log 2>&1 || {
+              tail -n 60 archive.log
+              grep -E "error:" archive.log | sort -u | head -n 15 | while IFS= read -r l; do echo "::error title=Archive::${l:0:900}"; done
+              exit 1
+            }
+          tail -n 20 archive.log
       - name: Stamp the build number
         # TestFlight needs a new, higher number for every upload; this run's number always is.
         if: steps.keys.outputs.ready == 'true'
@@ -347,7 +352,14 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" | tail -n 100
+            -authenticationKeyIssuerID "$ISSUER_ID" > export.log 2>&1 || {
+              # Show Apple's error on the run's summary page (the log needs a GitHub sign-in).
+              tail -n 60 export.log
+              grep -iE "error|fail|no .*profile|certificate|not found|invalid" export.log | grep -v "^\s*$" \
+                | sort -u | head -n 15 | while IFS= read -r l; do echo "::error title=TestFlight::${l:0:900}"; done
+              exit 1
+            }
+          tail -n 40 export.log
       - name: Remove the key
         if: always()
         run: rm -rf "$RUNNER_TEMP/asc"
