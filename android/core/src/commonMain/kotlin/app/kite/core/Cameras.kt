@@ -388,7 +388,7 @@ object Overpass {
             val lat = e["lat"].num() ?: return@mapNotNull null
             val lon = e["lon"].num() ?: return@mapNotNull null
             val tags = e.tags()
-            if (tags["highway"] == "traffic_signals" || tags["railway"] == "level_crossing") return@mapNotNull null
+            if (tags["highway"] == "traffic_signals" || tags["railway"] != null) return@mapNotNull null
             val id = e["id"].long() ?: 0
             val plate = tags["surveillance:type"] == "ALPR"
             // The map marks a camera that's switched off or taken away without deleting it.
