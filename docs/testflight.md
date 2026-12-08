@@ -11,7 +11,7 @@ The upload needs five one-time steps that only the account owner can do.
 
 <https://developer.apple.com/account/resources/identifiers/add/bundleId>
 
-Choose **App IDs**, then **App**. Description: `Kite`. Bundle ID: **Explicit**, `app.vela.ios`.
+Choose **App IDs**, then **App**. Description: `Kite`. Bundle ID: **Explicit**, `app.kitemaps.ios`.
 Don't tick any capabilities. Continue, then Register.
 
 ## 2. Create the app in App Store Connect
@@ -21,7 +21,7 @@ Don't tick any capabilities. Continue, then Register.
 - Platform: **iOS**
 - Name: `Kite Maps` (only shown in App Store Connect; if it's taken, add anything, like `Kite Maps UK`)
 - Primary language: English (U.K.)
-- Bundle ID: pick `Kite - app.vela.ios`
+- Bundle ID: pick `Kite - app.kitemaps.ios`
 - SKU: `kite`
 - User access: Full Access
 
@@ -62,8 +62,8 @@ Add each one with **New repository secret** (name on top, value below):
 3. When a build has finished processing (about 10 to 30 minutes after it uploads), it appears in
    the TestFlight app. Tap **Install**. Later updates show up there too.
 
-If a sideloaded Kite (AltStore or Sideloadly) is already on the phone, delete it first: the two
-can't sit side by side.
+The TestFlight Kite has its own ID (`app.kitemaps.ios`), so it can sit next to a sideloaded Kite
+(which keeps `app.vela.ios` from the Vela days). They don't share saved places.
 
 TestFlight builds last 90 days; each merge makes a fresh one. To send a build without merging,
 go to **Actions > Build iPhone app > Run workflow** and pick a branch.

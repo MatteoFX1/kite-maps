@@ -285,9 +285,14 @@ jobs:
       - name: Build the shared app (the same code as Android)
         if: steps.keys.outputs.ready == 'true'
         run: .github/ios/shared-app.sh release
-      - name: Make the Xcode project
+      - name: Make the Xcode project (with Kite's own TestFlight ID)
+        # The sideload Kite keeps app.vela.ios (from the Vela days) so people's updates and saved
+        # places keep working; the TestFlight Kite gets its own ID.
         if: steps.keys.outputs.ready == 'true'
-        run: xcodegen generate
+        run: |
+          sed -i '' 's/app\.vela\.ios/app.kitemaps.ios/g' project.yml
+          grep -n "PRODUCT_BUNDLE_IDENTIFIER" project.yml
+          xcodegen generate
       - name: Put the App Store Connect key in place
         if: steps.keys.outputs.ready == 'true'
         run: |
