@@ -3,6 +3,22 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.4 (iPhone and Android)
+
+Four ideas picked from a fork of Kite and from GitHub, written Kite's own way:
+
+- **Compass cone:** a soft teal beam from your blue dot shows which way the phone is facing, even
+  standing still (out of a car park or a station). It gets wider when the compass is unsure. Only on
+  the map; while driving the car arrow is unchanged.
+- **Search this area:** move the map well away from your results and a small button appears under
+  the search bar. One tap searches where you're looking now. It never searches by itself.
+- **GPS jumps ignored:** under bridges or between tall buildings the phone can say you're suddenly
+  200 yards away. Kite now throws away a fix you couldn't have got to at your speed, so the arrow
+  doesn't jump and the route isn't worked out again for nothing. After a few seconds it believes
+  the phone again (off a ferry, out of a long tunnel).
+- **Railway crossings:** a small red-cross sign on your route where it crosses a railway, from map
+  data. No popups.
+
 ## 0.8.3 (iPhone)
 
 - **Kite on TestFlight:** each update can now go to a private TestFlight, signed with Kite's own

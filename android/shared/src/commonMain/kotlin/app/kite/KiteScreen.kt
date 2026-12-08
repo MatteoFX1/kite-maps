@@ -96,7 +96,9 @@ fun KiteScreen(model: AppModel = Kite.model) {
     DisposableEffect(Unit) {
         val modelUpdate = LocationService.onUpdate
         LocationService.onUpdate = { f -> modelUpdate?.invoke(f); kiteMap.pushFix(f) }
-        onDispose { LocationService.onUpdate = modelUpdate }
+        // The compass cone turns with the phone between GPS fixes.
+        LocationService.onHeading = { LocationService.last?.let { kiteMap.pushFix(it) } }
+        onDispose { LocationService.onUpdate = modelUpdate; LocationService.onHeading = null }
     }
     LaunchedEffect(dark) { kiteMap.applyDark(dark) }
 

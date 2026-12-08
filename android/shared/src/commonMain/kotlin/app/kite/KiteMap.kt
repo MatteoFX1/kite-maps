@@ -69,6 +69,7 @@ class KiteMap(private val model: AppModel) {
     private var styledDriving: Boolean? = null
     private var lastCameraKey = ""
     private var lastSignalsKey = ""
+    private var lastCrossingsKey = ""
     private val cameras = mutableMapOf<Long, RoadCamera>()
     private val cameraCells = mutableSetOf<String>()
     private var cameraFetch: Job? = null
@@ -165,7 +166,7 @@ class KiteMap(private val model: AppModel) {
         m.style = st
         styleReady = true
         styledDriving = null
-        trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
+        trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
         LocationService.last?.let { pushFix(it) }
         render()
         loadCameras(m); loadWazeCameras(m); loadWaze(m); loadLiveCams(m)
@@ -175,6 +176,7 @@ class KiteMap(private val model: AppModel) {
     fun cameraIdle() {
         val m = map ?: return
         loadCameras(m); loadWazeCameras(m); loadSurveillance(m); loadWaze(m); loadLiveCams(m); render(); loadRail(m); noteHeading(m)
+        model.checkSearchHere()
     }
 
     fun cameraMoved() { map?.let { noteHeading(it) } }
@@ -195,13 +197,20 @@ class KiteMap(private val model: AppModel) {
         val st = style ?: return
         moveToUserOnce(f)
         val show = model.nav == null && LocationService.authorized
-        val key = if (show) fmt("%.6f,%.6f,%.0f,%.0f", f.lat, f.lng, f.accuracy, if (f.courseKnown) f.course else -1.0) else ""
+        // Moving faster than a brisk walk, the way you're going (the GPS's) shows as the pointer; slower,
+        // or standing still, the compass shows the way the phone points as a soft cone.
+        val moving = f.courseKnown && f.speed > 2.5
+        val compass = LocationService.heading?.takeIf { !moving && elapsedRealtime() - LocationService.headingAt < 5_000 }
+        val wide = Compass.wide(LocationService.headingAccuracy)
+        val key = if (show) fmt("%.6f,%.6f,%.0f,%.0f,%.0f,%s", f.lat, f.lng, f.accuracy, if (f.courseKnown) f.course else -1.0, compass ?: -1.0, wide) else ""
         if (key == lastMeKey) return
         lastMeKey = key
         if (!show) { setShape(st, "vela-me", emptyList()); return }
         // Metres to screen points at zoom 0, so the map can grow the accuracy ring with the zoom.
         val r0 = f.accuracy * 512 / (40_075_016.686 * cos(f.lat * PI / 180))
-        setShape(st, "vela-me", listOf(point(f.coord, mapOf("r0" to r0, "bearing" to if (f.courseKnown && f.speed > 0.5) f.course else null))))
+        setShape(st, "vela-me", listOf(point(f.coord, mapOf("r0" to r0,
+            "bearing" to if (compass == null && f.courseKnown && f.speed > 0.5) f.course else null,
+            "cone" to compass, "coneIcon" to if (wide) "me-cone-wide" else "me-cone"))))
     }
 
     /** A PNG of the map as it is on screen (for "Share diagnostics"), or null if it can't be made within a few seconds. */
@@ -347,6 +356,11 @@ class KiteMap(private val model: AppModel) {
         style.addLayer(SymbolLayer("vela-signals", "vela-signals").withProperties(
             iconImage("traffic-light"), iconAllowOverlap(true), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
             iconSize(interpolate(linear(), zoom(), stop(14, 0.75f), stop(17, 1.0f)))).apply { minZoom = 14f })
+        // Railway level crossings on the route: a small sign on the road, nothing that pops up.
+        src("vela-crossings")
+        style.addLayer(SymbolLayer("vela-crossings", "vela-crossings").withProperties(
+            iconImage("level-crossing"), iconAllowOverlap(true), iconIgnorePlacement(true),
+            iconSize(interpolate(linear(), zoom(), stop(13, 0.7f), stop(17, 1.0f)))).apply { minZoom = 13f })
 
         // Live camera photos, under the speed cameras: Windy webcams from zoom 6 (a region), road
         // cameras from zoom 9 (a city). Zoomed out over a busy city (central London) they join into
@@ -475,6 +489,10 @@ class KiteMap(private val model: AppModel) {
             circleColor(c(0x14B8A6)), circleOpacity(0.15f),
             circleRadius(Expression(listOf("interpolate", listOf("exponential", 2), listOf("zoom"),
                 0, listOf("get", "r0"), 22, listOf("*", listOf("get", "r0"), 4_194_304))))))
+        style.addLayer(SymbolLayer("vela-me-cone", "vela-me").withProperties(
+            iconImage(get("coneIcon")), iconRotate(get("cone")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+            iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP), iconAllowOverlap(true), iconIgnorePlacement(true))
+            .apply { setFilter(has("cone")) })
         style.addLayer(SymbolLayer("vela-me-heading", "vela-me").withProperties(
             iconImage("me-heading"), iconRotate(get("bearing")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
             iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP), iconAllowOverlap(true), iconIgnorePlacement(true))
@@ -552,6 +570,7 @@ class KiteMap(private val model: AppModel) {
         renderCameras(style)
         renderLiveCams(m, style)
         renderSignals(style)
+        renderCrossings(style)
         renderRoadName(style)
         renderWaze(style)
         updateHeat()
@@ -668,6 +687,14 @@ class KiteMap(private val model: AppModel) {
         if (key == lastSignalsKey) return
         lastSignalsKey = key
         setShape(style, "vela-signals", lights.map { point(it) })
+    }
+
+    private fun renderCrossings(style: Style) {
+        val list = model.nav?.routeCrossings ?: emptyList()
+        val key = list.joinToString(";") { fmt("%.5f,%.5f", it.lat, it.lng) }
+        if (key == lastCrossingsKey) return
+        lastCrossingsKey = key
+        setShape(style, "vela-crossings", list.map { point(it) })
     }
 
     private fun renderWaze(style: Style) {

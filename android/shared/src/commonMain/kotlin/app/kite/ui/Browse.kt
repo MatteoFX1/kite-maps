@@ -117,6 +117,11 @@ fun BrowseOverlay(model: AppModel) {
             if (focused) SuggestionsPanel(model) { focus.clearFocus(); focused = false }
             val n = model.notice
             if (n != null && !focused) NoticeBanner(n) { model.notice = null }
+            // Moved the map away from the results: one tap searches where you're looking now.
+            AnimatedVisibility(model.searchHere && !focused && model.selected == null && model.results.isNotEmpty() && !model.searching,
+                Modifier.align(Alignment.CenterHorizontally), enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut()) {
+                SearchHereButton { model.searchThisArea() }
+            }
             // Messages don't stay forever: a "saved" note goes after a few seconds, others a bit
             // later, and "No internet" as soon as the phone is back online.
             if (n != null) LaunchedEffect(n, Connectivity.online) {
@@ -140,6 +145,17 @@ fun BrowseOverlay(model: AppModel) {
             // Backed out before searching: nothing is shown, so the words go too.
             if (model.results.isEmpty() && model.selected == null && !model.searching) model.query = ""
         } else model.clearSearch()
+    }
+}
+
+/** "Search this area", under the search bar once the map has moved away from the results. */
+@Composable
+private fun SearchHereButton(onClick: () -> Unit) {
+    val dark = LocalDark.current
+    Row(Modifier.height(46.dp).glass(CircleShape).tap(onClick).padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(Icons.Filled.Refresh, null, tint = Vela.accentText(dark), modifier = Modifier.size(20.dp))
+        Text("Search this area", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
     }
 }
 

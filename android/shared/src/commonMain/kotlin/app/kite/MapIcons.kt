@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -113,6 +114,8 @@ object MapIcons {
         style.addImage("pin-origin", originDot())
         style.addImage("puck", puck(dark))
         style.addImage("me-dot", meDot())
+        style.addImage("me-cone", meCone(26f))
+        style.addImage("me-cone-wide", meCone(46f))
         style.addImage("me-heading", meHeading())
         // The picked route's time in bright teal; the others dark grey (Matteo, 2026-11-22).
         style.addImage("bubble-sel", bubble(c(0x2DD4BF), c(0x063F39)))
@@ -122,6 +125,7 @@ object MapIcons {
         style.addImage("cam-plate", plateCamera())
         style.addImage("cam-surveillance", badge(c(0x22863A)) { cv, _ -> drawIcon(cv, Icons.Filled.Videocam, RectF(12f, 12f, 34f, 34f), Color.WHITE) })
         style.addImage("traffic-light", trafficLight())
+        style.addImage("level-crossing", levelCrossing())
         // Live camera photos: sky blue for road cameras, violet for Windy's scenic webcams.
         style.addImage("livecam-road", dot(Icons.Filled.Videocam, c(0x0284C7)))
         style.addImage("livecam-web", dot(Icons.Filled.Landscape, c(0x7C3AED)))
@@ -157,6 +161,15 @@ object MapIcons {
         cv.drawRoundRect(RectF(0f, 0f, 14f, 30f), 5f, 5f, paint(Color.WHITE))
         cv.drawRoundRect(RectF(1.5f, 1.5f, 12.5f, 28.5f), 4f, 4f, paint(c(0x263238)))
         listOf(0xFF3B30L, 0xFFB300L, 0x34C759L).forEachIndexed { i, col -> cv.drawOval(RectF(3.5f, 3.5f + i * 8, 10.5f, 10.5f + i * 8), paint(c(col))) }
+    }
+
+    /** A railway level crossing: the red cross of the UK's warning sign, on a white tile. */
+    fun levelCrossing() = image(26f, 26f) { cv ->
+        cv.drawRoundRect(RectF(1f, 2f, 25f, 26f), 7f, 7f, paint(c(0x000000, 0.18f)))
+        cv.drawRoundRect(RectF(1f, 1f, 25f, 25f), 7f, 7f, paint(Color.WHITE))
+        val red = paint(c(0xC62828), Fill.STROKE, 3.4f)
+        cv.drawLine(7f, 7f, 19f, 19f, red)
+        cv.drawLine(19f, 7f, 7f, 19f, red)
     }
 
     fun plateCamera() = badge(c(0x7B1FA2)) { cv, purple ->
@@ -249,6 +262,26 @@ object MapIcons {
     fun meHeading() = image(48f, 48f) { cv ->
         val p = Path().apply { moveTo(24f, 2f); lineTo(32f, 14f); quadraticTo(24f, 10f, 16f, 14f); close() }
         cv.drawPath(p, paint(c(0x14B8A6)))
+    }
+
+    /**
+     * The soft beam from your dot the way the phone points (drawn pointing up, the map turns it),
+     * [half] degrees either side: wider when the compass is unsure. Its tip is the image's middle,
+     * so it sits on the dot.
+     */
+    fun meCone(half: Float) = image(120f, 120f) { cv ->
+        val r = 58f
+        val p = Path().apply {
+            moveTo(60f, 60f)
+            arcTo(RectF(60f - r, 60f - r, 60f + r, 60f + r), -90f - half, half * 2, false)
+            close()
+        }
+        val teal = CColor(c(0x14B8A6))
+        val shade = Paint().apply {
+            isAntiAlias = true
+            shader = RadialGradientShader(Offset(60f, 60f), r, listOf(teal.copy(alpha = 0.5f), teal.copy(alpha = 0.22f), teal.copy(alpha = 0f)), listOf(0f, 0.55f, 1f))
+        }
+        cv.drawPath(p, shade)
     }
 
     /** A chevron along the route line, pointing the way you go. */
