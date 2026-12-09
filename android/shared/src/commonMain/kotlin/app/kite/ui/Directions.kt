@@ -248,8 +248,12 @@ fun tripPeek(d: DirectionsState?): androidx.compose.ui.unit.Dp {
     val r = d.route
     // One small card for the picked route, then the mode button and Go: the rest of the screen is map.
     val base = if (r == null) 300 else 222 + if (slowNow(r)) 24 else 0
-    return (base + row + if (closingWarning(d) != null) 36 else 0).dp
+    val notes = if (chargesHeight > 0.dp) chargesHeight + 12.dp else 0.dp
+    return (base + row + if (closingWarning(d) != null) 36 else 0).dp + notes
 }
+
+/** How tall the charge and clean air notes under the picked route are right now (0 when there are none). */
+private var chargesHeight by mutableStateOf(0.dp)
 
 @Composable
 private fun RouteOptionsButton(model: AppModel) {
@@ -540,6 +544,11 @@ fun RouteCharges(route: Route) {
         val found = withContext(Dispatchers.Default) { RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) }
         if (found.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = found
     }
+    // The sheet at rest grows by the height of these notes, so one is never cut in half at the bottom of the screen.
+    val density = LocalDensity.current
+    DisposableEffect(Unit) { onDispose { chargesHeight = 0.dp } }
+    if (charges.isEmpty()) { SideEffect { chargesHeight = 0.dp }; return }
+    Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(if (c.zone) Icons.Filled.Eco else Icons.Filled.CurrencyPound, null,
@@ -553,6 +562,7 @@ fun RouteCharges(route: Route) {
                 Text(Fmt.clock(c.note), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
             }
         }
+    }
     }
 }
 
