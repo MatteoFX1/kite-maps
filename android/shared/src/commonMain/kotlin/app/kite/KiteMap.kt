@@ -1014,9 +1014,15 @@ class KiteMap(private val model: AppModel) {
         // that none hides behind another. "Far enough" is a share of the area all the routes cover, because that area
         // is what the map frames while choosing. The other routes choose first, as they often differ only for a short
         // stretch; the picked route is drawn on top, so its bubble may then sit anywhere along it that is clear.
+        // A bubble is about a quarter of the screen wide and well under half as tall, so up-and-down distance counts
+        // for more than sideways distance when judging whether two would touch.
         val all = d.current.flatMap { it.polyline }
-        val span = if (all.isEmpty()) 0.0 else LatLng(all.minOf { it.lat }, all.minOf { it.lng }).distanceTo(LatLng(all.maxOf { it.lat }, all.maxOf { it.lng }))
-        val apart = span * 0.14
+        val mid = if (all.isEmpty()) 0.0 else (all.minOf { it.lat } + all.maxOf { it.lat }) / 2
+        val mx = 111_320.0 * kotlin.math.cos(mid * kotlin.math.PI / 180)
+        val wide = if (all.isEmpty()) 0.0 else (all.maxOf { it.lng } - all.minOf { it.lng }) * mx
+        val tall = if (all.isEmpty()) 0.0 else (all.maxOf { it.lat } - all.minOf { it.lat }) * 111_320.0
+        val apart = maxOf(wide, tall * 0.65) * 0.3
+        fun gap(a: LatLng, b: LatLng) = kotlin.math.hypot((a.lng - b.lng) * mx, (a.lat - b.lat) * 111_320.0 * 2.5)
         val placed = mutableMapOf<Int, LatLng>()
         val pins = d.current.flatMap { listOfNotNull(it.polyline.firstOrNull(), it.polyline.lastOrNull()) }
         val order = d.current.indices.sortedBy { d.current[it].id == r.id }
@@ -1025,13 +1031,13 @@ class KiteMap(private val model: AppModel) {
             val others = d.current.filterIndexed { j, _ -> j != i }.map { it.polyline }
             val cc = Geo.cumulative(route.polyline)
             val len = cc.last()
-            val spots = listOf(0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9, 0.15, 0.85, 0.1, 0.55, 0.45, 0.65, 0.35, 0.75, 0.25)
+            val spots = listOf(0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9, 0.15, 0.85, 0.1, 0.55, 0.45, 0.65, 0.35, 0.75, 0.25, 0.05, 0.95, 0.12, 0.88, 0.07, 0.93)
                 .map { Geo.point(route.polyline, len * it, cc) }
             val own = spots.filter { pt -> others.none { o -> o.any { it.distanceTo(pt) < 120 } } }
             // The destination pin (and its name under it) and the start dot count as taken too.
-            fun clear(pt: LatLng) = (placed.values + pins).minOfOrNull { it.distanceTo(pt) } ?: Double.MAX_VALUE
+            fun clear(pt: LatLng) = (placed.values + pins).minOfOrNull { gap(it, pt) } ?: Double.MAX_VALUE
             val anywhere = if (route.id == r.id) spots.firstOrNull { clear(it) >= apart } else null
-            placed[i] = own.firstOrNull { clear(it) >= apart } ?: anywhere ?: own.maxByOrNull { clear(it) } ?: spots.maxByOrNull { clear(it) } ?: spots.first()
+            placed[i] = own.firstOrNull { clear(it) >= apart } ?: anywhere ?: (if (route.id == r.id) spots else own).maxByOrNull { clear(it) } ?: spots.maxByOrNull { clear(it) } ?: spots.first()
         }
         val bubbles = d.current.mapIndexed { i, route ->
             point(placed.getValue(i), mapOf("label" to Fmt.duration(route.durationSeconds), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
