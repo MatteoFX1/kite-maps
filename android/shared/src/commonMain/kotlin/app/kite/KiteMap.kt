@@ -1010,18 +1010,29 @@ class KiteMap(private val model: AppModel) {
             setShape(style, "vela-next-road", nextRoad?.let { (at, name) -> listOf(point(at, mapOf("label" to name))) } ?: emptyList())
         }
         if (n != null || d == null) { setShape(style, "vela-route-bubbles", emptyList()); return }
-        val bubbles = d.current.mapIndexed { i, route ->
+        // Each time bubble sits on a stretch only its own route uses, and far enough from the bubbles already placed
+        // that none hides behind another. "Far enough" is a share of the area all the routes cover, because that area
+        // is what the map frames while choosing. The other routes choose first, as they often differ only for a short
+        // stretch; the picked route is drawn on top, so its bubble may then sit anywhere along it that is clear.
+        val all = d.current.flatMap { it.polyline }
+        val span = if (all.isEmpty()) 0.0 else LatLng(all.minOf { it.lat }, all.minOf { it.lng }).distanceTo(LatLng(all.maxOf { it.lat }, all.maxOf { it.lng }))
+        val apart = span * 0.14
+        val placed = mutableMapOf<Int, LatLng>()
+        val order = d.current.indices.sortedBy { d.current[it].id == r.id }
+        for (i in order) {
+            val route = d.current[i]
             val others = d.current.filterIndexed { j, _ -> j != i }.map { it.polyline }
             val cc = Geo.cumulative(route.polyline)
             val len = cc.last()
-            var spot = Geo.point(route.polyline, len * 0.5, cc)
-            // Routes often share most of their roads: look along the whole route (middle first) for a spot only
-            // this one passes, so each time bubble sits on its own line and none hides under another.
-            for (f in listOf(0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9, 0.15, 0.85, 0.1)) {
-                val pt = Geo.point(route.polyline, len * f, cc)
-                if (others.none { o -> o.any { it.distanceTo(pt) < 120 } }) { spot = pt; break }
-            }
-            point(spot, mapOf("label" to Fmt.duration(route.durationSeconds), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
+            val spots = listOf(0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9, 0.15, 0.85, 0.1, 0.55, 0.45, 0.65, 0.35, 0.75, 0.25)
+                .map { Geo.point(route.polyline, len * it, cc) }
+            val own = spots.filter { pt -> others.none { o -> o.any { it.distanceTo(pt) < 120 } } }
+            fun clear(pt: LatLng) = placed.values.minOfOrNull { it.distanceTo(pt) } ?: Double.MAX_VALUE
+            val anywhere = if (route.id == r.id) spots.firstOrNull { clear(it) >= apart } else null
+            placed[i] = own.firstOrNull { clear(it) >= apart } ?: anywhere ?: own.maxByOrNull { clear(it) } ?: spots.maxByOrNull { clear(it) } ?: spots.first()
+        }
+        val bubbles = d.current.mapIndexed { i, route ->
+            point(placed.getValue(i), mapOf("label" to Fmt.duration(route.durationSeconds), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
         }
         setShape(style, "vela-route-bubbles", bubbles)
     }
