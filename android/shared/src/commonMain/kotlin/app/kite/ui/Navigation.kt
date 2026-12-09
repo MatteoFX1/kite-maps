@@ -138,7 +138,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         }
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
         Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (nav.arrived) {
                     ArrivedCard(nav.destination.name, if (nav.route.mode == TravelMode.DRIVE) ({ model.saveParking() }) else null,
                         note = if (nav.wazeWarned > 0) "Waze drivers warned you about ${nav.wazeWarned} report${if (nav.wazeWarned == 1) "" else "s"} on the way" else null) {
@@ -200,7 +200,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().popIn(), verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val limitDrop = nav.limitDropAhead
                     SpeedBadge(nav.speedMps, nav.speedLimitKmh, limitDrop)
@@ -244,7 +244,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
             // A faster way: two big buttons instead of the route just changing under you.
             // Arriving answers the end-trip question: the trip bar's Done takes over.
             val offer = nav.fasterOffer?.takeIf { !nav.arrived }
-            AnimatedContent(if (offer != null) 2 else if (confirmEnd && !nav.arrived) 1 else 0, label = "tripbar") { showing ->
+            // The island while driving: the route card shrinks into this bar when you press Go.
+            AnimatedContent(if (offer != null) 2 else if (confirmEnd && !nav.arrived) 1 else 0, Modifier.island(), label = "tripbar") { showing ->
                 if (showing == 2) (offer ?: nav.fasterOffer)?.let { FasterRouteCard(it, onKeep = { nav.keepRoute() }, onTake = { nav.takeFaster() }) }
                 else if (showing == 1) EndTripCard(nav.destination.name, onKeep = { confirmEnd = false }, onEnd = { model.endNavigation() })
                 else TripBar(nav, onEnd = { if (nav.arrived) model.endNavigation() else confirmEnd = true }, onSteps = { showSteps = true })

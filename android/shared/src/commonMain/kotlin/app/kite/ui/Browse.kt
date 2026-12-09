@@ -3,6 +3,9 @@
 package app.kite.ui
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -40,7 +43,11 @@ import androidx.compose.ui.unit.sp
 import app.kite.*
 import app.kite.core.*
 
-/** The map page: a big "Where to?" bar, Home and Work one tap away, and the results or place sheet. */
+/**
+ * The map page. At rest the whole map is free: the island at the bottom holds "Where to?", Home,
+ * Work, Saved and Settings. Tap "Where to?" and the search bar comes down from the top with the
+ * keyboard; pick a place and the island grows into its card.
+ */
 @Composable
 fun BrowseOverlay(model: AppModel) {
     val dark = LocalDark.current
@@ -70,7 +77,7 @@ fun BrowseOverlay(model: AppModel) {
 
         // Map buttons: layers, parking and the 3D/2D/north-up button on the right, under the top cards.
         Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(sides).padding(horizontal = 16.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top = if (wide) 12.dp else if (idle) (if (model.resumeOffer != null) 266.dp else 166.dp) else 76.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = if (wide) 12.dp else if (idle) (if (model.resumeOffer != null) 200.dp else 100.dp) else 76.dp)) {
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     MapFab(Icons.Outlined.Layers) { model.showLayers = true }
@@ -87,7 +94,7 @@ fun BrowseOverlay(model: AppModel) {
             }
             Spacer(Modifier.weight(1f))
             if (sheetH < full * 0.6f) {
-                Row(Modifier.fillMaxWidth().padding(bottom = if (hasSheet) (sheetH - navBottom).coerceAtLeast(0.dp) + 14.dp else navBottom + 80.dp),
+                Row(Modifier.fillMaxWidth().padding(bottom = if (hasSheet) (sheetH - navBottom).coerceAtLeast(0.dp) + 14.dp else navBottom + if (idle) 160.dp else 80.dp),
                     verticalAlignment = Alignment.Bottom) {
                     if (idle) WazeMapChips(model)
                     Spacer(Modifier.weight(1f))
@@ -96,26 +103,37 @@ fun BrowseOverlay(model: AppModel) {
             }
         }
 
-        AnimatedVisibility(hasSheet, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        // The island grows into the card (and back), so the card fades in on top of it; with the
+        // search open there's no island, and the card comes up from the bottom as before.
+        AnimatedVisibility(hasSheet, Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(tween(160)) + slideInVertically(tween(320)) { it / 5 }, exit = fadeOut(tween(140)) + slideOutVertically(tween(220)) { it / 3 }) {
             val place = model.selected
             if (place != null) {
                 key(place.id) {
-                    BottomSheet(model.detent, { model.detent = it }, full, 230.dp, topClearance = sheetClearance,
+                    BottomSheet(model.detent, { model.detent = it }, full, 230.dp, topClearance = sheetClearance, showing = hasSheet,
                         header = { PlaceHeader(model, place) }, content = { PlaceBody(model, place) })
                 }
             } else {
-                BottomSheet(model.detent, { model.detent = it }, full, 230.dp, topClearance = sheetClearance,
+                BottomSheet(model.detent, { model.detent = it }, full, 230.dp, topClearance = sheetClearance, showing = hasSheet,
                     header = { ResultsHeader(model) }, content = { ResultsList(model) })
             }
         }
 
-        AnimatedVisibility(idle, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
-            KiteDock(model)
+        AnimatedVisibility(idle, Modifier.align(Alignment.BottomCenter), enter = fadeIn(tween(220)), exit = fadeOut(tween(120))) {
+            HomeIsland(model, showing = idle) { focused = true }
         }
 
         Column((if (wide) Modifier.width(minOf(460.dp, maxWidth * 0.6f)) else Modifier.fillMaxWidth()).statusBarsPadding().windowInsetsPadding(sides)
             .padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SearchBar(model, focused, { focused = it }, unfocus = { focus.clearFocus(); focused = false })
+            // The search bar is only on screen while searching or with a place or results up: it
+            // slides down from the top, and back up when the map is at rest.
+            val bar by animateFloatAsState(if (idle) 0f else 1f, tween(280), label = "searchbar")
+            Box(Modifier.layout { measurable, constraints ->
+                val p = measurable.measure(constraints)
+                layout(p.width, (p.height * bar).toInt()) { if (bar > 0.01f) p.placeWithLayer(0, -(p.height * (1f - bar)).toInt()) { alpha = bar } }
+            }) {
+                SearchBar(model, focused, { focused = it }, unfocus = { focus.clearFocus(); focused = false })
+            }
             if (focused) SuggestionsPanel(model) { focus.clearFocus(); focused = false }
             val n = model.notice
             if (n != null && !focused) NoticeBanner(n) { model.notice = null }
@@ -147,6 +165,56 @@ fun BrowseOverlay(model: AppModel) {
             // Backed out before searching: nothing is shown, so the words go too.
             if (model.results.isEmpty() && model.selected == null && !model.searching) model.query = ""
         } else model.clearSearch()
+    }
+}
+
+/**
+ * The island at rest: "Where to?" across the top, then Home and Work one tap away, and Saved and
+ * Settings (they used to be tabs along the bottom). Everything is at least 52 high, for a phone holder.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeIsland(model: AppModel, showing: Boolean, onSearch: () -> Unit) {
+    val dark = LocalDark.current
+    val s = AppSettings
+    Column(Modifier.navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+        .padding(horizontal = 12.dp).padding(bottom = 10.dp).widthIn(max = 520.dp).fillMaxWidth()
+        .island(showing).glass(RoundedCornerShape(34.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(Vela.chip(dark)).tap(onSearch).padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Filled.Search, null, tint = Vela.accentText(dark), modifier = Modifier.size(26.dp))
+            Text("Where to?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @Composable
+            fun place(icon: androidx.compose.ui.graphics.vector.ImageVector, color: androidx.compose.ui.graphics.Color, title: String, p: Place?, kind: PickKind) {
+                var menu by remember { mutableStateOf(false) }
+                Box(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth().height(52.dp).clip(CircleShape).background(Vela.chip(dark))
+                        .combinedClickable(onClick = { if (p != null) model.openDirections(p) else model.picking = kind }, onLongClick = { if (p != null) menu = true })
+                        .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                        Icon(icon, null, tint = if (p == null) Vela.muted(dark) else color, modifier = Modifier.size(22.dp))
+                        Text(if (p == null) "Set ${title.lowercase()}" else title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    DropdownMenu(menu, { menu = false }) {
+                        DropdownMenuItem(text = { Text("Change ${title.lowercase()}") }, leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                            onClick = { menu = false; model.picking = kind })
+                    }
+                }
+            }
+            @Composable
+            fun page(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, tab: AppTab) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Vela.chip(dark)).tap { model.tab = tab }, contentAlignment = Alignment.Center) {
+                    Icon(icon, title, tint = primaryText, modifier = Modifier.size(24.dp))
+                }
+            }
+            place(Icons.Filled.Home, Vela.routeBlue, "Home", s.home, PickKind.HOME)
+            place(Icons.Filled.Work, androidx.compose.ui.graphics.Color(0xFF8B5CF6), "Work", s.work, PickKind.WORK)
+            page(Icons.Filled.Bookmark, "Saved", AppTab.SAVED)
+            page(Icons.Filled.Settings, "Settings", AppTab.SETTINGS)
+        }
     }
 }
 

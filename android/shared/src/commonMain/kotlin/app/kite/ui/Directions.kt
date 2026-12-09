@@ -68,14 +68,17 @@ fun DirectionsOverlay(model: AppModel) {
         val full = maxHeight
         Box(Modifier.align(Alignment.BottomCenter)) {
             BottomSheet(model.detent, { model.detent = it }, full, tripPeek(d),
-                topClearance = statusTop + 6.dp + cardHeight + 16.dp,
+                topClearance = statusTop + 6.dp + (if (d != null && slimTrip(d)) 0.dp else cardHeight + 16.dp),
                 header = { TripHeader(model) }, content = { TripBody(model) })
         }
         if (d != null) {
-            Box(Modifier.statusBarsPadding().padding(top = 6.dp).onSizeChanged { cardHeight = with(density) { it.height.toDp() } }) {
+            // The plain trip keeps the top of the map clear: its from/to row is in the island (see TripHeader).
+            // With stops or another start, the full box is back at the top so each can be changed.
+            val top = if (slimTrip(d)) 0.dp else cardHeight
+            if (!slimTrip(d)) Box(Modifier.statusBarsPadding().padding(top = 6.dp).fromTop().onSizeChanged { cardHeight = with(density) { it.height.toDp() } }) {
                 EndpointsCard(model, d)
             }
-            Box(Modifier.statusBarsPadding().padding(top = 6.dp + cardHeight + 14.dp).padding(horizontal = 16.dp).fillMaxWidth(),
+            Box(Modifier.statusBarsPadding().padding(top = 6.dp + top + (if (slimTrip(d)) 0.dp else 14.dp)).padding(horizontal = 16.dp).fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter) {
                 AvoidRoadCard(model, d)
             }
@@ -87,7 +90,6 @@ fun DirectionsOverlay(model: AppModel) {
 @Composable
 fun EndpointsCard(model: AppModel, state: DirectionsState) {
     val dark = LocalDark.current
-    if (state.stops.isEmpty() && state.origin == null) { SlimEndpoints(model, state); return }
     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(24.dp)).padding(start = 6.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(48.dp).clip(CircleShape).tap { model.closeDirections() }, contentAlignment = Alignment.Center) {
@@ -131,8 +133,7 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
 @Composable
 private fun SlimEndpoints(model: AppModel, state: DirectionsState) {
     val dark = LocalDark.current
-    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 60.dp).glass(RoundedCornerShape(30.dp))
-        .padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 6.dp, end = 12.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.size(48.dp).clip(CircleShape).tap { model.closeDirections() }, contentAlignment = Alignment.Center) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = primaryText, modifier = Modifier.size(26.dp))
@@ -236,14 +237,18 @@ fun closingWarning(d: DirectionsState): ClosingCheck.Warning? {
     return ClosingCheck.warning(d.destination.statusText, now.hour * 60 + now.minute, r.durationSeconds)
 }
 
+/** A plain trip: from where you are, no stops. Its from/to row lives in the island, not in a box at the top. */
+fun slimTrip(d: DirectionsState): Boolean = d.stops.isEmpty() && d.origin == null
+
 /** How tall the sheet sits at rest, so everything above the fold (cards, Go, modes) is in view. */
 fun tripPeek(d: DirectionsState?): androidx.compose.ui.unit.Dp {
     if (d == null) return 300.dp
-    if (d.transit) return 200.dp
+    val row = if (slimTrip(d)) 62 else 0
+    if (d.transit) return (200 + row).dp
     val r = d.route
     // One small card for the picked route, then the mode button and Go: the rest of the screen is map.
     val base = if (r == null) 300 else 222 + if (slowNow(r)) 24 else 0
-    return (base + if (closingWarning(d) != null) 36 else 0).dp
+    return (base + row + if (closingWarning(d) != null) 36 else 0).dp
 }
 
 @Composable
@@ -360,6 +365,7 @@ fun TripHeader(model: AppModel) {
     val dark = LocalDark.current
     val ctx = Phone
     val picked = d.route
+    if (slimTrip(d)) SlimEndpoints(model, d)
     if (!d.transit && picked != null) {
         // "A · Map first" (Matteo, 2026-11-22): only the picked route here, small. The others are the grey
         // lines on the map; tap one or its time bubble to switch. All of them are listed further down too.

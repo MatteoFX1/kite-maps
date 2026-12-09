@@ -64,7 +64,7 @@ fun CruiseOverlay(model: AppModel, cruise: Cruise) {
 @Composable
 fun CruiseBar(ref: String?, onClose: () -> Unit) {
     val dark = LocalDark.current
-    Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().height(64.dp).glass(CircleShape).padding(horizontal = 6.dp),
+    Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().height(64.dp).island().glass(CircleShape).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(56.dp).clip(CircleShape).tap(onClose), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Close, "Back to the map", tint = if (dark) hex(0xFCA5A5) else Vela.closed, modifier = Modifier.size(28.dp))

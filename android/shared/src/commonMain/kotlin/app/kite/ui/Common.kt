@@ -2,6 +2,8 @@
 
 package app.kite.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -49,6 +51,52 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
+/**
+ * The island (look "C · Island", Matteo 2026-12-09): one shape at the bottom of the map that is the
+ * search bar, then grows into the place card, the route card, and shrinks into the trip bar while
+ * driving. Each of those marks its box with [island]; when one takes over from another, the box
+ * glides and resizes from the old one's place to the new one's instead of the screen cutting.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+class IslandHost(val shared: SharedTransitionScope, val screen: AnimatedVisibilityScope)
+
+val LocalIsland = compositionLocalOf<IslandHost?> { null }
+
+/** Calm, with no bounce: the island settles into its new shape in about a third of a second. */
+private val islandMove = spring<androidx.compose.ui.geometry.Rect>(dampingRatio = 0.9f, stiffness = 260f)
+
+/** Marks this box as the island. [showing] is false for a box that's on its way out. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.island(showing: Boolean = true): Modifier {
+    val host = LocalIsland.current ?: return this
+    val here = host.screen.transition.targetState == EnterExitState.Visible
+    return with(host.shared) {
+        this@island.sharedElementWithCallerManagedVisibility(rememberSharedContentState("island"), showing && here,
+            boundsTransform = { _, _ -> islandMove })
+    }
+}
+
+/** Cards that aren't the island (the turn banner, the from/to box): they slide in from the top and fade, and leave the same way. */
+@Composable
+fun Modifier.fromTop(): Modifier {
+    val host = LocalIsland.current ?: return this
+    return with(host.screen) {
+        this@fromTop.animateEnterExit(enter = slideInVertically(tween(320)) { -it / 2 } + fadeIn(tween(240)),
+            exit = slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(160)))
+    }
+}
+
+/** Buttons and badges at the sides: they fade and grow in a touch, and fade out. */
+@Composable
+fun Modifier.popIn(): Modifier {
+    val host = LocalIsland.current ?: return this
+    return with(host.screen) {
+        this@popIn.animateEnterExit(enter = fadeIn(tween(260, delayMillis = 80)) + scaleIn(tween(260, delayMillis = 80), initialScale = 0.85f),
+            exit = fadeOut(tween(140)))
+    }
+}
+
 /** A tap target with no ripple flash, for rows that change color themselves. */
 fun Modifier.tap(onClick: () -> Unit): Modifier = this.clickable(onClick = onClick)
 
@@ -65,6 +113,8 @@ fun BottomSheet(
     peekHeight: Dp = 230.dp,
     /** Room kept clear above the sheet at full height (the directions from/to card). */
     topClearance: Dp = 0.dp,
+    /** Whether this sheet is the island right now (false while it's sliding away). */
+    showing: Boolean = true,
     header: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -134,6 +184,7 @@ fun BottomSheet(
             .padding(bottom = if (floating) 8.dp else 0.dp)
             .fillMaxWidth()
             .height(with(density) { current.toDp() })
+            .island(showing)
             .shadow(14.dp, shape)
             .clip(shape)
             .background(Vela.sheet(dark).copy(alpha = 0.97f))
@@ -157,36 +208,19 @@ fun BottomSheet(
 }
 
 /**
- * The bar along the bottom: Map, Saved and Settings as three icons in one slim see-through pill,
- * each with its name under it (the page you're on in the accent colour). Each is still a big target (72 by 60).
+ * On the Saved and Settings pages the island is one pill, "Map", that takes you back. (The three
+ * tabs along the bottom went with the island look: Saved and Settings open from the island itself.)
  */
 @Composable
 fun KiteDock(model: AppModel, modifier: Modifier = Modifier) {
     val dark = LocalDark.current
     Box(modifier.navigationBarsPadding().padding(bottom = 10.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(Modifier.height(60.dp).glass(CircleShape).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            @Composable
-            fun item(tab: AppTab, icon: ImageVector, title: String) {
-                val on = model.tab == tab
-                // Tabs you're not on in a softer grey, so the one you're on stands out.
-                val c = if (on) Vela.accentText(dark) else if (dark) Color(0xFF7B8798) else Color(0xFF9AA5B4)
-                Column(
-                    Modifier.size(72.dp, 60.dp).clip(CircleShape).clickable {
-                        if (tab != model.tab && model.tab == AppTab.SETTINGS) model.reloadRoutes()
-                        // Settings tapped again from inside a settings page: back to the main list.
-                        if (tab == model.tab && tab == AppTab.SETTINGS) model.settingsHome++
-                        model.tab = tab
-                    },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                ) {
-                    Icon(icon, null, tint = c, modifier = Modifier.size(24.dp))
-                    Text(title, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, color = c,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
-                }
-            }
-            item(AppTab.MAP, Icons.Filled.Map, "Map")
-            item(AppTab.SAVED, Icons.Filled.Bookmark, "Saved")
-            item(AppTab.SETTINGS, Icons.Filled.Settings, "Settings")
+        Row(Modifier.height(60.dp).island().glass(CircleShape).tap {
+            if (model.tab == AppTab.SETTINGS) model.reloadRoutes()
+            model.tab = AppTab.MAP
+        }.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Filled.Map, null, tint = Vela.accentText(dark), modifier = Modifier.size(24.dp))
+            Text("Map", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText)
         }
     }
 }
