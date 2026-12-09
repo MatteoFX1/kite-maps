@@ -200,6 +200,7 @@ fun circleStrokeColor(c: Int) = colour("circle-stroke-color", c)
 fun circleStrokeWidth(v: Float) = p<Float>("circle-stroke-width", v)
 fun circleRadius(e: Expression) = p<Float>("circle-radius", e)
 fun circleRadius(v: Float) = p<Float>("circle-radius", v)
+fun circlePitchAlignment(v: String) = p<String>("circle-pitch-alignment", v)
 fun rasterOpacity(v: Float) = p<Float>("raster-opacity", v)
 fun rasterOpacity(e: Expression) = p<Float>("raster-opacity", e)
 fun rasterFadeDuration(v: Float) = p<Float>("raster-fade-duration", v)
@@ -335,6 +336,9 @@ class Style(base: Map<String, Any?>) {
     }
 
     /** An icon for the map's layers; sent to the map now if it's running, else when it starts. */
+    /** The light on 3D buildings (the style's top-level "light"). */
+    fun setLight(light: Map<String, Any?>) { top["light"] = light }
+
     fun addImage(id: String, image: ImageBitmap) {
         images[id] = image
         map?.let { m -> runCatching { m.style.images.set(id, ResolvedStyleImage(PreparedImage.fromBitmap(image))) } }

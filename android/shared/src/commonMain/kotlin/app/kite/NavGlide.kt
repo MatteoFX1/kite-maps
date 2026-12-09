@@ -60,6 +60,8 @@ class NavGlide {
     private var line: List<LatLng> = emptyList()
     private var cum = DoubleArray(1)
     private var targetAcross = 600.0
+    /** Meters across the screen right now, for things on the map drawn to a size on screen. */
+    val across: Double get() = shownAcross
     private var targetPitch = 50.0
     /** 3D, 2D or north up, from the map button. */
     var look = MapLook.TILTED

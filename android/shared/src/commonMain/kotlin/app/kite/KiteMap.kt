@@ -64,8 +64,16 @@ class KiteMap(private val model: AppModel) {
     private var drawing: Job? = null
     private var drawnRoute = ""
     /** The route's teal: bright on the night map, a deeper teal by day so it stands out on the pale streets. */
-    private val routeFrom get() = if (dark) 0x2DD4BFL else 0x0FA697L
-    private val routeTo get() = if (dark) 0x22D3EEL else 0x0E9FB5L
+    private val routeFrom get() = if (dark) 0x6AD2C0L else 0x19B5A2L
+    private val routeTo get() = routeFrom
+    /** The dark edge round the route, the turn chevrons and Kite's pills. */
+    private val routeInk get() = if (dark) 0x0E1522L else 0x0B5E55L
+    /** Slow traffic on the route: amber, red, dark red. */
+    private val jamColors get() = if (dark) listOf(0xFFB547L, 0xFF5D5DL, 0xD93A4AL) else listOf(0xF59E0BL, 0xEF4444L, 0xB91C1CL)
+    /** The stretch of route just ahead of the car that the flowing dashes run along: where it starts along the route, and how long it is. */
+    private var flowFrom = 0.0
+    private var flowLen = 0.0
+    private var flowJob: Job? = null
     private var trafficDimmed: Boolean? = null
     private var lastMineKey = ""
     private var lastPuckKey = ""
@@ -330,21 +338,23 @@ class KiteMap(private val model: AppModel) {
         fun insert(l: Layer) { if (labels != null) style.addLayerBelow(l, labels) else style.addLayer(l) }
         src("vela-route-alt"); src("vela-route", metrics = true); src("vela-route-traffic"); src("vela-route-done")
 
-        val done = line("vela-route-done", "vela-route-done", c(0x64748B), 10f).withProperties(lineOpacity(0.5f))
-        // Routes you could take instead: grey and thinner, so the picked teal one stands out (Matteo, 2026-11-22).
-        val altEdge = line("vela-route-alt-edge", "vela-route-alt", c(0x334155), 9f).withProperties(lineOpacity(0.9f))
-        val altFill = line("vela-route-alt", "vela-route-alt", c(0x8391A5), 6f)
-        // The route: a soft teal glow under it, a thin dark edge, then the teal line. On the Midnight
-        // map the edge and glow lift it off the roads (Island look, 2026-12-09). No chevrons along it.
-        val glow = line("vela-route-glow", "vela-route", c(0x2DD4BF), 26f).withProperties(lineOpacity(0.2f), lineBlur(10f))
-        val edge = line("vela-route-edge", "vela-route", c(0x06121F), 15f).withProperties(lineOpacity(0f))
-        val fill = line("vela-route-line", "vela-route", c(0x2DD4BF), 10f).withProperties(
-            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(0x2DD4BF))), stop(1, color(c(0x22D3EE))))))
-        val chevrons = SymbolLayer("vela-route-chevrons", "vela-route").withProperties(
-            symbolPlacement(Property.SYMBOL_PLACEMENT_LINE), symbolSpacing(70f), iconImage("route-chevron"),
-            iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconAllowOverlap(true), iconIgnorePlacement(true),
-            iconKeepUpright(false), iconOpacity(0.55f), visibility(Property.NONE)).apply { minZoom = 13f }
-        listOf(done, altEdge, altFill, glow, edge, fill, chevrons).forEach { insert(it) }
+        // Kite's route sits above the road names (they would cut across the line) and under the
+        // road numbers and town names.
+        val aboveNames = if (style.getLayer("highway-shield-non-us") != null) "highway-shield-non-us" else labels
+        fun insertRoute(l: Layer) { if (aboveNames != null) style.addLayerBelow(l, aboveNames) else style.addLayer(l) }
+        src("vela-route-flow", metrics = true)
+        val done = line("vela-route-done", "vela-route-done", c(if (dark) 0x3F4A63 else 0xB5BCC9), 12f)
+        // Routes you could take instead: solid and dark, so the picked teal one is clearly the bright one.
+        val altEdge = line("vela-route-alt-edge", "vela-route-alt", c(if (dark) 0x0E1522 else 0x8E98AA), 13f)
+        val altFill = line("vela-route-alt", "vela-route-alt", c(if (dark) 0x5A6684 else 0xC9D0DC), 8f)
+        // The route: a wide pale band, a dark edge, then the fat teal line. Bright dashes flow along
+        // the stretch just ahead of the car (see paintFlow), and slow traffic melts into the line.
+        val glow = line("vela-route-glow", "vela-route", c(routeFrom), 28f).withProperties(lineOpacity(0.24f))
+        val nearBand = line("vela-route-near-band", "vela-route-flow", c(routeFrom), 40f).withProperties(visibility(Property.NONE))
+        val edge = line("vela-route-edge", "vela-route", c(routeInk), 16f)
+        val fill = line("vela-route-line", "vela-route", c(routeFrom), 10f).withProperties(
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom))), stop(1, color(c(routeTo))))))
+        listOf(done, altEdge, altFill, glow, nearBand, edge, fill).forEach { insertRoute(it) }
 
         src("vela-transit")
         val walk = line("vela-transit-walk", "vela-transit", c(0x5F6368), 5f).withProperties(lineDasharray(arrayOf(0.1f, 1.8f)))
@@ -357,8 +367,11 @@ class KiteMap(private val model: AppModel) {
         for ((level, col) in listOf(1 to 0xF59E0BL, 2 to 0xEF4444L, 3 to 0xB91C1CL)) {
             val l = line("vela-route-traffic-$level", "vela-route-traffic", c(col), 10f)
             l.setFilter(eq(get("level"), literal(level)))
-            insert(l)
+            insertRoute(l)
         }
+        // Just ahead of the car: the traffic colours with soft ends, then the flowing dashes on top.
+        insertRoute(LineLayer("vela-route-near", "vela-route-flow").withProperties(lineWidth(16f), lineJoin(Property.LINE_JOIN_ROUND), visibility(Property.NONE)))
+        insertRoute(line("vela-route-flow", "vela-route-flow", c(0xD8FFF7, 0f), 16f))
 
         src("vela-rail")
         val railCase = line("vela-rail-case", "vela-rail", if (dark) c(0x000000, 0.9f) else c(0xFFFFFF, 0.9f), 5.5f)
@@ -380,8 +393,8 @@ class KiteMap(private val model: AppModel) {
         // numbered blue bubbles, like the speed cameras (Matteo, 2026-11-13).
         grouped("vela-livecams")
         style.addLayer(SymbolLayer("vela-livecams", "vela-livecams").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(false), iconPadding(2f),
-            iconSize(interpolate(linear(), zoom(), stop(6, 0.6f), stop(9, 0.7f), stop(13, 0.9f), stop(16, 1.05f))))
+            iconImage(get("icon")), iconAllowOverlap(false), iconPadding(2f), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            iconSize(interpolate(linear(), zoom(), stop(6, 0.6f), stop(9, 0.7f), stop(13, 0.9f), stop(16, 1.0f))))
             .apply { minZoom = LiveCams.WEBCAM_MIN_ZOOM.toFloat(); setFilter(not(has("point_count"))) })
         groupBubbles(style, "vela-livecams", 0x3B82F6, LiveCams.WEBCAM_MIN_ZOOM.toFloat())
 
@@ -389,11 +402,11 @@ class KiteMap(private val model: AppModel) {
         grouped("vela-cameras")
         val big = eq(get("big"), literal(1))
         style.addLayer(SymbolLayer("vela-cameras", "vela-cameras").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(true),
+            iconImage(get("icon")), iconAllowOverlap(true), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
             iconSize(interpolate(linear(), zoom(),
-                stop(11, switchCase(big, literal(1.0), literal(0.7))),
-                stop(14, switchCase(big, literal(1.33), literal(0.92))),
-                stop(17, switchCase(big, literal(1.65), literal(1.15))))),
+                stop(11, switchCase(big, literal(0.7), literal(0.5))),
+                stop(14, switchCase(big, literal(0.95), literal(0.7))),
+                stop(17, switchCase(big, literal(1.15), literal(0.9))))),
             // While driving, cameras off your route fade back (see renderCameras).
             iconOpacity(coalesce(get("op"), literal(1.0)))).apply { minZoom = 11f; setFilter(not(has("point_count"))) })
         groupBubbles(style, "vela-cameras", 0xFF8A00)
@@ -408,34 +421,37 @@ class KiteMap(private val model: AppModel) {
             rasterFadeDuration(0f), visibility(Property.NONE)), "vela-waze-heat")
         src("vela-waze")
         style.addLayer(SymbolLayer("vela-waze", "vela-waze").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(true),
-            iconSize(interpolate(linear(), zoom(), stop(11, 0.5f), stop(13, 0.62f), stop(15, 0.95f))),
+            iconImage(get("icon")), iconAllowOverlap(true), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            iconSize(interpolate(linear(), zoom(), stop(11, 0.45f), stop(13, 0.58f), stop(15, 0.85f), stop(17, 1.0f))),
             iconOpacity(get("op"))).apply { minZoom = 11f })
         // Every other report (closures, hazards, jams) joins into numbered bubbles when zoomed
         // out, so a busy city stays readable. Police and crashes above always stay on their own.
         grouped("vela-waze-group")
         style.addLayerBelow(SymbolLayer("vela-waze-group", "vela-waze-group").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(true),
-            iconSize(interpolate(linear(), zoom(), stop(11, 0.62f), stop(15, 0.95f))),
+            iconImage(get("icon")), iconAllowOverlap(true), iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            iconSize(interpolate(linear(), zoom(), stop(11, 0.5f), stop(15, 0.85f), stop(17, 1.0f))),
             iconOpacity(get("op"))).apply { minZoom = 11f; setFilter(not(has("point_count"))) }, "vela-waze")
         groupBubbles(style, "vela-waze-group", 0xEF4444)
 
         src("vela-mine")
         style.addLayer(SymbolLayer("vela-mine", "vela-mine").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(true), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
-            textSize(11f), textAnchor(Property.TEXT_ANCHOR_TOP), textOffset(arrayOf(0f, 1.1f)), textOptional(true),
+            iconImage(get("icon")), iconAllowOverlap(true), iconAnchor(Property.ICON_ANCHOR_BOTTOM), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
+            textSize(11f), textAnchor(Property.TEXT_ANCHOR_TOP), textOffset(arrayOf(0f, 0.25f)), textOptional(true),
             textMaxWidth(8f)).apply { minZoom = 9f })
 
         src("vela-results")
         // Pins that would land on top of each other aren't piled up: the best-ranked one shows, and the
         // rest come out as you zoom in (the list has them all). With a place picked, the others fade back.
         style.addLayer(SymbolLayer("vela-results", "vela-results").withProperties(
-            iconImage(get("icon")), iconAllowOverlap(false), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
-            textSize(12f), textAnchor(Property.TEXT_ANCHOR_LEFT), textOffset(arrayOf(1.4f, 0f)), textOptional(true),
+            iconImage(get("icon")), iconAllowOverlap(false), iconAnchor(Property.ICON_ANCHOR_BOTTOM), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
+            textSize(12f), textAnchor(Property.TEXT_ANCHOR_LEFT), textOffset(arrayOf(1.7f, -2.2f)), textOptional(true),
             textMaxWidth(8f), textJustify(Property.TEXT_JUSTIFY_LEFT), symbolSortKey(get("rank")),
             iconOpacity(get("op")), textOpacity(get("op"))))
 
         src("vela-selected")
+        // The end of the route stands on a soft teal circle, like the car.
+        style.addLayer(CircleLayer("vela-dest-ring", "vela-selected").withProperties(
+            circleColor(c(routeFrom)), circleOpacity(0.18f), circleRadius(30f)).apply { setFilter(eq(get("icon"), literal("pin-dest"))) })
         style.addLayer(SymbolLayer("vela-selected", "vela-selected").withProperties(
             iconImage(get("icon")), iconAnchor(get("anchor")), iconAllowOverlap(true), textAllowOverlap(false),
             textField(get("label")), textFont(arrayOf("Noto Sans Bold")), textSize(13f), textAnchor(Property.TEXT_ANCHOR_TOP),
@@ -445,34 +461,24 @@ class KiteMap(private val model: AppModel) {
         for (selected in listOf(false, true)) {
             val b = SymbolLayer("vela-route-bubble-${if (selected) 1 else 0}", "vela-route-bubbles").withProperties(
                 iconImage(if (selected) "bubble-sel" else "bubble-alt"), iconTextFit(Property.ICON_TEXT_FIT_BOTH),
-                iconTextFitPadding(arrayOf(6f, 12f, 6f, 12f)), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
-                textSize(if (selected) 16f else 14f), textColor(if (selected) c(0x04201C) else c(0xE2E8F0)), iconAllowOverlap(true), textAllowOverlap(true))
+                iconTextFitPadding(arrayOf(5f, 14f, 5f, 14f)), textField(get("label")), textFont(arrayOf("Noto Sans Bold")),
+                textSize(if (selected) 17f else 15f), textColor(if (selected) c(0x0E1522) else if (dark) Color.WHITE else c(0x1F2635)), iconAllowOverlap(true), textAllowOverlap(true))
             b.setFilter(eq(get("sel"), literal(if (selected) 1 else 0)))
             style.addLayer(b)
         }
 
+        // The turn: three chevrons on the road you turn onto, lighting up one after another the
+        // way you go (see paintFlow). White with a dark edge.
         src("vela-turn-arrow")
-        val shaft = eq(get("part"), literal("shaft"))
-        val arrowShadow = line("vela-turn-arrow-shadow", "vela-turn-arrow", Color.BLACK, 22f).withProperties(
-            lineOpacity(0.35f), lineBlur(4f), lineTranslate(arrayOf(0f, 2f)))
-        arrowShadow.setFilter(shaft)
-        // A big white arrow with a teal edge, like Waze's, so it's clear at a glance.
-        val arrowEdge = line("vela-turn-arrow-edge", "vela-turn-arrow", c(0x0F766E), 23f); arrowEdge.setFilter(shaft)
-        val arrowLine = line("vela-turn-arrow", "vela-turn-arrow", Color.WHITE, 15f); arrowLine.setFilter(shaft)
-        // The head has a source of its own, updated only when the turn changes: the map fades a symbol
-        // in afresh each time its source changes, which would keep the head see-through.
-        src("vela-turn-head")
-        val head = SymbolLayer("vela-turn-arrow-head", "vela-turn-head").withProperties(
-            iconImage("turn-head"), iconRotate(get("bearing")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
-            iconAllowOverlap(true), iconIgnorePlacement(true))
-        listOf(arrowShadow, arrowEdge, arrowLine, head).forEach { style.addLayer(it) }
+        style.addLayer(line("vela-turn-arrow-edge", "vela-turn-arrow", c(routeInk), 12f))
+        style.addLayer(line("vela-turn-arrow", "vela-turn-arrow", Color.WHITE, 7f))
 
         // The name of the road you're about to turn onto, lit up in a teal pill on the road itself.
         // Its own source, updated only when the turn changes, like the head.
         src("vela-next-road")
         style.addLayer(SymbolLayer("vela-next-road", "vela-next-road").withProperties(
-            iconImage("road-pill"), iconTextFit(Property.ICON_TEXT_FIT_BOTH), iconTextFitPadding(arrayOf(5f, 11f, 5f, 11f)),
-            textField(get("label")), textFont(arrayOf("Noto Sans Bold")), textSize(16f), textColor(c(0x06201C)),
+            iconImage("road-pill"), iconTextFit(Property.ICON_TEXT_FIT_BOTH), iconTextFitPadding(arrayOf(5f, 14f, 5f, 14f)),
+            textField(get("label")), textFont(arrayOf("Noto Sans Bold")), textSize(17f), textColor(c(0x0E1522)),
             textPitchAlignment(Property.TEXT_PITCH_ALIGNMENT_VIEWPORT), iconAllowOverlap(true), textAllowOverlap(true)))
 
         // The road you're on, written on the road just ahead of the car like a painted marking
@@ -514,6 +520,9 @@ class KiteMap(private val model: AppModel) {
             iconImage("me-dot"), iconAllowOverlap(true), iconIgnorePlacement(true)))
 
         src(NavGlide.PUCK)
+        // The car's disc sits on a soft teal circle that lies flat on the map.
+        style.addLayer(CircleLayer("vela-puck-circle", NavGlide.PUCK).withProperties(
+            circleColor(c(routeFrom)), circleOpacity(0.13f), circleRadius(92f), circlePitchAlignment("map")))
         style.addLayer(SymbolLayer(NavGlide.PUCK, NavGlide.PUCK).withProperties(
             iconImage("puck"), iconRotate(get("bearing")), iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
             iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP), iconAllowOverlap(true), iconIgnorePlacement(false)))
@@ -573,10 +582,15 @@ class KiteMap(private val model: AppModel) {
         if (styledDriving != driving) {
             MapStyler.drive(style, driving)
             styledDriving = driving
-            style.getLayer("vela-route-line")?.setProperties(lineWidth(if (navigating) 12f else 10f))
-            style.getLayer("vela-route-edge")?.setProperties(lineWidth(if (navigating) 18f else 14f))
+            // Driving: the fat line of the close view. Choosing a route: slimmer, for the whole trip seen from above.
+            val w = if (navigating) 16f else 10f
+            style.getLayer("vela-route-line")?.setProperties(lineWidth(w))
+            style.getLayer("vela-route-edge")?.setProperties(lineWidth(if (navigating) 24f else 16f))
+            style.getLayer("vela-route-glow")?.setProperties(lineWidth(if (navigating) 40f else 28f))
+            for (level in 1..3) style.getLayer("vela-route-traffic-$level")?.setProperties(lineWidth(w))
         }
-        for (id in listOf("building", "building-3d")) visible(style, id, !s.satellite && !driving)
+        visible(style, "building", !s.satellite && !driving)
+        visible(style, "building-3d", !s.satellite)
         renderResults(style)
         renderRoutes(style)
         renderPuck(style)
@@ -874,7 +888,7 @@ class KiteMap(private val model: AppModel) {
         val list = if (showList) model.visibleResults else emptyList()
         val target = model.nav?.destination ?: model.directions?.destination ?: model.selected
         val stops = model.nav?.stops ?: model.directions?.stops ?: emptyList()
-        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${stops.joinToString(",") { it.id }}"
+        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}"
         if (key == lastResultsKey) return
         lastResultsKey = key
         setShape(style, "vela-results", list.mapIndexedNotNull { i, p ->
@@ -885,7 +899,7 @@ class KiteMap(private val model: AppModel) {
         })
         val sel = mutableListOf<Feature>()
         if (target != null) {
-            sel.add(point(target.location, mapOf("id" to target.id, "icon" to "pin-selected", "anchor" to "bottom", "label" to target.name)))
+            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to target.name)))
             stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to stop.name))) }
             val d = model.directions
             val me = model.userLatLng
@@ -930,6 +944,94 @@ class KiteMap(private val model: AppModel) {
         }
     }
 
+    /**
+     * Slow traffic on the stretch just ahead of the car: the line itself melts from teal into amber
+     * and red and back, and the pale band round it takes the colour too. [spans] are start, end
+     * (meters from the car) and level.
+     */
+    private fun paintNearTraffic(style: Style, spans: List<Triple<Double, Double, Int>>) {
+        val reach = flowLen
+        val segs = spans.filter { it.third >= 1 }.map { Triple(max(it.first, 0.0), min(it.second, reach), jamColors[min(it.third, 3) - 1]) }
+            .filter { it.second - it.first > 1 }.sortedBy { it.first }
+        val on = reach > 0 && segs.isNotEmpty()
+        visible(style, "vela-route-near", on); visible(style, "vela-route-near-band", on)
+        if (!on) return
+        // Colour changes are spread over 12 m, so nothing starts or ends with a hard edge.
+        val ramp = 6.0
+        val pts = ArrayList<Triple<Double, Long, Float>>()
+        var prev: Triple<Double, Double, Long>? = null
+        for (sg in segs) {
+            val q = prev
+            if (q != null && sg.first - q.second < 1.0) {
+                pts.add(Triple(sg.first - ramp, q.third, 1f)); pts.add(Triple(sg.first + ramp, sg.third, 1f))
+            } else {
+                if (q != null) { pts.add(Triple(q.second - ramp, q.third, 1f)); pts.add(Triple(q.second + ramp, q.third, 0f)) }
+                pts.add(Triple(sg.first - ramp, sg.third, 0f)); pts.add(Triple(sg.first + ramp, sg.third, 1f))
+            }
+            prev = sg
+        }
+        prev?.let { pts.add(Triple(it.second - ramp, it.third, 1f)); pts.add(Triple(it.second + ramp, it.third, 0f)) }
+        fun gradient(strength: Float): Expression {
+            val stops = ArrayList<Expression.Stop>()
+            var last = 0.0
+            var end = pts.last()
+            stops.add(stop(0, color(c(pts.first().second, pts.first().third * strength))))
+            for (pt in pts) {
+                var x = (pt.first / reach).coerceAtLeast(0.0)
+                if (x <= last) x = last + 0.002
+                if (x >= 0.997) { end = pt; break }
+                stops.add(stop(x, color(c(pt.second, pt.third * strength)))); last = x
+            }
+            stops.add(stop(1, color(c(end.second, end.third * strength))))
+            return interpolate(linear(), lineProgress(), *stops.toTypedArray())
+        }
+        style.getLayer("vela-route-near")?.setProperties(lineGradient(gradient(1f)))
+        style.getLayer("vela-route-near-band")?.setProperties(lineGradient(gradient(0.3f)))
+    }
+
+    /** Keeps the route's moving parts going while you drive: about 20 pictures a second, and nothing once the trip ends. */
+    private fun startFlow() {
+        if (flowJob?.isActive == true) return
+        val scope = frames ?: return
+        flowJob = scope.launch {
+            val start = nowMillis()
+            while (model.nav != null && styleReady) {
+                style?.let { paintFlow(it, (nowMillis() - start) / 1000.0) }
+                delay(50)
+            }
+        }
+    }
+
+    /**
+     * One picture of the moving parts, [t] seconds in. Bright dashes 44 m apart stream along the
+     * line away from the car at 44 m a second (they are tied to the road, not to the car, so they
+     * never jump as you move), and the three turn chevrons light up one after another.
+     */
+    private fun paintFlow(style: Style, t: Double) {
+        val clear = color(c(0xD8FFF7, 0f)); val bright = color(c(0xD8FFF7))
+        val len = flowLen
+        val stops = ArrayList<Expression.Stop>()
+        stops.add(stop(0, clear))
+        if (len > 0) {
+            val every = 44.0; val half = 9.0
+            var m = (t * 44.0) % every - flowFrom % every
+            while (m > 0) m -= every
+            var last = 0.0
+            while (m < len) {
+                val a = m / len; val b = (m + half) / len; val e = (m + half * 2) / len
+                // Dashes fade out of sight well before the far end.
+                if (a > last + 0.003 && e < 0.85) { stops.add(stop(a, clear)); stops.add(stop(b, bright)); stops.add(stop(e, clear)); last = e }
+                m += every
+            }
+        }
+        stops.add(stop(1, clear))
+        style.getLayer("vela-route-flow")?.setProperties(lineGradient(interpolate(linear(), lineProgress(), *stops.toTypedArray())))
+        fun lit(j: Int) = 0.3 + 0.7 * max(0.0, kotlin.math.sin(t * 20 / 4.5 - j * 1.1))
+        val wave = lineOpacity(Expression.raw("""["match",["get","i"],0,${lit(0)},1,${lit(1)},${lit(2)}]"""))
+        style.getLayer("vela-turn-arrow")?.setProperties(wave)
+        style.getLayer("vela-turn-arrow-edge")?.setProperties(wave)
+    }
+
     private fun renderRoutes(style: Style) {
         var alts = emptyList<Route>()
         var main: Route? = null
@@ -941,23 +1043,21 @@ class KiteMap(private val model: AppModel) {
         val trip = if (n == null) d?.pickedTrip else null
         val key = (if (n == null) "" else "nav") + (trip?.id ?: "") + (main?.id ?: "") + alts.joinToString("") { it.id } + "${(from / 5).toInt()}" +
             (n?.nextManeuver?.alongMeters ?: "") + (main?.trafficSpans?.size ?: 0)
+        if (n != null) startFlow()
         if (key == lastRouteKey) return
         lastRouteKey = key
-        // At night the route always has its dark edge and glow; by day the edge is only for telling
-        // the picked route from the others while choosing, and there's no glow on the pale map.
-        style.getLayer("vela-route-edge")?.setProperties(lineOpacity(if (dark || (n == null && alts.isNotEmpty())) 1f else 0f),
-            lineColor(if (dark) c(0x06121F) else c(0x063F39)))
+        style.getLayer("vela-route-edge")?.setProperties(lineOpacity(1f), lineColor(c(routeInk)))
         if (drawing?.isActive != true) style.getLayer("vela-route-line")?.setProperties(
             lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom))), stop(1, color(c(routeTo))))))
-        style.getLayer("vela-route-glow")?.setProperties(lineOpacity(if (dark) 0.2f else 0f), lineWidth(if (n != null) 32f else 26f))
+        style.getLayer("vela-route-glow")?.setProperties(lineOpacity(0.24f), lineColor(c(routeFrom)))
         setShape(style, "vela-route-alt", alts.map { polyline(it.polyline) })
         setShape(style, "vela-transit", trip?.legs?.filter { it.path.size >= 2 }?.map { leg ->
             polyline(leg.path, mapOf("walk" to if (leg.isWalk) 1 else 0, "color" to hex(leg.color ?: 0x1F6FEB)))
         } ?: emptyList())
         val r = main
         if (r == null) {
-            for (id in listOf("vela-route", "vela-route-traffic", "vela-route-bubbles", "vela-route-done", "vela-turn-arrow", "vela-turn-head", "vela-next-road")) setShape(style, id, emptyList())
-            lastHeadKey = ""; lastNextRoadKey = ""; drawnRoute = ""
+            for (id in listOf("vela-route", "vela-route-flow", "vela-route-traffic", "vela-route-bubbles", "vela-route-done", "vela-turn-arrow", "vela-next-road")) setShape(style, id, emptyList())
+            flowLen = 0.0; lastNextRoadKey = ""; drawnRoute = ""
             return
         }
         val cum = Geo.cumulative(r.polyline)
@@ -968,42 +1068,46 @@ class KiteMap(private val model: AppModel) {
         if (n == null && d != null && r.id != drawnRoute) { drawnRoute = r.id; drawRoute(style) }
         val driven = if (n != null && from > 1) Geo.slice(r.polyline, 0.0, from, cum) else emptyList()
         setShape(style, "vela-route-done", if (driven.size >= 2) listOf(polyline(driven)) else emptyList())
+        // The first stretch ahead of the car carries the flowing dashes and the soft-ended traffic
+        // colours; the plain traffic colours start where it ends.
+        val reach = if (n != null) min(total - from, 520.0) else 0.0
+        flowFrom = from; flowLen = if (reach > 30) reach else 0.0
+        setShape(style, "vela-route-flow", if (flowLen > 0) listOf(polyline(Geo.slice(r.polyline, from, from + reach, cum))) else emptyList())
+        paintNearTraffic(style, r.trafficSpans.map { Triple(it.startMeters - from, it.startMeters + it.lengthMeters - from, it.level) })
         setShape(style, "vela-route-traffic", r.trafficSpans.mapNotNull { s ->
-            val a = max(s.startMeters, from); val b = min(s.startMeters + s.lengthMeters, total)
+            val a = max(s.startMeters, from + flowLen); val b = min(s.startMeters + s.lengthMeters, total)
             if (b <= a) return@mapNotNull null
             val piece = Geo.slice(r.polyline, a, b, cum)
             if (piece.size >= 2) polyline(piece, mapOf("level" to min(s.level, 3))) else null
         })
-        // Turn arrow: 50 m of road before the next turn and 40 m into the new road.
+        // The turn: three chevrons on the new road, 16, 29 and 42 m past the corner (past the exit
+        // of a roundabout), each a V pointing the way you go. Sized for the close driving view and
+        // drawn bigger as the map pulls back at speed, so they stay the same size on screen.
         val m = n?.nextManeuver
         val p = n?.progress
-        var arrow = emptyList<Feature>()
-        var head: Pair<LatLng, Double>? = null
+        var chevrons = emptyList<Feature>()
         var nextRoad: Pair<LatLng, String>? = null
         if (n != null && m != null && p != null && m.type != ManeuverType.ARRIVE && m.type != ManeuverType.DEPART &&
             m.type != ManeuverType.STRAIGHT && m.alongMeters - p.alongMeters < 600) {
-            var end = m.alongMeters + 40
+            var corner = m.alongMeters
             if (m.type == ManeuverType.ROUNDABOUT) {
                 n.route.maneuvers.firstOrNull { it.leavesRoundabout && it.alongMeters > m.alongMeters }?.let {
-                    if (it.alongMeters - m.alongMeters < 250) end = it.alongMeters + 40
+                    if (it.alongMeters - m.alongMeters < 250) corner = it.alongMeters
                 }
             }
-            val a = max(m.alongMeters - 50, from); val b = min(end, total)
-            val shaft = Geo.slice(r.polyline, a, b, cum)
-            if (shaft.size >= 2) {
-                val tip = shaft.last(); val prev = Geo.point(r.polyline, max(a, b - 4), cum)
-                arrow = listOf(polyline(shaft, mapOf("part" to "shaft")))
-                head = tip to Geo.bearing(prev, tip)
+            val k = (model.glide.across / 114.0).coerceIn(1.0, 3.0)
+            chevrons = (0..2).mapNotNull { j ->
+                val at = corner + (16 + 13 * j) * k
+                if (at >= total - 1 || at <= from + 6) return@mapNotNull null
+                val tip = Geo.point(r.polyline, at, cum); val back = Geo.point(r.polyline, at - 3, cum)
+                if (tip == back) return@mapNotNull null
+                val way = Geo.bearing(back, tip)
+                polyline(listOf(Geo.destination(tip, way + 140, 8.5 * k), tip, Geo.destination(tip, way - 140, 8.5 * k)), mapOf("i" to j))
             }
-            // The new road's name, a little way into it, clear of the arrow head.
-            nextRoadName(m)?.let { nextRoad = Geo.point(r.polyline, min(end + 55, total), cum) to it }
+            // The new road's name, a little way into it, clear of the chevrons.
+            nextRoadName(m)?.let { nextRoad = Geo.point(r.polyline, min(corner + 42 * k + 55, total), cum) to it }
         }
-        setShape(style, "vela-turn-arrow", arrow)
-        val headKey = head?.let { (t, b) -> fmt("%.6f,%.6f,%.0f", t.lat, t.lng, b) } ?: ""
-        if (headKey != lastHeadKey) {
-            lastHeadKey = headKey
-            setShape(style, "vela-turn-head", head?.let { (t, b) -> listOf(point(t, mapOf("bearing" to b))) } ?: emptyList())
-        }
+        setShape(style, "vela-turn-arrow", chevrons)
         val nextRoadKey = nextRoad?.let { (at, name) -> fmt("%.6f,%.6f,%s", at.lat, at.lng, name) } ?: ""
         if (nextRoadKey != lastNextRoadKey) {
             lastNextRoadKey = nextRoadKey

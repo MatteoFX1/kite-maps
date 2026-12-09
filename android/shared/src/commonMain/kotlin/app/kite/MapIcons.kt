@@ -107,55 +107,113 @@ object MapIcons {
         cv.restore()
     }
 
+    /** The dark edge round Kite's own map marks: near-black by night, deep teal by day. */
+    private fun ink(dark: Boolean) = if (dark) c(0x0E1522) else c(0x0B5E55)
+    private fun teal(dark: Boolean) = if (dark) c(0x6AD2C0) else c(0x19B5A2)
+    private val markerInk = c(0x0E1522)
+
     fun register(style: Style, dark: Boolean) {
-        for (k in kinds) style.addImage(k.name, dot(k.icon, k.color))
-        style.addImage("cat-default", dot(Icons.Filled.Place, c(0xE8453C)))
-        style.addImage("pin-selected", selectedPin())
-        style.addImage("pin-origin", originDot())
+        for (k in kinds) style.addImage(k.name, smallMarker(k.icon, soft(k.color)))
+        style.addImage("cat-default", smallMarker(Icons.Filled.Place, c(0xFF7A6B)))
+        style.addImage("pin-selected", bigMarker(teal(dark)) { cv -> cv.drawCircle(22f, 21f, 5.5f, paint(markerInk)) })
+        style.addImage("pin-dest", bigMarker(teal(dark)) { cv -> drawIcon(cv, Icons.Filled.SportsScore, RectF(12f, 11f, 32f, 31f), markerInk) })
+        style.addImage("pin-origin", originDot(dark))
         style.addImage("puck", puck(dark))
         style.addImage("me-dot", meDot())
         style.addImage("me-cone", meCone(26f))
         style.addImage("me-cone-wide", meCone(46f))
         style.addImage("me-heading", meHeading())
-        // The picked route's time in bright teal; the others dark grey (Matteo, 2026-11-22).
-        style.addImage("bubble-sel", bubble(c(0x2DD4BF), c(0x063F39)))
-        style.addImage("bubble-alt", bubble(c(0x1B2433), c(0x475569)))
-        style.addImage("road-pill", bubble(c(0x2DD4BF), c(0x0F766E)))
-        style.addImage("cam-speed", speedCamera())
-        style.addImage("cam-plate", plateCamera())
-        style.addImage("cam-surveillance", badge(c(0x22863A)) { cv, _ -> drawIcon(cv, Icons.Filled.Videocam, RectF(12f, 12f, 34f, 34f), Color.WHITE) })
+        // The picked route's time in a teal pill with a dark edge, like the street-name pill; the
+        // others dark by night and white by day, with a quiet edge.
+        style.addImage("bubble-sel", bubble(teal(dark), ink(dark), 2.5f))
+        style.addImage("bubble-alt", if (dark) bubble(c(0x0E1522), c(0x5A6684), 2f) else bubble(Color.WHITE, c(0x8E98AA), 2f))
+        style.addImage("road-pill", bubble(teal(dark), ink(dark), 2.5f))
+        style.addImage("cam-speed", marker(c(0xFF9F1C), 1.12f) { cv -> speedCameraGlyph(cv, markerInk, Color.WHITE) })
+        style.addImage("cam-plate", marker(c(0xB79CFF)) { cv -> plateCameraGlyph(cv, markerInk, Color.WHITE) })
+        style.addImage("cam-surveillance", marker(c(0x5FD08A)) { cv -> drawIcon(cv, Icons.Filled.Videocam, RectF(12f, 12f, 34f, 34f), markerInk) })
         style.addImage("traffic-light", trafficLight())
         style.addImage("level-crossing", levelCrossing())
         // Live camera photos: sky blue for road cameras, violet for Windy's scenic webcams.
-        style.addImage("livecam-road", dot(Icons.Filled.Videocam, c(0x0284C7)))
-        style.addImage("livecam-web", dot(Icons.Filled.Landscape, c(0x7C3AED)))
-        for (k in WazeAlert.Kind.entries) style.addImage("waze-${k.key}", waze(k))
-        style.addImage("turn-head", turnHead())
-        style.addImage("route-chevron", routeChevron())
-        style.addImage("pin-stop", dot(Icons.Filled.RadioButtonChecked, c(0x5F6368)))
-        style.addImage("mine-home", dot(Icons.Filled.Home, c(0x1A73E8)))
-        style.addImage("mine-work", dot(Icons.Filled.Work, c(0x8D6E63)))
-        style.addImage("mine-parking", dot(Icons.Filled.LocalParking, c(0x1967D2)))
-        style.addImage("mine-saved", dot(Icons.Filled.Bookmark, c(0x0F9D58)))
+        style.addImage("livecam-road", smallMarker(Icons.Filled.Videocam, c(0x6FA8FF)))
+        style.addImage("livecam-web", smallMarker(Icons.Filled.Landscape, c(0xB79CFF)))
+        for (k in WazeAlert.Kind.entries) style.addImage("waze-${k.key}", marker(c(wazeMarkerColor(k))) { cv -> drawIcon(cv, wazeIcon(k), RectF(12f, 12f, 34f, 34f), markerInk) })
+        style.addImage("pin-stop", smallMarker(Icons.Filled.RadioButtonChecked, c(0x9AA6C4)))
+        style.addImage("mine-home", smallMarker(Icons.Filled.Home, c(0x6FA8FF)))
+        style.addImage("mine-work", smallMarker(Icons.Filled.Work, c(0xD9A68C)))
+        style.addImage("mine-parking", smallMarker(Icons.Filled.LocalParking, c(0x6FA8FF)))
+        style.addImage("mine-saved", smallMarker(Icons.Filled.Bookmark, c(0x5FD08A)))
     }
 
-    /** The head of the turn arrow drawn on the road: big and white with a teal edge, pointing up. */
-    fun turnHead() = image(64f, 60f) { cv ->
-        val p = Path().apply { moveTo(32f, 7f); lineTo(57f, 46f); lineTo(7f, 46f); close() }
-        // A soft shadow drawn by hand (a paint's own shadow comes out wrong on some phones' maps).
-        cv.save(); cv.translate(0f, 2f)
-        cv.drawPath(p, paint(c(0x000000, 0.18f), Fill.STROKE, 14f))
+    /** The softer colour a place kind gets on the map (its marker's ring). */
+    private fun soft(color: Int): Int = when (color) {
+        c(0xE8710A) -> c(0xFFB067); c(0xE8453C) -> c(0xFF7A6B); c(0x1A73E8) -> c(0x6FA8FF); c(0xD01884) -> c(0xFF7AC0)
+        c(0x188038) -> c(0x5FD08A); c(0xC5221F) -> c(0xFF5D5D); c(0x12B5A5) -> c(0x6AD2C0); c(0x5F6368) -> c(0x9AA6C4)
+        else -> color
+    }
+
+    /** A report's colour on the map: the same family as on the panels, a little softer for the dark map. */
+    fun wazeMarkerColor(k: WazeAlert.Kind): Long = when (k) {
+        WazeAlert.Kind.POLICE -> 0x5B9DFF
+        WazeAlert.Kind.ACCIDENT, WazeAlert.Kind.JAM -> 0xFF5D5D
+        WazeAlert.Kind.HAZARD -> 0xFFB547
+        WazeAlert.Kind.WEATHER -> 0x4CC9B8
+        WazeAlert.Kind.ROADWORKS -> 0xFF8A3D
+        WazeAlert.Kind.CLOSURE -> 0xE8476A
+    }
+
+    /**
+     * A small marker standing on its spot (the image's bottom middle): a dark teardrop, a ring in
+     * [color], white inside, and a dark glyph drawn in the same 46-unit space as the panel badges.
+     */
+    private fun marker(color: Int, k: Float = 1f, glyph: (IconCanvas) -> Unit) = image(44f * k, 56f * k) { cv ->
+        cv.scale(k, k)
+        markerBody(cv, color)
+        cv.save(); cv.translate(22f - 23f * 0.82f, 21f - 23f * 0.82f); cv.scale(0.82f, 0.82f)
+        glyph(cv)
         cv.restore()
-        cv.drawPath(p, paint(c(0x0F766E), Fill.STROKE, 8f))
-        cv.drawPath(p, paint(Color.WHITE))
     }
 
-    fun speedCamera() = badge(c(0xEF6C00)) { cv, amber ->
-        cv.drawRoundRect(RectF(15f, 12f, 31f, 32f), 3f, 3f, paint(Color.WHITE))
-        cv.drawCircle(23f, 20f, 4.6f, paint(amber))
-        cv.drawCircle(23f, 20f, 2f, paint(Color.WHITE))
-        cv.drawRect(RectF(18f, 26.5f, 28f, 29.5f), paint(amber))
+    private fun markerBody(cv: IconCanvas, color: Int) {
+        val tail = Path().apply { moveTo(22f, 54f); lineTo(12f, 37f); lineTo(32f, 37f); close() }
+        cv.drawPath(tail, paint(markerInk))
+        cv.drawCircle(22f, 21f, 20f, paint(markerInk))
+        cv.drawCircle(22f, 21f, 17.3f, paint(color))
+        cv.drawCircle(22f, 21f, 13.2f, paint(Color.WHITE))
     }
+
+    /** A place's marker: the same build, a little smaller than a report's. */
+    private fun smallMarker(icon: ImageVector, color: Int) = image(44f * 0.8f, 56f * 0.8f) { cv ->
+        cv.scale(0.8f, 0.8f)
+        markerBody(cv, color)
+        drawIcon(cv, icon, RectF(13f, 12f, 31f, 30f), markerInk)
+    }
+
+    /** The picked place or the end of the route: the biggest marker, in Kite's teal. Its glyph is drawn in the marker's own 44 x 56 space. */
+    private fun bigMarker(color: Int, glyph: (IconCanvas) -> Unit) = image(44f * 1.15f, 56f * 1.15f) { cv ->
+        cv.scale(1.15f, 1.15f)
+        markerBody(cv, color)
+        glyph(cv)
+    }
+
+    private fun speedCameraGlyph(cv: IconCanvas, fg: Int, bg: Int) {
+        cv.drawRoundRect(RectF(15f, 12f, 31f, 32f), 3f, 3f, paint(fg))
+        cv.drawCircle(23f, 20f, 4.6f, paint(bg))
+        cv.drawCircle(23f, 20f, 2f, paint(fg))
+        cv.drawRect(RectF(18f, 26.5f, 28f, 29.5f), paint(bg))
+    }
+
+    private fun plateCameraGlyph(cv: IconCanvas, fg: Int, bg: Int) {
+        val w = paint(fg)
+        cv.drawRoundRect(RectF(12f, 18f, 30f, 27f), 2f, 2f, w)
+        cv.drawCircle(31f, 22.5f, 4.2f, w)
+        cv.drawCircle(31f, 22.5f, 2f, paint(bg))
+        val arm = paint(fg, Fill.STROKE, 2.4f).apply { strokeCap = StrokeCap.Butt }
+        cv.drawLine(17f, 18f, 17f, 12f, arm)
+        cv.drawLine(12f, 12f, 24f, 12f, arm)
+    }
+
+    /** The speed camera badge on the panels (the map uses a marker). */
+    fun speedCamera() = badge(c(0xEF6C00)) { cv, amber -> speedCameraGlyph(cv, Color.WHITE, amber) }
 
     fun trafficLight() = image(14f, 30f) { cv ->
         cv.drawRoundRect(RectF(0f, 0f, 14f, 30f), 5f, 5f, paint(Color.WHITE))
@@ -172,15 +230,7 @@ object MapIcons {
         cv.drawLine(19f, 7f, 7f, 19f, red)
     }
 
-    fun plateCamera() = badge(c(0x7B1FA2)) { cv, purple ->
-        val w = paint(Color.WHITE)
-        cv.drawRoundRect(RectF(12f, 18f, 30f, 27f), 2f, 2f, w)
-        cv.drawCircle(31f, 22.5f, 4.2f, w)
-        cv.drawCircle(31f, 22.5f, 2f, paint(purple))
-        val arm = paint(Color.WHITE, Fill.STROKE, 2.4f).apply { strokeCap = StrokeCap.Butt }
-        cv.drawLine(17f, 18f, 17f, 12f, arm)
-        cv.drawLine(12f, 12f, 24f, 12f, arm)
-    }
+    fun plateCamera() = badge(c(0x7B1FA2)) { cv, purple -> plateCameraGlyph(cv, Color.WHITE, purple) }
 
     fun wazeIcon(k: WazeAlert.Kind): ImageVector = when (k) {
         WazeAlert.Kind.POLICE -> Icons.Filled.Shield
@@ -211,44 +261,20 @@ object MapIcons {
         glyph(cv, color)
     }
 
-    private fun dot(icon: ImageVector, color: Int) = image(28f, 28f) { cv ->
-        val r = RectF(1.5f, 1.5f, 26.5f, 26.5f)
-        cv.drawOval(r, paint(color))
-        cv.drawOval(r, paint(Color.WHITE, Fill.STROKE, 2f))
-        drawIcon(cv, icon, RectF(7.5f, 7.5f, 20.5f, 20.5f), Color.WHITE)
+    /** Where a route starts: a small white disc with a teal heart and a dark edge. */
+    private fun originDot(dark: Boolean) = image(26f, 26f) { cv ->
+        cv.drawCircle(13f, 13f, 12.5f, paint(ink(dark)))
+        cv.drawCircle(13f, 13f, 9.8f, paint(Color.WHITE))
+        cv.drawCircle(13f, 13f, 4.6f, paint(teal(dark)))
     }
 
-    private fun selectedPin() = image(34f, 46f) { cv ->
-        val p = Path().apply {
-            moveTo(17f, 44f)
-            cubicTo(13f, 37f, 6f, 29f, 3.5f, 23f)
-            arcTo(RectF(2f, 2f, 32f, 32f), 154.8f, 230.4f, false)
-            cubicTo(28f, 29f, 21f, 37f, 17f, 44f)
-            close()
-        }
-        cv.drawPath(p, paint(c(0xEA4335)))
-        cv.drawPath(p, paint(c(0xA50E0E), Fill.STROKE, 1.5f))
-        cv.drawOval(RectF(12f, 12f, 22f, 22f), paint(c(0x7A0B0B)))
-    }
-
-    private fun originDot() = image(22f, 22f) { cv ->
-        cv.drawOval(RectF(1f, 1f, 21f, 21f), paint(Color.WHITE))
-        cv.drawOval(RectF(4f, 4f, 18f, 18f), paint(c(0x14B8A6), Fill.STROKE, 4f))
-    }
-
-    /** The car while navigating, in Kite's teal: just the arrow, with no disc or ring around it (the light look). */
-    fun puck(@Suppress("UNUSED_PARAMETER") dark: Boolean) = image(76f, 76f) { cv ->
-        val outline = Path().apply { moveTo(38f, 13f); lineTo(58f, 60f); lineTo(38f, 50f); lineTo(18f, 60f); close() }
-        cv.save(); cv.translate(0f, 2f)
-        cv.drawPath(outline, paint(c(0x000000, 0.2f), Fill.STROKE, 8f))
-        cv.restore()
-        cv.drawPath(outline, paint(Color.WHITE, Fill.STROKE, 5f))
-        cv.drawPath(outline, Paint().apply {
-            isAntiAlias = true
-            shader = LinearGradientShader(Offset(38f, 13f), Offset(52f, 60f), listOf(CColor(c(0x99F6E4)), CColor(c(0x0D9488))))
-        })
-        val shade = Path().apply { moveTo(38f, 13f); lineTo(58f, 60f); lineTo(38f, 50f); close() }
-        cv.drawPath(shade, paint(c(0x064E3B, 0.3f)))
+    /** The car while navigating: a round disc with a dark edge, a teal ring and a dark arrow on white, pointing up. */
+    fun puck(dark: Boolean) = image(80f, 80f) { cv ->
+        cv.drawCircle(40f, 40f, 36f, paint(ink(dark)))
+        cv.drawCircle(40f, 40f, 32f, paint(teal(dark)))
+        cv.drawCircle(40f, 40f, 26f, paint(Color.WHITE))
+        val arrow = Path().apply { moveTo(40f, 21f); lineTo(55f, 54f); lineTo(40f, 46f); lineTo(25f, 54f); close() }
+        cv.drawPath(arrow, paint(ink(dark)))
     }
 
     /** You, off a route: Kite's teal dot in a white ring, with a soft shadow. */
@@ -284,17 +310,11 @@ object MapIcons {
         cv.drawPath(p, shade)
     }
 
-    /** A chevron along the route line, pointing the way you go. */
-    fun routeChevron() = image(14f, 16f) { cv ->
-        val p = Path().apply { moveTo(4f, 3f); lineTo(10f, 8f); lineTo(4f, 13f) }
-        cv.drawPath(p, paint(c(0x0B3B36), Fill.STROKE, 3f))
-    }
-
-    /** A pill for the route time bubbles; MapLibre stretches its middle to fit the text. */
-    private fun bubble(fill: Int, stroke: Int) = image(30f, 26f) { cv ->
-        val r = RectF(1f, 1f, 29f, 25f)
-        cv.drawRoundRect(r, 12f, 12f, paint(fill))
-        cv.drawRoundRect(r, 12f, 12f, paint(stroke, Fill.STROKE, 1.5f))
+    /** A pill for the route time bubbles and the next road's name; MapLibre stretches it to fit the text. */
+    private fun bubble(fill: Int, stroke: Int, edge: Float) = image(30f, 26f) { cv ->
+        val r = RectF(1.5f, 1.5f, 28.5f, 24.5f)
+        cv.drawRoundRect(r, 11.5f, 11.5f, paint(fill))
+        cv.drawRoundRect(r, 11.5f, 11.5f, paint(stroke, Fill.STROKE, edge))
     }
 
     /** The puck again, for after a light/dark switch. */

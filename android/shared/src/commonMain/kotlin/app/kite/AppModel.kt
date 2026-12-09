@@ -1026,7 +1026,7 @@ class AppModel {
         if (!entering && (selected != null || results.isNotEmpty() || directions != null)) return
         val course = if (f.courseKnown && f.speed > 2) f.course else m.cameraPosition.bearing
         val tilted = browseLook == MapLook.TILTED
-        val zoom = if (entering) MapCam.zoomFor(if (tilted) 700.0 else 900.0, f.lat, mapWidthDp) else m.cameraPosition.zoom
+        val zoom = if (entering) MapCam.zoomFor(if (tilted) 190.0 else 240.0, f.lat, mapWidthDp) else m.cameraPosition.zoom
         val tilt = if (tilted) (if (entering) 50.0 else max(m.cameraPosition.tilt, 30.0)) else 0.0
         val pos = CameraPosition.Builder().target(f.coord).zoom(zoom).tilt(tilt).bearing(course).build()
         MapCam.animate(m, pos, ms = if (entering) 600 else 900)
