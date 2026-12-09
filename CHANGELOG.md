@@ -20,6 +20,8 @@ A new look, "Island", so Kite feels finished and joined up:
   through the words on it, and buttons you tap are all the one teal.
 - **Quieter Waze bubbles:** the numbered bubbles are smaller and join up over a wider area, and
   single reports are smaller until you zoom in.
+- **Tidier route choice:** the route card grows to fit a charge or clean air note, so it is never
+  cut in half, and the time bubbles keep clear of each other, the pin and your start dot.
 
 Four ideas picked from a fork of Kite and from GitHub, written Kite's own way:
 
