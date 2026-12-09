@@ -260,8 +260,8 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Icon(Icons.Filled.Link, null, tint = secondaryText, modifier = Modifier.size(22.dp))
                     Text("Open a copied map link", color = primaryText, modifier = Modifier.weight(1f))
-                    Text("Paste", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(CircleShape).background(Vela.routeBlue).tap {
+                    Text("Paste", color = Vela.onAccent(LocalDark.current), fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(CircleShape).background(Vela.accent(LocalDark.current)).tap {
                             val text = Phone.paste()
                             if (!text.isNullOrBlank()) { done(); model.openLink(text) }
                         }.padding(horizontal = 14.dp, vertical = 6.dp))
@@ -271,7 +271,7 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
             if (s.recentPlaces.isNotEmpty() || s.recents.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 14.dp, bottom = 4.dp)) {
                     Text("Recent", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.weight(1f))
-                    Text("Clear", fontSize = KType.subheadline, color = Vela.routeBlue, modifier = Modifier.tap { s.recents = emptyList(); s.recentPlaces = emptyList() })
+                    Text("Clear", fontSize = KType.subheadline, color = Vela.accentText(LocalDark.current), modifier = Modifier.tap { s.recents = emptyList(); s.recentPlaces = emptyList() })
                 }
                 val shown = s.recentPlaces.take(5)
                 shown.forEach { p ->

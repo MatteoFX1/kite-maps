@@ -1043,7 +1043,7 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                 FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
                     kinds.forEach { (label, icon, q) ->
                         Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (picked == label) Vela.routeBlue.copy(alpha = 0.22f) else secondaryText.copy(alpha = 0.12f))
+                            .background(if (picked == label) Vela.accent(LocalDark.current).copy(alpha = 0.22f) else secondaryText.copy(alpha = 0.12f))
                             .tap { run(q, label) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(icon, null, tint = primaryText, modifier = Modifier.size(20.dp))
                             Text(label, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1)
@@ -1072,7 +1072,7 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                                 Text(detourShort(e), fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = detourColor(e))
                             }
                             Text("in ${Fmt.distance(ahead)}", fontSize = KType.caption, fontWeight = FontWeight.Medium, color = secondaryText)
-                            Text("Add stop", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.routeBlue)
+                            Text("Add stop", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.accentText(LocalDark.current))
                         }
                     }
                 }

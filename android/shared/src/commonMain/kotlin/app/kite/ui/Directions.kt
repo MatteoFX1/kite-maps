@@ -840,7 +840,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text("${Fmt.walkMinutes(c.meters)} walk", fontSize = KType.subheadline, fontWeight = FontWeight.Medium, color = primaryText)
-                                Text("Park here", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.routeBlue)
+                                Text("Park here", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.accentText(LocalDark.current))
                             }
                         }
                     }

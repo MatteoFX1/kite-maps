@@ -369,15 +369,16 @@ fun maneuverIcon(t: ManeuverType): ImageVector = when (t) {
 }
 
 /**
- * See-through look for everything floating over the map (the light look): the surface color with the
- * map showing faintly through it and a thin bright edge. No shadow: one would show through the glass.
+ * The one panel look for everything floating over the map: the surface color, nearly solid so street
+ * names behind it never fight with the words on it, with a thin bright edge. (A true blur of the map
+ * isn't possible: the map is drawn by the phone outside Compose.) No shadow: it would show through.
  */
 @Composable
 fun Modifier.glass(shape: Shape): Modifier {
     val dark = LocalDark.current
     return this
         .clip(shape)
-        .background(Vela.surface(dark).copy(alpha = if (dark) 0.84f else 0.88f))
+        .background(Vela.surface(dark).copy(alpha = if (dark) 0.94f else 0.95f))
         .border(0.75.dp, Color.White.copy(alpha = if (dark) 0.10f else 0.6f), shape)
 }
 

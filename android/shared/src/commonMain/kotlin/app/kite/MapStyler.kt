@@ -10,28 +10,30 @@ object MapStyler {
     class Palette(
         val land: Int, val water: Int, val park: Int, val pitch: Int, val landuse: Int, val landuseOpacity: Float,
         val building: Int, val buildingOutline: Int,
-        val minor: Int, val major: Int, val motorway: Int, val service: Int, val path: Int,
+        val minor: Int, val secondary: Int, val major: Int, val motorway: Int, val service: Int, val path: Int,
         val casing: Int, val motorwayCasing: Int, val rail: Int, val airport: Int, val runway: Int,
         val label: Int?, val halo: Int?, val roadLabel: Int, val roadHalo: Int, val border: Int,
     )
 
     private fun c(hex: Long) = (0xFF000000 or hex).toInt()
 
-    // Night: near-black land with quiet roads, so the teal route and the warnings are what you see.
-    // Motorways a soft blue and A roads a soft green, like British road signs; smaller roads grey.
+    // Night ("Midnight"): deep blue-slate land, so water, parks and roads each read as their own
+    // thing and the map never looks like an empty black screen. Roads in three clear steps: side
+    // streets, B roads a lighter grey, then A roads green and motorways blue like British signs.
+    // A darker edge under every road gives the map depth. The teal route still wins.
     val dark = Palette(
-        land = c(0x12161D), water = c(0x15273B), park = c(0x15291F), pitch = c(0x15291F), landuse = c(0x161B23), landuseOpacity = 0.5f,
-        building = c(0x1A2029), buildingOutline = c(0x202733),
-        minor = c(0x29313D), major = c(0x2F4C3D), motorway = c(0x34507C), service = c(0x1F2630), path = c(0x1C222B),
-        casing = c(0x12161D), motorwayCasing = c(0x12161D), rail = c(0x252C37), airport = c(0x161B23), runway = c(0x29313D),
-        label = c(0xAEB7C4), halo = c(0x12161D), roadLabel = c(0xD5DBE5), roadHalo = c(0x12161D), border = c(0x5F6977),
+        land = c(0x161E2C), water = c(0x0F3B63), park = c(0x16402F), pitch = c(0x1B4A36), landuse = c(0x1A2333), landuseOpacity = 0.6f,
+        building = c(0x1E2838), buildingOutline = c(0x263247),
+        minor = c(0x303D53), secondary = c(0x4B5A74), major = c(0x2C6B52), motorway = c(0x2F66C4), service = c(0x232D3F), path = c(0x202A3B),
+        casing = c(0x0F1622), motorwayCasing = c(0x0F1622), rail = c(0x2B3649), airport = c(0x1A2333), runway = c(0x303D53),
+        label = c(0xC9D3E2), halo = c(0x0F1622), roadLabel = c(0xE3EAF5), roadHalo = c(0x0F1622), border = c(0x6B778A),
     )
 
     // Day: white streets, with motorways and A roads tinted blue and green like the road signs.
     val light = Palette(
         land = c(0xF2F1EE), water = c(0x90DAEE), park = c(0xCFECCD), pitch = c(0xD3F8E2), landuse = c(0xF2F1EE), landuseOpacity = 1f,
         building = c(0xDDE1E7), buildingOutline = c(0xC4C9D1),
-        minor = c(0xFFFFFF), major = c(0xD3EDCF), motorway = c(0xA9C5EE), service = c(0xFFFFFF), path = c(0xDCDFE4),
+        minor = c(0xFFFFFF), secondary = c(0xFFFFFF), major = c(0xD3EDCF), motorway = c(0xA9C5EE), service = c(0xFFFFFF), path = c(0xDCDFE4),
         casing = c(0xDADDE2), motorwayCasing = c(0x86A9DD), rail = c(0xC4C9D1), airport = c(0xE6E8EC), runway = c(0xD0D4DA),
         label = null, halo = null, roadLabel = c(0x5F6368), roadHalo = c(0xFFFFFF), border = c(0x9AA0A6),
     )
@@ -68,6 +70,7 @@ object MapStyler {
                         id.contains("casing") -> layer.setProperties(lineColor(if (id.contains("motorway")) p.motorwayCasing else p.casing))
                         id.contains("motorway") -> layer.setProperties(lineColor(p.motorway))
                         id.contains("trunk_primary") -> layer.setProperties(lineColor(p.major))
+                        id.contains("secondary_tertiary") -> layer.setProperties(lineColor(p.secondary))
                         id.contains("service_track") -> layer.setProperties(lineColor(p.service))
                         id.contains("path_pedestrian") -> layer.setProperties(lineColor(p.path))
                         else -> layer.setProperties(lineColor(p.minor))
