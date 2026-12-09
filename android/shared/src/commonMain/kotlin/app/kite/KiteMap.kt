@@ -1018,6 +1018,7 @@ class KiteMap(private val model: AppModel) {
         val span = if (all.isEmpty()) 0.0 else LatLng(all.minOf { it.lat }, all.minOf { it.lng }).distanceTo(LatLng(all.maxOf { it.lat }, all.maxOf { it.lng }))
         val apart = span * 0.14
         val placed = mutableMapOf<Int, LatLng>()
+        val pins = d.current.flatMap { listOfNotNull(it.polyline.firstOrNull(), it.polyline.lastOrNull()) }
         val order = d.current.indices.sortedBy { d.current[it].id == r.id }
         for (i in order) {
             val route = d.current[i]
@@ -1027,7 +1028,8 @@ class KiteMap(private val model: AppModel) {
             val spots = listOf(0.5, 0.6, 0.4, 0.7, 0.3, 0.8, 0.2, 0.9, 0.15, 0.85, 0.1, 0.55, 0.45, 0.65, 0.35, 0.75, 0.25)
                 .map { Geo.point(route.polyline, len * it, cc) }
             val own = spots.filter { pt -> others.none { o -> o.any { it.distanceTo(pt) < 120 } } }
-            fun clear(pt: LatLng) = placed.values.minOfOrNull { it.distanceTo(pt) } ?: Double.MAX_VALUE
+            // The destination pin (and its name under it) and the start dot count as taken too.
+            fun clear(pt: LatLng) = (placed.values + pins).minOfOrNull { it.distanceTo(pt) } ?: Double.MAX_VALUE
             val anywhere = if (route.id == r.id) spots.firstOrNull { clear(it) >= apart } else null
             placed[i] = own.firstOrNull { clear(it) >= apart } ?: anywhere ?: own.maxByOrNull { clear(it) } ?: spots.maxByOrNull { clear(it) } ?: spots.first()
         }
