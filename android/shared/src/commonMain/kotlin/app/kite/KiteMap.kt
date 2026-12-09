@@ -218,10 +218,19 @@ class KiteMap(private val model: AppModel) {
         val moving = f.courseKnown && f.speed > 2.5
         val compass = LocationService.heading?.takeIf { !moving && elapsedRealtime() - LocationService.headingAt < 5_000 }
         val wide = Compass.wide(LocationService.headingAccuracy)
-        val key = if (show) fmt("%.6f,%.6f,%.0f,%.0f,%.0f,%s", f.lat, f.lng, f.accuracy, if (f.courseKnown) f.course else -1.0, compass ?: -1.0, wide) else ""
+// The driving view with no route shows the same car disc as a trip does.
+        val car = show && model.cruise != null && moving
+        val key = if (show) fmt("%.6f,%.6f,%.0f,%.0f,%.0f,%s,%s", f.lat, f.lng, f.accuracy, if (f.courseKnown) f.course else -1.0, compass ?: -1.0, wide, car) else ""
         if (key == lastMeKey) return
         lastMeKey = key
         if (!show) { setShape(st, "vela-me", emptyList()); return }
+        if (car) {
+            setShape(st, "vela-me", emptyList())
+            setShape(st, NavGlide.PUCK, listOf(point(f.coord, mapOf("bearing" to f.course))))
+            lastPuckKey = "cruise"
+            return
+        }
+        if (lastPuckKey == "cruise") { setShape(st, NavGlide.PUCK, emptyList()); lastPuckKey = "" }
         // Metres to screen points at zoom 0, so the map can grow the accuracy ring with the zoom.
         val r0 = f.accuracy * 512 / (40_075_016.686 * cos(f.lat * PI / 180))
         setShape(st, "vela-me", listOf(point(f.coord, mapOf("r0" to r0,
@@ -280,7 +289,6 @@ class KiteMap(private val model: AppModel) {
         style.getLayer("vela-route-alt-edge")?.setProperties(lineColor(c(if (dark) 0x0E1522 else 0x8E98AA)))
         style.getLayer("vela-route-alt")?.setProperties(lineColor(c(if (dark) 0x5A6684 else 0xC9D0DC)))
         style.getLayer("vela-turn-arrow-edge")?.setProperties(lineColor(c(routeInk)))
-        style.getLayer("vela-route-near-band")?.setProperties(lineColor(c(routeFrom)))
         for (id in listOf("vela-puck-circle", "vela-dest-ring")) style.getLayer(id)?.setProperties(circleColor(c(routeFrom)))
         style.getLayer("vela-route-bubble-0")?.setProperties(textColor(if (dark) Color.WHITE else c(0x1F2635)))
         jamColors.forEachIndexed { i, col -> style.getLayer("vela-route-traffic-${i + 1}")?.setProperties(lineColor(c(col))) }
@@ -360,7 +368,8 @@ class KiteMap(private val model: AppModel) {
         // The route: a wide pale band, a dark edge, then the fat teal line. Bright dashes flow along
         // the stretch just ahead of the car (see paintFlow), and slow traffic melts into the line.
         val glow = line("vela-route-glow", "vela-route", c(routeFrom), 28f).withProperties(lineOpacity(0.24f))
-        val nearBand = line("vela-route-near-band", "vela-route-flow", c(routeFrom), 40f).withProperties(visibility(Property.NONE))
+        val nearBand = LineLayer("vela-route-near-band", "vela-route-flow").withProperties(lineWidth(40f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom, 0f))), stop(1, color(c(routeFrom, 0f))))), visibility(Property.NONE))
         val edge = line("vela-route-edge", "vela-route", c(routeInk), 16f)
         val fill = line("vela-route-line", "vela-route", c(routeFrom), 10f).withProperties(
             lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom))), stop(1, color(c(routeTo))))))
@@ -380,8 +389,9 @@ class KiteMap(private val model: AppModel) {
             insertRoute(l)
         }
         // Just ahead of the car: the traffic colours with soft ends, then the flowing dashes on top.
-        insertRoute(LineLayer("vela-route-near", "vela-route-flow").withProperties(lineWidth(16f), lineJoin(Property.LINE_JOIN_ROUND), visibility(Property.NONE)))
-        insertRoute(line("vela-route-flow", "vela-route-flow", c(0xD8FFF7, 0f), 16f))
+        val nothing = lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(0xD8FFF7, 0f))), stop(1, color(c(0xD8FFF7, 0f)))))
+        insertRoute(LineLayer("vela-route-near", "vela-route-flow").withProperties(lineWidth(16f), lineJoin(Property.LINE_JOIN_ROUND), nothing, visibility(Property.NONE)))
+        insertRoute(LineLayer("vela-route-flow", "vela-route-flow").withProperties(lineWidth(16f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND), nothing))
 
         src("vela-rail")
         val railCase = line("vela-rail-case", "vela-rail", if (dark) c(0x000000, 0.9f) else c(0xFFFFFF, 0.9f), 5.5f)
@@ -489,6 +499,7 @@ class KiteMap(private val model: AppModel) {
         style.addLayer(SymbolLayer("vela-next-road", "vela-next-road").withProperties(
             iconImage("road-pill"), iconTextFit(Property.ICON_TEXT_FIT_BOTH), iconTextFitPadding(arrayOf(5f, 14f, 5f, 14f)),
             textField(get("label")), textFont(arrayOf("Noto Sans Bold")), textSize(17f), textColor(c(0x0E1522)),
+            textOffset(arrayOf(0f, -1.6f)),
             textPitchAlignment(Property.TEXT_PITCH_ALIGNMENT_VIEWPORT), iconAllowOverlap(true), textAllowOverlap(true)))
 
         // The road you're on, written on the road just ahead of the car like a painted marking
@@ -1036,7 +1047,9 @@ class KiteMap(private val model: AppModel) {
         }
         stops.add(stop(1, clear))
         style.getLayer("vela-route-flow")?.setProperties(lineGradient(interpolate(linear(), lineProgress(), *stops.toTypedArray())))
-        fun lit(j: Int) = 0.3 + 0.7 * max(0.0, kotlin.math.sin(t * 20 / 4.5 - j * 1.1))
+        // By day the resting chevrons are stronger: pale white on the teal line would be hard to see.
+        val rest = if (dark) 0.3 else 0.6
+        fun lit(j: Int) = rest + (1 - rest) * max(0.0, kotlin.math.sin(t * 20 / 4.5 - j * 1.1))
         val wave = lineOpacity(Expression.raw("""["match",["get","i"],0,${lit(0)},1,${lit(1)},${lit(2)}]"""))
         style.getLayer("vela-turn-arrow")?.setProperties(wave)
         style.getLayer("vela-turn-arrow-edge")?.setProperties(wave)
@@ -1114,8 +1127,9 @@ class KiteMap(private val model: AppModel) {
                 val way = Geo.bearing(back, tip)
                 polyline(listOf(Geo.destination(tip, way + 140, 8.5 * k), tip, Geo.destination(tip, way - 140, 8.5 * k)), mapOf("i" to j))
             }
-            // The new road's name, a little way into it, clear of the chevrons.
-            nextRoadName(m)?.let { nextRoad = Geo.point(r.polyline, min(corner + 42 * k + 55, total), cum) to it }
+            // The new road's name, just past the last chevron and a little above the line, so it is
+            // still on screen in the close view when the turn goes sideways.
+            nextRoadName(m)?.let { nextRoad = Geo.point(r.polyline, min(corner + 48 * k, total), cum) to it }
         }
         setShape(style, "vela-turn-arrow", chevrons)
         val nextRoadKey = nextRoad?.let { (at, name) -> fmt("%.6f,%.6f,%s", at.lat, at.lng, name) } ?: ""
@@ -1165,6 +1179,7 @@ class KiteMap(private val model: AppModel) {
 
     private fun renderPuck(style: Style) {
         if (model.nav != null) { lastPuckKey = "nav"; return }
+        if (model.cruise != null && lastPuckKey == "cruise") return
         if (lastPuckKey == "") return
         setShape(style, NavGlide.PUCK, emptyList())
         lastPuckKey = ""
