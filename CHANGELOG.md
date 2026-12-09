@@ -3,6 +3,49 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.4 (iPhone and Android)
+
+A new look, "Island", so Kite feels finished and joined up:
+
+- **The island:** one shape at the bottom of the map. At rest it is "Where to?" with Home, Work,
+  Saved and Settings. Pick a place and it grows into the place card, then the route card, and
+  when you press Go it shrinks into the trip bar. The top of the map stays clear until you drive.
+- **No more bottom tabs:** Saved and Settings open from the island, and a "Map" pill takes you back.
+- **A proper night map:** deep blue instead of black, with blue water, green parks, and roads in
+  three clear sizes (side streets, B roads, then green A roads and blue motorways).
+- **Things move:** cards slide and fade instead of swapping, the picked route draws itself, the
+  route has a soft glow at night, camera warnings slide in, your speed turns red smoothly, and
+  the main buttons press in under your finger.
+- **Matching panels:** every panel over the map is now solid enough that street names never show
+  through the words on it, and buttons you tap are all the one teal.
+- **Quieter Waze bubbles:** the numbered bubbles are smaller and join up over a wider area, and
+  single reports are smaller until you zoom in.
+- **Tidier route choice:** the route card grows to fit a charge or clean air note, so it is never
+  cut in half, and the time bubbles keep clear of each other, the pin and your start dot.
+
+Four ideas picked from a fork of Kite and from GitHub, written Kite's own way:
+
+- **Compass cone:** a soft teal beam from your blue dot shows which way the phone is facing, even
+  standing still (out of a car park or a station). It gets wider when the compass is unsure. Only on
+  the map; while driving the car arrow is unchanged.
+- **Search this area:** move the map well away from your results and a small button appears under
+  the search bar. One tap searches where you're looking now. It never searches by itself.
+- **GPS jumps ignored:** under bridges or between tall buildings the phone can say you're suddenly
+  200 yards away. Kite now throws away a fix you couldn't have got to at your speed, so the arrow
+  doesn't jump and the route isn't worked out again for nothing. After a few seconds it believes
+  the phone again (off a ferry, out of a long tunnel).
+- **Railway crossings:** a small red-cross sign on your route where it crosses a railway, from map
+  data. No popups.
+
+Fixes from a full test of the whole app on both phones:
+
+- The full-height results and place sheet stops under the search bar (it slid under it, showing
+  two titles).
+- The live camera card is solid, so the directions sheet's text doesn't show through it.
+- When the map server is too busy for a 40 km stretch of road data (cameras, limits, lights), Kite
+  asks again in two halves instead of going without.
+- A search that fails on a slow connection says so, instead of "No results".
+
 ## 0.8.3 (iPhone)
 
 - **Kite on TestFlight:** each update can now go to a private TestFlight, signed with Kite's own

@@ -1,5 +1,7 @@
 package app.kite
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,7 +87,11 @@ object SavedValues : KeyValue {
     override fun putString(key: String, value: String?) = store.putString("core.$key", value)
 }
 
+/** The screens that sit over the map. */
+private enum class Over(val page: Boolean = false) { MAP, ROUTE, DRIVE, CRUISE, SAVED(true), SETTINGS(true) }
+
 /** The whole app: the map, and whichever screen is over it. The same on both phones. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun KiteScreen(model: AppModel = Kite.model) {
     val s = AppSettings
@@ -96,7 +102,9 @@ fun KiteScreen(model: AppModel = Kite.model) {
     DisposableEffect(Unit) {
         val modelUpdate = LocationService.onUpdate
         LocationService.onUpdate = { f -> modelUpdate?.invoke(f); kiteMap.pushFix(f) }
-        onDispose { LocationService.onUpdate = modelUpdate }
+        // The compass cone turns with the phone between GPS fixes.
+        LocationService.onHeading = { LocationService.last?.let { kiteMap.pushFix(it) } }
+        onDispose { LocationService.onUpdate = modelUpdate; LocationService.onHeading = null }
     }
     LaunchedEffect(dark) { kiteMap.applyDark(dark) }
 
@@ -140,14 +148,35 @@ fun KiteScreen(model: AppModel = Kite.model) {
         }
 
         val nav = model.nav
-        when {
-            nav != null -> NavigationOverlay(model, nav)
-            model.cruise != null -> model.cruise?.let { CruiseOverlay(model, it) }
-            model.directions != null -> DirectionsOverlay(model)
+        // Which screen is over the map. Going from one to the next, the island at the bottom glides
+        // into its new shape and the other cards slide and fade, so nothing just cuts.
+        val over = when {
+            nav != null -> Over.DRIVE
+            model.cruise != null -> Over.CRUISE
+            model.directions != null -> Over.ROUTE
             else -> when (model.tab) {
-                AppTab.MAP -> BrowseOverlay(model)
-                AppTab.SAVED -> SavedPage(model)
-                AppTab.SETTINGS -> SettingsPage(model)
+                AppTab.MAP -> Over.MAP
+                AppTab.SAVED -> Over.SAVED
+                AppTab.SETTINGS -> Over.SETTINGS
+            }
+        }
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
+            AnimatedContent(over, Modifier.fillMaxSize(), label = "over", transitionSpec = {
+                // The full pages (Saved, Settings) fade over the map; map screens keep until their own cards have gone.
+                if (targetState.page || initialState.page) fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                else EnterTransition.None togetherWith ExitTransition.KeepUntilTransitionsFinished
+            }) { showing ->
+                CompositionLocalProvider(LocalIsland provides IslandHost(this@SharedTransitionLayout, this)) {
+                    when (showing) {
+                        // On its way out the trip may already be gone: then there's nothing left to draw.
+                        Over.DRIVE -> model.nav?.let { NavigationOverlay(model, it) }
+                        Over.CRUISE -> model.cruise?.let { CruiseOverlay(model, it) }
+                        Over.ROUTE -> DirectionsOverlay(model)
+                        Over.MAP -> BrowseOverlay(model)
+                        Over.SAVED -> SavedPage(model)
+                        Over.SETTINGS -> SettingsPage(model)
+                    }
+                }
             }
         }
         val info = model.wazeInfo

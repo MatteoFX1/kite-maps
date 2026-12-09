@@ -76,7 +76,9 @@ object Overpass {
 
     data class SignalNode(val id: Long, val at: LatLng)
 
-    data class AlongRoute(val cameras: List<RoadCamera>, val ways: List<LimitWay>, val zones: List<AverageSpeedZone>, val signals: List<LatLng>)
+    data class AlongRoute(val cameras: List<RoadCamera>, val ways: List<LimitWay>, val zones: List<AverageSpeedZone>, val signals: List<LatLng>,
+        /** Where the route crosses a railway on the level. */
+        val crossings: List<LatLng> = emptyList())
 
     /** Cameras in a box. Null when every mirror failed, so the caller can retry later. */
     suspend fun cameras(south: Double, west: Double, north: Double, east: Double, speed: Boolean, plate: Boolean): List<RoadCamera>? {
@@ -102,9 +104,17 @@ object Overpass {
         val ways = mutableListOf<LimitWay>()
         val zones = mutableListOf<AverageSpeedZone>()
         val signals = mutableListOf<LatLng>()
+        val crossings = mutableListOf<LatLng>()
         var answered = false
-        for (piece in pieces(line, 40_000.0)) {
-            val data = alongQuery(piece, speed, plate, limits) ?: continue
+        // A 40 km stretch a busy server gives up on ("timed out") is asked again as two halves.
+        val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
+        for (big in pieces(line, 40_000.0)) {
+            val whole = alongQuery(big, speed, plate, limits)
+            if (whole != null) { stretches.add(big to whole); continue }
+            if (Geo.cumulative(big).last() < 15_000) continue
+            for (half in pieces(big, 20_000.0)) alongQuery(half, speed, plate, limits)?.let { stretches.add(half to it) }
+        }
+        for ((piece, data) in stretches) {
             answered = true
             val found = parse(data) ?: emptyList()
             val w = parseWays(data)
@@ -113,12 +123,13 @@ object Overpass {
             ways += w
             zones += averageZones(data, line)
             signals += lights.map { it.at }
+            crossings += parseLevelCrossings(data)
             RoadCache.shared.add(w, found, lights)
             // This stretch's answer is the whole truth about its cameras: one the map has dropped goes.
             RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
         }
         if (!answered) return null
-        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line))
+        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line))
     }
 
     /** [line] cut into runs of about [meters], each sharing its first point with the last run's end. */
@@ -154,6 +165,7 @@ object Overpass {
         if (limits) parts.add("way[\"highway\"][\"maxspeed\"](around:12,$c);")
         if (speed) parts.add("relation[\"enforcement\"=\"average_speed\"](around:200,$c);")
         parts.add("node[\"highway\"=\"traffic_signals\"](around:50,$c);")
+        parts.add("node[\"railway\"=\"level_crossing\"](around:15,$c);")
         val q = "[out:json][timeout:40];(" + parts.joinToString("") + ");out body geom 8000;"
         return firstAnswer(q) { parse(it) != null }
     }
@@ -236,6 +248,31 @@ object Overpass {
         val on = signals.map { Geo.project(it, line, cum) }.filter { it.offset < 20 }.map { it.along }.sorted()
         val out = mutableListOf<Double>()
         for (at in on) if (out.lastOrNull()?.let { at - it >= 60 } != false) out.add(at)
+        return out.map { Geo.point(line, it, cum) }
+    }
+
+    /** Railway level crossings (a road over a railway on the level; not footpath crossings). */
+    fun parseLevelCrossings(data: ByteArray): List<LatLng> {
+        val elements = Json.obj(data)?.get("elements").asMaps() ?: return emptyList()
+        return elements.mapNotNull { e ->
+            if (e.tags()["railway"] != "level_crossing") return@mapNotNull null
+            val lat = e["lat"].num() ?: return@mapNotNull null
+            val lon = e["lon"].num() ?: return@mapNotNull null
+            LatLng(lat, lon)
+        }
+    }
+
+    /**
+     * The level crossings the route itself goes over, one per crossing: they're mapped on the road,
+     * so only those within 12 m of the route count (not one on a side road), and a double track
+     * mapped twice within 40 m is one crossing.
+     */
+    fun crossingsOnRoute(crossings: List<LatLng>, line: List<LatLng>): List<LatLng> {
+        if (line.size < 2) return emptyList()
+        val cum = Geo.cumulative(line)
+        val on = crossings.map { Geo.project(it, line, cum) }.filter { it.offset < 12 }.map { it.along }.sorted()
+        val out = mutableListOf<Double>()
+        for (at in on) if (out.lastOrNull()?.let { at - it >= 40 } != false) out.add(at)
         return out.map { Geo.point(line, it, cum) }
     }
 
@@ -358,7 +395,7 @@ object Overpass {
             val lat = e["lat"].num() ?: return@mapNotNull null
             val lon = e["lon"].num() ?: return@mapNotNull null
             val tags = e.tags()
-            if (tags["highway"] == "traffic_signals") return@mapNotNull null
+            if (tags["highway"] == "traffic_signals" || tags["railway"] != null) return@mapNotNull null
             val id = e["id"].long() ?: 0
             val plate = tags["surveillance:type"] == "ALPR"
             // The map marks a camera that's switched off or taken away without deleting it.

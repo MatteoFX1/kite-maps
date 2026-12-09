@@ -110,6 +110,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     var averageCheck by mutableStateOf<AverageCheck?>(null); private set
     /** Traffic lights on the route, one per junction, drawn on the map like Waze. */
     var routeSignals by mutableStateOf<List<LatLng>>(emptyList()); private set
+    /** Railway level crossings on the route, for the small sign on the map. */
+    var routeCrossings by mutableStateOf<List<LatLng>>(emptyList()); private set
     /** Stops still ahead, in trip order; each is dropped once reached. */
     var stops by mutableStateOf(stops0); private set
     /** Drivers' reports from Waze's app servers, asked every 90 seconds. */
@@ -473,6 +475,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         zoneEntry = null
         averageCheck = null
         routeSignals = emptyList()
+        routeCrossings = emptyList()
         camerasTick++
         val s = AppSettings
         if (route.mode != TravelMode.DRIVE) return
@@ -527,7 +530,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             val start = Geo.slice(line, 0.0, 6000.0, cum)
             scope.launch {
                 val limits = !matcher.await()
-                Overpass.alongRoute(start, speed, plate, limits) ?: return@launch
+                val early = Overpass.alongRoute(start, speed, plate, limits) ?: return@launch
+                // The first few miles' level crossings, so one just after setting off isn't missed
+                // while the whole route's answer is still on its way.
+                if (route.id == id && !fullRoadData) routeCrossings = early.crossings
                 useKnown()
             }
         }
@@ -548,6 +554,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             if (!matchedLimits) setLimits(Overpass.speedLimits(found.ways, line))
             zones = CameraAlerts.merge(found.zones, CameraAlerts.averageZones(routeCameras))
             routeSignals = found.signals
+            routeCrossings = found.crossings
             camerasTick++
         }
     }

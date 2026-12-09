@@ -5,6 +5,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -16,6 +22,8 @@ import android.os.Build
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.Display
+import android.view.Surface
 import androidx.core.content.ContextCompat
 
 actual object GpsHardware {
@@ -87,6 +95,64 @@ actual object GpsHardware {
             .mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
             .maxByOrNull { it.elapsedRealtimeNanos } ?: return null
         return Fix(best.latitude, best.longitude, best.accuracy.toDouble(), -1.0, -1.0, best.altitude, best.time, takenAt(best))
+    }
+
+    private val sensors by lazy { app.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
+    private var onHeading: ((Double, Double) -> Unit)? = null
+    private var compassOn = false
+    private var sensorAccuracy = -1.0
+    private val rot = FloatArray(9)
+    private val remapped = FloatArray(9)
+    private val angles = FloatArray(3)
+
+    private val compassListener = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            SensorManager.getRotationMatrixFromVector(rot, e.values)
+            // The way the top of the screen points, also with the phone turned sideways.
+            val rotation = runCatching {
+                (app.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY).rotation
+            }.getOrDefault(Surface.ROTATION_0)
+            val (x, y) = when (rotation) {
+                Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+            }
+            SensorManager.remapCoordinateSystem(rot, x, y, remapped)
+            SensorManager.getOrientation(remapped, angles)
+            var deg = Math.toDegrees(angles[0].toDouble())
+            // Magnetic north to true north, where Kite knows roughly where you are.
+            LocationService.last?.let { f ->
+                deg += GeomagneticField(f.lat.toFloat(), f.lng.toFloat(), f.altitude.toFloat(), System.currentTimeMillis()).declination
+            }
+            // The rotation vector's own estimate of how far off it may be, where the phone gives one.
+            val est = if (e.values.size > 4 && e.values[4] > 0) Math.toDegrees(e.values[4].toDouble()) else -1.0
+            onHeading?.invoke(deg, if (est > 0) est else sensorAccuracy)
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {
+            sensorAccuracy = when (accuracy) {
+                SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> 15.0
+                SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> 30.0
+                SensorManager.SENSOR_STATUS_ACCURACY_LOW -> 45.0
+                else -> 90.0
+            }
+        }
+    }
+
+    actual fun compass(on: Boolean, onHeading: (degrees: Double, accuracy: Double) -> Unit) {
+        if (on == compassOn) { if (on) this.onHeading = onHeading; return }
+        if (on) {
+            val sensor = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                ?: sensors.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR) ?: return
+            this.onHeading = onHeading
+            compassOn = true
+            sensors.registerListener(compassListener, sensor, SensorManager.SENSOR_DELAY_UI)
+        } else {
+            compassOn = false
+            this.onHeading = null
+            sensors.unregisterListener(compassListener)
+        }
     }
 
     actual fun openSettings() {

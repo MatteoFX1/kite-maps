@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kite.core.*
+import app.kite.ui.press
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -369,15 +370,16 @@ fun maneuverIcon(t: ManeuverType): ImageVector = when (t) {
 }
 
 /**
- * See-through look for everything floating over the map (the light look): the surface color with the
- * map showing faintly through it and a thin bright edge. No shadow: one would show through the glass.
+ * The one panel look for everything floating over the map: the surface color, nearly solid so street
+ * names behind it never fight with the words on it, with a thin bright edge. (A true blur of the map
+ * isn't possible: the map is drawn by the phone outside Compose.) No shadow: it would show through.
  */
 @Composable
 fun Modifier.glass(shape: Shape): Modifier {
     val dark = LocalDark.current
     return this
         .clip(shape)
-        .background(Vela.surface(dark).copy(alpha = if (dark) 0.84f else 0.88f))
+        .background(Vela.surface(dark).copy(alpha = if (dark) 0.94f else 0.95f))
         .border(0.75.dp, Color.White.copy(alpha = if (dark) 0.10f else 0.6f), shape)
 }
 
@@ -394,9 +396,9 @@ fun MapFab(icon: ImageVector, tint: Color? = null, size: Dp = 48.dp, modifier: M
 fun PillButton(title: String, icon: ImageVector, filled: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val dark = LocalDark.current
     Row(
-        modifier.height(52.dp).clip(CircleShape)
+        modifier.height(52.dp).press(onClick).clip(CircleShape)
             .background(if (filled) Vela.accent(dark) else Vela.tonal(dark))
-            .clickable(onClick = onClick).padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         val c = if (filled) Vela.onAccent(dark) else Vela.onTonal(dark)

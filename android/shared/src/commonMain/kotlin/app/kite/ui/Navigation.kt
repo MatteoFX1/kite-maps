@@ -138,7 +138,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         }
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
         Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (nav.arrived) {
                     ArrivedCard(nav.destination.name, if (nav.route.mode == TravelMode.DRIVE) ({ model.saveParking() }) else null,
                         note = if (nav.wazeWarned > 0) "Waze drivers warned you about ${nav.wazeWarned} report${if (nav.wazeWarned == 1) "" else "s"} on the way" else null) {
@@ -150,12 +150,17 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                 // On a short phone with a warning card up, the standstill line gives way like the other notes.
                 if (jam != null && !(mainAlert != null && h < 700.dp)) TrafficLine(jam, Modifier.align(Alignment.CenterHorizontally).tap { nav.dismissWaze() })
                 // One warning at a time; the others wait in the pill under it.
-                when (mainAlert) {
-                    NavAlert.CAMERA -> nav.cameraAhead?.let { CameraCard(it, nav.speedMps * 3.6, nav.speedLimitKmh) }
-                    NavAlert.WAZE -> nav.wazeAhead?.let { w -> Box(Modifier.tap { nav.dismissWaze() }) { WazeCard(w) } }
-                    NavAlert.AVERAGE -> nav.averageCheck?.let { AverageCheckCard(it) }
-                    NavAlert.AIRCRAFT -> nav.aircraftNear?.let { AircraftCard(it.aircraft, it.meters) }
-                    null -> {}
+                // A new warning slides in from the left edge; the old one fades away under it.
+                AnimatedContent(mainAlert, label = "alert", transitionSpec = {
+                    (slideInHorizontally(tween(300)) { -it / 2 } + fadeIn(tween(220))) togetherWith fadeOut(tween(150)) using SizeTransform(clip = false)
+                }) { alert ->
+                    when (alert) {
+                        NavAlert.CAMERA -> nav.cameraAhead?.let { CameraCard(it, nav.speedMps * 3.6, nav.speedLimitKmh) }
+                        NavAlert.WAZE -> nav.wazeAhead?.let { w -> Box(Modifier.tap { nav.dismissWaze() }) { WazeCard(w) } }
+                        NavAlert.AVERAGE -> nav.averageCheck?.let { AverageCheckCard(it) }
+                        NavAlert.AIRCRAFT -> nav.aircraftNear?.let { AircraftCard(it.aircraft, it.meters) }
+                        null -> {}
+                    }
                 }
                 if (others.isNotEmpty()) AlsoAheadPill(nav, others) { peek = others.first() }
                 // The police risk sits up here with the other warnings, so it never covers the car, the next
@@ -200,7 +205,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().popIn(), verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val limitDrop = nav.limitDropAhead
                     SpeedBadge(nav.speedMps, nav.speedLimitKmh, limitDrop)
@@ -244,7 +249,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
             // A faster way: two big buttons instead of the route just changing under you.
             // Arriving answers the end-trip question: the trip bar's Done takes over.
             val offer = nav.fasterOffer?.takeIf { !nav.arrived }
-            AnimatedContent(if (offer != null) 2 else if (confirmEnd && !nav.arrived) 1 else 0, label = "tripbar") { showing ->
+            // The island while driving: the route card shrinks into this bar when you press Go.
+            AnimatedContent(if (offer != null) 2 else if (confirmEnd && !nav.arrived) 1 else 0, Modifier.island(), label = "tripbar") { showing ->
                 if (showing == 2) (offer ?: nav.fasterOffer)?.let { FasterRouteCard(it, onKeep = { nav.keepRoute() }, onTake = { nav.takeFaster() }) }
                 else if (showing == 1) EndTripCard(nav.destination.name, onKeep = { confirmEnd = false }, onEnd = { model.endNavigation() })
                 else TripBar(nav, onEnd = { if (nav.arrived) model.endNavigation() else confirmEnd = true }, onSteps = { showSteps = true })
@@ -441,6 +447,9 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
     // Red once more than a little over the limit.
     val over = limitKmh?.let { mps * 3.6 > it + 5 } ?: false
     val tile = RoundedCornerShape(20.dp)
+    // Going over the limit, the tile turns red smoothly instead of snapping.
+    val red by animateColorAsState(if (over) Vela.closed else Vela.closed.copy(alpha = 0f), tween(350), label = "over")
+    val ink by animateColorAsState(if (over) Color.White else primaryText, tween(350), label = "overInk")
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // The next limit sits in the same column as the signs, never out toward the arrow.
         AnimatedVisibility(limitKmh != null && coming != null, enter = slideInVertically { it / 2 } + fadeIn(), exit = fadeOut()) {
@@ -449,9 +458,9 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
             last?.let { NextLimitTile(it) }
         }
         if (limitKmh != null) SpeedLimitSign(limitKmh, 66.dp)
-        Column(Modifier.size(68.dp, 62.dp).glass(tile).background(if (over) Vela.closed else Color.Transparent),
+        Column(Modifier.size(68.dp, 62.dp).glass(tile).background(red),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("$v", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = if (over) Color.White else primaryText, lineHeight = 32.sp)
+            Text("$v", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = ink, lineHeight = 32.sp)
             Text(if (metric) "km/h" else "mph", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = if (over) Color.White.copy(alpha = 0.85f) else Vela.muted(dark), lineHeight = 13.sp)
         }
@@ -677,7 +686,7 @@ fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, done: () -> 
 @Composable
 fun CameraCard(alert: CameraAlert, speedKmh: Double, roadLimitKmh: Double? = null) {
     val over = alert.limitKmh?.let { speedKmh > it + 3 } ?: false
-    val fill = if (over) Vela.closed else if (alert.kind == RoadCamera.Kind.SPEED) Vela.camera else hex(0x8E44AD)
+    val fill by animateColorAsState(if (over) Vela.closed else if (alert.kind == RoadCamera.Kind.SPEED) Vela.camera else hex(0x8E44AD), tween(350), label = "camera")
     // Dark words on the orange, the way a road sign does it; white on the red and the purple.
     val ink = if (!over && alert.kind == RoadCamera.Kind.SPEED) hex(0x1F1300) else Color.White
     // The limit by the speed badge already says it: only shown here when the camera checks a different one.
@@ -1043,7 +1052,7 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                 FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
                     kinds.forEach { (label, icon, q) ->
                         Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (picked == label) Vela.routeBlue.copy(alpha = 0.22f) else secondaryText.copy(alpha = 0.12f))
+                            .background(if (picked == label) Vela.accent(LocalDark.current).copy(alpha = 0.22f) else secondaryText.copy(alpha = 0.12f))
                             .tap { run(q, label) }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(icon, null, tint = primaryText, modifier = Modifier.size(20.dp))
                             Text(label, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1)
@@ -1072,7 +1081,7 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                                 Text(detourShort(e), fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = detourColor(e))
                             }
                             Text("in ${Fmt.distance(ahead)}", fontSize = KType.caption, fontWeight = FontWeight.Medium, color = secondaryText)
-                            Text("Add stop", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.routeBlue)
+                            Text("Add stop", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.accentText(LocalDark.current))
                         }
                     }
                 }

@@ -3,6 +3,8 @@ package app.kite
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.kite.core.Compass
+import app.kite.core.JumpFilter
 import app.kite.core.LatLng
 
 /** A GPS fix as the app uses it. */
@@ -42,6 +44,11 @@ expect object GpsHardware {
     fun lastKnown(): Fix?
     /** Kite's page in the phone's Settings, where location can be turned back on. */
     fun openSettings()
+    /**
+     * The phone's compass on or off. [onHeading] gets the way the top of the phone points (degrees
+     * from true north where known) and how sure the phone is, in degrees either way (negative when unknown).
+     */
+    fun compass(on: Boolean, onHeading: (degrees: Double, accuracy: Double) -> Unit)
 }
 
 /**
@@ -55,6 +62,19 @@ object LocationService {
     var systemOff by mutableStateOf(false); private set
     var reducedAccuracy by mutableStateOf(false); private set
     var onUpdate: ((Fix) -> Unit)? = null
+
+    /** Which way the phone points (degrees, smoothed), for the cone round your dot; null with no compass. */
+    var heading: Double? = null; private set
+    /** How sure the compass is, in degrees either way; negative when the phone doesn't say. */
+    var headingAccuracy = -1.0; private set
+    /** When the compass last answered, on the phone's running timer. */
+    var headingAt = 0L; private set
+    /** Called when the heading turns enough to redraw the cone. */
+    var onHeading: (() -> Unit)? = null
+    private var shownHeading: Double? = null
+
+    /** Fixes that jump somewhere you can't have got to are left out (see [JumpFilter]). */
+    private val jumps = JumpFilter()
 
     private var started = false
     private var navigating = false
@@ -70,6 +90,10 @@ object LocationService {
         // A network fix is only taken while GPS hasn't given anything for a while.
         val prev = last
         if (!fromGps && prev != null && prev.accuracy < f.accuracy && f.elapsedMs - prev.elapsedMs < 10_000) return
+        if (!jumps.accept(f.coord, f.accuracy, f.speed, f.elapsedMs)) {
+            klog("KiteGps", "jump ignored: ${prev?.let { it.coord.distanceTo(f.coord).toInt() } ?: 0} m from the last fix, ±${f.accuracy.toInt()} m (${jumps.dropped} in a row)")
+            return
+        }
         last = f
         onUpdate?.invoke(f)
     }
@@ -101,6 +125,7 @@ object LocationService {
         if (started) return
         started = true
         request()
+        compass()
         // At most 2 minutes old: an older one is somewhere already left.
         val best = GpsHardware.lastKnown()
         if (best != null && last == null && elapsedRealtime() - best.elapsedMs < 2 * 60_000) last = best
@@ -110,12 +135,38 @@ object LocationService {
     fun setNavigating(on: Boolean) {
         navigating = on
         if (started) request()
+        compass()
     }
+
+    /** The compass runs while the map is up and you're not driving (the car arrow shows the way then). */
+    private fun compass() {
+        val on = started && !navigating
+        GpsHardware.compass(on) { deg, acc -> newHeading(deg, acc) }
+        if (!on && heading != null) { heading = null; shownHeading = null; onHeading?.invoke() }
+    }
+
+    private fun newHeading(deg: Double, acc: Double) {
+        if (!deg.isFinite()) return
+        heading = Compass.smooth(heading, deg)
+        headingAccuracy = acc
+        headingAt = elapsedRealtime()
+        val h = heading ?: return
+        val was = shownHeading
+        // Redrawn only once it has turned a little, not 60 times a second.
+        if (was == null || Compass.gap(was, h) >= 3 || Compass.wide(acc) != wideShown) {
+            shownHeading = h
+            wideShown = Compass.wide(acc)
+            onHeading?.invoke()
+        }
+    }
+    private var wideShown = false
 
     fun stop() {
         if (navigating) return
         started = false
         GpsHardware.removeUpdates()
+        compass()
+        jumps.reset()
         // Back later, perhaps somewhere else: the last fix isn't where the phone is any more.
         last = null
     }

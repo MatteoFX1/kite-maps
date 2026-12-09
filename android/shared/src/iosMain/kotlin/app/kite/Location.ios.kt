@@ -11,6 +11,7 @@ actual object GpsHardware {
     private val manager = CLLocationManager()
     private var onFix: ((Fix, Boolean) -> Unit)? = null
     private var onChange: (() -> Unit)? = null
+    private var onHeading: ((Double, Double) -> Unit)? = null
 
     private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
         override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
@@ -19,6 +20,16 @@ actual object GpsHardware {
                 onFix?.invoke(fix(loc), loc.horizontalAccuracy <= 100)
             }
         }
+
+        override fun locationManager(manager: CLLocationManager, didUpdateHeading: CLHeading) {
+            val h = didUpdateHeading
+            if (h.headingAccuracy < 0) return
+            // True north once the phone knows where it is, else magnetic north (a few degrees out in the UK).
+            onHeading?.invoke(if (h.trueHeading >= 0) h.trueHeading else h.magneticHeading, h.headingAccuracy)
+        }
+
+        // The figure-of-eight "calibrate your compass" screen isn't shown: the cone just goes wide instead.
+        override fun locationManagerShouldDisplayHeadingCalibration(manager: CLLocationManager): Boolean = false
 
         override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) { onChange?.invoke() }
 
@@ -68,6 +79,23 @@ actual object GpsHardware {
     actual fun removeUpdates() { manager.stopUpdatingLocation() }
 
     actual fun lastKnown(): Fix? = manager.location?.let { fix(it) }
+
+    actual fun compass(on: Boolean, onHeading: (degrees: Double, accuracy: Double) -> Unit) {
+        if (!CLLocationManager.headingAvailable()) return
+        if (on) {
+            this.onHeading = onHeading
+            manager.headingFilter = 2.0
+            manager.headingOrientation = when (UIDevice.currentDevice.orientation) {
+                UIDeviceOrientation.UIDeviceOrientationLandscapeLeft -> CLDeviceOrientationLandscapeLeft
+                UIDeviceOrientation.UIDeviceOrientationLandscapeRight -> CLDeviceOrientationLandscapeRight
+                else -> CLDeviceOrientationPortrait
+            }
+            manager.startUpdatingHeading()
+        } else {
+            this.onHeading = null
+            manager.stopUpdatingHeading()
+        }
+    }
 
     actual fun openSettings() {
         NSURL.URLWithString(UIApplicationOpenSettingsURLString)?.let { UIApplication.sharedApplication.openURL(it, emptyMap<Any?, Any>(), null) }

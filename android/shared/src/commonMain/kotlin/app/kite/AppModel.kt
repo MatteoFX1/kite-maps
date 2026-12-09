@@ -241,12 +241,36 @@ class AppModel {
             return Pair(c, if (span.isFinite() && span > 0) span else null)
         }
 
-    fun search(text: String? = null, title: String? = null) {
+    /** The map has moved well away from where the results were found: "Search this area" shows. */
+    var searchHere by mutableStateOf(false)
+    private var searchedText: String? = null
+    private var searchedTitle: String? = null
+    /** The view the results were shown in, once the map has settled on them (null until then). */
+    private var searchedView: Pair<LatLng, Double?>? = null
+    private var awaitingResultsView = false
+
+    /** The camera stopped: note where the results were shown, or offer to search the new view. */
+    fun checkSearchHere() {
+        if (results.isEmpty() || searching || nav != null || directions != null) { searchHere = false; return }
+        val vp = viewport
+        if (awaitingResultsView || searchedView == null) { searchedView = vp; awaitingResultsView = false; searchHere = false; return }
+        searchHere = SearchArea.moved(searchedView!!, vp)
+    }
+
+    /** "Search this area": the same search again, in the view on screen now. */
+    fun searchThisArea() {
+        val q = searchedText ?: return
+        searchHere = false
+        search(q, searchedTitle, again = true)
+    }
+
+    fun search(text: String? = null, title: String? = null, again: Boolean = false) {
         val q = (text ?: query).trim()
         if (q.isEmpty()) return
         if (title == null && MapLinks.looksLikeLink(q)) { openLink(q); return }
         query = title ?: q
-        settings.addRecent(title ?: q)
+        searchedText = q; searchedTitle = title; searchedView = null; searchHere = false
+        if (!again) settings.addRecent(title ?: q)
         searchTask?.cancel()
         selected = null
         directions = null
@@ -267,7 +291,12 @@ class AppModel {
             searching = false
             resultsTitle = title ?: q
             results = places
-            if (places.isEmpty()) {
+            awaitingResultsView = true
+            if (places.isEmpty() && r.googleError != null && useGoogle) {
+                // Google failed (often a slow connection timing out) and the open-data search found
+                // nothing either: that's not "no results", so don't send them off to try other words.
+                notice = Connectivity.explain("The search didn't answer just now. Try again in a moment.")
+            } else if (places.isEmpty()) {
                 notice = Connectivity.explain("No results for \"$q\" here. Try another word, or move the map.")
             } else if (r.googleError != null && useGoogle) {
                 notice = "Google didn't answer, so these results are from OpenStreetMap."
@@ -373,6 +402,7 @@ class AppModel {
 
     fun clearSearch() {
         searchTask?.cancel()
+        searchHere = false; searchedView = null; searchedText = null
         query = ""
         results = emptyList()
         resultsTitle = ""
@@ -391,6 +421,9 @@ class AppModel {
         val m = map ?: return
         browseFollowing = false
         browseLook = MapLook.NORTH
+        // Kite moves the map here, not the user: where it stops is the new spot to compare against,
+        // so closing the place doesn't offer "Search this area" for a map nobody moved.
+        if (results.isNotEmpty()) awaitingResultsView = true
         val zoom = max(MapCam.zoomFor(900.0, p.location.lat, mapWidthDp), min(m.cameraPosition.zoom, 18.0).let { if (it > 16) it else 0.0 })
         MapCam.animate(m, CameraPosition.Builder().target(p.location).zoom(zoom).tilt(0.0).bearing(0.0).build(),
             padding = intArrayOf(0, 120, 0, (mapHeightDp * 0.45f).toInt()), ms = 600)
