@@ -195,7 +195,7 @@ private fun HomeIsland(model: AppModel, showing: Boolean, onSearch: () -> Unit) 
                         .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                         Icon(icon, null, tint = if (p == null) Vela.muted(dark) else color, modifier = Modifier.size(22.dp))
-                        Text(if (p == null) "Set ${title.lowercase()}" else title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText,
+                        Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     DropdownMenu(menu, { menu = false }) {
