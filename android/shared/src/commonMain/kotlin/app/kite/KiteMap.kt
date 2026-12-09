@@ -81,6 +81,7 @@ class KiteMap(private val model: AppModel) {
     private var lastNextRoadKey = ""
     private var lastRoadNameKey = ""
     private var styledDriving: Boolean? = null
+    private var styledNavigating: Boolean? = null
     private var lastCameraKey = ""
     private var lastSignalsKey = ""
     private var lastCrossingsKey = ""
@@ -180,7 +181,7 @@ class KiteMap(private val model: AppModel) {
         st.goLive(m.state)
         m.style = st
         styleReady = true
-        styledDriving = null
+        styledDriving = null; styledNavigating = null
         trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
         LocationService.last?.let { pushFix(it) }
         render()
@@ -273,7 +274,16 @@ class KiteMap(private val model: AppModel) {
             for (l in style.layers) if (l.isSymbol) originalLabels[l.id]?.let { l.setProperties(it.first, it.second, it.third) }
         }
         MapStyler.apply(style, dark)
-        MapIcons.swapPuck(style, dark)
+        // Kite's own marks follow night and day too: the pictures, then the colours set when the layers were made.
+        MapIcons.register(style, dark)
+        style.getLayer("vela-route-done")?.setProperties(lineColor(c(if (dark) 0x3F4A63 else 0xB5BCC9)))
+        style.getLayer("vela-route-alt-edge")?.setProperties(lineColor(c(if (dark) 0x0E1522 else 0x8E98AA)))
+        style.getLayer("vela-route-alt")?.setProperties(lineColor(c(if (dark) 0x5A6684 else 0xC9D0DC)))
+        style.getLayer("vela-turn-arrow-edge")?.setProperties(lineColor(c(routeInk)))
+        style.getLayer("vela-route-near-band")?.setProperties(lineColor(c(routeFrom)))
+        for (id in listOf("vela-puck-circle", "vela-dest-ring")) style.getLayer(id)?.setProperties(circleColor(c(routeFrom)))
+        style.getLayer("vela-route-bubble-0")?.setProperties(textColor(if (dark) Color.WHITE else c(0x1F2635)))
+        jamColors.forEachIndexed { i, col -> style.getLayer("vela-route-traffic-${i + 1}")?.setProperties(lineColor(c(col))) }
         style.getLayer("vela-rail-case")?.setProperties(lineColor(if (dark) c(0x000000, 0.9f) else c(0xFFFFFF, 0.9f)))
         val text = if (dark) c(0xE8EAED) else c(0x202124)
         val halo = if (dark) c(0x0B1526) else Color.WHITE
@@ -579,9 +589,9 @@ class KiteMap(private val model: AppModel) {
         visible(style, "vela-sat", s.satellite)
         visible(style, "vela-terrain", s.terrain && !s.satellite)
         for (id in listOf("vela-rail", "vela-rail-case")) visible(style, id, s.transitLines && !navigating)
-        if (styledDriving != driving) {
-            MapStyler.drive(style, driving)
-            styledDriving = driving
+        if (styledDriving != driving || styledNavigating != navigating) {
+            if (styledDriving != driving) MapStyler.drive(style, driving)
+            styledDriving = driving; styledNavigating = navigating
             // Driving: the fat line of the close view. Choosing a route: slimmer, for the whole trip seen from above.
             val w = if (navigating) 16f else 10f
             style.getLayer("vela-route-line")?.setProperties(lineWidth(w))
