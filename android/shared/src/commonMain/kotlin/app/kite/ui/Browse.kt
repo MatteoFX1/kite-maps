@@ -180,7 +180,7 @@ private fun HomeIsland(model: AppModel, showing: Boolean, onSearch: () -> Unit) 
     Column(Modifier.navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         .padding(horizontal = 12.dp).padding(bottom = 10.dp).widthIn(max = 520.dp).fillMaxWidth()
         .island(showing).glass(RoundedCornerShape(34.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(Vela.chip(dark)).tap(onSearch).padding(horizontal = 18.dp),
+        Row(Modifier.fillMaxWidth().height(56.dp).press(onSearch).clip(CircleShape).background(Vela.chip(dark)).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Search, null, tint = Vela.accentText(dark), modifier = Modifier.size(26.dp))
             Text("Where to?", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark))
@@ -206,7 +206,7 @@ private fun HomeIsland(model: AppModel, showing: Boolean, onSearch: () -> Unit) 
             }
             @Composable
             fun page(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, tab: AppTab) {
-                Box(Modifier.size(52.dp).clip(CircleShape).background(Vela.chip(dark)).tap { model.tab = tab }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp).press { model.tab = tab }.clip(CircleShape).background(Vela.chip(dark)), contentAlignment = Alignment.Center) {
                     Icon(icon, title, tint = primaryText, modifier = Modifier.size(24.dp))
                 }
             }

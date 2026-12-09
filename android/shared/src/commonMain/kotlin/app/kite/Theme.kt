@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kite.core.*
+import app.kite.ui.press
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -395,9 +396,9 @@ fun MapFab(icon: ImageVector, tint: Color? = null, size: Dp = 48.dp, modifier: M
 fun PillButton(title: String, icon: ImageVector, filled: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val dark = LocalDark.current
     Row(
-        modifier.height(52.dp).clip(CircleShape)
+        modifier.height(52.dp).press(onClick).clip(CircleShape)
             .background(if (filled) Vela.accent(dark) else Vela.tonal(dark))
-            .clickable(onClick = onClick).padding(horizontal = 20.dp),
+            .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         val c = if (filled) Vela.onAccent(dark) else Vela.onTonal(dark)

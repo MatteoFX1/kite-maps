@@ -272,7 +272,7 @@ private fun RouteOptionsButton(model: AppModel) {
 @Composable
 private fun GoButton(model: AppModel) {
     val dark = LocalDark.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).clip(CircleShape).background(Vela.accent(dark)).tap { model.startNavigation() },
+    Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).press { model.startNavigation() }.clip(CircleShape).background(Vela.accent(dark)),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.Navigation, null, tint = Vela.onAccent(dark), modifier = Modifier.size(28.dp))
         Text("Go", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Vela.onAccent(dark))

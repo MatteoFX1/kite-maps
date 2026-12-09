@@ -22,6 +22,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -95,6 +97,18 @@ fun Modifier.popIn(): Modifier {
         this@popIn.animateEnterExit(enter = fadeIn(tween(260, delayMillis = 80)) + scaleIn(tween(260, delayMillis = 80), initialScale = 0.85f),
             exit = fadeOut(tween(140)))
     }
+}
+
+/**
+ * The main buttons (Go, Directions, the island's): they press in a touch under the finger, with a
+ * small tap you can feel, in place of the grey flash. Put it before the button's shape and colour.
+ */
+@Composable
+fun Modifier.press(onClick: () -> Unit): Modifier {
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val down by source.collectIsPressedAsState()
+    val k by animateFloatAsState(if (down) 0.96f else 1f, tween(110), label = "press")
+    return this.graphicsLayer { scaleX = k; scaleY = k }.clickable(source, null) { haptic(); onClick() }
 }
 
 /** A tap target with no ripple flash, for rows that change color themselves. */

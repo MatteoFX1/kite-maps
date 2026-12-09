@@ -150,12 +150,17 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                 // On a short phone with a warning card up, the standstill line gives way like the other notes.
                 if (jam != null && !(mainAlert != null && h < 700.dp)) TrafficLine(jam, Modifier.align(Alignment.CenterHorizontally).tap { nav.dismissWaze() })
                 // One warning at a time; the others wait in the pill under it.
-                when (mainAlert) {
-                    NavAlert.CAMERA -> nav.cameraAhead?.let { CameraCard(it, nav.speedMps * 3.6, nav.speedLimitKmh) }
-                    NavAlert.WAZE -> nav.wazeAhead?.let { w -> Box(Modifier.tap { nav.dismissWaze() }) { WazeCard(w) } }
-                    NavAlert.AVERAGE -> nav.averageCheck?.let { AverageCheckCard(it) }
-                    NavAlert.AIRCRAFT -> nav.aircraftNear?.let { AircraftCard(it.aircraft, it.meters) }
-                    null -> {}
+                // A new warning slides in from the left edge; the old one fades away under it.
+                AnimatedContent(mainAlert, label = "alert", transitionSpec = {
+                    (slideInHorizontally(tween(300)) { -it / 2 } + fadeIn(tween(220))) togetherWith fadeOut(tween(150)) using SizeTransform(clip = false)
+                }) { alert ->
+                    when (alert) {
+                        NavAlert.CAMERA -> nav.cameraAhead?.let { CameraCard(it, nav.speedMps * 3.6, nav.speedLimitKmh) }
+                        NavAlert.WAZE -> nav.wazeAhead?.let { w -> Box(Modifier.tap { nav.dismissWaze() }) { WazeCard(w) } }
+                        NavAlert.AVERAGE -> nav.averageCheck?.let { AverageCheckCard(it) }
+                        NavAlert.AIRCRAFT -> nav.aircraftNear?.let { AircraftCard(it.aircraft, it.meters) }
+                        null -> {}
+                    }
                 }
                 if (others.isNotEmpty()) AlsoAheadPill(nav, others) { peek = others.first() }
                 // The police risk sits up here with the other warnings, so it never covers the car, the next
@@ -442,6 +447,9 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
     // Red once more than a little over the limit.
     val over = limitKmh?.let { mps * 3.6 > it + 5 } ?: false
     val tile = RoundedCornerShape(20.dp)
+    // Going over the limit, the tile turns red smoothly instead of snapping.
+    val red by animateColorAsState(if (over) Vela.closed else Vela.closed.copy(alpha = 0f), tween(350), label = "over")
+    val ink by animateColorAsState(if (over) Color.White else primaryText, tween(350), label = "overInk")
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // The next limit sits in the same column as the signs, never out toward the arrow.
         AnimatedVisibility(limitKmh != null && coming != null, enter = slideInVertically { it / 2 } + fadeIn(), exit = fadeOut()) {
@@ -450,9 +458,9 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
             last?.let { NextLimitTile(it) }
         }
         if (limitKmh != null) SpeedLimitSign(limitKmh, 66.dp)
-        Column(Modifier.size(68.dp, 62.dp).glass(tile).background(if (over) Vela.closed else Color.Transparent),
+        Column(Modifier.size(68.dp, 62.dp).glass(tile).background(red),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("$v", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = if (over) Color.White else primaryText, lineHeight = 32.sp)
+            Text("$v", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = ink, lineHeight = 32.sp)
             Text(if (metric) "km/h" else "mph", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = if (over) Color.White.copy(alpha = 0.85f) else Vela.muted(dark), lineHeight = 13.sp)
         }
@@ -678,7 +686,7 @@ fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, done: () -> 
 @Composable
 fun CameraCard(alert: CameraAlert, speedKmh: Double, roadLimitKmh: Double? = null) {
     val over = alert.limitKmh?.let { speedKmh > it + 3 } ?: false
-    val fill = if (over) Vela.closed else if (alert.kind == RoadCamera.Kind.SPEED) Vela.camera else hex(0x8E44AD)
+    val fill by animateColorAsState(if (over) Vela.closed else if (alert.kind == RoadCamera.Kind.SPEED) Vela.camera else hex(0x8E44AD), tween(350), label = "camera")
     // Dark words on the orange, the way a road sign does it; white on the red and the purple.
     val ink = if (!over && alert.kind == RoadCamera.Kind.SPEED) hex(0x1F1300) else Color.White
     // The limit by the speed badge already says it: only shown here when the camera checks a different one.

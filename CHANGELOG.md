@@ -5,6 +5,22 @@ the middle number for big milestones.
 
 ## 0.8.4 (iPhone and Android)
 
+A new look, "Island", so Kite feels finished and joined up:
+
+- **The island:** one shape at the bottom of the map. At rest it is "Where to?" with Home, Work,
+  Saved and Settings. Pick a place and it grows into the place card, then the route card, and
+  when you press Go it shrinks into the trip bar. The top of the map stays clear until you drive.
+- **No more bottom tabs:** Saved and Settings open from the island, and a "Map" pill takes you back.
+- **A proper night map:** deep blue instead of black, with blue water, green parks, and roads in
+  three clear sizes (side streets, B roads, then green A roads and blue motorways).
+- **Things move:** cards slide and fade instead of swapping, the picked route draws itself, the
+  route has a soft glow at night, camera warnings slide in, your speed turns red smoothly, and
+  the main buttons press in under your finger.
+- **Matching panels:** every panel over the map is now solid enough that street names never show
+  through the words on it, and buttons you tap are all the one teal.
+- **Quieter Waze bubbles:** the numbered bubbles are smaller and join up over a wider area, and
+  single reports are smaller until you zoom in.
+
 Four ideas picked from a fork of Kite and from GitHub, written Kite's own way:
 
 - **Compass cone:** a soft teal beam from your blue dot shows which way the phone is facing, even
