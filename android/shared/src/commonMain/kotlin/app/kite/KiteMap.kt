@@ -1036,8 +1036,12 @@ class KiteMap(private val model: AppModel) {
             val own = spots.filter { pt -> others.none { o -> o.any { it.distanceTo(pt) < 120 } } }
             // The destination pin (and its name under it) and the start dot count as taken too.
             fun clear(pt: LatLng) = (placed.values + pins).minOfOrNull { gap(it, pt) } ?: Double.MAX_VALUE
-            val anywhere = if (route.id == r.id) spots.firstOrNull { clear(it) >= apart } else null
-            placed[i] = own.firstOrNull { clear(it) >= apart } ?: anywhere ?: (if (route.id == r.id) spots else own).maxByOrNull { clear(it) } ?: spots.maxByOrNull { clear(it) } ?: spots.first()
+            // Best: a clear spot on its own stretch. Next: a clear spot anywhere along it. If the routes are too close
+            // together for that, the clearest spot that is still off the pin and the start dot.
+            fun offPins(pt: LatLng) = pins.none { gap(it, pt) < apart * 0.7 }
+            placed[i] = own.firstOrNull { clear(it) >= apart } ?: spots.firstOrNull { clear(it) >= apart }
+                ?: own.filter(::offPins).maxByOrNull { clear(it) } ?: spots.filter(::offPins).maxByOrNull { clear(it) }
+                ?: spots.maxByOrNull { clear(it) } ?: spots.first()
         }
         val bubbles = d.current.mapIndexed { i, route ->
             point(placed.getValue(i), mapOf("label" to Fmt.duration(route.durationSeconds), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
