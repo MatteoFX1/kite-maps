@@ -19,6 +19,15 @@ Four ideas picked from a fork of Kite and from GitHub, written Kite's own way:
 - **Railway crossings:** a small red-cross sign on your route where it crosses a railway, from map
   data. No popups.
 
+Fixes from a full test of the whole app on both phones:
+
+- The full-height results and place sheet stops under the search bar (it slid under it, showing
+  two titles).
+- The live camera card is solid, so the directions sheet's text doesn't show through it.
+- When the map server is too busy for a 40 km stretch of road data (cameras, limits, lights), Kite
+  asks again in two halves instead of going without.
+- A search that fails on a slow connection says so, instead of "No results".
+
 ## 0.8.3 (iPhone)
 
 - **Kite on TestFlight:** each update can now go to a private TestFlight, signed with Kite's own

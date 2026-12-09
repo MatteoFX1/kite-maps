@@ -292,7 +292,11 @@ class AppModel {
             resultsTitle = title ?: q
             results = places
             awaitingResultsView = true
-            if (places.isEmpty()) {
+            if (places.isEmpty() && r.googleError != null && useGoogle) {
+                // Google failed (often a slow connection timing out) and the open-data search found
+                // nothing either: that's not "no results", so don't send them off to try other words.
+                notice = Connectivity.explain("The search didn't answer just now. Try again in a moment.")
+            } else if (places.isEmpty()) {
                 notice = Connectivity.explain("No results for \"$q\" here. Try another word, or move the map.")
             } else if (r.googleError != null && useGoogle) {
                 notice = "Google didn't answer, so these results are from OpenStreetMap."

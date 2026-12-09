@@ -106,8 +106,15 @@ object Overpass {
         val signals = mutableListOf<LatLng>()
         val crossings = mutableListOf<LatLng>()
         var answered = false
-        for (piece in pieces(line, 40_000.0)) {
-            val data = alongQuery(piece, speed, plate, limits) ?: continue
+        // A 40 km stretch a busy server gives up on ("timed out") is asked again as two halves.
+        val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
+        for (big in pieces(line, 40_000.0)) {
+            val whole = alongQuery(big, speed, plate, limits)
+            if (whole != null) { stretches.add(big to whole); continue }
+            if (Geo.cumulative(big).last() < 15_000) continue
+            for (half in pieces(big, 20_000.0)) alongQuery(half, speed, plate, limits)?.let { stretches.add(half to it) }
+        }
+        for ((piece, data) in stretches) {
             answered = true
             val found = parse(data) ?: emptyList()
             val w = parseWays(data)
