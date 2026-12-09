@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1796741834000,
+    "timestamp": 1796823020000,
     "version": 20002,
     "name": "Kite Maps",
     "icon": "icon.png",
@@ -17,7 +17,7 @@
       "categories": [
         "Navigation"
       ],
-      "suggestedVersionCode": "803",
+      "suggestedVersionCode": "804",
       "description": "Kite is a maps and sat nav app built for driving: a big, clear driving screen,\nlane guidance and real roundabout pictures, speed cameras with direction, the\nspeed limit and your speed, live road alerts and a police heat map.\n\nNo account and no tracking. Works without Google Play Services.",
       "issueTracker": "https://github.com/MatteoFX1/kite-maps/issues",
       "license": "GPL-3.0-only",
@@ -26,11 +26,73 @@
       "summary": "Driving-first maps with speed cameras, lanes and live road alerts",
       "added": 1795938385000,
       "packageName": "app.kite",
-      "lastUpdated": 1796733926000
+      "lastUpdated": 1796823015000
     }
   ],
   "packages": {
     "app.kite": [
+      {
+        "added": 1796823015000,
+        "apkName": "app.kite_804.apk",
+        "hash": "df71baab8b169d5afb8d225294849631b60c06302095ee90f6a85be5d497a227",
+        "hashType": "sha256",
+        "minSdkVersion": 26,
+        "nativecode": [
+          "arm64-v8a",
+          "armeabi-v7a",
+          "x86",
+          "x86_64"
+        ],
+        "packageName": "app.kite",
+        "sig": "6796aa3882d44801a10abfd660409649",
+        "signer": "22bb174caed240788374d18488c7c3e57d0f81ce070427293deee30073670cad",
+        "size": 43636498,
+        "targetSdkVersion": 35,
+        "uses-permission": [
+          [
+            "android.permission.INTERNET",
+            null
+          ],
+          [
+            "android.permission.ACCESS_NETWORK_STATE",
+            null
+          ],
+          [
+            "android.permission.ACCESS_FINE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.ACCESS_COARSE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.FOREGROUND_SERVICE",
+            null
+          ],
+          [
+            "android.permission.FOREGROUND_SERVICE_LOCATION",
+            null
+          ],
+          [
+            "android.permission.POST_NOTIFICATIONS",
+            null
+          ],
+          [
+            "android.permission.WAKE_LOCK",
+            null
+          ],
+          [
+            "android.permission.VIBRATE",
+            null
+          ],
+          [
+            "app.kite.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            null
+          ]
+        ],
+        "versionCode": 804,
+        "versionName": "0.8.4"
+      },
       {
         "added": 1796733926000,
         "apkName": "app.kite_803.apk",
@@ -154,68 +216,6 @@
         ],
         "versionCode": 802,
         "versionName": "0.8.2"
-      },
-      {
-        "added": 1795938385000,
-        "apkName": "app.kite_801.apk",
-        "hash": "d240d77defcb156797a5f775d38e50e803a4d42df030e99a222083b617c1fa0f",
-        "hashType": "sha256",
-        "minSdkVersion": 26,
-        "nativecode": [
-          "arm64-v8a",
-          "armeabi-v7a",
-          "x86",
-          "x86_64"
-        ],
-        "packageName": "app.kite",
-        "sig": "6796aa3882d44801a10abfd660409649",
-        "signer": "22bb174caed240788374d18488c7c3e57d0f81ce070427293deee30073670cad",
-        "size": 43603730,
-        "targetSdkVersion": 35,
-        "uses-permission": [
-          [
-            "android.permission.INTERNET",
-            null
-          ],
-          [
-            "android.permission.ACCESS_NETWORK_STATE",
-            null
-          ],
-          [
-            "android.permission.ACCESS_FINE_LOCATION",
-            null
-          ],
-          [
-            "android.permission.ACCESS_COARSE_LOCATION",
-            null
-          ],
-          [
-            "android.permission.FOREGROUND_SERVICE",
-            null
-          ],
-          [
-            "android.permission.FOREGROUND_SERVICE_LOCATION",
-            null
-          ],
-          [
-            "android.permission.POST_NOTIFICATIONS",
-            null
-          ],
-          [
-            "android.permission.WAKE_LOCK",
-            null
-          ],
-          [
-            "android.permission.VIBRATE",
-            null
-          ],
-          [
-            "app.kite.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
-            null
-          ]
-        ],
-        "versionCode": 801,
-        "versionName": "0.8.1"
       }
     ]
   }
