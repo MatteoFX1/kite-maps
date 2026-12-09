@@ -29,10 +29,11 @@ object MapStyler {
         label = c(0xC9D3E2), halo = c(0x0F1622), roadLabel = c(0xE3EAF5), roadHalo = c(0x0F1622), border = c(0x6B778A),
     )
 
-    // Day: white streets, with motorways and A roads tinted blue and green like the road signs.
+    // Day: white streets on a cool pale grey (the same family as the night map), with motorways and
+    // A roads tinted blue and green like the road signs.
     val light = Palette(
-        land = c(0xF2F1EE), water = c(0x90DAEE), park = c(0xCFECCD), pitch = c(0xD3F8E2), landuse = c(0xF2F1EE), landuseOpacity = 1f,
-        building = c(0xDDE1E7), buildingOutline = c(0xC4C9D1),
+        land = c(0xF0F2F5), water = c(0x9DCDF2), park = c(0xC9E8C6), pitch = c(0xD3F8E2), landuse = c(0xF0F2F5), landuseOpacity = 1f,
+        building = c(0xDDE2EA), buildingOutline = c(0xC4CAD4),
         minor = c(0xFFFFFF), secondary = c(0xFFFFFF), major = c(0xD3EDCF), motorway = c(0xA9C5EE), service = c(0xFFFFFF), path = c(0xDCDFE4),
         casing = c(0xDADDE2), motorwayCasing = c(0x86A9DD), rail = c(0xC4C9D1), airport = c(0xE6E8EC), runway = c(0xD0D4DA),
         label = null, halo = null, roadLabel = c(0x5F6368), roadHalo = c(0xFFFFFF), border = c(0x9AA0A6),

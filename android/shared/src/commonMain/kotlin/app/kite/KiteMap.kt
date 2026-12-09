@@ -63,6 +63,9 @@ class KiteMap(private val model: AppModel) {
     private var frames: CoroutineScope? = null
     private var drawing: Job? = null
     private var drawnRoute = ""
+    /** The route's teal: bright on the night map, a deeper teal by day so it stands out on the pale streets. */
+    private val routeFrom get() = if (dark) 0x2DD4BFL else 0x0FA697L
+    private val routeTo get() = if (dark) 0x22D3EEL else 0x0E9FB5L
     private var trafficDimmed: Boolean? = null
     private var lastMineKey = ""
     private var lastPuckKey = ""
@@ -897,11 +900,11 @@ class KiteMap(private val model: AppModel) {
         fun paint(upTo: Float) {
             val line = style.getLayer("vela-route-line") ?: return
             if (upTo >= 0.97f) {
-                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(0x2DD4BF))), stop(1, color(c(0x22D3EE))))))
+                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom))), stop(1, color(c(routeTo))))))
             } else {
                 val at = max(0.01f, upTo)
-                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(0x2DD4BF))), stop(at, color(c(0x28D4D4))),
-                    stop(at + 0.02f, color(c(0x22D3EE, 0f))), stop(1, color(c(0x22D3EE, 0f))))))
+                line.setProperties(lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom))), stop(at, color(c(routeFrom))),
+                    stop(at + 0.02f, color(c(routeTo, 0f))), stop(1, color(c(routeTo, 0f))))))
             }
         }
         drawing?.cancel()
@@ -944,6 +947,8 @@ class KiteMap(private val model: AppModel) {
         // the picked route from the others while choosing, and there's no glow on the pale map.
         style.getLayer("vela-route-edge")?.setProperties(lineOpacity(if (dark || (n == null && alts.isNotEmpty())) 1f else 0f),
             lineColor(if (dark) c(0x06121F) else c(0x063F39)))
+        if (drawing?.isActive != true) style.getLayer("vela-route-line")?.setProperties(
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(routeFrom))), stop(1, color(c(routeTo))))))
         style.getLayer("vela-route-glow")?.setProperties(lineOpacity(if (dark) 0.2f else 0f), lineWidth(if (n != null) 32f else 26f))
         setShape(style, "vela-route-alt", alts.map { polyline(it.polyline) })
         setShape(style, "vela-transit", trip?.legs?.filter { it.path.size >= 2 }?.map { leg ->
