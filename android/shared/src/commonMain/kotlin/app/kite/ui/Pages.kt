@@ -355,6 +355,10 @@ private fun DrivingSettings() {
         RowDivider()
         ToggleRow("My car meets clean air zone rules", Icons.Filled.Eco, 0x16A34A, s.cleanCar) { s.cleanCar = it }
     }
+    SettingsGroup(footer = if (isIos) "The next turn on the lock screen and in the Dynamic Island while you drive."
+        else "The next turn in a notification while you drive. Turned off, Android still shows one small silent line while Kite is guiding you.") {
+        ToggleRow("Notifications", Icons.Filled.Notifications, 0x7C3AED, s.notifications) { s.notifications = it }
+    }
     SettingsGroup(footer = "With Kite open and no route, the driving view comes up by itself once you're going faster than about 15 mph, " +
         "with cameras, the speed limit and the road's name. It goes back to the map after a couple of minutes parked. " +
         "Turn this off if you're often a passenger.") {

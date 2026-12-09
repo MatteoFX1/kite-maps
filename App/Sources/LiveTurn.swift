@@ -32,6 +32,18 @@ final class LiveTurn: NSObject, LiveTurnBridge {
         }
     }
 
+    /** Ends every one and waits (up to a second and a half) for iOS to take them down: for when Kite is closing. */
+    static func endAllAndWait() {
+        let all = Activity<NavActivityAttributes>.activities
+        if all.isEmpty { return }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            for a in all { await a.end(nil, dismissalPolicy: .immediate) }
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + 1.5)
+    }
+
     private static func content(_ s: TurnState) -> NavActivityAttributes.ContentState {
         NavActivityAttributes.ContentState(symbol: s.symbol, distance: s.distance, instruction: s.instruction,
                                            road: s.road, arrival: s.arrival, arrived: s.arrived)

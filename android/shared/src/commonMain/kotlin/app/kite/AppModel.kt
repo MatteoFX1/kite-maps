@@ -852,8 +852,18 @@ class AppModel {
         resumeOffer = null
         rememberTrip(n)
         location.setNavigating(true)
-        DriveSession.start(n.destination.name)
+        DriveSession.start(n.destination.name, quiet = !settings.notifications)
         location.last?.let { n.handle(it); followCamera(n, it, animated = false) }
+    }
+
+    /**
+     * Kite was closed for good (swiped away, not just left for another app): a trip under way ends
+     * by itself, so nothing is left on the lock screen and there's no "carry on?" next time.
+     */
+    fun appClosed() {
+        if (nav != null) endNavigation()
+        resumeOffer = null
+        settings.trip = null
     }
 
     fun endNavigation() {
@@ -962,7 +972,7 @@ class AppModel {
 
     /** The next turn and arrival time on the lock screen: Android's drive notification, the iPhone's Live Activity. */
     private fun driveNote(n: Navigator) {
-        if (n.progress == null) return
+        if (n.progress == null || !settings.notifications) return
         DriveSession.show(TurnStates.of(n))
     }
 

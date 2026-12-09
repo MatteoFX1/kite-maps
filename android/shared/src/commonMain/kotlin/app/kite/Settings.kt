@@ -45,6 +45,8 @@ object AppSettings {
     /** The voice button's middle setting, "Alerts only": remembered with `voice`, so the next drive starts the same. */
     var voiceAlertsOnly by bool("voiceAlertsOnly")
     var traffic by bool("traffic", true)
+    /** The next turn on the lock screen while driving (the iPhone's Live Activity, Android's notification). */
+    var notifications by bool("notifications", true)
     var satellite by bool("satellite")
     /** Hill shading, and metro/rail lines in their colors. */
     var terrain by bool("terrain")

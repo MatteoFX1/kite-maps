@@ -32,6 +32,15 @@ class DriveService : Service() {
                 setShowBadge(false)
             })
         }
+        if (nm.getNotificationChannel(QUIET) == null) {
+            // Notifications turned off in Kite's settings: Android still wants one line while an app
+            // uses GPS in the background, so it is the smallest there is, and not on the lock screen.
+            nm.createNotificationChannel(NotificationChannel(QUIET, "Driving (quiet)", NotificationManager.IMPORTANCE_MIN).apply {
+                description = "The one line Android needs while Kite is guiding you, with notifications off in Kite"
+                setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_SECRET
+            })
+        }
         val n = build(this, title, text, turn)
         // Always go foreground first, even when this start is only to stop: Android ends the app if a
         // service started with startForegroundService() stops before it calls startForeground().
@@ -47,10 +56,21 @@ class DriveService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Kite swiped away from the recent apps: the trip ends by itself, and so does this. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        runCatching { Kite.model.appClosed() }
+        running = false
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
+    }
+
     companion object {
         private const val CHANNEL = "drive"
+        private const val QUIET = "drive-quiet"
         private const val STOP = "app.kite.STOP_DRIVE"
         private var running = false
+        private var quiet = false
         private var title = "Driving with Kite"
         private var text = "Tap to go back to the map"
         private var shownAt = 0L
@@ -63,6 +83,10 @@ class DriveService : Service() {
             val open = PendingIntent.getActivity(c, 0, launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // Bigger when a turn is coming: the turn arrow beside it, and the line opens out in full.
+            if (quiet) return NotificationCompat.Builder(c, QUIET)
+                .setSmallIcon(notificationIcon).setContentTitle("Kite is guiding you").setContentIntent(open)
+                .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET).setPriority(NotificationCompat.PRIORITY_MIN).build()
             val b = NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(notificationIcon)
                 .setContentTitle(title)
@@ -87,14 +111,15 @@ class DriveService : Service() {
          * over another app. Quiet: it never sounds or buzzes, and changes at most every two seconds.
          */
         fun show(c: Context, title: String, text: String, type: ManeuverType? = null) {
-            if (!running || (title == this.title && text == this.text && type == turn)) return
+            if (!running || quiet || (title == this.title && text == this.text && type == turn)) return
             val now = android.os.SystemClock.elapsedRealtime()
             if (title.substringAfter(" · ") == this.title.substringAfter(" · ") && type == turn && now - shownAt < 2_000) return
             this.title = title; this.text = text; turn = type; shownAt = now
             runCatching { c.getSystemService(NotificationManager::class.java).notify(1, build(c, title, text, type)) }
         }
 
-        fun start(c: Context) {
+        fun start(c: Context, quiet: Boolean = false) {
+            this.quiet = quiet
             // Without location access Android refuses a location service, and that refusal ends the app.
             if (ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
                 ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
@@ -116,7 +141,7 @@ class DriveService : Service() {
 }
 
 actual object DriveSession {
-    actual fun start(destination: String) = DriveService.start(AndroidHost.app)
+    actual fun start(destination: String, quiet: Boolean) = DriveService.start(AndroidHost.app, quiet)
     actual fun show(state: TurnState) = DriveService.show(AndroidHost.app, state.title, state.text, state.type)
     actual fun stop() = DriveService.stop(AndroidHost.app)
 }

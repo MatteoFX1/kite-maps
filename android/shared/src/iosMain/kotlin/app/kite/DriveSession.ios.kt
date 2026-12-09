@@ -21,8 +21,8 @@ actual object DriveSession {
     private var last: TurnState? = null
     private var lastAt = 0L
 
-    actual fun start(destination: String) {
-        this.destination = destination
+    actual fun start(destination: String, quiet: Boolean) {
+        this.destination = if (quiet) null else destination
         started = false
         last = null
         LiveTurns.bridge?.end()
