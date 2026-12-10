@@ -228,10 +228,17 @@ object LiveCamStore {
     }
 
     /** The photo, and when the camera took it (from the server's Last-Modified, when it says). */
+    /** Cameras found switched off at their source, and when: left out of "Cameras on your route" for half an hour. */
+    val off = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+    fun isOff(id: String): Boolean = off[id]?.let { nowMillis() - it < 30 * 60_000 } ?: false
+
     suspend fun photo(cam: LiveCam): Pair<ImageBitmap, Long?>? = withContext(Dispatchers.IO) {
         val r = Http.getOrNull(cam.imageUrl, mapOf("User-Agent" to USER_AGENT, "Cache-Control" to "no-cache"), client)
             ?.takeIf { it.code == 200 } ?: return@withContext null
-        val bmp = runCatching { r.body.decodeToImageBitmap() }.getOrNull()?.takeIf { it.width > 8 && !isPlaceholder(it) } ?: return@withContext null
+        val bmp = runCatching { r.body.decodeToImageBitmap() }.getOrNull()?.takeIf { it.width > 8 } ?: return@withContext null
+        // The camera answered, but with its "unavailable" card or a black frame: it is switched off.
+        if (isPlaceholder(bmp)) { off[cam.id] = nowMillis(); return@withContext null }
+        off.remove(cam.id)
         val taken = r.headers["Last-Modified"]?.let { lm ->
             runCatching {
                 DateTimeComponents.Formats.RFC_1123.parse(lm).toInstantUsingOffset().toEpochMilliseconds()
@@ -262,6 +269,7 @@ object LiveCamStore {
         }
         // A pale card, a red cross and a black camera all at once: not a real road photo.
         val n = px.size
-        return light * 10 > n * 3 && red * 40 > n && black * 12 > n
+        // Or nothing but black: a camera that is on but sending no picture.
+        return (light * 10 > n * 3 && red * 40 > n && black * 12 > n) || black * 100 >= n * 98
     }
 }

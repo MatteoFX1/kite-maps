@@ -29,6 +29,17 @@ The map itself, redrawn. The panels are unchanged.
   nothing left on the lock screen and no "carry on?" next time. Switching to another app keeps the
   drive going as before.
 
+Fixes from the whole-app check:
+
+- **Train and tube lines in central London** show again: the lines server refuses a whole screen of
+  the city at once, so Kite now asks for it in pieces.
+- **Long drives appear sooner:** every route's steps are asked for together, not one after another.
+- **Cameras on your route** leaves out cameras that are switched off, instead of a blank tile.
+- **Roundabouts:** an exit that leaves almost back the way you came is drawn as the nearly full
+  circle it is, not a stub.
+- **Biggest text size:** "Slow down" and "mph" are no longer cut off while driving.
+- **The street-name pill** stays on screen when the turn is near the edge.
+
 ## 0.8.4 (iPhone and Android)
 
 A new look, "Island", so Kite feels finished and joined up:

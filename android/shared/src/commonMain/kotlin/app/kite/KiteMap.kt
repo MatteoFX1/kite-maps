@@ -79,6 +79,8 @@ class KiteMap(private val model: AppModel) {
     private var lastPuckKey = ""
     private var lastHeadKey = ""
     private var lastNextRoadKey = ""
+    private var pillKey = ""
+    private var pillStep = 0
     private var lastRoadNameKey = ""
     private var styledDriving: Boolean? = null
     private var styledNavigating: Boolean? = null
@@ -839,11 +841,17 @@ class KiteMap(private val model: AppModel) {
         val dLat = (b.latitudeNorth - b.latitudeSouth) * 0.5; val dLng = (b.longitudeEast - b.longitudeWest) * 0.5
         val box = RailBox(b.latitudeSouth - dLat, b.longitudeWest - dLng, b.latitudeNorth + dLat, b.longitudeEast + dLng, z)
         railFetch = scope.launch {
-            val lines = runCatching { Transitous.lines(box.s, box.w, box.n, box.e, min(z, 14)) }.getOrNull()
+            var got = box
+            var lines = runCatching { Transitous.lines(box.s, box.w, box.n, box.e, min(z, 14)) }.getOrNull()
+            // The middle of a big city is too much for one request: ask for just what is on screen, in pieces.
+            if (lines == null && Transitous.tooMany) {
+                got = RailBox(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast, z)
+                lines = runCatching { Transitous.linesInPieces(got.s, got.w, got.n, got.e, min(z, 14)) }.getOrNull()
+            }
             klog("KiteTrace", "transit lines: ${lines?.size ?: "failed"} at zoom $z (${Transitous.linesNote})")
             railFetch = null
             if (lines != null) {
-                railBox = box
+                railBox = got
                 style?.let { setShape(it, "vela-rail", lines.map { l -> polyline(l.points, mapOf("color" to hex(l.color))) }) }
                 loadRail(m)
             }
@@ -1129,7 +1137,20 @@ class KiteMap(private val model: AppModel) {
             }
             // The new road's name, just past the last chevron and a little above the line, so it is
             // still on screen in the close view when the turn goes sideways.
-            nextRoadName(m)?.let { nextRoad = Geo.point(r.polyline, min(corner + 48 * k, total), cum) to it }
+            // If that spot is off the edge of the screen or under the turn card, it moves back
+            // toward the corner (and keeps its place while that place is still in view).
+            nextRoadName(m)?.let { name ->
+                val h = map
+                val half = (name.length * 9.5f + 28f) / 2 + 6f
+                fun spot(step: Int) = Geo.point(r.polyline, min(corner + (48 - 13 * step) * k, total), cum)
+                fun inView(step: Int): Boolean {
+                    val pt = h?.toScreenLocation(spot(step)) ?: return true
+                    return pt.x > half && pt.x < model.mapWidthDp - half && pt.y > model.mapHeightDp * 0.31f && pt.y < model.mapHeightDp - 190f
+                }
+                val step = if (pillKey == name + corner.toInt() && inView(pillStep)) pillStep else (0..3).firstOrNull { inView(it) } ?: 0
+                pillKey = name + corner.toInt(); pillStep = step
+                nextRoad = spot(step) to name
+            }
         }
         setShape(style, "vela-turn-arrow", chevrons)
         val nextRoadKey = nextRoad?.let { (at, name) -> fmt("%.6f,%.6f,%s", at.lat, at.lng, name) } ?: ""

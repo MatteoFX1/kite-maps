@@ -497,11 +497,16 @@ object Directions {
                     val reroute = heading != null && !alternatives
                     val wait = if (reroute) 5.0 else 25.0
                     val vias = mutableMapOf<Int, Route>()
-                    for (i in g.indices) {
+                    // Every route's steps are asked for at the same time, under one time limit: asked one
+                    // after another, three slow answers on a long drive added up to over a minute of
+                    // "Finding routes…".
+                    val asked = g.indices.map { i ->
                         val line = g[i].polyline
-                        deadline(wait) { runCatching { OSRM.routeVia(line, mode) }.getOrNull() }?.let { vias[i] = it }
+                        async(Dispatchers.IO) { deadline(wait) { runCatching { OSRM.routeVia(line, mode) }.getOrNull() } }
                     }
-                    val plain = deadline(wait) { osrmTask.await().getOrNull() } ?: emptyList()
+                    asked.forEachIndexed { i, t -> t.await()?.let { vias[i] = it } }
+                    // The plain answer has been on its way since the start: a little longer, then go without it.
+                    val plain = deadline(min(wait, 8.0)) { osrmTask.await().getOrNull() } ?: emptyList()
                     val spare = plain.toMutableList()
                     for (i in g.indices) {
                         val candidates = vias[i]?.let { listOf(it) + plain } ?: plain
