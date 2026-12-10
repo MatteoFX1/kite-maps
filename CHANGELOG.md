@@ -3,6 +3,21 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.6 (iPhone and Android)
+
+The route line, redone after the first real drive on 0.8.5.
+
+- **A route line you can't miss:** the line is now white on the night map and dark navy by day,
+  with a thin rim and a dark outer edge. No road is drawn in those colours, so it stays the
+  clearest thing on the map right next to blue motorways and green A roads. The road colours
+  themselves are unchanged.
+- **Nothing on the line moves:** the dashes that streamed along the line are gone, and so is the
+  pale band round it. Small still arrows on the line show which way you're going while you drive.
+- **A little fatter:** the line is slightly wider while driving.
+- **Turn chevrons:** teal on the white night line and white on the navy day line, so they still
+  stand out. They light up one after another as before.
+- Slow traffic still melts into the line, amber into red and back.
+
 ## 0.8.5 (iPhone and Android)
 
 The map itself, redrawn. The panels are unchanged.

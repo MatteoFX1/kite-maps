@@ -119,6 +119,7 @@ object MapIcons {
         style.addImage("pin-dest", bigMarker(teal(dark)) { cv -> drawIcon(cv, Icons.Filled.SportsScore, RectF(12f, 11f, 32f, 31f), markerInk) })
         style.addImage("pin-origin", originDot(dark))
         style.addImage("puck", puck(dark))
+        style.addImage("route-arrow", routeArrow(dark))
         style.addImage("me-dot", meDot())
         style.addImage("me-cone", meCone(26f))
         style.addImage("me-cone-wide", meCone(46f))
@@ -275,6 +276,12 @@ object MapIcons {
         cv.drawCircle(40f, 40f, 26f, paint(Color.WHITE))
         val arrow = Path().apply { moveTo(40f, 21f); lineTo(55f, 54f); lineTo(40f, 46f); lineTo(25f, 54f); close() }
         cv.drawPath(arrow, paint(ink(dark)))
+    }
+
+    /** The small arrow printed along the route line (drawn pointing up, the map turns it): teal on the white night line, white on the navy day line. */
+    fun routeArrow(dark: Boolean) = image(20f, 20f) { cv ->
+        val p = Path().apply { moveTo(4.5f, 13.5f); lineTo(10f, 7f); lineTo(15.5f, 13.5f) }
+        cv.drawPath(p, paint(if (dark) c(0x16A593) else Color.WHITE, Fill.STROKE, 3.2f))
     }
 
     /** You, off a route: Kite's teal dot in a white ring, with a soft shadow. */
