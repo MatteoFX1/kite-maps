@@ -2,7 +2,7 @@
 # Builds Kite's shared app (android/shared, the same code as on Android) for the iPhone project:
 #   Frameworks/KiteShared.xcframework        the app itself
 #   Frameworks/res/compose-resources         its fonts, pictures and the map's texts
-# Usage: .github/ios/shared-app.sh release   (iPhone and simulator, optimised: for Kite.ipa)
+# Usage: .github/ios/shared-app.sh release   (iPhone only, optimised: for Kite.ipa and TestFlight)
 #        .github/ios/shared-app.sh sim       (simulator only, quicker: for screenshots)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -16,8 +16,15 @@ if [ "${1:-release}" = "sim" ]; then
     -output "$ROOT/Frameworks/KiteShared.xcframework"
   PLATFORM=iphonesimulator
 else
-  ./gradlew --no-daemon -PnoAndroid :shared:assembleKiteSharedReleaseXCFramework
-  cp -R shared/build/XCFrameworks/release/KiteShared.xcframework "$ROOT/Frameworks/"
+  # Only the real iPhone's half is built. Before, the simulator's half was built too (optimised,
+  # about 20 minutes) and then never used: Kite.ipa and TestFlight only ever hold the iPhone half.
+  ./gradlew --no-daemon -PnoAndroid :shared:linkReleaseFrameworkIosArm64
+  OUT=$PWD/shared/build/bin/iosArm64/releaseFramework
+  # The crash-report symbols go along when the build made them (TestFlight shows readable crashes).
+  SYMS=(); [ -d "$OUT/KiteShared.framework.dSYM" ] && SYMS=(-debug-symbols "$OUT/KiteShared.framework.dSYM")
+  xcodebuild -create-xcframework \
+    -framework "$OUT/KiteShared.framework" ${SYMS[@]+"${SYMS[@]}"} \
+    -output "$ROOT/Frameworks/KiteShared.xcframework"
   PLATFORM=iphoneos
 fi
 PLATFORM_NAME=$PLATFORM ARCHS=arm64 BUILT_PRODUCTS_DIR="$ROOT/Frameworks" UNLOCALIZED_RESOURCES_FOLDER_PATH=res \

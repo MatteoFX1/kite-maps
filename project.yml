@@ -18,7 +18,7 @@ targets:
         buildPhase: resources
     dependencies:
       # The whole app (screens, map, driving), shared with Android: built from android/shared by
-      # `./gradlew :shared:assembleKiteSharedReleaseXCFramework` and copied here (see build.yml).
+      # `.github/ios/shared-app.sh` and put here (see build.yml).
       - framework: Frameworks/KiteShared.xcframework
         embed: true
       # The next turn on the lock screen and in the Dynamic Island.

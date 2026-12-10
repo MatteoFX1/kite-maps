@@ -1,0 +1,346 @@
+name: Screenshots (only when asked)
+
+# Pictures of every screen on a simulated iPhone, iPhone Duo and Android phone. They take up to two
+# hours, so they no longer run on every change. Start them only when you want a look:
+#   - on a pull request, add a label:  screenshots  (all three), or screenshots-iphone,
+#     screenshots-duo, screenshots-android for just one. Take the label off and add it again
+#     to run them once more after new changes.
+#   - or Actions > Screenshots (only when asked) > Run workflow, and pick the branch.
+# The pictures land on the ci-screenshots, duo-screenshots and android-screenshots branches, as before.
+# Nothing here builds a release, so it never sends anything to TestFlight or F-Droid.
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: Which phone
+        type: choice
+        default: all
+        options: [all, iphone, duo, android]
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+
+# Asking again for the same pictures on the same branch replaces the run still going.
+concurrency:
+  group: screenshots-${{ github.ref }}-${{ github.event.label.name || inputs.which }}
+  cancel-in-progress: true
+
+jobs:
+  duo:
+    name: Screenshots (iPhone Duo)
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'duo'))
+      || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-duo'
+    runs-on: xcode-27
+    # Only a look at the foldable; never holds up the build.
+    continue-on-error: true
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Set up Java (for the shared app's build)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build the shared app (the same code as Android)
+        run: .github/ios/shared-app.sh sim
+      - name: Make the Xcode project
+        run: xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -40; tail -n 20 build.log; exit 1; }
+          tail -n 3 build.log
+      - name: Take screenshots, closed and open
+        # The simulated Duo starts closed (the outer screen, display "primary"); DeviceHub opens it
+        # (the inner screen, "primary-1"), then turns it upright.
+        run: |
+          DEV=$(xcrun simctl create Duo com.apple.CoreSimulator.SimDeviceType.iPhone-Duo com.apple.CoreSimulator.SimRuntime.iOS-27-1)
+          xcrun simctl boot $DEV; xcrun simctl bootstatus $DEV -b > /dev/null
+          xcrun simctl ui $DEV appearance dark
+          xcrun simctl location $DEV set 50.9097,-1.4044
+          xcrun simctl install $DEV simbuild/Build/Products/Debug-iphonesimulator/Kite.app
+          xcrun simctl privacy $DEV grant location app.kitemaps.ios || true
+          mkdir -p shots
+          shoot() { # name, display, steps...
+            n=$1; disp=$2; shift 2
+            for step in "$@"; do
+              xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$n-$step.err.txt" $DEV app.kitemaps.ios -demo $step > /dev/null
+              case $step in browse) t=16;; place) t=28;; directions) t=38;; nav) t=44;; *) t=12;; esac
+              sleep $t
+              xcrun simctl io $DEV screenshot --display=$disp "shots/$n-$step.png" > /dev/null 2>&1 || echo "no shot $n-$step"
+            done
+          }
+          shoot closed primary browse place nav
+          bash .github/duo/pose.sh open
+          shoot open primary-1 browse place directions nav settings saved
+          bash .github/duo/pose.sh rotate
+          shoot upright primary-1 browse place nav
+          # Why Kite stopped, when it did: the crash reports and what it printed.
+          cp ~/Library/Logs/DiagnosticReports/Kite* shots/ 2>/dev/null || true
+          find shots -name '*.err.txt' -empty -delete
+          ls shots
+      - name: Save screenshots to the duo-screenshots branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        run: |
+          cd shots
+          for f in *.png; do sips -s format jpeg -s formatOptions 70 -Z 1400 "$f" --out "${f%.png}.jpg" >/dev/null; done
+          rm -f *.png
+          git init -q -b duo-screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "iPhone Duo screenshots for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" duo-screenshots
+
+  screens:
+    name: Screenshots (simulator)
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'iphone'))
+      || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-iphone'
+    # The shared app's map needs the iOS 26+ SDK (Xcode 16 can't link it).
+    runs-on: xcode-27
+    # A stuck simulator stops here instead of holding a Mac for six hours.
+    timeout-minutes: 150
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Set up Java (for the shared app's build)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build the shared app (the same code as Android)
+        run: .github/ios/shared-app.sh sim
+      - name: Make the Xcode project
+        run: xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -40; tail -n 20 build.log; exit 1; }
+          tail -n 5 build.log
+      - name: Take screenshots
+        run: |
+          set -x
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; ph=[x for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]; print(next((x['udid'] for x in ph if x['name'].endswith('Pro')), ph[0]['udid']))")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl ui "$DEV" appearance dark
+          xcrun simctl location "$DEV" set 38.5449,-121.7405
+          xcrun simctl install "$DEV" simbuild/Build/Products/Debug-iphonesimulator/Kite.app
+          xcrun simctl privacy "$DEV" grant location app.kitemaps.ios || true
+          mkdir -p shots
+          for step in browse search place directions nav cameras layers transit board mine stops rail welcome camalert streetview svtest svtest90 lookaround copy wazelink googlelink listscroll wazealert trafficalert wazedemo wazetap wazeroute wazesettings wazemap wazeintro searchfocus settings saved pickhome locationoff longname longdir addstop allalerts endtrip resume charges zones avoid faster browse3d browse2d mapsettings routechoice routepick; do
+            # The several-routes check drives Reading to Heathrow, so it starts in Reading; the rest start in Davis.
+            case $step in routechoice|routepick) xcrun simctl location "$DEV" set 51.4545,-0.9781;; *) xcrun simctl location "$DEV" set 38.5449,-121.7405;; esac
+            xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$step.err.txt" "$DEV" app.kitemaps.ios -demo "$step"
+            case $step in browse) t=16;; search) t=24;; place) t=28;; directions) t=38;; nav) t=44;; cameras) t=110;; layers) t=12;; transit) t=40;; board) t=24;; mine) t=14;; stops) t=40;; rail) t=30;; welcome) t=10;; camalert) t=52;; streetview) t=40;; svtest) t=12;; svtest90) t=12;; lookaround) t=40;; copy) t=34;; wazelink) t=16;; googlelink) t=24;; listscroll) t=30;; wazealert) t=44;; trafficalert) t=44;; wazedemo) t=16;; wazemap) t=55;; wazeintro) t=10;; wazetap) t=18;; wazeroute) t=40;; wazesettings) t=12;; searchfocus) t=14;; settings) t=10;; saved) t=10;; pickhome) t=12;; locationoff) t=14;; longname) t=20;; longdir) t=32;; addstop) t=34;; allalerts) t=48;; endtrip) t=44;; resume) t=12;; charges|zones) t=40;; avoid) t=40;; faster) t=48;; browse3d|browse2d) t=18;; mapsettings) t=10;; routechoice|routepick) t=45;; esac
+            sleep $t
+            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+          done
+          xcrun simctl ui "$DEV" appearance light
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo place
+          sleep 28
+          xcrun simctl io "$DEV" screenshot shots/place-light.png
+          for step in browse directions transit nav searchfocus faster browse3d; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            case $step in browse) t=16;; directions) t=38;; transit) t=40;; nav) t=44;; searchfocus) t=14;; faster) t=48;; browse3d) t=18;; esac
+            sleep $t
+            xcrun simctl io "$DEV" screenshot "shots/light-$step.png"
+          done
+          # Bigger text (the largest size short of the accessibility ones), back in dark mode.
+          xcrun simctl ui "$DEV" appearance dark
+          xcrun simctl ui "$DEV" content_size extra-extra-extra-large
+          for step in browse place directions transit nav searchfocus settings allalerts longdir welcome wazeintro; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            case $step in browse) t=16;; place) t=28;; directions) t=38;; transit) t=40;; nav) t=44;; searchfocus) t=14;; settings) t=10;; allalerts) t=48;; longdir) t=32;; welcome) t=10;; wazeintro) t=10;; esac
+            sleep $t
+            xcrun simctl io "$DEV" screenshot "shots/big-$step.png"
+          done
+          xcrun simctl ui "$DEV" content_size large
+          # Live camera photos (GitHub #15): London's cameras on the map, one opened, and the M3's before a drive.
+          for step in livecams livecamcard; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            sleep 60
+            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+          done
+          xcrun simctl location "$DEV" set 50.9097,-1.4044
+          for step in livecamroute livecamroutecard; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            sleep 60
+            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+          done
+          xcrun simctl location "$DEV" set 56.4120,-3.4700
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo uk
+          sleep 50
+          xcrun simctl io "$DEV" screenshot shots/uk.png
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundabout
+          sleep 50
+          xcrun simctl io "$DEV" screenshot shots/roundabout.png
+          xcrun simctl ui "$DEV" appearance light
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundabout
+          sleep 50
+          xcrun simctl io "$DEV" screenshot shots/light-roundabout.png
+          # 0.7.16 on the A9 out of Perth: the next speed limit, 2D and north up, and the zoom setting.
+          for step in nextlimit flat northup closer wider; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            sleep 60
+            xcrun simctl io "$DEV" screenshot "shots/light-$step.png"
+          done
+          xcrun simctl ui "$DEV" appearance dark
+          for step in nextlimit northup; do
+            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            sleep 60
+            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+          done
+          # 0.7.17: the driving view with no route, by itself, with the road's name on the road.
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo cruise
+          sleep 50
+          xcrun simctl io "$DEV" screenshot shots/cruise.png
+          xcrun simctl ui "$DEV" appearance light
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo cruise
+          sleep 50
+          xcrun simctl io "$DEV" screenshot shots/light-cruise.png
+          xcrun simctl ui "$DEV" appearance dark
+          # A long transit trip in England, from Reading into London, planned live by Transitous.
+          xcrun simctl location "$DEV" set 51.4545,-0.9781
+          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo transituk
+          sleep 40
+          xcrun simctl io "$DEV" screenshot shots/transituk.png
+          # The smallest iPhone still sold (SE, 667 pt tall): everything at once has to fit, and the
+          # route's camera tiles. Never fails the build if this runner has no SE.
+          SE=$(xcrun simctl create KiteSE com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation 2>/dev/null) || SE=""
+          if [ -n "$SE" ]; then
+            xcrun simctl shutdown "$DEV" || true
+            xcrun simctl boot "$SE" && xcrun simctl bootstatus "$SE" -b
+            xcrun simctl ui "$SE" appearance dark
+            xcrun simctl install "$SE" simbuild/Build/Products/Debug-iphonesimulator/Kite.app
+            xcrun simctl privacy "$SE" grant location app.kitemaps.ios || true
+            xcrun simctl location "$SE" set 38.5449,-121.7405
+            xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo allalerts
+            sleep 48
+            xcrun simctl io "$SE" screenshot shots/se-allalerts.png
+            xcrun simctl location "$SE" set 50.9097,-1.4044
+            xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo livecamroute
+            sleep 60
+            xcrun simctl io "$SE" screenshot shots/se-livecamroute.png
+            xcrun simctl location "$SE" set 56.4120,-3.4700
+            xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo roundabout
+            sleep 50
+            xcrun simctl io "$SE" screenshot shots/se-roundabout.png
+          fi
+      - name: Crash reports
+        if: always()
+        run: |
+          cp ~/Library/Logs/DiagnosticReports/Kite* shots/ 2>/dev/null || true
+          find shots -name '*.err.txt' -empty -delete || true
+          ls shots | grep -v png || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+      - name: Save screenshots to the ci-screenshots branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        # Only a convenience for reviewing; never fails the build.
+        continue-on-error: true
+        run: |
+          cd shots
+          for f in *.png; do sips -s format jpeg -s formatOptions 70 -Z 1200 "$f" --out "${f%.png}.jpg" >/dev/null; done
+          rm -f *.png
+          git init -q -b ci-screenshots
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Screenshots for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
+
+  android:
+    name: Screenshots on an Android emulator
+    # A look at every main screen, saved to the android-screenshots branch.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'android'))
+      || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Build the APK (throwaway key, only for these pictures)
+        working-directory: android
+        run: |
+          VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' ../project.yml | head -1)
+          ./gradlew :app:assembleRelease --no-daemon -PappVersionName=$VERSION
+          cp app/build/outputs/apk/release/app-release.apk ../Kite.apk
+
+      - name: Let the emulator use the processor's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            mkdir -p shots
+            adb install -r Kite.apk
+            adb shell settings put global hide_error_dialogs 1 || true
+            adb shell pm grant app.kite android.permission.ACCESS_FINE_LOCATION
+            adb shell pm grant app.kite android.permission.ACCESS_COARSE_LOCATION
+            adb shell pm grant app.kite android.permission.POST_NOTIFICATIONS || true
+            adb emu geo fix -0.9731 51.4543
+            for step in icons welcome wazeintro browse search place directions nav camalert trafficalert allalerts roundabout uk layers settings saved pickhome wazemap transit stops addstop endtrip wazesettings diagnostics puckflat puckpitch rail cameras wazedemo wazetap longname longdir searchfocus locationoff transituk wazelink googlelink mine board streetview listscroll wazeroute livecams livecamcard livecamroute livecamroutecard resume charges faster nextlimit flat northup closer wider browse3d browse2d mapsettings routechoice routepick; do adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; t=15; case $step in nav|camalert|trafficalert|allalerts|roundabout|uk|endtrip|faster|nextlimit|flat|northup|closer|wider) t=100;; browse3d|browse2d) t=24;; mapsettings) t=18;; search|place|directions|transit) t=30;; stops|addstop|wazeroute|charges|routechoice|routepick) t=45;; welcome|wazeintro|layers|wazetap|searchfocus|locationoff|mine) t=24;; livecams|livecamcard|livecamroute|livecamroutecard) t=60;; cameras|wazemap|wazedemo|rail|longname|longdir|board|wazelink|googlelink|transituk|streetview|listscroll) t=30;; esac; i=0; while [ $i -lt $t ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); done; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true; sleep 1; adb exec-out screencap -p > shots/$step.png; echo "=== $step" >> shots/steps-log.txt; adb logcat -d -s KiteTrace:* KiteApp:* AndroidRuntime:E >> shots/steps-log.txt || true; adb logcat -c || true; done
+            # Test drives: the app moves the car along its route itself; a picture every 30 seconds and what it said.
+            adb logcat -d -s AndroidRuntime:E KiteTrace:* KiteApp:* > shots/crash-log-screens.txt || true
+            for step in drive drivewrong; do adb logcat -c; adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; i=0; n=10; while [ $i -lt 480 ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); if [ $((i % 30)) -eq 0 ]; then adb exec-out screencap -p > shots/$step-$n.png; n=$((n+1)); fi; done; adb logcat -d -s KiteVoice:* KiteTrace:* AndroidRuntime:E > shots/$step-log.txt || true; done
+            adb shell cmd uimode night yes
+            for step in browse place nav allalerts nextlimit faster northup; do adb shell am force-stop app.kite; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; t=60; case $step in nextlimit|northup) t=100;; esac; i=0; while [ $i -lt $t ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); done; adb exec-out screencap -p > shots/dark-$step.png; done
+            adb logcat -d -s AndroidRuntime:E KiteApp:* > shots/crash-log.txt || true
+            adb logcat -d -s Mbgl:* MapLibre:* > shots/map-log.txt || true
+            curl -s -o /dev/null -w 'glyphs from the runner: %{http_code} %{size_download} bytes' 'https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf' >> shots/map-log.txt || true
+
+      - name: Save screenshots to the android-screenshots branch
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b android-screenshots
+          git config user.name "Kite build"
+          git config user.email "kite-build@users.noreply.github.com"
+          git add . && git commit -qm "Android screenshots for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-screenshots
