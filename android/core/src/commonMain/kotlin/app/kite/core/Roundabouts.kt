@@ -111,14 +111,11 @@ object Roundabouts {
     fun aim(shape: RoundaboutShape, out: Double): RoundaboutShape {
         if (shape.taken !in shape.exits.indices) return shape
         val cw = shape.clockwise
-        fun travel(a: Double): Double {
-            val t = norm(if (cw) a - 180 else 180 - a)
-            return if (t < 15) t + 360 else t
-        }
+        fun travel(a: Double, nth: Int = 1): Double = RoundaboutShape.full(norm(if (cw) a - 180 else 180 - a), nth)
         fun angle(t: Double) = norm(if (cw) 180 + t else 180 - t)
-        val from = travel(shape.exits[shape.taken])
+        val from = travel(shape.exits[shape.taken], shape.taken + 1)
         if (from >= 345) return shape
-        val to = min(max(travel(out), 10.0), 350.0)
+        val to = min(max(travel(out, shape.taken + 1), 10.0), 350.0)
         fun move(a: Double): Double {
             val t = travel(a)
             return angle(if (t <= from) t * to / from else to + (t - from) * (375 - to) / (375 - from))
@@ -193,7 +190,7 @@ object Roundabouts {
     fun spread(out: Double, exit: Int, clockwise: Boolean): RoundaboutShape {
         val n = max(exit, 1)
         val t = norm(if (clockwise) out - 180 else 180 - out)
-        val travel = if (t < 15) t + 360 else t
+        val travel = RoundaboutShape.full(t, n)
         val exits = (1..n).map { k ->
             val d = travel * k / n
             norm(if (clockwise) 180 + d else 180 - d)

@@ -25,6 +25,9 @@ fun MainViewController(): UIViewController {
 fun kiteForeground() = Kite.foreground()
 fun kiteBackground() = Kite.background()
 
+/** Kite is being closed for good (swiped away): a trip under way ends by itself. */
+fun kiteClosed() = Kite.model.appClosed()
+
 /** Siri and the Shortcuts app: "home", "work" or "car". */
 fun kitePerform(kind: String) {
     val k = LaunchKind.entries.firstOrNull { it.name.equals(kind, ignoreCase = true) } ?: return

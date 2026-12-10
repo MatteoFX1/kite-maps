@@ -142,8 +142,31 @@ object Transitous {
             catch (e: Exception) { linesNote = "${errName(e)}: ${e.message} after ${nowMillis() - started} ms"; return null }
         linesNote = "HTTP ${r.code}, ${r.body.size} bytes in ${nowMillis() - started} ms" +
             if (r.code != 200) ": " + r.text.take(120) else ""
+        tooMany = r.code == 422
         if (r.code != 200) return null
         return parseLines(r.body)
+    }
+
+    /** Whether the last [lines] request was refused for covering too many routes (the middle of a big city). */
+    @Volatile var tooMany = false
+
+    /**
+     * [lines], and where the server refuses the box for holding too many routes (it stops at about
+     * 20,000, which central London passes on one screen), the same box asked for in quarters, and
+     * a refused quarter in quarters again. Null when any piece could not be had.
+     */
+    suspend fun linesInPieces(south: Double, west: Double, north: Double, east: Double, zoom: Int, splits: Int = 2): List<Line>? {
+        lines(south, west, north, east, zoom)?.let { return it }
+        if (!tooMany || splits <= 0) return null
+        val midLat = (south + north) / 2; val midLng = (west + east) / 2
+        val out = mutableListOf<Line>()
+        val seen = HashSet<String>()
+        for ((s, n) in listOf(south to midLat, midLat to north)) for ((w, e) in listOf(west to midLng, midLng to east)) {
+            val part = linesInPieces(s, w, n, e, zoom, splits - 1) ?: return null
+            // A line that crosses from one piece into the next comes back with both.
+            for (l in part) if (seen.add("${l.points.size},${l.points.first()},${l.points.last()}")) out.add(l)
+        }
+        return out
     }
 
     fun parseLines(data: ByteArray): List<Line> {

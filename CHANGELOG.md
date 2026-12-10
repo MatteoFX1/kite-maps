@@ -3,6 +3,45 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.5 (iPhone and Android)
+
+The map itself, redrawn. The panels are unchanged.
+
+- **A minimal map:** one flat, quiet ground with fat streets on it and big bold street names, by
+  night and by day. Soft low 3D buildings give it depth without hiding the road.
+- **A flowing route line:** a fat teal line with a dark edge, and bright dashes that stream along
+  it ahead of you. Slow traffic melts into the line itself, teal into amber into red and back.
+- **The car is a disc:** round, with a dark arrow inside, sitting on a soft teal circle.
+- **Chevron turns:** three chevrons on the road you turn onto light up one after another. The old
+  white arrow is gone. The next road's name sits by them in a teal pill.
+- **Standing markers:** speed cameras, Waze reports and places are small markers that stand on the
+  exact spot, white inside with a coloured ring.
+- **Choosing a route:** a teal flag marker at the end, the other routes solid and dark, and the
+  time bubbles match the street-name pill.
+- **A closer driving view:** the map sits much nearer the car, so all of this is big and bold. It
+  still pulls back at speed. Map zoom in Settings can widen it.
+- **Home screen:** the search bar is back on top and the Map, Saved and Settings tabs are back at
+  the bottom. The rest of the Island look stays.
+- **Notifications switch:** Settings, Routes, tolls, clean air has a Notifications switch. Off, the
+  next turn no longer shows on the lock screen. (Android still shows one small silent line while
+  Kite is guiding you, as it has to.)
+- **Closing Kite ends the trip:** swipe Kite away during a drive and the trip ends by itself, with
+  nothing left on the lock screen and no "carry on?" next time. Switching to another app keeps the
+  drive going as before.
+
+Fixes from the whole-app check:
+
+- **Train and tube lines in central London** show again: the lines server refuses a whole screen of
+  the city at once, so Kite now asks for it in pieces.
+- **Long drives appear much sooner:** fitting the turn-by-turn steps onto a drive the length of
+  Britain took many seconds; it now looks only where each step can be. The way of travel you are
+  looking at is worked out first.
+- **Cameras on your route** leaves out cameras that are switched off, instead of a blank tile.
+- **Roundabouts:** an exit that leaves almost back the way you came is drawn as the nearly full
+  circle it is, not a stub.
+- **Biggest text size:** "Slow down" and "mph" are no longer cut off while driving.
+- **The street-name pill** stays on screen when the turn is near the edge.
+
 ## 0.8.4 (iPhone and Android)
 
 A new look, "Island", so Kite feels finished and joined up:

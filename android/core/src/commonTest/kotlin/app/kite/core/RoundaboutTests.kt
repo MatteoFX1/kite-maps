@@ -201,4 +201,14 @@ class RoundaboutTests {
         assertTrue(Roundabouts.angleGap(s.exits[s.taken], 0.0) < 5)
         assertEquals(90.0, s.exits[1], 5.0)
     }
+
+    /** A 4th exit that leaves almost back the way you came is nearly a full circle, not a stub beside the way in. */
+    @Test fun lateExitBesideTheWayInGoesAllTheWayRound() {
+        val s = Roundabouts.spread(200.0, 4, clockwise = true)
+        assertTrue(s.turn(s.taken) > 340, "turn ${s.turn(s.taken)}")
+        assertEquals(4, s.exits.size)
+        // A first exit just past the way in is still a short turn.
+        val first = Roundabouts.spread(200.0, 1, clockwise = true)
+        assertTrue(first.turn(0) < 30)
+    }
 }

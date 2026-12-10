@@ -222,19 +222,36 @@ fun BottomSheet(
 }
 
 /**
- * On the Saved and Settings pages the island is one pill, "Map", that takes you back. (The three
- * tabs along the bottom went with the island look: Saved and Settings open from the island itself.)
+ * The tabs along the bottom: Map, Saved and Settings. On the map this pill is the island, so it
+ * still glides into the place and route cards.
  */
 @Composable
-fun KiteDock(model: AppModel, modifier: Modifier = Modifier) {
+fun KiteDock(model: AppModel, modifier: Modifier = Modifier, showing: Boolean = true) {
     val dark = LocalDark.current
     Box(modifier.navigationBarsPadding().padding(bottom = 10.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Row(Modifier.height(60.dp).island().glass(CircleShape).tap {
-            if (model.tab == AppTab.SETTINGS) model.reloadRoutes()
-            model.tab = AppTab.MAP
-        }.padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Filled.Map, null, tint = Vela.accentText(dark), modifier = Modifier.size(24.dp))
-            Text("Map", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText)
+        Row(Modifier.height(60.dp).island(showing).glass(CircleShape).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            @Composable
+            fun item(tab: AppTab, icon: ImageVector, title: String) {
+                val on = model.tab == tab
+                // Tabs you're not on in a softer grey, so the one you're on stands out.
+                val c = if (on) Vela.accentText(dark) else if (dark) Color(0xFF7B8798) else Color(0xFF9AA5B4)
+                Column(
+                    Modifier.size(72.dp, 60.dp).clip(CircleShape).clickable {
+                        if (tab != model.tab && model.tab == AppTab.SETTINGS) model.reloadRoutes()
+                        // Settings tapped again from inside a settings page: back to the main list.
+                        if (tab == model.tab && tab == AppTab.SETTINGS) model.settingsHome++
+                        model.tab = tab
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                ) {
+                    Icon(icon, null, tint = c, modifier = Modifier.size(24.dp))
+                    Text(title, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, color = c,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+            item(AppTab.MAP, Icons.Filled.Map, "Map")
+            item(AppTab.SAVED, Icons.Filled.Bookmark, "Saved")
+            item(AppTab.SETTINGS, Icons.Filled.Settings, "Settings")
         }
     }
 }

@@ -14,6 +14,15 @@ object NavZoom {
     /** Meters across the screen, and the camera's tilt in degrees. */
     data class View(val across: Double, val pitch: Double)
 
+    /**
+     * The driving map sits much closer than the view above works out, so the streets, the route
+     * line and the turn chevrons are big and bold (Matteo's pick, 2026-12-09: looks first). The
+     * view keeps its shape with speed and turns; all of it is this share of the distance, and
+     * never closer than [CLOSEST] meters across.
+     */
+    const val CLOSE = 0.26
+    const val CLOSEST = 110.0
+
     /** Where the zoom starts closing in before a turn, and where it is fully in. */
     const val NEAR_START = 300.0
     const val NEAR_END = 60.0
@@ -75,4 +84,4 @@ enum class MapLook(val title: String, val detail: String) {
 
 /** This view with the zoom setting and the map button's choice applied. */
 fun NavZoom.View.applying(zoom: MapZoom, look: MapLook): NavZoom.View =
-    NavZoom.View(across * zoom.scale, if (look == MapLook.TILTED) pitch else 0.0)
+    NavZoom.View(kotlin.math.max(NavZoom.CLOSEST, across * NavZoom.CLOSE) * zoom.scale, if (look == MapLook.TILTED) pitch else 0.0)

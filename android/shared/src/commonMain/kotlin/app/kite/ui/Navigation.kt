@@ -127,13 +127,18 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         if (model.glide.carOnScreen) {
             val puck = remember(dark) { MapIcons.puck(dark) }
             val density = LocalDensity.current
+            // The disc sits on a soft teal circle that lies flat on the map with it.
             Box(Modifier.fillMaxWidth().offset {
-                IntOffset(0, with(density) { (NavGlide.carY(h.value, model.glide.carNorth).dp - 38.dp).roundToPx() })
+                IntOffset(0, with(density) { (NavGlide.carY(h.value, model.glide.carNorth).dp - 92.dp).roundToPx() })
             }, contentAlignment = Alignment.TopCenter) {
-                Image(puck, null, Modifier.size(76.dp).graphicsLayer {
-                    scaleY = model.glide.carSquash
-                    rotationZ = model.glide.carTurn
-                })
+                Box(Modifier.size(184.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { scaleY = model.glide.carSquash }.clip(CircleShape)
+                        .background((if (dark) Color(0xFF6AD2C0) else Color(0xFF19B5A2)).copy(alpha = 0.13f)))
+                    Image(puck, null, Modifier.size(80.dp).graphicsLayer {
+                        scaleY = model.glide.carSquash
+                        rotationZ = model.glide.carTurn
+                    })
+                }
             }
         }
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
@@ -458,7 +463,8 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
             last?.let { NextLimitTile(it) }
         }
         if (limitKmh != null) SpeedLimitSign(limitKmh, 66.dp)
-        Column(Modifier.size(68.dp, 62.dp).glass(tile).background(red),
+        // At least this big; taller and wider when the phone's text size is turned up, so "mph" is never cut.
+        Column(Modifier.defaultMinSize(68.dp, 62.dp).glass(tile).background(red).padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text("$v", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = ink, lineHeight = 32.sp)
             Text(if (metric) "km/h" else "mph", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -698,8 +704,8 @@ fun CameraCard(alert: CameraAlert, speedKmh: Double, roadLimitKmh: Double? = nul
     }
     val scale by animateFloatAsState(if (pulse) 1.04f else 1f, tween(250), label = "pulse")
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        Row(Modifier.scale(scale).height(62.dp).clip(CircleShape).background(fill)
-            .border(3.dp, Color.White.copy(alpha = if (pulse) 0.9f else 0f), CircleShape).padding(start = 10.dp, end = if (sign == null) 18.dp else 8.dp),
+        Row(Modifier.scale(scale).heightIn(min = 62.dp).clip(CircleShape).background(fill)
+            .border(3.dp, Color.White.copy(alpha = if (pulse) 0.9f else 0f), CircleShape).padding(start = 10.dp, end = if (sign == null) 18.dp else 8.dp).padding(vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CameraBadge(alert.kind, 40.dp)
             Column {

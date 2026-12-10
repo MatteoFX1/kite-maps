@@ -474,6 +474,10 @@ object Directions {
     fun touches(line: List<LatLng>, avoid: List<LatLng>): Boolean =
         line.size >= 2 && avoid.any { Geo.project(it, line).offset <= 20 }
 
+    /** How the last [routes] call for each way of travel spent its time (ms since it began), for the build's log. */
+    private val notes = arrayOfNulls<String>(TravelMode.entries.size)
+    fun note(mode: TravelMode): String = notes[mode.ordinal] ?: ""
+
     suspend fun routes(
         a: LatLng, b: LatLng, mode: TravelMode,
         avoidHighways: Boolean = false, avoidTolls: Boolean = false,
@@ -483,7 +487,10 @@ object Directions {
         // Off the main thread: fitting the open router's steps onto a long route (a drive across the
         // country) is millions of sums, enough to freeze the screen for seconds.
         // Ask both at once: Google's route knows traffic, OSRM's steps read better.
-        val osrmTask = async(Dispatchers.IO) { runCatching { OSRM.route(a, b, mode, via, heading) } }
+        val t0 = nowMillis()
+        val steps = StringBuilder()
+        fun lap(what: String) { steps.append("$what ${nowMillis() - t0}, "); notes[mode.ordinal] = steps.toString() }
+        val osrmTask = async(Dispatchers.IO) { runCatching { OSRM.route(a, b, mode, via, heading) }.also { lap("open") } }
         var err: String? = null
         if (useGoogle) {
             try {
@@ -493,15 +500,23 @@ object Directions {
                     if (ahead.isEmpty() && (avoidHighways || avoidTolls)) ahead = g
                     g = (if (alternatives) ahead else ahead.take(1)).toMutableList()
                 }
+                lap("google ${g.size}")
                 if (g.isNotEmpty()) {
                     val reroute = heading != null && !alternatives
                     val wait = if (reroute) 5.0 else 25.0
                     val vias = mutableMapOf<Int, Route>()
-                    for (i in g.indices) {
+                    // Every route's steps are asked for at the same time, under one time limit: asked one
+                    // after another, three slow answers on a long drive added up to over a minute of
+                    // "Finding routes…".
+                    val asked = g.indices.map { i ->
                         val line = g[i].polyline
-                        deadline(wait) { runCatching { OSRM.routeVia(line, mode) }.getOrNull() }?.let { vias[i] = it }
+                        async(Dispatchers.IO) { deadline(wait) { runCatching { OSRM.routeVia(line, mode) }.getOrNull() } }
                     }
-                    val plain = deadline(wait) { osrmTask.await().getOrNull() } ?: emptyList()
+                    asked.forEachIndexed { i, t -> t.await()?.let { vias[i] = it } }
+                    lap("steps ${vias.size}")
+                    // The plain answer has been on its way since the start: a little longer, then go without it.
+                    val plain = deadline(min(wait, 8.0)) { osrmTask.await().getOrNull() } ?: emptyList()
+                    lap("plain ${plain.size}")
                     val spare = plain.toMutableList()
                     for (i in g.indices) {
                         val candidates = vias[i]?.let { listOf(it) + plain } ?: plain
@@ -530,6 +545,7 @@ object Directions {
                             g[i] = o
                         }
                     }
+                    lap("fitted")
                     for (i in g.indices) {
                         for (m in g[i].maneuvers) if (m.type == ManeuverType.ROUNDABOUT && m.exit == null) m.exit = DirectionsParser.exitNumber(m.instruction)
                         StepMerge.tidy(g[i].maneuvers)
@@ -537,6 +553,7 @@ object Directions {
                         // Britain and Ireland ("slip road" is British).
                         if (a.lat in 49.8..61.0 && a.lng in -11.0..2.0) for (m in g[i].maneuvers) m.instruction = British.words(m.instruction)
                     }
+                    lap("settled")
                     osrmTask.cancel()
                     return@withContext Result(g)
                 }
@@ -608,7 +625,10 @@ object StepMerge {
             val placed = mutableListOf<Maneuver>()
             var last = 0.0
             for (m in mids) {
-                val p = Geo.project(m.location, line, cum)
+                // The two lines are nearly the same length, so the step is looked for near its own
+                // distance first, and on the whole line only if it isn't there.
+                var p = near(m.location, line, cum, m.alongMeters, 3_000.0)
+                if (p.offset >= 40) p = Geo.project(m.location, line, cum)
                 if (!(p.offset < 40 && p.along >= last - 30 && p.along < total - 5)) continue
                 last = max(last, p.along)
                 placed.add(m.copy(alongMeters = last, location = Geo.point(line, last, cum)))
@@ -628,14 +648,36 @@ object StepMerge {
         return if (bestScore >= 0.7) best else null
     }
 
+    /** Where [p] falls on the part of [line] within [span] meters of [along]. */
+    fun near(p: LatLng, line: List<LatLng>, cum: DoubleArray, along: Double, span: Double): Projection {
+        fun index(m: Double): Int {
+            var a = 0; var b = line.size - 1
+            while (a < b) { val mid = (a + b + 1) / 2; if (cum[mid] <= m) a = mid else b = mid - 1 }
+            return a
+        }
+        return Geo.project(p, line, cum, index(along - span), min(index(along + span) + 1, line.size - 1))
+    }
+
     /** Whether [route] keeps within 30 m of [line] everywhere (checked every 50 m), ends aside. */
     fun follows(route: List<LatLng>, line: List<LatLng>, cum: DoubleArray): Boolean {
         if (route.size < 2) return false
         val rc = Geo.cumulative(route)
         val total = rc.last()
         var m = 60.0
+        // Both go the same way, so each point is looked for near where the last one fell, and on
+        // the whole line only if it isn't there. Looking along the whole line every time took over
+        // a minute for three routes the length of Britain.
+        var at = 0
         while (m < total - 60) {
-            if (Geo.project(Geo.point(route, m, rc), line, cum).offset > 30) return false
+            val p = Geo.point(route, m, rc)
+            var lo = at; while (lo > 0 && cum[at] - cum[lo] < 300) lo--
+            var hi = at; while (hi < line.size - 1 && cum[hi] - cum[at] < 1500) hi++
+            var where = Geo.project(p, line, cum, lo, hi)
+            if (where.offset > 30) where = Geo.project(p, line, cum)
+            if (where.offset > 30) return false
+            var a = 0; var b = line.size - 1
+            while (a < b) { val mid = (a + b + 1) / 2; if (cum[mid] <= where.along) a = mid else b = mid - 1 }
+            at = a
             m += 50
         }
         return true

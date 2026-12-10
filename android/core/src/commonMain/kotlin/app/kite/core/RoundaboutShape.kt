@@ -1,5 +1,7 @@
 package app.kite.core
 
+import kotlin.math.min
+
 /**
  * A roundabout as you meet it: the way in at the bottom, every road around it by its angle
  * (degrees clockwise from straight ahead, so the way in is at 180), and the exit to take.
@@ -27,7 +29,7 @@ data class RoundaboutShape(
         val a = exits[i]
         val d = if (clockwise) a - 180 else 180 - a
         val t = ((d % 360) + 360) % 360
-        return if (t < 15) t + 360 else t
+        return full(t, i + 1)
     }
 
     /** The lane the Highway Code says to use when no lanes are mapped: 0 nearest the kerb, 1 nearest the middle. */
@@ -94,6 +96,12 @@ data class RoundaboutShape(
     }
 
     companion object {
+        /**
+         * [t] degrees round to the [nth] exit, read as nearly a full circle when it must be one: an
+         * exit pointing back along the way in, or a third or later exit that seems to sit just past
+         * the way in (it is the road you came on, reached by going all the way round).
+         */
+        fun full(t: Double, nth: Int): Double = if (t < 15 || (nth >= 3 && t < 45)) min(t + 360, 375.0) else t
         /**
          * Which lanes, left to right, Google's lane advice means, out of [count] (raised when the advice
          * needs more). Null for "any lane" or words it doesn't know. Returns the lanes and the new count.

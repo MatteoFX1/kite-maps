@@ -42,9 +42,13 @@ class NavZoomTests {
 
     @Test fun zoomSettingAndLook() {
         val v = NavZoom.View(700.0, 50.0)
-        assertEquals(490.0, v.applying(MapZoom.CLOSER, MapLook.TILTED).across, 0.1)
-        assertEquals(980.0, v.applying(MapZoom.WIDER, MapLook.TILTED).across, 0.1)
-        assertEquals(v, v.applying(MapZoom.NORMAL, MapLook.TILTED))
+        // The driving map sits at about a quarter of the worked-out distance (the close, bold look).
+        assertEquals(182.0, v.applying(MapZoom.NORMAL, MapLook.TILTED).across, 0.1)
+        assertEquals(127.4, v.applying(MapZoom.CLOSER, MapLook.TILTED).across, 0.1)
+        assertEquals(254.8, v.applying(MapZoom.WIDER, MapLook.TILTED).across, 0.1)
+        assertEquals(50.0, v.applying(MapZoom.NORMAL, MapLook.TILTED).pitch, 0.0)
+        // Never closer than 110 m across at Normal, however near the turn.
+        assertEquals(110.0, NavZoom.View(330.0, 35.0).applying(MapZoom.NORMAL, MapLook.TILTED).across, 0.1)
         assertEquals(0.0, v.applying(MapZoom.NORMAL, MapLook.FLAT).pitch, 0.0)
         assertEquals(0.0, v.applying(MapZoom.NORMAL, MapLook.NORTH).pitch, 0.0)
         assertEquals(MapLook.FLAT, MapLook.TILTED.next)

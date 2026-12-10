@@ -413,7 +413,7 @@ object DemoScript {
 /** Screenshot runs only: the map's own pictures on plain backgrounds, to check they draw right. */
 @androidx.compose.runtime.Composable
 fun DemoIcons() {
-    val pics = listOf(MapIcons.puck(false), MapIcons.puck(true), MapIcons.turnHead(), MapIcons.waze(WazeAlert.Kind.POLICE))
+    val pics = listOf(MapIcons.puck(false), MapIcons.puck(true), MapIcons.waze(WazeAlert.Kind.POLICE))
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
         for (bg in listOf(androidx.compose.ui.graphics.Color(0xFFF2F0EC), androidx.compose.ui.graphics.Color(0xFF1E293B))) {
             androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.weight(1f).fillMaxWidth().background(bg)) {

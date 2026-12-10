@@ -246,7 +246,7 @@ fun RouteLiveCams(model: AppModel, route: Route) {
     }
     val version = LiveCamStore.version
     // Worked out off the main thread: thousands of cameras against a long route takes seconds.
-    val list by produceState(emptyList<LiveCams.OnRoute>(), route.id, version, webcams) {
+    val found by produceState(emptyList<LiveCams.OnRoute>(), route.id, version, webcams) {
         val web = if (webcams) LiveCamStore.webcams else emptyList()
         val road = LiveCamStore.road
         val line = route.polyline
@@ -254,6 +254,8 @@ fun RouteLiveCams(model: AppModel, route: Route) {
             LiveCams.along(road + web, line, webcamOffset = if (web.isEmpty()) 0.0 else LiveCams.WEBCAM_ROUTE_OFFSET)
         }
     }
+    // Cameras that turn out to be switched off drop out of the row instead of leaving a blank tile.
+    val list = found.filter { !LiveCamStore.isOff(it.cam.id) }
     if (list.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

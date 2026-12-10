@@ -741,12 +741,19 @@ class AppModel {
         // Already driving (asked at a red light, say): no route that starts with a U-turn.
         val moving = location.last?.let { l -> if (l.speed >= 4 && l.courseKnown) l.course else null }
         val heading = if (d.previewOnly) null else moving
-        for (m in TravelMode.entries) {
+        // The way of travel that is showing goes first; the others start once it has answered (or
+        // after 20 s), so a long trip's three answers are not all worked through at once.
+        val first = kotlinx.coroutines.CompletableDeferred<Unit>()
+        for (m in TravelMode.entries.sortedBy { it != d.mode }) {
             edit { it.copy(loading = it.loading + m) }
             scope.launch {
+                if (m != d.mode) kotlinx.coroutines.withTimeoutOrNull(20_000) { first.await() }
+                val started = nowMillis()
                 val r = runCatching {
                     Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                 }.getOrElse { Directions.Result(emptyList(), it.message) }
+                if (m == d.mode) first.complete(Unit)
+                klog("KiteTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
                 if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
                 edit {
                     var e = it.errors
@@ -852,8 +859,18 @@ class AppModel {
         resumeOffer = null
         rememberTrip(n)
         location.setNavigating(true)
-        DriveSession.start(n.destination.name)
+        DriveSession.start(n.destination.name, quiet = !settings.notifications)
         location.last?.let { n.handle(it); followCamera(n, it, animated = false) }
+    }
+
+    /**
+     * Kite was closed for good (swiped away, not just left for another app): a trip under way ends
+     * by itself, so nothing is left on the lock screen and there's no "carry on?" next time.
+     */
+    fun appClosed() {
+        if (nav != null) endNavigation()
+        resumeOffer = null
+        settings.trip = null
     }
 
     fun endNavigation() {
@@ -962,7 +979,7 @@ class AppModel {
 
     /** The next turn and arrival time on the lock screen: Android's drive notification, the iPhone's Live Activity. */
     private fun driveNote(n: Navigator) {
-        if (n.progress == null) return
+        if (n.progress == null || !settings.notifications) return
         DriveSession.show(TurnStates.of(n))
     }
 
@@ -1026,7 +1043,7 @@ class AppModel {
         if (!entering && (selected != null || results.isNotEmpty() || directions != null)) return
         val course = if (f.courseKnown && f.speed > 2) f.course else m.cameraPosition.bearing
         val tilted = browseLook == MapLook.TILTED
-        val zoom = if (entering) MapCam.zoomFor(if (tilted) 700.0 else 900.0, f.lat, mapWidthDp) else m.cameraPosition.zoom
+        val zoom = if (entering) MapCam.zoomFor(if (tilted) 190.0 else 240.0, f.lat, mapWidthDp) else m.cameraPosition.zoom
         val tilt = if (tilted) (if (entering) 50.0 else max(m.cameraPosition.tilt, 30.0)) else 0.0
         val pos = CameraPosition.Builder().target(f.coord).zoom(zoom).tilt(tilt).bearing(course).build()
         MapCam.animate(m, pos, ms = if (entering) 600 else 900)

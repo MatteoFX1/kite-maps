@@ -22,9 +22,12 @@ data class TurnState(
 /**
  * A drive keeps going with the screen off and shows the next turn on the lock screen: Android's
  * "Driving with Kite" notification, the iPhone's Live Activity. Both are filled from the same [TurnState].
+ * With notifications turned off in Settings a drive starts [quiet]: nothing on the iPhone's lock
+ * screen, and on Android only the one small silent line it insists on while an app uses GPS in the
+ * background.
  */
 expect object DriveSession {
-    fun start(destination: String)
+    fun start(destination: String, quiet: Boolean = false)
     fun show(state: TurnState)
     fun stop()
 }
