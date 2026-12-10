@@ -1,0 +1,51 @@
+2026-12-10 06:38:16.341 Kite[71528:182899] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-10 06:38:16.347 Kite[71528:182899] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-10 06:38:17.758 Kite[71528:183009] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-10 06:38:17.747 Kite[71528:182900] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-10 06:38:27.633 Kite[71528:183146] [Warning] maplibre-compose: Failed to answer the resource request for kiteheat://13/1325/3144
+org.maplibre.nativeffi.error.InvalidStateException: INVALID_STATE (-2): resource request is cancelled
+    at 0   KiteShared                          0x10c799523        kfun:kotlin.Throwable#<init>(kotlin.String?){} + 99 
+    at 1   KiteShared                          0x10c79bb7b        kfun:kotlin.Exception#<init>(kotlin.String?){} + 95 
+    at 2   KiteShared                          0x10c79bd3b        kfun:kotlin.RuntimeException#<init>(kotlin.String?){} + 95 
+    at 3   KiteShared                          0x10c586bc3        kfun:org.maplibre.nativeffi.error.MaplibreException#<init>(org.maplibre.nativeffi.error.MaplibreStatus;kotlin.Int;kotlin.String){} + 199 
+    at 4   KiteShared                          0x10c586adb        kfun:org.maplibre.nativeffi.error.InvalidStateException#<init>(kotlin.Int;kotlin.String){} + 187 
+    at 5   KiteShared                          0x10c586e8b        kfun:org.maplibre.nativeffi.error.MaplibreException.Companion#forStatus(org.maplibre.nativeffi.error.MaplibreStatus;kotlin.Int;kotlin.String){}org.maplibre.nativeffi.error.MaplibreException + 519 
+    at 6   KiteShared                          0x10c595a67        kfun:org.maplibre.nativeffi.internal.status.Status#exception(kotlin.Int){}org.maplibre.nativeffi.error.MaplibreException + 231 
+    at 7   KiteShared                          0x10c635b1b        kfun:org.maplibre.nativeffi.resource.ResourceRequestHandle#complete(org.maplibre.nativeffi.resource.ResourceResponse){} + 1051 
+    at 8   KiteShared                          0x10e5c4593        kfun:org.maplibre.compose.resource.FfiResourceRequest.complete#internal + 155 
+    at 9   KiteShared                          0x10e60c62b        kfun:org.maplibre.compose.resource.TakenResourceRequest#complete(org.maplibre.nativeffi.resource.ResourceResponse){} + 91 
+    at 10  KiteShared                          0x10e5c09e3        kfun:org.maplibre.compose.resource.MlnFfiResourceProvider.$serveUserCOROUTINE$2.invokeSuspend#internal + 3591 
+    at 11  KiteShared                          0x10c77db7b        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#invokeSuspend(kotlin.Result<kotlin.Any?>){}kotlin.Any? + 67 
+    at 12  KiteShared                          0x10c77c81b        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 675 
+    at 13  KiteShared                          0x10c77e20f        kfun:kotlin.coroutines.Continuation#resumeWith(kotlin.Result<1:0>){} + 91 
+    at 14  KiteShared                          0x10c979f83        kfun:kotlinx.coroutines.internal.ScopeCoroutine#afterResume(kotlin.Any?){}-impl + 287 
+    at 15  KiteShared                          0x10c99ebdf        kfun:kotlinx.coroutines.AbstractCoroutine#afterResume(kotlin.Any?){} + 59 
+    at 16  KiteShared                          0x10c8f9ab3        kfun:kotlinx.coroutines.AbstractCoroutine#resumeWith(kotlin.Result<1:0>){} + 267 
+    at 17  KiteShared                          0x10c77e20f        kfun:kotlin.coroutines.Continuation#resumeWith(kotlin.Result<1:0>){} + 91 
+    at 18  KiteShared                          0x10c77ca57        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 1247 
+    at 19  KiteShared                          0x10c77e20f        kfun:kotlin.coroutines.Continuation#resumeWith(kotlin.Result<1:0>){} + 91 
+    at 20  KiteShared                          0x10c9723ef        kfun:kotlinx.coroutines.DispatchedTask#run(){} + 2035 
+    at 21  KiteShared                          0x10c9a1fa3        kfun:kotlinx.coroutines.Runnable#run(){} + 83 
+    at 22  KiteShared                          0x10c9757df        kfun:kotlinx.coroutines.internal.LimitedDispatcher.Worker.run#internal + 331 
+    at 23  KiteShared                          0x10c9a1fa3        kfun:kotlinx.coroutines.Runnable#run(){} + 83 
+    at 24  KiteShared                          0x10c999347        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$workerRunLoop$1.$invokeCOROUTINE$0.invokeSuspend#internal + 2087 
+    at 25  KiteShared                          0x10c77db7b        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#invokeSuspend(kotlin.Result<kotlin.Any?>){}kotlin.Any? + 67 
+    at 26  KiteShared                          0x10c77c81b        kfun:kotlin.coroutines.native.internal.BaseContinuationImpl#resumeWith(kotlin.Result<kotlin.Any?>){} + 675 
+    at 27  KiteShared                          0x10c77e20f        kfun:kotlin.coroutines.Continuation#resumeWith(kotlin.Result<1:0>){} + 91 
+    at 28  KiteShared                          0x10c9723ef        kfun:kotlinx.coroutines.DispatchedTask#run(){} + 2035 
+    at 29  KiteShared                          0x10c9a1fa3        kfun:kotlinx.coroutines.Runnable#run(){} + 83 
+    at 30  KiteShared                          0x10c90ea97        kfun:kotlinx.coroutines.EventLoopImplBase#processNextEvent(){}kotlin.Long-impl + 247 
+    at 31  KiteShared                          0x10c9a1ddb        kfun:kotlinx.coroutines.EventLoop#processNextEvent(){}kotlin.Long + 51 
+    at 32  KiteShared                          0x10c9926db        kfun:kotlinx.coroutines.BlockingCoroutine.joinBlocking#internal + 463 
+    at 33  KiteShared                          0x10c991ad3        kfun:kotlinx.coroutines#runBlockingImpl(kotlin.coroutines.CoroutineContext;kotlinx.coroutines.EventLoop?;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0¬ß<kotlin.Any?>}0:0 + 467 
+    at 34  KiteShared                          0x10c98e26b        kfun:kotlinx.coroutines#runBlocking(kotlin.coroutines.CoroutineContext;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>){0¬ß<kotlin.Any?>}0:0 + 563 
+    at 35  KiteShared                          0x10c98e38b        kfun:kotlinx.coroutines#runBlocking$default(kotlin.coroutines.CoroutineContext?;kotlin.coroutines.SuspendFunction1<kotlinx.coroutines.CoroutineScope,0:0>;kotlin.Int){0¬ß<kotlin.Any?>}0:0 + 227 
+    at 36  KiteShared                          0x10c997173        kfun:kotlinx.coroutines.MultiWorkerDispatcher.workerRunLoop#internal + 191 
+    at 37  KiteShared                          0x10c99885f        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$1.MultiWorkerDispatcher$1$invoke$$inlined$apply$1.invoke#internal + 71 
+    at 38  KiteShared                          0x10c9988b7        kfun:kotlinx.coroutines.MultiWorkerDispatcher.MultiWorkerDispatcher$1.MultiWorkerDispatcher$1$invoke$$inlined$apply$1.$<bridge-DN>invoke(){}#internal + 71 
+    at 39  KiteShared                          0x10c77fb4f        kfun:kotlin.Function0#invoke(){}1:0 + 91 
+    at 40  KiteShared                          0x10c85ee77        WorkerExecuteAfterLaunchpad + 223 
+    at 41  KiteShared                          0x10c767ccf        _ZN6Worker19processQueueElementEb + 3075 
+    at 42  KiteShared                          0x10c766fd7        _ZN12_GLOBAL__N_113workerRoutineEPv + 199 
+    at 43  libsystem_pthread.dylib             0x10441267f        _pthread_start + 103 
+    at 44  libsystem_pthread.dylib             0x10440da87        thread_start + 7 

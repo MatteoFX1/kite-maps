@@ -1,0 +1,14 @@
+2026-12-10 06:48:31.214 Kite[96335:243505] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-10 06:48:31.221 Kite[96335:243505] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-10 06:48:32.054 Kite[96335:243506] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-10 06:48:32.116 Kite[96335:243582] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-10 06:48:40.903 Kite[96335:243448] KiteTrace: waze browse: live map failed, drivers' reports 114 (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+2026-12-10 06:48:50.988 Kite[96335:243448] KiteTrace: routes DRIVE: 1 in 545 ms (google 1 219, open 535, steps 1 536, plain 1 536, fitted 537, settled 537, )
+2026-12-10 06:48:51.419 Kite[96335:243448] KiteTrace: routes BIKE: 1 in 430 ms (open 160, google 1 279, steps 1 427, plain 1 427, fitted 427, settled 427, )
+2026-12-10 06:48:51.477 Kite[96335:243448] KiteTrace: routes WALK: 3 in 488 ms (open 152, google 3 369, steps 3 485, plain 1 485, fitted 485, settled 485, )
+2026-12-10 06:48:53.288 Kite[96335:243448] KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+2026-12-10 06:48:58.474 Kite[96335:243448] KiteTrace: say: Starting route to The Mustard Seed. Turn right onto 3rd Street.
+2026-12-10 06:48:58.508 Kite[96335:243448] KiteVoice: say: Starting route to The Mustard Seed. Turn right onto 3rd Street.
+2026-12-10 06:48:58.541 Kite[96335:243448] KiteTrace: banner: Turn right onto 3rd Street | type TURN_RIGHT road 3rd Street exit null lanes 0 hint null in 22 m
+2026-12-10 06:48:58.541 Kite[96335:243448] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 22 offRoute false speed 0
+2026-12-10 06:49:50.073 Kite[96335:243448] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 22 offRoute false speed 0

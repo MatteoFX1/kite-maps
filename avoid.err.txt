@@ -1,0 +1,9 @@
+2026-12-10 06:47:47.538 Kite[94376:238869] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-10 06:47:47.541 Kite[94376:238869] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-10 06:47:50.476 Kite[94376:238870] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-10 06:47:50.634 Kite[94376:238939] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-10 06:47:57.139 Kite[94376:238742] KiteTrace: waze browse: live map failed, drivers' reports 4 (Waze: nothing; page: TypeError: Load failed)
+2026-12-10 06:48:07.392 Kite[94376:238742] KiteTrace: routes DRIVE: 1 in 623 ms (google 1 401, open 622, steps 1 622, plain 1 623, fitted 623, settled 623, )
+2026-12-10 06:48:07.786 Kite[94376:238742] KiteTrace: routes BIKE: 1 in 394 ms (open 135, google 1 295, steps 1 392, plain 1 392, fitted 392, settled 392, )
+2026-12-10 06:48:07.907 Kite[94376:238742] KiteTrace: routes WALK: 3 in 515 ms (open 134, google 3 300, steps 3 515, plain 1 515, fitted 515, settled 515, )
+2026-12-10 06:48:09.950 Kite[94376:238742] KiteTrace: waze browse: live map failed, drivers' reports 4 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)

@@ -1,0 +1,12 @@
+2026-12-10 06:36:41.393 Kite[68807:175846] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-10 06:36:41.397 Kite[68807:175846] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-10 06:36:42.286 Kite[68807:175847] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-10 06:36:42.440 Kite[68807:175922] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-10 06:37:01.263 Kite[68807:175745] KiteTrace: routes DRIVE: 1 in 581 ms (google 1 258, open 579, steps 1 579, plain 1 579, fitted 580, settled 580, )
+2026-12-10 06:37:01.681 Kite[68807:175745] KiteTrace: routes BIKE: 1 in 418 ms (open 161, google 1 284, steps 1 418, plain 1 418, fitted 418, settled 418, )
+2026-12-10 06:37:01.683 Kite[68807:175745] KiteTrace: routes WALK: 3 in 420 ms (open 158, google 3 290, steps 3 418, plain 1 418, fitted 419, settled 419, )
+2026-12-10 06:37:08.735 Kite[68807:175745] KiteTrace: say: Starting route to The Mustard Seed. Turn right onto 3rd Street.
+2026-12-10 06:37:08.798 Kite[68807:175745] KiteVoice: say: Starting route to The Mustard Seed. Turn right onto 3rd Street.
+2026-12-10 06:37:08.830 Kite[68807:175745] KiteTrace: banner: Turn right onto 3rd Street | type TURN_RIGHT road 3rd Street exit null lanes 0 hint null in 22 m
+2026-12-10 06:37:08.830 Kite[68807:175745] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 22 offRoute false speed 0
+2026-12-10 06:37:42.579 Kite[68807:175745] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 22 offRoute false speed 0
