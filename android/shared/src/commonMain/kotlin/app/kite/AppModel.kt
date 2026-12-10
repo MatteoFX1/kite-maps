@@ -741,12 +741,19 @@ class AppModel {
         // Already driving (asked at a red light, say): no route that starts with a U-turn.
         val moving = location.last?.let { l -> if (l.speed >= 4 && l.courseKnown) l.course else null }
         val heading = if (d.previewOnly) null else moving
-        for (m in TravelMode.entries) {
+        // The way of travel that is showing goes first; the others start once it has answered (or
+        // after 20 s), so a long trip's three answers are not all worked through at once.
+        val first = kotlinx.coroutines.CompletableDeferred<Unit>()
+        for (m in TravelMode.entries.sortedBy { it != d.mode }) {
             edit { it.copy(loading = it.loading + m) }
             scope.launch {
+                if (m != d.mode) kotlinx.coroutines.withTimeoutOrNull(20_000) { first.await() }
+                val started = nowMillis()
                 val r = runCatching {
                     Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                 }.getOrElse { Directions.Result(emptyList(), it.message) }
+                if (m == d.mode) first.complete(Unit)
+                klog("KiteTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
                 if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
                 edit {
                     var e = it.errors

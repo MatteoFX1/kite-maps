@@ -474,6 +474,10 @@ object Directions {
     fun touches(line: List<LatLng>, avoid: List<LatLng>): Boolean =
         line.size >= 2 && avoid.any { Geo.project(it, line).offset <= 20 }
 
+    /** How the last [routes] call for each way of travel spent its time (ms since it began), for the build's log. */
+    private val notes = arrayOfNulls<String>(TravelMode.entries.size)
+    fun note(mode: TravelMode): String = notes[mode.ordinal] ?: ""
+
     suspend fun routes(
         a: LatLng, b: LatLng, mode: TravelMode,
         avoidHighways: Boolean = false, avoidTolls: Boolean = false,
@@ -483,7 +487,10 @@ object Directions {
         // Off the main thread: fitting the open router's steps onto a long route (a drive across the
         // country) is millions of sums, enough to freeze the screen for seconds.
         // Ask both at once: Google's route knows traffic, OSRM's steps read better.
-        val osrmTask = async(Dispatchers.IO) { runCatching { OSRM.route(a, b, mode, via, heading) } }
+        val t0 = nowMillis()
+        val steps = StringBuilder()
+        fun lap(what: String) { steps.append("$what ${nowMillis() - t0}, "); notes[mode.ordinal] = steps.toString() }
+        val osrmTask = async(Dispatchers.IO) { runCatching { OSRM.route(a, b, mode, via, heading) }.also { lap("open") } }
         var err: String? = null
         if (useGoogle) {
             try {
@@ -493,6 +500,7 @@ object Directions {
                     if (ahead.isEmpty() && (avoidHighways || avoidTolls)) ahead = g
                     g = (if (alternatives) ahead else ahead.take(1)).toMutableList()
                 }
+                lap("google ${g.size}")
                 if (g.isNotEmpty()) {
                     val reroute = heading != null && !alternatives
                     val wait = if (reroute) 5.0 else 25.0
@@ -505,8 +513,10 @@ object Directions {
                         async(Dispatchers.IO) { deadline(wait) { runCatching { OSRM.routeVia(line, mode) }.getOrNull() } }
                     }
                     asked.forEachIndexed { i, t -> t.await()?.let { vias[i] = it } }
+                    lap("steps ${vias.size}")
                     // The plain answer has been on its way since the start: a little longer, then go without it.
                     val plain = deadline(min(wait, 8.0)) { osrmTask.await().getOrNull() } ?: emptyList()
+                    lap("plain ${plain.size}")
                     val spare = plain.toMutableList()
                     for (i in g.indices) {
                         val candidates = vias[i]?.let { listOf(it) + plain } ?: plain
@@ -535,6 +545,7 @@ object Directions {
                             g[i] = o
                         }
                     }
+                    lap("fitted")
                     for (i in g.indices) {
                         for (m in g[i].maneuvers) if (m.type == ManeuverType.ROUNDABOUT && m.exit == null) m.exit = DirectionsParser.exitNumber(m.instruction)
                         StepMerge.tidy(g[i].maneuvers)
@@ -542,6 +553,7 @@ object Directions {
                         // Britain and Ireland ("slip road" is British).
                         if (a.lat in 49.8..61.0 && a.lng in -11.0..2.0) for (m in g[i].maneuvers) m.instruction = British.words(m.instruction)
                     }
+                    lap("settled")
                     osrmTask.cancel()
                     return@withContext Result(g)
                 }
