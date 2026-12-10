@@ -1,0 +1,11 @@
+2026-12-10 20:11:19.192 Kite[26369:76303] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-10 20:11:19.219 Kite[26369:76303] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-10 20:11:20.850 Kite[26369:76306] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=466x678, physical=1398x2034, scale=3.0)
+2026-12-10 20:11:20.973 Kite[26369:76359] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-10 20:11:39.373 Kite[26369:76257] KiteTrace: routes DRIVE: 2 in 868 ms (open 650, google 2 722, steps 2 831, plain 1 831, fitted 854, settled 867, )
+2026-12-10 20:11:39.881 Kite[26369:76257] KiteTrace: routes BIKE: 3 in 507 ms (open 208, google 3 380, steps 3 501, plain 1 501, fitted 502, settled 506, )
+2026-12-10 20:11:40.134 Kite[26369:76257] KiteTrace: routes WALK: 3 in 760 ms (open 209, google 3 451, steps 3 754, plain 1 755, fitted 755, settled 759, )
+2026-12-10 20:11:46.549 Kite[26369:76257] KiteTrace: say: Starting route to Moura's. In 300 feet, turn right onto Park Walk.
+2026-12-10 20:11:46.596 Kite[26369:76257] KiteVoice: say: Starting route to Moura's. In 300 feet, turn right onto Park Walk.
+2026-12-10 20:11:46.647 Kite[26369:76257] KiteTrace: banner: Turn right onto Park Walk | type TURN_RIGHT road Park Walk exit null lanes 0 hint null in 86 m
+2026-12-10 20:11:46.647 Kite[26369:76257] KiteTrace: at 50.90970,-1.40440 along 0 off 52 next 1 in 86 offRoute false speed 0

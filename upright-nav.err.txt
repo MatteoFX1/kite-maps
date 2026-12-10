@@ -1,0 +1,11 @@
+2026-12-10 20:20:26.313 Kite[40773:114695] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-10 20:20:26.320 Kite[40773:114695] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-10 20:20:27.205 Kite[40773:114696] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=669x951, physical=2007x2853, scale=3.0)
+2026-12-10 20:20:27.311 Kite[40773:114768] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-10 20:20:46.154 Kite[40773:114599] KiteTrace: routes DRIVE: 2 in 659 ms (google 2 446, open 549, steps 2 635, plain 1 635, fitted 654, settled 659, )
+2026-12-10 20:20:46.687 Kite[40773:114599] KiteTrace: routes BIKE: 2 in 532 ms (open 143, google 2 369, steps 2 528, plain 1 528, fitted 531, settled 532, )
+2026-12-10 20:20:46.766 Kite[40773:114599] KiteTrace: routes WALK: 3 in 611 ms (open 141, google 3 472, steps 3 607, plain 1 607, fitted 608, settled 611, )
+2026-12-10 20:20:53.518 Kite[40773:114599] KiteTrace: say: Starting route to Sakura Japanese Restaurant. In 300 feet, turn right onto Park Walk.
+2026-12-10 20:20:53.577 Kite[40773:114599] KiteVoice: say: Starting route to Sakura Japanese Restaurant. In 300 feet, turn right onto Park Walk.
+2026-12-10 20:20:53.598 Kite[40773:114599] KiteTrace: banner: Turn right onto Park Walk | type TURN_RIGHT road Park Walk exit null lanes 0 hint null in 86 m
+2026-12-10 20:20:53.598 Kite[40773:114599] KiteTrace: at 50.90970,-1.40440 along 0 off 52 next 1 in 86 offRoute false speed 0
