@@ -33,7 +33,9 @@ Fixes from the whole-app check:
 
 - **Train and tube lines in central London** show again: the lines server refuses a whole screen of
   the city at once, so Kite now asks for it in pieces.
-- **Long drives appear sooner:** every route's steps are asked for together, not one after another.
+- **Long drives appear much sooner:** fitting the turn-by-turn steps onto a drive the length of
+  Britain took many seconds; it now looks only where each step can be. The way of travel you are
+  looking at is worked out first.
 - **Cameras on your route** leaves out cameras that are switched off, instead of a blank tile.
 - **Roundabouts:** an exit that leaves almost back the way you came is drawn as the nearly full
   circle it is, not a stub.

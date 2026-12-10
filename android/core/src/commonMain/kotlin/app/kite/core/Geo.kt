@@ -80,13 +80,16 @@ object Geo {
     }
 
     /** Where [p] falls on [line]: meters along it, and how far off it. */
-    fun project(p: LatLng, line: List<LatLng>, cum: DoubleArray? = null): Projection {
+    fun project(p: LatLng, line: List<LatLng>, cum: DoubleArray? = null): Projection = project(p, line, cum, 0, line.size - 1)
+
+    /** The same, looking only at the points from index [from] to index [to] of [line]. */
+    fun project(p: LatLng, line: List<LatLng>, cum: DoubleArray?, from: Int, to: Int): Projection {
         if (line.size < 2) return Projection(0.0, line.firstOrNull()?.let { p.distanceTo(it) } ?: Double.MAX_VALUE)
         val c = cum ?: cumulative(line)
         val k = cos(p.lat * PI / 180) * 111_320.0
         var bestAlong = 0.0
         var bestOff = Double.MAX_VALUE
-        for (i in 0 until line.size - 1) {
+        for (i in max(from, 0) until min(to, line.size - 1)) {
             val a = line[i]
             val b = line[i + 1]
             val ax = (a.lng - p.lng) * k

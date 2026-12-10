@@ -625,7 +625,10 @@ object StepMerge {
             val placed = mutableListOf<Maneuver>()
             var last = 0.0
             for (m in mids) {
-                val p = Geo.project(m.location, line, cum)
+                // The two lines are nearly the same length, so the step is looked for near its own
+                // distance first, and on the whole line only if it isn't there.
+                var p = near(m.location, line, cum, m.alongMeters, 3_000.0)
+                if (p.offset >= 40) p = Geo.project(m.location, line, cum)
                 if (!(p.offset < 40 && p.along >= last - 30 && p.along < total - 5)) continue
                 last = max(last, p.along)
                 placed.add(m.copy(alongMeters = last, location = Geo.point(line, last, cum)))
@@ -645,14 +648,36 @@ object StepMerge {
         return if (bestScore >= 0.7) best else null
     }
 
+    /** Where [p] falls on the part of [line] within [span] meters of [along]. */
+    fun near(p: LatLng, line: List<LatLng>, cum: DoubleArray, along: Double, span: Double): Projection {
+        fun index(m: Double): Int {
+            var a = 0; var b = line.size - 1
+            while (a < b) { val mid = (a + b + 1) / 2; if (cum[mid] <= m) a = mid else b = mid - 1 }
+            return a
+        }
+        return Geo.project(p, line, cum, index(along - span), min(index(along + span) + 1, line.size - 1))
+    }
+
     /** Whether [route] keeps within 30 m of [line] everywhere (checked every 50 m), ends aside. */
     fun follows(route: List<LatLng>, line: List<LatLng>, cum: DoubleArray): Boolean {
         if (route.size < 2) return false
         val rc = Geo.cumulative(route)
         val total = rc.last()
         var m = 60.0
+        // Both go the same way, so each point is looked for near where the last one fell, and on
+        // the whole line only if it isn't there. Looking along the whole line every time took over
+        // a minute for three routes the length of Britain.
+        var at = 0
         while (m < total - 60) {
-            if (Geo.project(Geo.point(route, m, rc), line, cum).offset > 30) return false
+            val p = Geo.point(route, m, rc)
+            var lo = at; while (lo > 0 && cum[at] - cum[lo] < 300) lo--
+            var hi = at; while (hi < line.size - 1 && cum[hi] - cum[at] < 1500) hi++
+            var where = Geo.project(p, line, cum, lo, hi)
+            if (where.offset > 30) where = Geo.project(p, line, cum)
+            if (where.offset > 30) return false
+            var a = 0; var b = line.size - 1
+            while (a < b) { val mid = (a + b + 1) / 2; if (cum[mid] <= where.along) a = mid else b = mid - 1 }
+            at = a
             m += 50
         }
         return true
