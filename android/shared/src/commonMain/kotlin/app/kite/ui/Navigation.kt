@@ -187,7 +187,22 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                         }
                     }
                 }
-                if (mainAlert != null && h < 700.dp) {
+                val choices = nav.choices
+                // "No other way" clears itself; with routes up it stays until one is tapped or the X.
+                LaunchedEffect(choices, nav.choicesLoading) {
+                    if (choices != null && choices.isEmpty() && !nav.choicesLoading) { delay(3500); model.closeRouteChoices() }
+                }
+                if (choices != null && !nav.arrived) {
+                    Row(Modifier.align(Alignment.CenterHorizontally).height(46.dp).glass(CircleShape).padding(start = 18.dp, end = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.AltRoute, null, tint = Vela.accentText(dark))
+                        Text(if (nav.choicesLoading) "Finding other routes" else if (choices.isEmpty()) "No other way from here" else "Tap a route to switch",
+                            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText)
+                        Box(Modifier.size(36.dp).clip(CircleShape).tap { model.closeRouteChoices() }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Close, "Keep my route", tint = primaryText, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                } else if (mainAlert != null && h < 700.dp) {
                 } else if (nav.estimating && !nav.arrived) {
                     // In a tunnel Kite carries on along the route at the speed you went in: say it's a best guess.
                     Row(Modifier.align(Alignment.CenterHorizontally).height(38.dp).glass(CircleShape).padding(horizontal = 16.dp),
@@ -274,6 +289,10 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                     TripAction(Icons.Filled.Search, "Find on route") { showSteps = false; showAlong = true }
                     TripAction(Icons.Filled.Share, "Share ETA") { ctx.share(etaText()) }
                     TripAction(Icons.Filled.ZoomOutMap, "Overview") { showSteps = false; model.overviewNav() }
+                }
+                // Another way, any time: the other routes from here go on the map with their times, to tap.
+                if (nav.route.mode == TravelMode.DRIVE && !nav.arrived) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TripAction(Icons.Filled.AltRoute, "Other routes") { showSteps = false; model.showRouteChoices() }
                 }
                 StepsList(nav.route, nav.progress?.nextIndex ?: 0)
             }

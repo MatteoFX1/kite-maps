@@ -78,3 +78,27 @@ class DriveMeterTests {
         assertNull(m.finish(90_000, false))
     }
 }
+
+class RouteChoiceTests {
+    private fun line(lng: Double, n: Int = 50) = (0..n).map { LatLng(50.9 + it * 0.001, lng) }
+    @Test fun sameWayOrNot() {
+        val mine = line(-1.40)
+        assertTrue(RouteChoice.sameWay(line(-1.4002), mine))
+        assertFalse(RouteChoice.sameWay(line(-1.41), mine))
+        // Leaves in the middle and comes back: a different way even though both ends match.
+        val detour = mine.mapIndexed { i, p -> if (i in 15..35) LatLng(p.lat, -1.405) else p }
+        assertFalse(RouteChoice.sameWay(detour, mine))
+    }
+    @Test fun labels() {
+        assertEquals("+4 min", RouteChoice.label(1440.0, 1200.0))
+        assertEquals("3 min faster", RouteChoice.label(1020.0, 1200.0))
+        assertEquals("Same time", RouteChoice.label(1210.0, 1200.0))
+    }
+    @Test fun bubbleOnItsOwnStretch() {
+        val mine = line(-1.40)
+        val detour = mine.mapIndexed { i, p -> if (i in 15..35) LatLng(p.lat, -1.405) else p }
+        val spot = RouteChoice.bubbleSpot(detour, listOf(mine))
+        assertEquals(-1.405, spot.lng, 1e-4)
+        assertEquals(50.925, spot.lat, 0.004)
+    }
+}

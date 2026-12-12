@@ -890,8 +890,36 @@ class AppModel {
         mapTick++
     }
 
+    /** The trip sheet's Routes button: ask for the other ways from here and pull the map back to show them. */
+    fun showRouteChoices() {
+        val n = nav ?: return
+        n.onChoices = {
+            if (nav === n) {
+                val left = n.progress?.let { Geo.slice(n.route.polyline, it.alongMeters, Geo.length(n.route.polyline)) } ?: n.route.polyline
+                frame(left + (n.choices ?: emptyList()).flatMap { it.polyline }, bottomFraction = 0.25f, top = 250)
+                mapTick++
+            }
+        }
+        n.findChoices()
+        overviewNav()
+    }
+
+    fun takeRouteChoice(i: Int) {
+        val n = nav ?: return
+        n.takeChoice(i)
+        recenterNav()
+        mapTick++
+    }
+
+    fun closeRouteChoices() {
+        nav?.closeChoices()
+        recenterNav()
+        mapTick++
+    }
+
     fun recenterNav() {
         val n = nav ?: return
+        n.closeChoices()
         n.following = true
         location.last?.let { followCamera(n, it, animated = true) }
     }

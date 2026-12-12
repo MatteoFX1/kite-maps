@@ -366,6 +366,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (p.arrived || parked || (route.mode == TravelMode.DRIVE && toPin < 40 && nearPin)) {
             arrived = true
             finishDrive(true)
+            closeChoices()
             fasterOffer = null
             fasterRoute = null
             estimating = false
@@ -939,6 +940,56 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         }
     }
 
+    /**
+     * The other ways from here, asked for with the trip sheet's Routes button and drawn on the map to
+     * tap. Null when not choosing; empty while loading, or when there is no other way.
+     */
+    var choices by mutableStateOf<List<Route>?>(null); private set
+    var choicesLoading by mutableStateOf(false); private set
+    /** Told when the choices have arrived, so the map can show them all. */
+    var onChoices: (() -> Unit)? = null
+    private var choicesRequest = 0
+
+    fun findChoices() {
+        val loc = lastFix ?: return
+        if (arrived || stopped || route.mode != TravelMode.DRIVE) return
+        choicesRequest++
+        val req = choicesRequest
+        choicesLoading = true
+        choices = emptyList()
+        val id = route.id
+        val via = stops.map { it.location }
+        scope.launch {
+            val r = runCatching {
+                Directions.routes(loc.coord, destination.location, TravelMode.DRIVE, avoidHighways, avoidTolls, !AppSettings.noGoogle, via, heading(loc), alternatives = true)
+            }.getOrNull()
+            if (req != choicesRequest) return@launch
+            choicesLoading = false
+            if (stopped || arrived || route.id != id) { choices = null; return@launch }
+            val p = progress
+            val left = p?.let { Geo.slice(route.polyline, it.alongMeters, Geo.length(route.polyline)) } ?: route.polyline
+            // Not the way already being driven, and not back along a road that was tapped away.
+            choices = (r?.routes ?: emptyList()).filter { !RouteChoice.sameWay(it.polyline, left) && !Directions.touches(it.polyline, avoid) }.take(3)
+            onChoices?.invoke()
+        }
+    }
+
+    /** A tap on one of the other ways: drive it from here. */
+    fun takeChoice(i: Int) {
+        val fresh = choices?.getOrNull(i)
+        closeChoices()
+        if (fresh == null || stopped || arrived) return
+        adopt(fresh)
+        following = true
+        sayNewRoute()
+    }
+
+    fun closeChoices() {
+        choicesRequest++
+        choices = null
+        choicesLoading = false
+    }
+
     /** "Take it" on the card, or nothing tapped in time. */
     fun takeFaster() {
         val fresh = fasterRoute
@@ -1057,6 +1108,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 
     /** Drives [fresh] from here on: a reroute, or a faster way found on the way. */
     private fun adopt(fresh: Route) {
+        // The other ways on the map were worked out for the route being left.
+        closeChoices()
         // A reroute while the faster route card was up: that offer started from somewhere else.
         fasterOffer = null
         fasterRoute = null

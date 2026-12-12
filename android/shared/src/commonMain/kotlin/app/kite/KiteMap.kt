@@ -1068,6 +1068,9 @@ class KiteMap(private val model: AppModel) {
         val d = model.directions
         if (n != null) { main = n.route; from = n.progress?.alongMeters ?: 0.0 }
         else if (d != null) { main = d.route; alts = d.current.filter { it.id != main?.id } }
+        // Mid-drive, after the Routes button: the other ways from here, to tap.
+        val choices = n?.choices ?: emptyList()
+        if (n != null) alts = choices
         val trip = if (n == null) d?.pickedTrip else null
         val key = (if (n == null) "" else "nav") + (trip?.id ?: "") + (main?.id ?: "") + alts.joinToString("") { it.id } + "${(from / 5).toInt()}" +
             (n?.nextManeuver?.alongMeters ?: "") + (main?.trafficSpans?.size ?: 0)
@@ -1154,6 +1157,15 @@ class KiteMap(private val model: AppModel) {
         if (nextRoadKey != lastNextRoadKey) {
             lastNextRoadKey = nextRoadKey
             setShape(style, "vela-next-road", nextRoad?.let { (at, name) -> listOf(point(at, mapOf("label" to name))) } ?: emptyList())
+        }
+        if (n != null && choices.isNotEmpty()) {
+            val left = if (ahead.size >= 2) ahead else r.polyline
+            val now = n.progress?.remainingSeconds ?: r.durationSeconds
+            setShape(style, "vela-route-bubbles", choices.mapIndexed { i, alt ->
+                val others = listOf(left) + choices.filterIndexed { j, _ -> j != i }.map { it.polyline }
+                point(RouteChoice.bubbleSpot(alt.polyline, others), mapOf("label" to RouteChoice.label(alt.durationSeconds, now), "sel" to 0, "idx" to i))
+            })
+            return
         }
         if (n != null || d == null) { setShape(style, "vela-route-bubbles", emptyList()); return }
         // Each time bubble sits on a stretch only its own route uses, and far enough from the bubbles already placed
@@ -1261,7 +1273,21 @@ class KiteMap(private val model: AppModel) {
     /** A tap on the map: the thing tapped opens (looked up once the map says what's there). */
     fun tapped(at: LatLng) {
         val m = map ?: return
-        if (model.nav != null || now() - pinDroppedAt < 1000) return
+        val n = model.nav
+        if (n != null) {
+            // Mid-drive the map only takes taps while the other routes are up: on a time bubble, or on a grey route.
+            val alts = n.choices?.takeIf { it.isNotEmpty() } ?: return
+            scope.launch {
+                val box = box(m, at) ?: return@launch
+                val hits = m.at(box, "vela-route-bubble-0", "vela-route-alt", "vela-route-alt-edge")
+                val i = hits.firstOrNull { it.has("idx") }?.number("idx")?.toInt()
+                    ?: if (hits.isEmpty() || m.at(box, "vela-route-line").isNotEmpty()) null
+                    else alts.indices.minByOrNull { Geo.project(at, alts[it].polyline).offset }
+                if (i != null) model.takeRouteChoice(i)
+            }
+            return
+        }
+        if (now() - pinDroppedAt < 1000) return
         scope.launch { tapped(m, at) }
     }
 
