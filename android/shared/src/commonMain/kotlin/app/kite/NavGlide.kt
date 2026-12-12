@@ -25,6 +25,8 @@ class NavGlide {
     private var loop: Job? = null
     /** The map's height in dp. */
     var heightDp = 800f
+    /** On a car's screen: how much of each edge (left, top, right, bottom, in dp) the car's own cards cover. */
+    var carInsets: FloatArray? = null
     /**
      * True while the camera follows the car: the car then always sits at the same spot on screen,
      * so the navigation screen draws it there itself (steady, never fading) instead of the map.
@@ -217,7 +219,12 @@ class NavGlide {
             val zoom = MapCam.zoomFor(shownAcross, coordNow.lat, 400f) + 0.35
             m.moveCamera(CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder().target(coordNow).zoom(zoom).tilt(shownPitch).bearing(heading)
-                    .padding(0.0, topInset(heightDp) * (1 - northBlend), 0.0, BOTTOM_INSET.toDouble()).build()))
+                    .let { b ->
+                        val car = carInsets
+                        // On a car's screen the turn card sits at the side: the arrow goes low in the part left clear.
+                        if (car != null) b.padding(car[0].toDouble(), car[1] + (heightDp - car[1] - car[3]) * 0.45 * (1 - northBlend), car[2].toDouble(), car[3] + 24.0)
+                        else b.padding(0.0, topInset(heightDp) * (1 - northBlend), 0.0, BOTTOM_INSET.toDouble())
+                    }.build()))
         }
     }
 

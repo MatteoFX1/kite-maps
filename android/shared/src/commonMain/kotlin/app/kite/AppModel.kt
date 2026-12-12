@@ -113,6 +113,8 @@ class AppModel {
     var searching by mutableStateOf(false)
     var notice by mutableStateOf<String?>(null)
     /** Goes up each time the Settings tab is tapped while already on it: the page goes back to its main list. */
+    /** Kite is being shown on a car's screen (Android Auto): the map lives there, not on the phone. */
+    var onCar by mutableStateOf(false)
     var settingsHome by mutableStateOf(0)
     /** Set to open Settings on one of its pages ("offline", "smart"); Settings clears it. */
     var settingsOpen by mutableStateOf<String?>(null)
@@ -203,6 +205,18 @@ class AppModel {
         results = emptyList()
         directions = DirectionsState(destination = t.destination, mode = TravelMode.entries.firstOrNull { it.raw == t.mode } ?: TravelMode.DRIVE,
             stops = t.stops)
+        detent = SheetDetent.PEEK
+        autoStart = true
+        loadAllModes()
+    }
+
+    /** Straight to driving there (from a car's screen): the route is worked out and the trip starts by itself. */
+    fun driveTo(place: Place) {
+        if (nav != null) endNavigation()
+        resumeOffer = null
+        selected = null
+        results = emptyList()
+        directions = DirectionsState(destination = place, mode = TravelMode.DRIVE)
         detent = SheetDetent.PEEK
         autoStart = true
         loadAllModes()

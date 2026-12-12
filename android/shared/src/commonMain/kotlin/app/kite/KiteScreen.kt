@@ -75,13 +75,32 @@ object Kite {
 
     /** Kite is on screen again. */
     fun foreground() {
+        visible = true
         LocationService.visible = true
         LocationService.refreshPermission()
         Fmt.h24 = LocalFormat.is24Hour
     }
 
+    /** The one map object, made the first time the phone or a car's screen needs it. */
+    fun mapFor(model: AppModel): KiteMap = model.kiteMap ?: KiteMap(model).also { DemoScript.kite = it; model.kiteMap = it }
+
+    /** Whether the phone's own screen is showing Kite. */
+    var visible = false
+        private set
+
+    /** A car's screen (Android Auto) has started or stopped showing Kite. */
+    fun carConnected(on: Boolean) {
+        model.onCar = on
+        model.glide.carInsets = null
+        if (on) { LocationService.visible = true; LocationService.refreshPermission(); LocationService.start() }
+        else if (!visible) background()
+    }
+
     /** Out of sight and not driving: GPS off to save the battery (back on when Kite is opened again). */
     fun background() {
+        visible = false
+        // Still on the car's screen: the map there needs the GPS.
+        if (model.onCar) return
         LocationService.visible = false
         LocationService.stop()
     }
@@ -102,29 +121,12 @@ private enum class Over(val page: Boolean = false) { MAP, ROUTE, DRIVE, CRUISE, 
 @Composable
 fun KiteScreen(model: AppModel = Kite.model) {
     val s = AppSettings
-    val kiteMap = remember { KiteMap(model).also { DemoScript.kite = it; model.kiteMap = it } }
+    // On the car's screen (Android Auto): the map is drawn there, so the phone shows a simple card instead.
+    if (model.onCar) { OnCarScreen(model); return }
+    val kiteMap = remember { Kite.mapFor(model) }
     val dark = LocalDark.current
 
-    // The map's own location dot follows the same fixes the drive uses.
-    DisposableEffect(Unit) {
-        val modelUpdate = LocationService.onUpdate
-        LocationService.onUpdate = { f -> modelUpdate?.invoke(f); kiteMap.pushFix(f) }
-        // The compass cone turns with the phone between GPS fixes.
-        LocationService.onHeading = { LocationService.last?.let { kiteMap.pushFix(it) } }
-        onDispose { LocationService.onUpdate = modelUpdate; LocationService.onHeading = null }
-    }
-    LaunchedEffect(dark) { kiteMap.applyDark(dark) }
-
-    // Redraw the map's layers whenever anything they show changes.
-    LaunchedEffect(Unit) {
-        snapshotFlow {
-            listOf(model.mapTick, model.results, model.selected?.id, model.directions, model.nav, model.openNowOnly, model.rating4Only,
-                s.traffic, s.satellite, s.terrain, s.transitLines, s.speedCameras, s.plateCameras, s.wazeOnMap, s.wazeHeatmap,
-                s.home, s.work, s.parking, s.saved, LocationService.authorized, model.tab,
-                s.welcomed, s.noGoogle, s.surveillanceCameras,
-                s.liveCams, s.liveRoadCams, s.liveWebcams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
-        }.collect { kiteMap.render() }
-    }
+    KiteMapEffects(model, kiteMap)
     // Kept on while driving; once arrived the phone goes in a pocket, so the screen may sleep.
     val screenOn = model.nav?.let { !it.arrived } ?: (model.cruise != null)
     LaunchedEffect(screenOn) { keepScreenOn(screenOn) }
@@ -215,6 +217,44 @@ fun KiteScreen(model: AppModel = Kite.model) {
     if (DemoScript.step == "icons") DemoIcons()
 }
 
+private object MapFixLink {
+    var users = 0
+    var base: ((Fix) -> Unit)? = null
+}
+
+/** What keeps the map up to date wherever it is drawn (the phone, or a car's screen): the location dot, the theme, and a redraw whenever anything it shows changes. */
+@Composable
+fun KiteMapEffects(model: AppModel, kiteMap: KiteMap) {
+    val s = AppSettings
+    val dark = LocalDark.current
+    // The map's own location dot follows the same fixes the drive uses.
+    DisposableEffect(Unit) {
+        // Counted, not stacked: when the map moves between the phone and a car's screen, both are here for a moment.
+        if (MapFixLink.users++ == 0) {
+            val modelUpdate = LocationService.onUpdate
+            MapFixLink.base = modelUpdate
+            LocationService.onUpdate = { f -> modelUpdate?.invoke(f); kiteMap.pushFix(f) }
+            // The compass cone turns with the phone between GPS fixes.
+            LocationService.onHeading = { LocationService.last?.let { kiteMap.pushFix(it) } }
+        }
+        onDispose {
+            if (--MapFixLink.users == 0) { LocationService.onUpdate = MapFixLink.base; LocationService.onHeading = null; MapFixLink.base = null }
+        }
+    }
+    LaunchedEffect(dark) { kiteMap.applyDark(dark) }
+
+    // Redraw the map's layers whenever anything they show changes.
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            listOf(model.mapTick, model.results, model.selected?.id, model.directions, model.nav, model.openNowOnly, model.rating4Only,
+                s.traffic, s.satellite, s.terrain, s.transitLines, s.speedCameras, s.plateCameras, s.wazeOnMap, s.wazeHeatmap,
+                s.home, s.work, s.parking, s.saved, LocationService.authorized, model.tab,
+                s.welcomed, s.noGoogle, s.surveillanceCameras,
+                s.liveCams, s.liveRoadCams, s.liveWebcams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
+        }.collect { kiteMap.render() }
+    }
+}
+
 /** The map itself: Kite's style on MapLibre, with taps, long presses and camera moves handed to [kiteMap]. */
 @Composable
 fun KiteMapView(model: AppModel, kiteMap: KiteMap, modifier: Modifier) {
@@ -226,7 +266,8 @@ fun KiteMapView(model: AppModel, kiteMap: KiteMap, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     DisposableEffect(state) {
         kiteMap.attach(state, scope)
-        onDispose { kiteMap.detach() }
+        // Only if this is still the map in use: the car's screen may have taken over already.
+        onDispose { kiteMap.detach(state) }
     }
     // Kite's own style has loaded (not the empty one shown while it's fetched): go live.
     LaunchedEffect(state) {

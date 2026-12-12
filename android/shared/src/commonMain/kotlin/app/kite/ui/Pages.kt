@@ -284,6 +284,9 @@ fun SettingsPage(model: AppModel) {
         "wazesettings" -> SettingsScreen.WAZE
         "diagnostics" -> SettingsScreen.DIAGNOSTICS
         "mapsettings" -> SettingsScreen.MAP
+        "offlinesettings" -> SettingsScreen.OFFLINE
+        "smartsettings" -> SettingsScreen.SMART
+        "backupsettings" -> SettingsScreen.BACKUP
         else -> SettingsScreen.MENU
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }

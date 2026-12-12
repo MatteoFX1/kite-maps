@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
         // The screenshot scripts, for the build's emulator only: on a real phone another app could
         // otherwise start Kite in a demo that mutes the voice.
         if (onEmulator) i.getStringExtra("demo")?.let { DemoScript.start(model, it) }
+        // The build's emulator only: draws the Android Auto map with no car attached and saves a picture of it.
+        if (onEmulator) i.getStringExtra("carcheck")?.let { app.kite.car.CarSelfCheck.run(this, model, it.toIntOrNull() ?: 25) }
     }
 
     private val onEmulator: Boolean

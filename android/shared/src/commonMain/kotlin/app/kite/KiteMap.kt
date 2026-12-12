@@ -184,7 +184,8 @@ class KiteMap(private val model: AppModel) {
         LocationService.last?.let { moveToUserOnce(it) }
     }
 
-    fun detach() {
+    fun detach(state: MapState? = null) {
+        if (state != null && map?.state !== state) return
         style?.detach()
         styleReady = false
         map = null
