@@ -22,7 +22,7 @@ jobs:
       - name: Read the plan
         id: plan
         run: cat .github/camcheck/plan.env >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: osm
         with:
           path: work/osm
@@ -33,13 +33,18 @@ jobs:
           sudo apt-get install -y -qq osmium-tool >/dev/null
           pip3 install --quiet --break-system-packages osmium
           mkdir -p work/osm
-          curl -sSfL -A "Kite-Maps camera check" -o /tmp/uk.osm.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
+          curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 -A "Kite-Maps camera check" -o /tmp/uk.osm.pbf https://download.geofabrik.de/europe/united-kingdom-latest.osm.pbf
           ls -la /tmp/uk.osm.pbf
           osmium fileinfo /tmp/uk.osm.pbf | grep -i -A3 "timestamp\|replication" | head -12 || true
           osmium tags-filter /tmp/uk.osm.pbf n/highway=speed_camera r/type=enforcement \
             w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential \
             -o /tmp/f.osm.pbf
           python3 .github/camcheck/osm.py /tmp/f.osm.pbf work/osm
+      - uses: actions/cache/save@v4
+        if: steps.osm.outputs.cache-hit != 'true'
+        with:
+          path: work/osm
+          key: camcheck-osm-${{ hashFiles('.github/camcheck/osm.py') }}-${{ steps.plan.outputs.osm_day }}
       - name: Which map pieces to ask Waze for
         run: |
           mkdir -p work/waze
