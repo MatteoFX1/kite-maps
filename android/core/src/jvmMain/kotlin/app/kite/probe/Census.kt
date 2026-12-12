@@ -22,7 +22,7 @@ suspend fun camCensus(tilesFile: String, outDir: String) {
     fun centre(id: Int) = LatLng(((id % rows) * 10_000 - 90_000_000) / 1e6 + 0.005, ((id / rows) * 10_000 - 180_000_000) / 1e6 + 0.005)
     var asked = 0; var answered = 0; var camRows = 0; var bytes = 0L; var fails = 0
     val start = System.currentTimeMillis()
-    val doneOut = doneFile.appendWriter(); val camOut = camFile.appendWriter()
+    val doneOut = java.io.FileWriter(doneFile, true).buffered(); val camOut = java.io.FileWriter(camFile, true).buffered()
     for (batch in want.chunked(90)) {
         if (System.currentTimeMillis() > until) { println("CENSUS time is up"); break }
         var got: Map<Int, ByteArray>? = null
