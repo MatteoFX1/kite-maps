@@ -18,6 +18,13 @@ A full check and a safety pass before telling more people about Kite. Nothing lo
   longer crash Kite, files over 25 MB are refused, shared short links are only followed on real
   Google, Waze and Apple addresses, and Kite only opens web, phone, mail and map links.
 - **Android Auto:** release builds only talk to known car screens.
+- **Fixed: a shared map link opened Kite on London.** Opening a place link while Kite was
+  closed showed the right place card over a map of London; the map now starts on the place.
+- **Fixed: the same turn spoken twice after going off route**, when the new route was slow to
+  arrive.
+- **Bus and train:** a train's internal code (like "XR274000") is no longer shown as its name.
+- **Backup page:** a file that is too big now says so, and an old "Backup put back." no longer
+  sits next to a new message.
 - **A little quicker:** less work on every map update on long routes with many cameras.
 - **AltStore and SideStore:** the source's hidden ID no longer says "vela". If Kite stops
   showing updates there, remove the source and add it again once.

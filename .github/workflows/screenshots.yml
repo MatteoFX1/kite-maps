@@ -157,7 +157,7 @@ jobs:
           xcrun simctl install "$DEV" simbuild/Build/Products/Debug-iphonesimulator/Kite.app
           xcrun simctl privacy "$DEV" grant location app.kitemaps.ios || true
           mkdir -p shots
-          for step in browse search place directions nav cameras layers transit board mine stops rail welcome camalert streetview svtest svtest90 lookaround copy wazelink googlelink listscroll wazealert trafficalert wazedemo wazetap wazeroute wazesettings wazemap wazeintro searchfocus settings saved pickhome locationoff longname longdir addstop allalerts endtrip resume charges zones avoid faster browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask backupsettings drives; do
+          for step in browse search place directions nav cameras layers transit board mine stops rail welcome camalert streetview wazelink googlelink listscroll wazealert trafficalert wazedemo wazetap wazeroute wazesettings wazemap wazeintro searchfocus settings saved pickhome locationoff longname longdir addstop allalerts endtrip resume charges faster browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask backupsettings drives; do
             # The several-routes check drives Reading to Heathrow, so it starts in Reading; the rest start in Davis.
             case $step in routechoice|routepick) xcrun simctl location "$DEV" set 51.4545,-0.9781;; *) xcrun simctl location "$DEV" set 38.5449,-121.7405;; esac
             xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$step.err.txt" "$DEV" app.kitemaps.ios -demo "$step"

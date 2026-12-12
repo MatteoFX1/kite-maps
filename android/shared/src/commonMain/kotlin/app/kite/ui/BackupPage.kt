@@ -105,6 +105,10 @@ fun BackupSettings(model: AppModel) {
 
     /** A chosen file is a backup, a places list, or something Kite can't read: say which. */
     fun opened(name: String, bytes: ByteArray, wantBackup: Boolean) {
+        // An earlier "Backup put back." mustn't sit next to what this file turns out to be.
+        message = null
+        // Nothing comes through for a file over the size limit.
+        if (bytes.isEmpty()) { imp.error = "That file is empty, or too big for Kite to read."; return }
         val text = bytes.decodeToString()
         val backup = if (Backup.looksLikeBackup(text)) Backup.decode(text) else null
         if (backup != null) { restore = backup; return }
@@ -127,13 +131,13 @@ fun BackupSettings(model: AppModel) {
         }
         HorizontalDivider(Modifier.padding(start = 55.dp))
         next("Put a backup back", "Pick the file on this phone", Icons.Filled.Restore, 0x0284C7) {
-            imp.error = null
+            imp.error = null; message = null
             Phone.pickFile { name, bytes -> opened(name, bytes, wantBackup = true) }
         }
     }
     SettingsGroup("Bring your old places", footer = "Kite only reads the file you pick. Nothing is sent to Google except looking up places the file names by link.") {
         next("From Google Maps", "Your starred places and saved lists", Icons.Filled.Place, 0xDC2626) {
-            imp.error = null
+            imp.error = null; message = null
             Phone.pickFile { name, bytes -> opened(name, bytes, wantBackup = false) }
         }
         HorizontalDivider(Modifier.padding(start = 55.dp))

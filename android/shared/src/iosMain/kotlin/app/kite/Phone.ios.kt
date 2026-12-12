@@ -65,7 +65,7 @@ actual object Phone {
             val handle = NSFileHandle.fileHandleForReadingAtPath(path) ?: return@FilePickerDelegate
             val size = handle.seekToEndOfFile().toLong()
             handle.closeFile()
-            if (size > MAX_PICKED_FILE_BYTES) return@FilePickerDelegate
+            if (size > MAX_PICKED_FILE_BYTES) { onPicked(url.lastPathComponent ?: "file", ByteArray(0)); return@FilePickerDelegate }
             val bytes = app.kite.core.Disk.read(path) ?: return@FilePickerDelegate
             onPicked(url.lastPathComponent ?: "file", bytes)
         }

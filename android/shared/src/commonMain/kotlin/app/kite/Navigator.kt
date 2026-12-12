@@ -1121,6 +1121,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             ZoneCarry(e.time, max(0.0, p.alongMeters - e.along), Geo.slice(route.polyline, p.alongMeters, e.end), now(), e.kmh) else null
         route = fresh
         tracker = RouteTracker(fresh)
+        // A slow answer starts where the car was when it was asked for: a few seconds to join it,
+        // rather than a second reroute (and the same words spoken twice) straight away.
+        lastReroute = max(lastReroute, now() - 4000)
         spokenStage = mutableMapOf()
         toldContinue = mutableSetOf()
         trafficScale = 1.0

@@ -177,7 +177,10 @@ class KiteMap(private val model: AppModel) {
         model.map = m
         model.glide.frames = mapScope
         m.style = style
-        if (!movedToUser) state.setCameraPosition(CameraPosition(LatLng(51.5074, -0.1278), 11.0).let {
+        // Opened from a link before the map was up: start on that place, not on the London default
+        // (a little below it, so the pin sits clear above the place card).
+        val picked = model.selected?.location?.takeIf { model.directions == null && model.nav == null }
+        if (!movedToUser) state.setCameraPosition((picked?.let { CameraPosition(LatLng(it.lat - 0.0038 * kotlin.math.cos(it.lat * kotlin.math.PI / 180), it.lng), 15.0) } ?: CameraPosition(LatLng(51.5074, -0.1278), 11.0)).let {
             org.maplibre.compose.camera.CameraPosition(org.maplibre.spatialk.geojson.Position(it.target.lng, it.target.lat), it.zoom) })
         WazeHistory.onChange = { render() }
         LiveCamStore.onChange = { render() }

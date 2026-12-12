@@ -87,7 +87,7 @@ actual object Phone {
                     val n = input.read(buf)
                     if (n < 0) break
                     out.write(buf, 0, n)
-                    if (out.size() > MAX_PICKED_FILE_BYTES) return
+                    if (out.size() > MAX_PICKED_FILE_BYTES) { done(name, ByteArray(0)); return }
                 }
                 out.toByteArray()
             } ?: return
