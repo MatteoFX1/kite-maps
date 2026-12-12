@@ -27,6 +27,20 @@ class NavGlide {
     var heightDp = 800f
     /** On a car's screen: how much of each edge (left, top, right, bottom, in dp) the car's own cards cover. */
     var carInsets: FloatArray? = null
+
+    /** How far the camera's middle is pushed in from each edge (left, top, right, bottom, in dp): the car arrow sits in what's left. */
+    private fun pads(north: Double): DoubleArray {
+        val car = carInsets
+        // On a car's screen the turn card sits at the side: the arrow goes low in the part left clear.
+        return if (car != null) doubleArrayOf(car[0].toDouble(), car[1] + (heightDp - car[1] - car[3]) * 0.45 * (1 - north), car[2].toDouble(), car[3] + 24.0)
+        else doubleArrayOf(0.0, topInset(heightDp) * (1 - north), 0.0, BOTTOM_INSET.toDouble())
+    }
+
+    /** Where the car arrow is on a screen [widthDp] wide, in dp from the top left. */
+    fun carSpot(widthDp: Float): Pair<Float, Float> {
+        val p = pads(carNorth.toDouble())
+        return Pair(((p[0] + widthDp - p[2]) / 2).toFloat(), ((p[1] + heightDp - p[3]) / 2).toFloat())
+    }
     /**
      * True while the camera follows the car: the car then always sits at the same spot on screen,
      * so the navigation screen draws it there itself (steady, never fading) instead of the map.
@@ -219,12 +233,7 @@ class NavGlide {
             val zoom = MapCam.zoomFor(shownAcross, coordNow.lat, 400f) + 0.35
             m.moveCamera(CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder().target(coordNow).zoom(zoom).tilt(shownPitch).bearing(heading)
-                    .let { b ->
-                        val car = carInsets
-                        // On a car's screen the turn card sits at the side: the arrow goes low in the part left clear.
-                        if (car != null) b.padding(car[0].toDouble(), car[1] + (heightDp - car[1] - car[3]) * 0.45 * (1 - northBlend), car[2].toDouble(), car[3] + 24.0)
-                        else b.padding(0.0, topInset(heightDp) * (1 - northBlend), 0.0, BOTTOM_INSET.toDouble())
-                    }.build()))
+                    .let { b -> val p = pads(northBlend); b.padding(p[0], p[1], p[2], p[3]) }.build()))
         }
     }
 

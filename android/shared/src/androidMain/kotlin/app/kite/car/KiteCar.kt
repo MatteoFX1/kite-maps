@@ -168,5 +168,6 @@ private fun CarMap(model: AppModel) {
         model.glide.heightDp = maxHeight.value
         KiteMapEffects(model, kiteMap)
         KiteMapView(model, kiteMap, Modifier.fillMaxSize())
+        app.kite.ui.CarScreenPuck(model, maxWidth.value)
     }
 }

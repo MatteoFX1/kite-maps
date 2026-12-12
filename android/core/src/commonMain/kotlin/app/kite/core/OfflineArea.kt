@@ -37,7 +37,8 @@ object OfflineMath {
     const val mostTiles = 12_000L
     /** Measured on OpenFreeMap around the UK: town tiles are heavier, country ones far lighter. */
     private const val bytesPerDeepTile = 38_000L
-    private const val fixedBytes = 6_000_000L
+    /** Every download also carries the map's lettering and signs: measured at about 60 MB on a real one. */
+    private const val fixedBytes = 60_000_000L
 
     private fun x(lng: Double, z: Int) = floor((lng + 180) / 360 * (1 shl z)).toLong().coerceIn(0, (1L shl z) - 1)
     private fun y(lat: Double, z: Int): Long {

@@ -73,7 +73,7 @@ fun OfflineSettings(model: AppModel) {
                         }
                         Text(status, fontSize = KType.footnote, color = if (row.state == OfflineMaps.State.ERROR) (if (dark) Vela.closedDark else Vela.closed) else secondaryText)
                         if (row.state != OfflineMaps.State.DONE) LinearProgressIndicator(progress = { row.percent / 100f },
-                            modifier = Modifier.fillMaxWidth().padding(end = 8.dp).height(6.dp).clip(CircleShape), color = Vela.accent(dark), trackColor = secondaryText.copy(alpha = 0.2f))
+                            modifier = Modifier.fillMaxWidth().padding(end = 8.dp).height(6.dp).clip(CircleShape), color = Vela.accent(dark), trackColor = secondaryText.copy(alpha = 0.2f), gapSize = 0.dp, drawStopIndicator = {})
                     }
                     Box(Modifier.size(52.dp).clip(CircleShape).tap { removing = row }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Delete, "Remove", tint = secondaryText)
@@ -121,7 +121,7 @@ fun OfflinePicker(model: AppModel) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = 18.dp
-        val top = statusTop + 76.dp
+        val top = statusTop + 84.dp
         val bottom = navBottom + 232.dp
         val shade = Color.Black.copy(alpha = if (dark) 0.5f else 0.35f)
         // The shade around the frame. Nothing here takes touches, so the map underneath still moves.
@@ -132,8 +132,8 @@ fun OfflinePicker(model: AppModel) {
         Box(Modifier.fillMaxSize().padding(start = side, end = side, top = top, bottom = bottom).border(3.dp, Vela.accent(dark), RoundedCornerShape(6.dp)))
 
         Text("Move and zoom the map until the area you want is inside the frame", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold,
-            color = Color.White, textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = statusTop + 14.dp).padding(horizontal = 24.dp))
+            color = primaryText, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = statusTop + 8.dp).padding(horizontal = 14.dp).glass(RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 10.dp))
 
         // What the frame covers, read from the map a few times a second while it's being moved.
         val l = side.value; val t = top.value; val r = maxWidth.value - side.value; val b = maxHeight.value - bottom.value

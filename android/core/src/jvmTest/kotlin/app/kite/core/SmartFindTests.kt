@@ -86,7 +86,7 @@ class OfflineAreaTests {
         assertFalse(OfflineMath.tooBig(50.85, -1.55, 50.98, -1.25))
         // All of southern England is too much for one download.
         assertTrue(OfflineMath.tooBig(50.0, -5.0, 52.0, 1.5))
-        assertTrue(OfflineMath.bytes(50.85, -1.55, 50.98, -1.25) in 8_000_000L..40_000_000L)
+        assertTrue(OfflineMath.bytes(50.85, -1.55, 50.98, -1.25) in 62_000_000L..95_000_000L)
         assertEquals("84 MB", OfflineMath.size(84_300_000))
     }
     @Test fun pinning() {
