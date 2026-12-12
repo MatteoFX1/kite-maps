@@ -9,8 +9,8 @@ Cameras, after checking every UK camera Kite knows against the official lists fo
 and Kent.
 
 - **Everyone gets all the cameras:** Waze's map of fixed cameras now loads for every user from the
-  first launch. Before, it only loaded while Road alerts were switched on, and a new install had
-  about a third of the cameras. The Road alerts switch now only controls live reports. Kite
+  first launch. Before, it only loaded while Road alerts were switched on, and anyone who had
+  said "Not now" to Road alerts had about a third of the cameras. The Road alerts switch now only controls live reports. Kite
   without Google still leaves Waze's cameras out.
 - **Red light cameras:** about 600 across the UK, with their own red marker on the map and a red
   "Red light camera" card as you approach. Quieter than a speed camera: no chime and no voice.
@@ -22,6 +22,9 @@ and Kent.
   show and warn like any other speed camera, so nothing Waze has is left out. Some of them are
   empty boxes. Checked across the whole UK: all 12,932 camera entries on Waze's map end up in
   Kite, either as their own camera or as part of one standing at the same spot.
+- **One question at setup:** picking "Best results" on the welcome page now turns Waze road
+  alerts on as well, and "Open data only" leaves them off. The separate Road alerts page is gone
+  for new installs. Nothing changes for anyone already using Kite.
 
 ## 0.8.6 (iPhone and Android)
 
