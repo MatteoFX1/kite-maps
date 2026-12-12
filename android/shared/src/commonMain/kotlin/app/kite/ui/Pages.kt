@@ -270,7 +270,7 @@ private fun SavedRow(p: Place, icon: ImageVector, color: Color, distance: String
 
 private enum class SettingsScreen(val title: String) {
     MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras"), WAZE("Road alerts"), LIVECAMS("Live cameras"), MAP("Map"),
-    PLACES("Home and work"), BACKUP("Backup and import"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
+    PLACES("Home and work"), OFFLINE("Offline maps"), SMART("Smart search"), BACKUP("Backup and import"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
 
     /** Where the back button goes. */
     val parent: SettingsScreen get() = if (this == DIAGNOSTICS || this == CREDITS) ABOUT else MENU
@@ -288,6 +288,11 @@ fun SettingsPage(model: AppModel) {
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }
     if (model.settingsHome != homeSeen) { homeSeen = model.settingsHome; screen = SettingsScreen.MENU }
+    // Opened straight onto one page (coming back from choosing an offline area on the map).
+    LaunchedEffect(model.settingsOpen) {
+        when (model.settingsOpen) { "offline" -> screen = SettingsScreen.OFFLINE; "smart" -> screen = SettingsScreen.SMART }
+        model.settingsOpen = null
+    }
     Box(Modifier.fillMaxSize().background(Vela.ground(dark))) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             if (screen == SettingsScreen.MENU) {
@@ -313,6 +318,8 @@ fun SettingsPage(model: AppModel) {
                         SettingsScreen.LIVECAMS -> LiveCamSettings()
                         SettingsScreen.MAP -> MapSettings()
                         SettingsScreen.PLACES -> PlacesSettings(model)
+                        SettingsScreen.OFFLINE -> OfflineSettings(model)
+                        SettingsScreen.SMART -> SmartSettings(model)
                         SettingsScreen.BACKUP -> BackupSettings(model)
                         SettingsScreen.PRIVACY -> PrivacySettings()
                         SettingsScreen.ABOUT -> AboutSettings({ screen = SettingsScreen.DIAGNOSTICS }, { screen = SettingsScreen.CREDITS })
@@ -415,6 +422,8 @@ private fun SettingsMenu(open: (SettingsScreen) -> Unit) {
     SettingsGroup("The app") {
         item(SettingsScreen.MAP, "Theme, units, zoom", null, Icons.Filled.Map, 0x334155)
         item(SettingsScreen.PLACES, null, null, Icons.Filled.Home, 0x16A34A)
+        item(SettingsScreen.OFFLINE, "The map with no signal", OfflineMaps.rows.size.takeIf { it > 0 }?.toString(), Icons.Filled.Download, 0x0F766E)
+        item(SettingsScreen.SMART, "Ask in your own words", if (s.smartFind) "On" else "Off", Icons.Filled.AutoAwesome, 0x7C3AED)
         item(SettingsScreen.BACKUP, "Move phones, bring old places", null, Icons.Filled.SaveAlt, 0x0891B2)
         item(SettingsScreen.PRIVACY, null, if (s.noGoogle) "No Google" else null, Icons.Filled.Lock, 0x475569)
         item(SettingsScreen.ABOUT, Phone.appVersion.substringBefore(" ("), null, Icons.Filled.Info, 0x64748B, last = true)

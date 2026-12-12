@@ -139,16 +139,21 @@ class KiteMap(private val model: AppModel) {
         building = scope.launch {
             val cache = cacheDir() + "/liberty-style.json"
             var base: Map<String, Any?>? = null
+            var online = false
             for (attempt in 0 until 20) {
                 val fresh = withContext(Dispatchers.Default) {
                     runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
                 }
+                online = fresh != null
                 base = fresh?.let { Json.obj(it) }?.also { Disk.write(cache, fresh) }
                     ?: Disk.read(cache)?.let { Json.obj(it) }
+                    // The copy kept with the offline maps, should the phone have cleared its caches.
+                    ?: OfflineMaps.keptStyle()?.let { Json.obj(it) }
                 if (base != null) break
                 delay(min(30_000L, 2_000L * (attempt + 1)))
             }
-            val b = base ?: return@launch
+            // With offline maps on the phone, the map asks for the same issue of tiles they hold.
+            val b = OfflineMaps.styleFor(base ?: return@launch, online)
             val st = Style(b)
             for (l in st.layers) if (l.isSymbol) originalLabels[l.id] = Triple(l.textColor, l.textHaloColor, l.textHaloWidth)
             MapStyler.reset()
@@ -727,12 +732,19 @@ class KiteMap(private val model: AppModel) {
         val waze = s.speedCameras && s.wazeCamerasOn
         // While driving, only what's on your way stands out: everything off the route fades back.
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
-        val key = "${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving"
+        val key = "${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
         if (key == lastCameraKey) return
         lastCameraKey = key
-        val mapped = cameras.values.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
+        // The cameras kept with offline maps show with or without signal; ones just read from the network win.
+        val offline = OfflineMaps.cameras
+        val all = if (offline.isEmpty()) cameras.values else (offline.filter { !WazeCameras.isWaze(it) && it.id !in cameras } + cameras.values)
+        val mapped = all.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
         // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
-        val shown = (if (waze) WazeCameras.merge(mapped, WazeCameras.shared.known()) else mapped)
+        val wazeKnown = if (!waze) emptyList() else WazeCameras.shared.known().let { known ->
+            val have = known.mapTo(HashSet()) { it.id }
+            known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
+        }
+        val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
         val cum = if (line.size >= 2) Geo.cumulative(line) else null
         val features = shown.map { cam ->

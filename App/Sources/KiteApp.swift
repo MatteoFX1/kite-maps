@@ -13,6 +13,8 @@ struct KiteApp: App {
 
     init() {
         if #available(iOS 16.2, *) { LiveTurns.shared.bridge = LiveTurn() }
+        // Smart search's "This phone" choice: Apple's on-device model, where the iPhone has it.
+        PhoneAi.shared.bridge = PhoneAI()
         // Kite swiped away for good: a trip under way ends by itself, and the lock screen's next
         // turn goes with it (waited for briefly, as iOS is about to stop the app).
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in

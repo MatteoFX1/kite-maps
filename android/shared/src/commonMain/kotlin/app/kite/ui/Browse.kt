@@ -259,6 +259,12 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
     Column(Modifier.padding(horizontal = 12.dp).heightIn(max = 460.dp).glass(RoundedCornerShape(20.dp))
         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         val sug = model.suggestions
+        // A wish in your own words: Smart search answers it (Settings, Smart search).
+        if (s.smartFind && Wish.looksLikeWish(model.query)) {
+            val wish = model.query.trim()
+            IconRow(Icons.Filled.AutoAwesome, "Ask: $wish", if (s.smartUsesGoogle) "Google's AI picks places for this" else "Smart search", height = 56.dp) { done(); model.smartSearch(wish) }
+            HorizontalDivider(Modifier.padding(horizontal = 18.dp))
+        }
         if (model.query.isNotEmpty() && !(sug.places.isEmpty() && sug.queries.isEmpty())) {
             sug.places.take(6).forEach { p ->
                 IconRow(Icons.Filled.Place, p.name, p.address, p.distanceMeters?.let { Fmt.distance(it) }, height = 54.dp) { done(); model.openSuggestion(p) }

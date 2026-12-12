@@ -59,7 +59,14 @@ object Kite {
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
-        runCatching { DefaultMapRuntime.configure { resourceProvider = HighwayHeat.provider } }
+        runCatching {
+            DefaultMapRuntime.configure {
+                resourceProvider = HighwayHeat.provider
+                // Offline maps live with the map's own store: kept where the phone won't clear it.
+                runCatching { keepMapStore(this, OfflineMaps.storePath) }
+            }
+        }
+        OfflineMaps.start(model.scope)
         Connectivity.start()
         LocationService.refreshPermission()
         Voice.warmUp()
@@ -115,7 +122,7 @@ fun KiteScreen(model: AppModel = Kite.model) {
                 s.traffic, s.satellite, s.terrain, s.transitLines, s.speedCameras, s.plateCameras, s.wazeOnMap, s.wazeHeatmap,
                 s.home, s.work, s.parking, s.saved, LocationService.authorized, model.tab,
                 s.welcomed, s.noGoogle, s.surveillanceCameras,
-                s.liveCams, s.liveRoadCams, s.liveWebcams, LiveCamStore.version, model.cruise, model.routeReports)
+                s.liveCams, s.liveRoadCams, s.liveWebcams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
         }.collect { kiteMap.render() }
     }
     // Kept on while driving; once arrived the phone goes in a pocket, so the screen may sleep.
@@ -172,7 +179,7 @@ fun KiteScreen(model: AppModel = Kite.model) {
                         Over.DRIVE -> model.nav?.let { NavigationOverlay(model, it) }
                         Over.CRUISE -> model.cruise?.let { CruiseOverlay(model, it) }
                         Over.ROUTE -> DirectionsOverlay(model)
-                        Over.MAP -> BrowseOverlay(model)
+                        Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else BrowseOverlay(model)
                         Over.SAVED -> SavedPage(model)
                         Over.SETTINGS -> SettingsPage(model)
                     }

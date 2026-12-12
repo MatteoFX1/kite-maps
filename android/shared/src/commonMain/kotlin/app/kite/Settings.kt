@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip")
+    private val notBackedUp = setOf("trip", "geminiKey", "offlineIssue", "offlineAreas")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -155,6 +155,19 @@ object AppSettings {
     var liveCamsOnRoute by bool("liveCamsOnRoute", true)
     /** Keep finished trips in "My drives" (on the phone only). */
     var driveLog by bool("driveLog", true)
+    /** Smart search: the "Ask" row for a wish typed in your own words. */
+    var smartFind by bool("smartFind", true)
+    /** Who answers a wish: Google's AI (needs [geminiKey]) or this phone. */
+    var smartGoogle by bool("smartGoogle", true)
+    /** The person's own key from Google AI Studio. Only ever on this phone: never in the app, never in a backup. */
+    var geminiKey: String by Pref("geminiKey", { it.getString("geminiKey") ?: "" },
+        { e, v -> if (v.isEmpty()) e.remove("geminiKey") else e.putString("geminiKey", v) })
+    /** Google's AI answers wishes: switched to it, and a key is in. */
+    val smartUsesGoogle: Boolean get() = smartGoogle && geminiKey.isNotBlank()
+    /** Which issue of the map's tiles the offline downloads hold ("" with none), and the downloads' ids. */
+    var offlineIssue: String by Pref("offlineIssue", { it.getString("offlineIssue") ?: "" }, { e, v -> e.putString("offlineIssue", v) })
+    var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")
     var work: Place? by place("work")
     /** Where the car is parked, with when in `statusText`. */
