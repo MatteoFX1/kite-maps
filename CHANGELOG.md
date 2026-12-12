@@ -3,6 +3,27 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.9 (iPhone and Android)
+
+A full check and a safety pass before telling more people about Kite. Nothing looks different.
+
+- **Fixed: "Save a backup file" did nothing on Android.** It now opens the share sheet.
+- **Your Google key is locked away:** the Smart search key now sits in the phone's protected
+  store (Keychain on iPhone, Keystore on Android) instead of with the ordinary settings, and is
+  moved there by itself the first time.
+- **Phone backups leave out the private parts (Android):** the key, the road alerts sign-in and
+  the downloaded maps are no longer copied into Google's or a new phone's backup. On iPhone the
+  downloaded maps are left out of iCloud backup, as they can simply be downloaded again.
+- **Safer with files and links from outside:** a broken or booby-trapped backup file can no
+  longer crash Kite, files over 25 MB are refused, shared short links are only followed on real
+  Google, Waze and Apple addresses, and Kite only opens web, phone, mail and map links.
+- **Android Auto:** release builds only talk to known car screens.
+- **A little quicker:** less work on every map update on long routes with many cameras.
+- **AltStore and SideStore:** the source's hidden ID no longer says "vela". If Kite stops
+  showing updates there, remove the source and add it again once.
+- Under the bonnet: the build robots got the least access they need and fixed versions of the
+  tools they use, and there is a SECURITY.md that says how to report a safety problem privately.
+
 ## 0.8.8 (iPhone and Android)
 
 Six new things, picked from the ideas page.
