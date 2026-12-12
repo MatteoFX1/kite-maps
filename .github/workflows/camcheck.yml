@@ -38,8 +38,8 @@ jobs:
           osmium fileinfo /tmp/uk.osm.pbf | grep -i -A3 "timestamp\|replication" | head -12 || true
           osmium tags-filter /tmp/uk.osm.pbf n/highway=speed_camera r/type=enforcement \
             w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential \
-            -o /tmp/f.osm.pbf
-          python3 .github/camcheck/osm.py /tmp/f.osm.pbf work/osm
+            -o work/osm/f.osm.pbf
+          python3 .github/camcheck/osm.py work/osm/f.osm.pbf work/osm; ls -la work/osm
       - uses: actions/cache/save@v4
         if: steps.osm.outputs.cache-hit != 'true'
         with:
