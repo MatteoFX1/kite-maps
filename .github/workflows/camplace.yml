@@ -1,0 +1,30 @@
+name: Camera check (placement)
+
+on:
+  push:
+    branches: ['claude/project-thread-841838']
+    paths: ['.github/camplace/**', '.github/workflows/camplace.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  place:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: work/osm
+          key: camcheck-osm-none
+          restore-keys: camcheck-osm-
+      - name: Distance from each camera to the nearest road
+        run: |
+          ls -la work/osm | head
+          pip3 install --quiet --break-system-packages osmium
+          gunzip -c .github/camplace/points.csv.gz > /tmp/points.csv
+          python3 .github/camplace/place.py work/osm/f.osm.pbf /tmp/points.csv /tmp/place.csv
+          echo "=====BEGIN place.csv"
+          gzip -9c /tmp/place.csv | base64 -w 20000
+          echo "=====END place.csv"
