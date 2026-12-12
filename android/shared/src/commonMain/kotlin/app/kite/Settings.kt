@@ -58,6 +58,8 @@ object AppSettings {
     var speedCameras by bool("speedCameras", true)
     var surveillanceCameras by bool("surveillanceCameras")
     var plateCameras by bool("plateCameras", true)
+    /** Cameras at traffic lights, from Waze's map: shown with their own marker and a card, never spoken. */
+    var redLightCameras by bool("redLightCameras", true)
     /** Say "Speed camera ahead" while navigating. On for new users, except where it's against the law. */
     var cameraWarnings by bool("cameraWarnings") { !camerasRestricted }
     /** Say so when driving over the posted limit. Off by default, like Vela. */
@@ -115,6 +117,12 @@ object AppSettings {
 
     /** Waze belongs to Google, so "Use Kite without Google" turns it off too. */
     val wazeOn: Boolean get() = waze && !noGoogle
+    /**
+     * Waze's map of fixed cameras, for everyone: OpenStreetMap alone holds about a third of Britain's
+     * (34% of the official lists for London, Wales and Kent against 94% with Waze's, December 2026).
+     * Not tied to the Road alerts switch, which is about live reports; off only when Kite runs without Google.
+     */
+    val wazeCamerasOn: Boolean get() = !noGoogle
     /** Ask about Waze once: not to someone who chose no Google, since Waze is Google's. */
     val needsWazeChoice: Boolean get() = !wazeAsked && !noGoogle
     val wazePolice: Boolean get() = Waze.shares.contains(WazeAlert.Kind.POLICE)

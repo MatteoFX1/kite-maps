@@ -71,8 +71,10 @@ fun WelcomeScreen() {
     var openOnly by remember { mutableStateOf(false) }
     IntroPage("Get started", {
         s.noGoogle = openOnly
-        // Someone keeping away from Google isn't asked about Waze, which Google owns.
-        if (openOnly) s.wazeAsked = true
+        // Waze's live reports go with the Google choice (Waze is Google's): on with "Best results",
+        // off with "Open data only". No second question; it's a switch in Settings, Road alerts.
+        if (!s.wazeAsked) s.waze = !openOnly
+        s.wazeAsked = true
         s.welcomed = true
     }) {
         Image(painterResource(Res.drawable.kite_logo), null, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
@@ -81,7 +83,7 @@ fun WelcomeScreen() {
             Text("Maps, search and turn-by-turn directions with no account and no tracking.", fontSize = 20.sp, color = secondaryText)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IntroOption("Best results", "Search, place details, live traffic and routes from Google, asked anonymously. The map itself is open data.",
+            IntroOption("Best results", "Search, place details, live traffic and routes from Google, and live road alerts from Waze, all asked anonymously. The map itself is open data.",
                 Icons.Filled.AutoAwesome, !openOnly) { openOnly = false }
             IntroOption("Open data only", "Nothing is sent to Google. Search from OpenStreetMap and routes from open servers.",
                 Icons.Filled.Security, openOnly) { openOnly = true }
@@ -92,8 +94,8 @@ fun WelcomeScreen() {
 }
 
 /**
- * Asked once, after the welcome: whether to turn on live Waze reports. A beta, since Waze could
- * stop it working any day.
+ * Whether to turn on live Waze reports. New installs no longer see this (the welcome's choice
+ * decides it); it is left for someone who got past the welcome on an older version without answering.
  */
 @Composable
 fun WazeIntroScreen() {

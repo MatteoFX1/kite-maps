@@ -692,7 +692,7 @@ fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, done: () -> 
 @Composable
 fun CameraCard(alert: CameraAlert, speedKmh: Double, roadLimitKmh: Double? = null) {
     val over = alert.limitKmh?.let { speedKmh > it + 3 } ?: false
-    val fill by animateColorAsState(if (over) Vela.closed else if (alert.kind == RoadCamera.Kind.SPEED) Vela.camera else hex(0x8E44AD), tween(350), label = "camera")
+    val fill by animateColorAsState(if (over) Vela.closed else when (alert.kind) { RoadCamera.Kind.SPEED -> Vela.camera; RoadCamera.Kind.RED_LIGHT -> hex(0xC62828); RoadCamera.Kind.PLATE -> hex(0x8E44AD) }, tween(350), label = "camera")
     // Dark words on the orange, the way a road sign does it; white on the red and the purple.
     val ink = if (!over && alert.kind == RoadCamera.Kind.SPEED) hex(0x1F1300) else Color.White
     // The limit by the speed badge already says it: only shown here when the camera checks a different one.
@@ -700,7 +700,8 @@ fun CameraCard(alert: CameraAlert, speedKmh: Double, roadLimitKmh: Double? = nul
     var pulse by remember { mutableStateOf(false) }
     LaunchedEffect(alert.startMeters) {
         // Two quick pulses when it first shows, so it catches the eye.
-        repeat(2) { pulse = true; delay(300); pulse = false; delay(300) }
+        // Not for a red light camera, which is the quieter of the two.
+        if (alert.kind != RoadCamera.Kind.RED_LIGHT) repeat(2) { pulse = true; delay(300); pulse = false; delay(300) }
     }
     val scale by animateFloatAsState(if (pulse) 1.04f else 1f, tween(250), label = "pulse")
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
@@ -710,7 +711,7 @@ fun CameraCard(alert: CameraAlert, speedKmh: Double, roadLimitKmh: Double? = nul
             CameraBadge(alert.kind, 40.dp)
             Column {
                 Text(Fmt.distance(alert.meters), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = ink, maxLines = 1, lineHeight = 30.sp)
-                Text(if (over) "Slow down" else if (alert.kind == RoadCamera.Kind.SPEED) "Speed camera" else "Plate camera",
+                Text(if (over) "Slow down" else when (alert.kind) { RoadCamera.Kind.SPEED -> "Speed camera"; RoadCamera.Kind.RED_LIGHT -> "Red light camera"; RoadCamera.Kind.PLATE -> "Plate camera" },
                     fontSize = 14.sp, fontWeight = FontWeight.Bold, color = ink, maxLines = 1, lineHeight = 16.sp)
             }
             if (sign != null) SpeedLimitSign(sign, 46.dp)
@@ -976,7 +977,7 @@ fun WazeBadge(kind: WazeAlert.Kind, size: Dp = 28.dp) {
 
 @Composable
 fun CameraBadge(kind: RoadCamera.Kind, size: Dp = 28.dp) {
-    val bmp = remember(kind) { (if (kind == RoadCamera.Kind.SPEED) MapIcons.speedCamera() else MapIcons.plateCamera()) }
+    val bmp = remember(kind) { when (kind) { RoadCamera.Kind.SPEED -> MapIcons.speedCamera(); RoadCamera.Kind.RED_LIGHT -> MapIcons.redLightCamera(); RoadCamera.Kind.PLATE -> MapIcons.plateCamera() } }
     Image(bmp, null, Modifier.size(size))
 }
 

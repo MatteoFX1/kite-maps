@@ -3,6 +3,29 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.7 (iPhone and Android)
+
+Cameras, after checking every UK camera Kite knows against the official lists for London, Wales
+and Kent.
+
+- **Everyone gets all the cameras:** Waze's map of fixed cameras now loads for every user from the
+  first launch. Before, it only loaded while Road alerts were switched on, and anyone who had
+  said "Not now" to Road alerts had about a third of the cameras. The Road alerts switch now only controls live reports. Kite
+  without Google still leaves Waze's cameras out.
+- **Red light cameras:** about 600 across the UK, with their own red marker on the map and a red
+  "Red light camera" card as you approach. Quieter than a speed camera: no chime and no voice.
+  They can be turned off in Settings, Cameras, or in the map layers.
+- **Long drives keep their cameras:** on a drive of more than about 150 miles, Waze's cameras for
+  the later part now load as you go instead of stopping. If a stretch won't load (no signal),
+  Kite asks again later in the drive.
+- **Every camera on Waze's map:** about 3,200 more that Waze's own editors mark as dummies now
+  show and warn like any other speed camera, so nothing Waze has is left out. Some of them are
+  empty boxes. Checked across the whole UK: all 12,932 camera entries on Waze's map end up in
+  Kite, either as their own camera or as part of one standing at the same spot.
+- **One question at setup:** picking "Best results" on the welcome page now turns Waze road
+  alerts on as well, and "Open data only" leaves them off. The separate Road alerts page is gone
+  for new installs. Nothing changes for anyone already using Kite.
+
 ## 0.8.6 (iPhone and Android)
 
 The route line, redone after the first real drive on 0.8.5.

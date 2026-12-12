@@ -20,7 +20,8 @@ data class RoadCamera(
     /** Along a route: likely the other side's camera, shown without a chime or voice. */
     val quiet: Boolean = false,
 ) {
-    enum class Kind { SPEED, PLATE }
+    /** RED_LIGHT: a camera at traffic lights (from Waze's map); shown and warned about more quietly than a speed camera. */
+    enum class Kind { SPEED, PLATE, RED_LIGHT }
 
     /** Whether the map says this camera checks traffic going [heading]: false only for one mapped clearly the other way. */
     fun checks(heading: Double): Boolean {

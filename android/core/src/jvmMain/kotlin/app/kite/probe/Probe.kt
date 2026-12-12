@@ -26,7 +26,9 @@ private suspend fun run(args: Array<String>) {
         "merges" -> mergeCheck()
         "ramps" -> rampAudit(args.getOrNull(1)?.toIntOrNull())
         "live" -> liveCheck()
-        else -> println("Usage: probe uk | audit | turns [n] | merges | ramps [n] | live   (TURNSET=2 for the second junction set)")
+        "camcensus" -> camCensus(args[1], args[2])
+        "camdrive" -> camDrive(args[1])
+        else -> println("Usage: probe uk | audit | turns [n] | merges | ramps [n] | live | camcensus tiles.txt outdir | camdrive points.csv   (TURNSET=2 for the second junction set)")
     }
 }
 

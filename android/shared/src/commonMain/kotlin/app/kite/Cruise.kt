@@ -108,10 +108,10 @@ class Cruise(private val scope: CoroutineScope) {
         camerasFrom = f.coord
         val dLat = 0.045
         val dLng = 0.045 / max(cos(f.lat * PI / 180), 0.2)
-        WazeCameras.enabled = s.wazeOn
+        WazeCameras.enabled = s.wazeCamerasOn
         scope.launch {
             val found = runCatching { Overpass.cameras(f.lat - dLat, f.lng - dLng, f.lat + dLat, f.lng + dLng, speed = true, plate = false) }.getOrNull()
-            val fromWaze = if (s.wazeOn) runCatching { WazeCameras.along(listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))) }.getOrNull() else null
+            val fromWaze = if (s.wazeCamerasOn) runCatching { WazeCameras.along(listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))) }.getOrNull() else null
             camerasLoading = false
             if (found == null) { camerasFrom = f.coord; return@launch }
             for (c in WazeCameras.merge(found, fromWaze ?: emptyList())) cameras[c.id] = c
