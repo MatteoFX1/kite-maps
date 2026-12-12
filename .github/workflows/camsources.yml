@@ -17,5 +17,5 @@ jobs:
       - run: sudo apt-get install -y -qq poppler-utils >/dev/null
       - name: Fetch
         env:
-          DUMP: "tfgm.com/opendata,foi.tfl,25-2911,racfoundation"
+          DUMP: "avonandsomerset,gov.scot,dorsetroadsafe,westyorkshire,kmscp,gosafe,prsp"
         run: python3 .github/camsources/fetch.py .github/camsources/urls.txt
