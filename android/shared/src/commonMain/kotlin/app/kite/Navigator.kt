@@ -1037,9 +1037,15 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             speak(continueWords(d))
         } else {
             spokenStage[i] = if (d <= near) 2 else 1
-            speak("In ${Fmt.spokenDistance(d)}, ${m.spokenWords.lowercasedFirst()}")
+            val words = "In ${Fmt.spokenDistance(d)}, ${m.spokenWords.lowercasedFirst()}"
+            // A second reroute seconds after the first often leads to the same turn: once is enough.
+            if (words == newRouteWords && since(newRouteWordsAt) < 20) return
+            newRouteWords = words; newRouteWordsAt = now()
+            speak(words)
         }
     }
+    private var newRouteWords = ""
+    private var newRouteWordsAt = 0L
 
     /** The way the phone is moving, once it's fast enough for that to be trusted. */
     private fun heading(loc: Fix): Double? {
