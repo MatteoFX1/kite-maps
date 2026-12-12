@@ -21,6 +21,9 @@ object AppSettings {
         ReadWriteProperty<Any?, T> {
         private var state: androidx.compose.runtime.MutableState<T>? = null
         private fun s() = state ?: mutableStateOf(read(d)).also { state = it }
+        init { all.add(this) }
+        /** Read again from the store (after a backup was put back). */
+        fun reload() { state?.value = read(d) }
         override fun getValue(thisRef: Any?, property: KProperty<*>): T = s().value
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: T) {
             s().value = value
@@ -28,10 +31,61 @@ object AppSettings {
         }
     }
 
+    private val all = mutableListOf<Pref<*>>()
+    /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
+    private val notBackedUp = setOf("trip")
+
+    /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
+    fun exportValues(): Map<String, Any?> {
+        val out = linkedMapOf<String, Any?>()
+        for (key in all.map { it.key }.distinct().filter { it !in notBackedUp && d.contains(it) }) {
+            // The store doesn't say what kind a value is, and reading it as the wrong kind fails on Android.
+            out[key] = when (kinds[key]) {
+                'b' -> d.getBoolean(key, false)
+                'i' -> d.getInt(key, 0)
+                'S' -> d.getStringSet(key)
+                else -> d.getString(key)
+            }
+        }
+        return out
+    }
+
+    /** Settings stored as a Boolean ('b'), an Int ('i') or a set of Strings ('S'); the rest are Strings. */
+    private val kinds = mutableMapOf<String, Char>()
+
+    /**
+     * Puts a backup's settings in place. Saved places are added to the ones already here, never
+     * swapped for them; everything else takes the backup's value. Unknown names (a newer Kite) are skipped.
+     */
+    fun importValues(values: Map<String, Any>) {
+        val mine = saved
+        val known = all.map { it.key }.toSet()
+        for ((key, v) in values) {
+            if (key !in known || key in notBackedUp) continue
+            when {
+                v is Boolean && kinds[key] == 'b' -> d.putBoolean(key, v)
+                v is Int && kinds[key] == 'i' -> d.putInt(key, v)
+                v is String && kinds[key] == null -> d.putString(key, v)
+                v is Set<*> && kinds[key] == 'S' -> d.putStringSet(key, v.filterIsInstance<String>().toSet())
+            }
+        }
+        all.forEach { it.reload() }
+        val theirs = saved
+        saved = theirs + mine.filter { m -> theirs.none { it.matchesNearby(m) } }
+    }
+
+    /** Adds [places] to Saved, skipping any already there. Says how many were new. */
+    fun addSaved(places: List<Place>): Int {
+        val fresh = mutableListOf<Place>()
+        for (p in places) if (saved.none { it.matchesNearby(p) } && fresh.none { it.matchesNearby(p) }) fresh.add(p)
+        if (fresh.isNotEmpty()) saved = saved + fresh
+        return fresh.size
+    }
+
     private fun bool(key: String, def: () -> Boolean) =
-        Pref(key, { if (it.contains(key)) it.getBoolean(key, false) else def() }, { e, v -> e.putBoolean(key, v) })
+        Pref(key, { if (it.contains(key)) it.getBoolean(key, false) else def() }, { e, v -> e.putBoolean(key, v) }).also { kinds[key] = 'b' }
     private fun bool(key: String, def: Boolean = false) = bool(key) { def }
-    private fun int(key: String, def: Int) = Pref(key, { it.getInt(key, def) }, { e, v -> e.putInt(key, v) })
+    private fun int(key: String, def: Int) = Pref(key, { it.getInt(key, def) }, { e, v -> e.putInt(key, v) }).also { kinds[key] = 'i' }
     private fun place(key: String) = Pref(key, { p -> p.getString(key)?.let { PlaceCodec.decode(it) } },
         { e, v -> if (v == null) e.remove(key) else e.putString(key, PlaceCodec.encode(v)) })
     private fun places(key: String) = Pref(key, { p -> p.getString(key)?.let { PlaceCodec.decodeList(it) } ?: emptyList() },
@@ -74,7 +128,7 @@ object AppSettings {
     var wazeKinds: Set<WazeAlert.Kind> by Pref("wazeKinds",
         { p -> p.getStringSet("wazeKinds")?.mapNotNull { k -> WazeAlert.Kind.entries.firstOrNull { it.key == k } }?.toSet()
             ?: setOf(WazeAlert.Kind.POLICE, WazeAlert.Kind.ACCIDENT, WazeAlert.Kind.HAZARD, WazeAlert.Kind.WEATHER) },
-        { e, v -> e.putStringSet("wazeKinds", v.map { it.key }.toSet()) })
+        { e, v -> e.putStringSet("wazeKinds", v.map { it.key }.toSet()) }).also { kinds["wazeKinds"] = 'S' }
     var wazeOnMap by bool("wazeOnMap", true)
     var wazeVoice by bool("wazeVoice", true)
     /** Reports older than this are ignored, in minutes; 0 keeps everything Waze still lists. */
@@ -99,13 +153,15 @@ object AppSettings {
     var liveWebcams by bool("liveWebcams", true)
     /** The row of camera photos along the route, before pressing Go. */
     var liveCamsOnRoute by bool("liveCamsOnRoute", true)
+    /** Keep finished trips in "My drives" (on the phone only). */
+    var driveLog by bool("driveLog", true)
     var home: Place? by place("home")
     var work: Place? by place("work")
     /** Where the car is parked, with when in `statusText`. */
     var parking: Place? by place("parking")
     var welcomed by bool("welcomed")
     var defaultMode: TravelMode by Pref("defaultMode", { p -> TravelMode.entries.firstOrNull { it.raw == p.getInt("defaultMode", 0) } ?: TravelMode.DRIVE },
-        { e, v -> e.putInt("defaultMode", v.raw) })
+        { e, v -> e.putInt("defaultMode", v.raw) }).also { kinds["defaultMode"] = 'i' }
     var saved: List<Place> by places("saved")
     var recents: List<String> by Pref("recents", { p -> p.getString("recents")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("recents", Json.write(v)) })

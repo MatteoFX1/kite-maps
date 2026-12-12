@@ -58,6 +58,32 @@ actual object Phone {
         }
     }
 
+    /** The Android shell registers [fileLauncher] at start and passes the chosen file to [deliverFile]. */
+    var fileLauncher: (() -> Unit)? = null
+    private var filePending: ((String, ByteArray) -> Unit)? = null
+
+    actual fun pickFile(onPicked: (name: String, bytes: ByteArray) -> Unit) {
+        val l = fileLauncher ?: return
+        filePending = onPicked
+        runCatching { l() }.onFailure { filePending = null }
+    }
+
+    fun deliverFile(uri: Uri?) {
+        val done = filePending ?: return
+        filePending = null
+        uri ?: return
+        runCatching {
+            val c = AndroidHost.app
+            var name = uri.lastPathSegment ?: "file"
+            c.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { q ->
+                if (q.moveToFirst()) q.getString(0)?.let { name = it }
+            }
+            // A backup or a places list is small; refuse anything huge rather than fill the phone's memory.
+            val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return
+            done(name, bytes)
+        }
+    }
+
     private val clip get() = AndroidHost.app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
     actual fun copy(text: String) { clip.setPrimaryClip(ClipData.newPlainText("Kite", text)) }

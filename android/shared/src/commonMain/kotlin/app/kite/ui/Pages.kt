@@ -70,6 +70,7 @@ fun SavedPage(model: AppModel) {
     fun show(p: Place) { model.tab = AppTab.MAP; model.openSaved(p) }
     fun distance(p: Place) = model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }
 
+    if (model.showDrives) { DrivesPage(model); return }
     Box(Modifier.fillMaxSize().background(Vela.ground(dark))) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 140.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -87,6 +88,21 @@ fun SavedPage(model: AppModel) {
             s.parking?.let { car ->
                 Box(Modifier.clip(RoundedCornerShape(24.dp)).background(Vela.surface(dark))) {
                     SavedRow(car, Icons.Filled.LocalParking, Vela.routeBlue, distance(car), null, ::show, ::go)
+                }
+            }
+            // My drives: only once there is one, so a new Kite's Saved page stays as clean as before.
+            val drives = DriveLog.all
+            if (drives.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Vela.surface(dark)).tap { model.showDrives = true }.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(Vela.tonal(dark)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.History, null, tint = Vela.onTonal(dark), modifier = Modifier.size(24.dp))
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("My drives", fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText)
+                        Text("${drives.size} ${if (drives.size == 1) "trip" else "trips"}, ${Fmt.distance(drives.sumOf { it.meters })} in all", fontSize = KType.subheadline, color = Vela.muted(dark))
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Vela.muted(dark))
                 }
             }
             if (s.saved.isEmpty()) {
@@ -130,6 +146,67 @@ fun SavedPage(model: AppModel) {
             dismissButton = { TextButton({ renaming = null }) { Text("Cancel") } })
     }
     BackHandler { model.tab = AppTab.MAP }
+}
+
+/** Saved › My drives: every finished trip, newest first. Tap one for its figures; all of it stays on the phone. */
+@Composable
+private fun DrivesPage(model: AppModel) {
+    val dark = LocalDark.current
+    val drives = DriveLog.all
+    var open by remember { mutableStateOf<Drive?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(Vela.ground(dark))) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(Modifier.fillMaxWidth().height(56.dp)) {
+                Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { model.showDrives = false }
+                    .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Vela.accentText(dark))
+                    Text("Saved", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
+                }
+                Text("My drives", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
+            }
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (drives.isEmpty()) item {
+                    Text(if (AppSettings.driveLog) "No drives yet. Each trip you finish with Kite shows here." else "Kite isn't keeping your drives.",
+                        fontSize = KType.body, color = Vela.muted(dark), modifier = Modifier.padding(vertical = 30.dp, horizontal = 4.dp))
+                }
+                items(drives, key = { it.startMillis }) { d ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Vela.surface(dark)).tap { open = if (open == d) null else d }.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else " · ended early"), fontSize = KType.subheadline, color = Vela.muted(dark))
+                            }
+                            Text("${Fmt.duration(d.seconds.toDouble())} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
+                        }
+                        if (open == d) {
+                            DriveSummary(d)
+                            Text("Remove this drive", fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = if (dark) Vela.closedDark else Vela.closed,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).tap { DriveLog.remove(d); open = null }.padding(vertical = 6.dp))
+                        }
+                    }
+                }
+                item {
+                    SettingsGroup(footer = "Your drives stay on this phone. They are only ever in a backup file you make yourself.") {
+                        ToggleRow("Keep my drives", Icons.Filled.History, 0x0F766E, AppSettings.driveLog) { AppSettings.driveLog = it }
+                        if (drives.isNotEmpty()) {
+                            HorizontalDivider(Modifier.padding(start = 55.dp))
+                            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { confirmClear = true }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                SettingLabel("Remove all drives", Icons.Filled.Delete, 0xDC2626)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        KiteDock(model, Modifier.align(Alignment.BottomCenter))
+    }
+    if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, title = { Text("Remove all drives?") },
+        text = { Text("This can't be undone.") },
+        confirmButton = { TextButton({ DriveLog.clear(); confirmClear = false }) { Text("Remove all") } },
+        dismissButton = { TextButton({ confirmClear = false }) { Text("Cancel") } })
+    BackHandler { model.showDrives = false }
 }
 
 @Composable
@@ -193,7 +270,7 @@ private fun SavedRow(p: Place, icon: ImageVector, color: Color, distance: String
 
 private enum class SettingsScreen(val title: String) {
     MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras"), WAZE("Road alerts"), LIVECAMS("Live cameras"), MAP("Map"),
-    PLACES("Home and work"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
+    PLACES("Home and work"), BACKUP("Backup and import"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
 
     /** Where the back button goes. */
     val parent: SettingsScreen get() = if (this == DIAGNOSTICS || this == CREDITS) ABOUT else MENU
@@ -236,6 +313,7 @@ fun SettingsPage(model: AppModel) {
                         SettingsScreen.LIVECAMS -> LiveCamSettings()
                         SettingsScreen.MAP -> MapSettings()
                         SettingsScreen.PLACES -> PlacesSettings(model)
+                        SettingsScreen.BACKUP -> BackupSettings(model)
                         SettingsScreen.PRIVACY -> PrivacySettings()
                         SettingsScreen.ABOUT -> AboutSettings({ screen = SettingsScreen.DIAGNOSTICS }, { screen = SettingsScreen.CREDITS })
                         SettingsScreen.CREDITS -> CreditsSettings()
@@ -337,6 +415,7 @@ private fun SettingsMenu(open: (SettingsScreen) -> Unit) {
     SettingsGroup("The app") {
         item(SettingsScreen.MAP, "Theme, units, zoom", null, Icons.Filled.Map, 0x334155)
         item(SettingsScreen.PLACES, null, null, Icons.Filled.Home, 0x16A34A)
+        item(SettingsScreen.BACKUP, "Move phones, bring old places", null, Icons.Filled.SaveAlt, 0x0891B2)
         item(SettingsScreen.PRIVACY, null, if (s.noGoogle) "No Google" else null, Icons.Filled.Lock, 0x475569)
         item(SettingsScreen.ABOUT, Phone.appVersion.substringBefore(" ("), null, Icons.Filled.Info, 0x64748B, last = true)
     }

@@ -19,6 +19,8 @@ class MainActivity : ComponentActivity() {
     }
     private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> Dictation.deliver(r.data) }
 
+    private val filePick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> Phone.deliverFile(uri) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
         Kite.start()
         GpsHardware.asker = { list -> permissions.launch(list) }
         Dictation.launcher = { i -> speech.launch(i) }
+        Phone.fileLauncher = { filePick.launch(arrayOf("*/*")) }
         handle(intent)
         setContent {
             KiteTheme {
@@ -62,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (AndroidHost.activity === this) {
             GpsHardware.asker = null
             Dictation.launcher = null
+            Phone.fileLauncher = null
         }
         super.onDestroy()
     }

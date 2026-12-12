@@ -48,6 +48,8 @@ expect object Phone {
     fun share(text: String)
     /** Shares a file Kite made (the diagnostics report). */
     fun shareFile(path: String, mime: String, title: String)
+/** Lets the person choose one file (a backup, or places from another maps app) and hands back its name and contents. Nothing happens if they cancel. */
+    fun pickFile(onPicked: (name: String, bytes: ByteArray) -> Unit)
     fun copy(text: String)
     /** Whether something text-like was copied, without reading it (so the phone shows no paste notice). */
     fun hasCopiedText(): Boolean

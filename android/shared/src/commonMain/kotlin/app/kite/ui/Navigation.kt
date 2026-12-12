@@ -146,7 +146,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
             Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (nav.arrived) {
                     ArrivedCard(nav.destination.name, if (nav.route.mode == TravelMode.DRIVE) ({ model.saveParking() }) else null,
-                        note = if (nav.wazeWarned > 0) "Waze drivers warned you about ${nav.wazeWarned} report${if (nav.wazeWarned == 1) "" else "s"} on the way" else null) {
+                        note = if (nav.wazeWarned > 0) "Waze drivers warned you about ${nav.wazeWarned} report${if (nav.wazeWarned == 1) "" else "s"} on the way" else null,
+                        drive = nav.drive, onDrives = { model.endNavigation(); model.showDrives = true; model.tab = AppTab.SAVED }) {
                         model.endNavigation()
                     }
                 } else InstructionBanner(nav)
@@ -660,7 +661,7 @@ internal fun distanceParts(m: Double): Pair<String, String> {
 }
 
 @Composable
-fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, done: () -> Unit) {
+fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, drive: Drive? = null, onDrives: (() -> Unit)? = null, done: () -> Unit) {
     var parked by remember { mutableStateOf(false) }
     val dark = LocalDark.current
     Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(28.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -672,7 +673,16 @@ fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, done: () -> 
                 if (note != null) Text(note, fontSize = KType.subheadline, color = Vela.muted(dark), maxLines = 2)
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End)) {
+        if (drive != null) DriveSummary(drive)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            if (drive != null && onDrives != null && AppSettings.driveLog) {
+                Row(Modifier.height(56.dp).clip(CircleShape).background(Vela.chip(dark)).tap(onDrives).padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Filled.History, null, tint = primaryText, modifier = Modifier.size(22.dp))
+                    Text("My drives", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
+                }
+                Spacer(Modifier.weight(1f))
+            }
             if (onPark != null && !parked) {
                 Box(Modifier.size(56.dp).clip(CircleShape).background(Vela.chip(dark)).tap { onPark(); parked = true }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.LocalParking, "Save parking", tint = primaryText, modifier = Modifier.size(26.dp))
@@ -681,6 +691,36 @@ fun ArrivedCard(name: String, onPark: (() -> Unit)?, note: String?, done: () -> 
             Box(Modifier.height(56.dp).clip(CircleShape).background(Vela.accent(dark)).tap(done).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
                 Text("Done", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
             }
+        }
+    }
+}
+
+/** A finished trip in three big figures (time, distance, average speed), with the cameras passed under them. */
+@Composable
+fun DriveSummary(d: Drive, modifier: Modifier = Modifier) {
+    val dark = LocalDark.current
+    val dist = distanceParts(d.meters)
+    val speed = "${Fmt.speed(d.averageSpeed * 3.6)}" to Fmt.speedUnit
+    val mins = (d.seconds + 30) / 60
+    val time = if (mins >= 60) "${mins / 60}:${(mins % 60).toString().padStart(2, '0')}" to "hours" else "$mins" to "min"
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(time, dist.first to (if (dist.second == "mi") "miles" else dist.second), speed.first to "${speed.second} average").forEach { (big, small) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(vertical = 10.dp, horizontal = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(big, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
+                    Text(small, fontSize = KType.caption2, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 1)
+                }
+            }
+        }
+        if (d.cameras > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Filled.PhotoCamera, null, tint = Vela.camera, modifier = Modifier.size(20.dp))
+            val n = "${d.cameras} camera${if (d.cameras == 1) "" else "s"} passed"
+            Text(if (d.camerasOver == 0) "$n, none over the limit" else "$n, ${d.camerasOver} over the limit", fontSize = KType.subheadline, color = Vela.muted(dark))
+        }
+        if (d.stoppedSeconds >= 120) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Filled.Schedule, null, tint = Vela.muted(dark), modifier = Modifier.size(20.dp))
+            Text("${(d.stoppedSeconds + 30) / 60} min standing still", fontSize = KType.subheadline, color = Vela.muted(dark))
         }
     }
 }

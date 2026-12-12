@@ -138,6 +138,8 @@ class AppModel {
     /** The "Add stop" search sheet. */
     var addingStop by mutableStateOf(false)
     var picking by mutableStateOf<PickKind?>(null)
+    /** The "My drives" list is open on the Saved page. */
+    var showDrives by mutableStateOf(false)
     var showSteps by mutableStateOf(false)
     /** "Start" on a place: begin the drive as soon as its route arrives. */
     var autoStart by mutableStateOf(false)
