@@ -1,0 +1,21 @@
+name: Camera check (outside lists)
+
+on:
+  push:
+    branches: ['claude/project-thread-841838']
+    paths: ['.github/camsources/**', '.github/workflows/camsources.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - name: Fetch
+        env:
+          DUMP: "tfgm.com/opendata,foi.tfl,25-2911,racfoundation"
+        run: python3 .github/camsources/fetch.py .github/camsources/urls.txt
