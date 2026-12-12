@@ -23,7 +23,7 @@ import app.kite.core.plain
 import app.kite.core.urlEnc
 
 fun telUrl(phone: String?): String? = phone?.let { "tel:" + it.filter { c -> c in "+0123456789" } }
-fun webUrl(site: String?): String? = site?.let { if (it.startsWith("http")) it else "https://$it" }?.let(::withoutTracking)
+fun webUrl(site: String?): String? = site?.let { if (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)) it else "https://$it" }?.let(::withoutTracking)
 
 /** Drops the tracking bits Google adds to a place's website (utm_source=google and the like). */
 fun withoutTracking(url: String): String {

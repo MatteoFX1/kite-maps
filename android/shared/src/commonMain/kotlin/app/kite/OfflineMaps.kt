@@ -29,6 +29,12 @@ import org.maplibre.spatialk.geojson.BoundingBox
 internal expect fun keepMapStore(options: MapRuntimeOptions.Builder, path: String)
 
 /**
+ * Leaves the file at [path] out of the phone's own backup: downloaded maps are big and can be
+ * fetched again. (Android says the same in the app's backup rules, so this does nothing there.)
+ */
+internal expect fun leaveOutOfBackup(path: String)
+
+/**
  * Offline maps: areas of the map kept on the phone, so the map and its cameras still show with
  * no signal. MapLibre does the downloading and the keeping; this names the areas, shows how far
  * each has got, and keeps the cameras for them.
@@ -73,6 +79,7 @@ object OfflineMaps {
             st.state.collectLatest { s ->
                 when (s) {
                     is OfflineStorageState.Ready -> coroutineScope {
+                        runCatching { leaveOutOfBackup(storePath) }
                         live.keys.retainAll(s.packs)
                         publish()
                         for (pack in s.packs) launch {

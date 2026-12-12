@@ -120,7 +120,8 @@ fun BackupSettings(model: AppModel) {
 
     SettingsGroup("Move or keep safe", footer = "One small file with Home, Work, your saved places, your drives and every setting. Keep it anywhere, or send it to your other phone and put it back there.") {
         next("Save a backup file", "Share or save it where you like", Icons.Filled.SaveAlt, 0x0F766E) {
-            val path = cacheDir() + "/Kite backup.json"
+            // In the one folder Kite may share files from (on Android, any other place and the share sheet never opens).
+            val path = cacheDir() + "/shared/Kite backup.json"
             val text = Backup.encode(AppSettings.exportValues(), Phone.appVersion.substringBefore(" ("), nowMillis(), DriveLog.all.map { it.toMap() })
             if (Disk.write(path, text.encodeToByteArray())) Phone.shareFile(path, "application/json", "Kite backup") else message = "Couldn't write the backup file."
         }

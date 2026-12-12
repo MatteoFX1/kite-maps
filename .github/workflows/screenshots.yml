@@ -19,8 +19,12 @@ on:
   pull_request:
     types: [labeled]
 
+# Safety: by default a run may only read the repository; the one or two jobs that publish
+# (a release, the AltStore and F-Droid links, the screenshot branches) ask for write themselves.
+# Helpers that aren't GitHub's own are pinned to an exact, checked copy (the long code after @),
+# so a helper that gets taken over later can't slip new code into Kite's builds or reach its keys.
 permissions:
-  contents: write
+  contents: read
 
 # Asking again for the same pictures on the same branch replaces the run still going.
 concurrency:
@@ -30,6 +34,8 @@ concurrency:
 jobs:
   duo:
     name: Screenshots (iPhone Duo)
+    permissions:
+      contents: write
     if: >-
       (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'duo'))
       || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-duo'
@@ -49,7 +55,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the shared app (the same code as Android)
         run: .github/ios/shared-app.sh sim
       - name: Make the Xcode project
@@ -106,6 +112,8 @@ jobs:
 
   screens:
     name: Screenshots (simulator)
+    permissions:
+      contents: write
     if: >-
       (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'iphone'))
       || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-iphone'
@@ -125,7 +133,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the shared app (the same code as Android)
         run: .github/ios/shared-app.sh sim
       - name: Make the Xcode project
@@ -276,6 +284,8 @@ jobs:
 
   android:
     name: Screenshots on an Android emulator
+    permissions:
+      contents: write
     # A look at every main screen, saved to the android-screenshots branch.
     if: >-
       (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'android'))
@@ -290,11 +300,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: platform-tools
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the APK (throwaway key, only for these pictures)
         working-directory: android
         run: |
@@ -309,7 +319,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           target: google_apis

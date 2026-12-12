@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a cloud backup and a phone-to-phone copy leave out (Android 12 and newer). The same list
+     as backup_rules.xml: your Google key, the anonymous road alerts sign-in and the offline maps. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="secrets.xml" />
+        <exclude domain="sharedpref" path="kite.xml" />
+        <exclude domain="file" path="kite-map.db" />
+        <exclude domain="file" path="kite-map.db-journal" />
+        <exclude domain="file" path="kite-map.db-wal" />
+        <exclude domain="file" path="kite-map.db-shm" />
+        <exclude domain="file" path="offline-style.json" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="secrets.xml" />
+        <exclude domain="sharedpref" path="kite.xml" />
+        <exclude domain="file" path="kite-map.db" />
+        <exclude domain="file" path="kite-map.db-journal" />
+        <exclude domain="file" path="kite-map.db-wal" />
+        <exclude domain="file" path="kite-map.db-shm" />
+        <exclude domain="file" path="offline-style.json" />
+    </device-transfer>
+</data-extraction-rules>

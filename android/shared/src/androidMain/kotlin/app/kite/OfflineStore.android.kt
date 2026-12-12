@@ -8,3 +8,6 @@ import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 internal actual fun keepMapStore(options: MapRuntimeOptions.Builder, path: String) {
     options.cacheFile = Path(path)
 }
+
+/** Android leaves the map store out through the app's backup rules (res/xml/backup_rules.xml). */
+internal actual fun leaveOutOfBackup(path: String) {}

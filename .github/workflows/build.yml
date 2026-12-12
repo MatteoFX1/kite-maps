@@ -6,8 +6,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Safety: by default a run may only read the repository; the one or two jobs that publish
+# (a release, the AltStore and F-Droid links, the screenshot branches) ask for write themselves.
+# Helpers that aren't GitHub's own are pinned to an exact, checked copy (the long code after @),
+# so a helper that gets taken over later can't slip new code into Kite's builds or reach its keys.
 permissions:
-  contents: write
+  contents: read
 
 # A newer push to the same pull request replaces the run still going. Runs on main (merges and
 # Run workflow) each get their own group, so one never waits for or cancels another: a second
@@ -31,7 +35,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Unit tests
         working-directory: android
         run: ./gradlew --no-daemon -PcoreOnly :core:jvmTest
@@ -131,7 +135,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Run the check
         working-directory: android
         env:
@@ -140,6 +144,8 @@ jobs:
 
   ipa:
     name: Build Kite.ipa
+    permissions:
+      contents: write
     # Xcode 27.1 (the iOS 27.1 SDK) is what lets Kite fill the iPhone Duo's screens; built with an
     # older Xcode it runs there small, with black bars.
     runs-on: xcode-27
@@ -155,7 +161,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the shared app (the same code as Android)
         run: .github/ios/shared-app.sh release
       - name: Make the Xcode project
@@ -220,12 +226,12 @@ jobs:
             awk -v v="## $VERSION" '$0 ~ "^## " { if (on) exit; if (index($0, v) == 1) { on = 1; next } } on' CHANGELOG.md
             echo
             echo "---"
-            echo "Unsigned app for sideloading. Download **Kite.ipa** below and install it with AltStore or Sideloadly. Kite Maps is an unofficial iPhone port of [Vela Maps](https://github.com/PimpinPumpkin/Vela). Every version is listed in [CHANGELOG.md](CHANGELOG.md)."
+            echo "Unsigned app for sideloading. Download **Kite.ipa** below and install it with AltStore or Sideloadly. Kite Maps is free and open source; thanks and credits are in the [README](https://github.com/${{ github.repository }}#credits). Every version is listed in [CHANGELOG.md](CHANGELOG.md)."
           } > notes.md
           cat notes.md
       - name: Publish release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: v${{ steps.notes.outputs.version }}
           name: Kite Maps ${{ steps.notes.outputs.version }}
@@ -285,7 +291,7 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         if: steps.keys.outputs.ready == 'true'
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the shared app (the same code as Android)
         if: steps.keys.outputs.ready == 'true'
         run: .github/ios/shared-app.sh release

@@ -159,9 +159,17 @@ object AppSettings {
     var smartFind by bool("smartFind", true)
     /** Who answers a wish: Google's AI (needs [geminiKey]) or this phone. */
     var smartGoogle by bool("smartGoogle", true)
-    /** The person's own key from Google AI Studio. Only ever on this phone: never in the app, never in a backup. */
-    var geminiKey: String by Pref("geminiKey", { it.getString("geminiKey") ?: "" },
-        { e, v -> if (v.isEmpty()) e.remove("geminiKey") else e.putString("geminiKey", v) })
+    /** The person's own key from Google AI Studio. Only ever on this phone: never in the app, never in a backup (Kite's or the phone's). */
+    var geminiKey: String by Pref("geminiKey", { p ->
+        // Kept in the phone's protected store (Secrets), not with the ordinary settings. A key saved
+        // by 0.8.8, which did keep it there, is moved across the first time it is read.
+        val old = p.getString("geminiKey")?.takeIf { it.isNotEmpty() }
+        if (old != null && Secrets.set("geminiKey", old)) p.remove("geminiKey")
+        old ?: Secrets.get("geminiKey") ?: ""
+    }, { e, v ->
+        // Only if the protected store won't take it does the key stay with the settings, as before.
+        if (Secrets.set("geminiKey", v) || v.isEmpty()) e.remove("geminiKey") else e.putString("geminiKey", v)
+    })
     /** Google's AI answers wishes: switched to it, and a key is in. */
     val smartUsesGoogle: Boolean get() = smartGoogle && geminiKey.isNotBlank()
     /** Which issue of the map's tiles the offline downloads hold ("" with none), and the downloads' ids. */

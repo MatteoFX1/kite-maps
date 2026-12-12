@@ -74,9 +74,57 @@ object Geo {
         if (line.size < 2 || to <= from) return emptyList()
         val c = cum ?: cumulative(line)
         val out = mutableListOf(point(line, from, c))
-        for (i in line.indices) if (c[i] > from && c[i] < to) out.add(line[i])
+        // The first vertex past [from], found by halving, then only the vertices up to [to]: the map
+        // cuts the route line many times a second, and a long drive's line has tens of thousands of points.
+        var lo = 0
+        var hi = line.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (c[mid] > from) hi = mid else lo = mid + 1
+        }
+        var i = lo
+        while (i < line.size && c[i] < to) { out.add(line[i]); i++ }
         out.add(point(line, to, c))
         return out
+    }
+
+    /**
+     * A quick first answer to "could this point be within [reachMeters] of [line]?", for sorting
+     * thousands of points (every camera on the phone) against one long line (a drive across the
+     * country). The line is laid over a coarse grid once; a point whose square and the eight
+     * around it hold none of the line can't be near it, and is never measured exactly. It may
+     * say yes to a point that turns out a little too far (measure those), never no to a near one.
+     */
+    class Corridor(line: List<LatLng>, reachMeters: Double) {
+        private val cellLat = max(0.004, reachMeters / 100_000.0)
+        private val cellLng = cellLat / max(0.1, cos((line.maxOfOrNull { abs(it.lat) } ?: 0.0) * PI / 180))
+        private val cells = HashSet<Long>()
+
+        private fun key(x: Long, y: Long): Long = (x shl 32) xor (y and 0xffffffffL)
+        private fun mark(lat: Double, lng: Double) { cells.add(key(floor(lng / cellLng).toLong(), floor(lat / cellLat).toLong())) }
+
+        init {
+            for (i in line.indices) {
+                val a = line[i]
+                mark(a.lat, a.lng)
+                if (i + 1 < line.size) {
+                    val b = line[i + 1]
+                    // Long stretches between two points are stepped along, half a square at a time.
+                    val steps = ceil(max(abs(b.lat - a.lat) / cellLat, abs(b.lng - a.lng) / cellLng) * 2).toInt()
+                    for (s in 1 until steps) {
+                        val f = s.toDouble() / steps
+                        mark(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f)
+                    }
+                }
+            }
+        }
+
+        fun mayHold(p: LatLng): Boolean {
+            val x = floor(p.lng / cellLng).toLong()
+            val y = floor(p.lat / cellLat).toLong()
+            for (dx in -1L..1L) for (dy in -1L..1L) if (key(x + dx, y + dy) in cells) return true
+            return false
+        }
     }
 
     /** Where [p] falls on [line]: meters along it, and how far off it. */

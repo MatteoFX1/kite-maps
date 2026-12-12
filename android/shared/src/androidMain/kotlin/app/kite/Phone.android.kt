@@ -17,6 +17,7 @@ actual object Phone {
     private val ctx: Context get() = AndroidHost.activity ?: AndroidHost.app
 
     actual fun open(url: String) {
+        if (!opensSafely(url)) return
         val c = ctx
         runCatching {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -79,7 +80,17 @@ actual object Phone {
                 if (q.moveToFirst()) q.getString(0)?.let { name = it }
             }
             // A backup or a places list is small; refuse anything huge rather than fill the phone's memory.
-            val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return
+            val bytes = c.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > MAX_PICKED_FILE_BYTES) return
+                }
+                out.toByteArray()
+            } ?: return
             done(name, bytes)
         }
     }

@@ -670,7 +670,7 @@ class KiteMap(private val model: AppModel) {
             val next = n.nextManeuver
             if (n.following && !n.arrived && p != null && road != null &&
                 (next == null || next.alongMeters - p.alongMeters > 260 || next.type == ManeuverType.STRAIGHT)) {
-                val cum = Geo.cumulative(n.route.polyline)
+                val cum = measure(n.route.polyline)
                 val total = cum.last()
                 val a = p.alongMeters + 40; val b = minOf(p.alongMeters + 220, total)
                 if (b - a > 80) { line = Geo.slice(n.route.polyline, a, b, cum); name = road }
@@ -747,9 +747,11 @@ class KiteMap(private val model: AppModel) {
         }
         val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
-        val cum = if (line.size >= 2) Geo.cumulative(line) else null
+        val cum = if (line.size >= 2) measure(line) else null
+        // Thousands of cameras against a long route: only those that could be beside it are measured.
+        val corridor = if (cum != null) Geo.Corridor(line, 40.0) else null
         val features = shown.map { cam ->
-            val onRoute = cum != null && Geo.project(cam.location, line, cum).offset < 40
+            val onRoute = cum != null && corridor != null && corridor.mayHold(cam.location) && Geo.project(cam.location, line, cum).offset < 40
             point(cam.location, mapOf("icon" to when (cam.kind) { RoadCamera.Kind.SPEED -> "cam-speed"; RoadCamera.Kind.RED_LIGHT -> "cam-red"; RoadCamera.Kind.PLATE -> "cam-plate" },
                 "big" to if (onRoute) 1 else 0, "op" to if (driving && !onRoute) OFF_ROUTE_OPACITY else 1.0,
                 "surveillanceId" to if (cam.kind == RoadCamera.Kind.PLATE) cam.id.toString() else ""))
@@ -1073,6 +1075,15 @@ class KiteMap(private val model: AppModel) {
         style.getLayer("vela-turn-arrow-edge")?.setProperties(wave)
     }
 
+    // The route line's running distances, added up once per line and not at every redraw: while
+    // driving the line is cut again every few metres, and a long trip's line has tens of thousands of points.
+    private var measuredLine: List<LatLng>? = null
+    private var measured = DoubleArray(1)
+    private fun measure(line: List<LatLng>): DoubleArray {
+        if (line !== measuredLine) { measured = Geo.cumulative(line); measuredLine = line }
+        return measured
+    }
+
     private fun renderRoutes(style: Style) {
         var alts = emptyList<Route>()
         var main: Route? = null
@@ -1104,7 +1115,7 @@ class KiteMap(private val model: AppModel) {
             flowLen = 0.0; lastNextRoadKey = ""; drawnRoute = ""
             return
         }
-        val cum = Geo.cumulative(r.polyline)
+        val cum = measure(r.polyline)
         val total = cum.last()
         val ahead = if (from > 1) Geo.slice(r.polyline, from, total, cum) else r.polyline
         setShape(style, "vela-route", if (ahead.size >= 2) listOf(polyline(ahead)) else emptyList())

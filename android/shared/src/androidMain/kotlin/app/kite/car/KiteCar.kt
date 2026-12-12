@@ -47,7 +47,15 @@ import app.kite.KiteTheme
  * Android Auto's developer settings.
  */
 class KiteCarService : CarAppService() {
-    override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+    /**
+     * Who may show Kite on a car's screen: Android Auto and the car makers' own systems, checked by
+     * their signatures (the list that comes with Android's car library). Any other app asking is
+     * turned away, so nothing else on the phone can pose as a car to see the map and the trip.
+     * A test build on the emulator takes any host, for the desk "car" used to try it.
+     */
+    override fun createHostValidator(): HostValidator =
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
+        else HostValidator.Builder(applicationContext).addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample).build()
     override fun onCreateSession(): Session = KiteCarSession()
 }
 

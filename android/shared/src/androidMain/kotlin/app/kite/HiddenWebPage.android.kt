@@ -33,6 +33,9 @@ actual class HiddenWebPage actual constructor(url: String, startScript: String, 
             val v = WebView(a)
             v.settings.javaScriptEnabled = true
             v.settings.domStorageEnabled = true
+            // A web page has no business with the phone's files or other apps' data.
+            v.settings.allowFileAccess = false
+            v.settings.allowContentAccess = false
             // The phone's own Chrome name, without the parts that say "app web view", so the page and
             // reCAPTCHA see a normal browser on this phone.
             v.settings.userAgentString = v.settings.userAgentString.replace("; wv)", ")").replace(Regex(" Version/[0-9.]+"), "")

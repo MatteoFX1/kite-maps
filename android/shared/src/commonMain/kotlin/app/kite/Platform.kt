@@ -17,6 +17,28 @@ expect class PrefStore(name: String) {
     fun remove(key: String)
 }
 
+/**
+ * The phone's protected store for the few things that must stay secret (the person's own Google
+ * key): the Keychain on iPhone, a key locked inside the phone's secure hardware on Android. What
+ * is kept here never goes into a backup of the phone and never leaves it.
+ */
+expect object Secrets {
+    fun get(name: String): String?
+    /** Keeps [value] (null or empty removes it). False when the protected store wouldn't take it. */
+    fun set(name: String, value: String?): Boolean
+}
+
+/** The iPhone's Keychain can only be reached from Swift: the small Swift part of the app hands this over at launch. */
+interface SecretBridge {
+    fun read(name: String): String?
+    fun write(name: String, value: String?): Boolean
+}
+
+object SecretStore {
+    /** Set by the iPhone app's Swift side at launch. */
+    var bridge: SecretBridge? = null
+}
+
 /** Milliseconds from the phone's running timer (not its clock): for how old something is. */
 expect fun elapsedRealtime(): Long
 
@@ -40,6 +62,17 @@ expect fun keepScreenOn(on: Boolean)
 
 /** The phone's own parts (the iPhone keyboard, the clock at the top) in Kite's light or dark look. */
 expect fun matchSystemLook(dark: Boolean)
+
+/**
+ * Whether [url] is a kind of link Kite hands on: a web page, a phone number, an email or a map
+ * spot. A place's website or number comes from outside (a search answer, an imported file), so
+ * anything else, like a link into another app's insides, is simply not opened.
+ */
+fun opensSafely(url: String): Boolean =
+    url.substringBefore(':', "").lowercase() in setOf("http", "https", "tel", "mailto", "geo")
+
+/** The biggest file Kite reads when asked to pick one (a backup or a places list is far smaller). */
+const val MAX_PICKED_FILE_BYTES = 25_000_000
 
 /** Things Kite hands to the rest of the phone: links, sharing, the clipboard, Settings. */
 expect object Phone {

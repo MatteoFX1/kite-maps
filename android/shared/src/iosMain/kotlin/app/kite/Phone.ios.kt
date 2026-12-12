@@ -31,6 +31,7 @@ internal fun topController(): UIViewController? {
 
 actual object Phone {
     actual fun open(url: String) {
+        if (!opensSafely(url)) return
         val u = NSURL.URLWithString(url) ?: return
         UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any?>(), null)
     }
@@ -60,6 +61,11 @@ actual object Phone {
         val delegate = FilePickerDelegate { url ->
             filePicker = null
             val path = url?.path ?: return@FilePickerDelegate
+            // A backup or a places list is small; refuse anything huge rather than fill the phone's memory.
+            val handle = NSFileHandle.fileHandleForReadingAtPath(path) ?: return@FilePickerDelegate
+            val size = handle.seekToEndOfFile().toLong()
+            handle.closeFile()
+            if (size > MAX_PICKED_FILE_BYTES) return@FilePickerDelegate
             val bytes = app.kite.core.Disk.read(path) ?: return@FilePickerDelegate
             onPicked(url.lastPathComponent ?: "file", bytes)
         }
