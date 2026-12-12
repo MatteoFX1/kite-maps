@@ -88,3 +88,51 @@ private fun censusRows(data: ByteArray): List<String>? {
     }
     return out
 }
+
+/**
+ * Drives past cameras the way the app would: `probe camdrive points.csv` (id,lat,lng,bearing or blank).
+ * For each one a short real route is planned along its road, both ways, and Kite's own camera
+ * search and placing run on it. Prints, per camera, whether a driver would have been warned.
+ */
+suspend fun camDrive(pointsFile: String) {
+    WazeCameras.enabled = true
+    WazeCameras.shared = WazeCameraStore(null)
+    fun move(p: LatLng, bearing: Double, m: Double): LatLng {
+        val b = Math.toRadians(bearing)
+        return LatLng(p.lat + m * Math.cos(b) / 110_574, p.lng + m * Math.sin(b) / (111_320 * Math.cos(Math.toRadians(p.lat))))
+    }
+    var n = 0
+    for (row in File(pointsFile).readLines()) {
+        val f = row.split(","); if (f.size < 3) continue
+        val id = f[0]; val cam = LatLng(f[1].toDoubleOrNull() ?: continue, f[2].toDoubleOrNull() ?: continue)
+        val given = f.getOrNull(3)?.toDoubleOrNull()
+        // A short drive along the camera's road: tried along its own bearing first, then round the compass.
+        var best: List<LatLng>? = null
+        for (b in listOfNotNull(given) + listOf(0.0, 90.0, 45.0, 135.0)) {
+            val line = runCatching { GoogleClient.shared.directions(move(cam, b + 180, 700.0), move(cam, b, 700.0), TravelMode.DRIVE) }.getOrNull()?.firstOrNull()?.polyline
+            delay(400)
+            if (line == null || line.size < 2) continue
+            val cum = Geo.cumulative(line)
+            if (cum.last() > 4000) continue
+            if (Geo.project(cam, line, cum).offset <= 25) { best = line; break }
+        }
+        if (best == null) { println("DRIVE $id NOROUTE"); continue }
+        val out = StringBuilder("DRIVE $id")
+        for (line in listOf(best, best.reversed())) {
+            val cum = Geo.cumulative(line)
+            var found: Overpass.AlongRoute? = null
+            for (attempt in 1..3) { found = runCatching { Overpass.alongRoute(line, true, false, false) }.getOrNull(); if (found != null) break; delay(8000) }
+            if (found == null) { out.append(" NOANSWER"); continue }
+            val near = found.cameras.filter { it.location.distanceTo(cam) <= 60 }
+            val placed = CameraAlerts.project(found.cameras, line).filter { it.camera.location.distanceTo(cam) <= 60 }
+            val loud = placed.filter { !it.camera.quiet }
+            val state = when { loud.isNotEmpty() -> "WARN"; placed.isNotEmpty() -> "QUIET"; near.isNotEmpty() -> "DROPPED"; else -> "MISSING" }
+            val off = (placed.firstOrNull()?.camera ?: near.firstOrNull())?.let { Geo.project(it.location, line, cum).offset }
+            out.append(" $state(${found.cameras.size} on route, off ${off?.toInt() ?: "-"} m, ${if ((placed.firstOrNull()?.camera ?: near.firstOrNull())?.let { WazeCameras.isWaze(it) } == true) "waze" else "osm"})")
+            delay(1200)
+        }
+        println(out)
+        n++
+    }
+    println("DRIVE END $n driven")
+}
