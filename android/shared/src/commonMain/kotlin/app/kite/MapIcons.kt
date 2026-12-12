@@ -130,6 +130,7 @@ object MapIcons {
         style.addImage("bubble-alt", if (dark) bubble(c(0x0E1522), c(0x5A6684), 2f) else bubble(Color.WHITE, c(0x8E98AA), 2f))
         style.addImage("road-pill", bubble(teal(dark), ink(dark), 2.5f))
         style.addImage("cam-speed", marker(c(0xFF9F1C), 1.12f) { cv -> speedCameraGlyph(cv, markerInk, Color.WHITE) })
+        style.addImage("cam-red", marker(c(0xE5484D)) { cv -> redLightCameraGlyph(cv, markerInk, Color.WHITE) })
         style.addImage("cam-plate", marker(c(0xB79CFF)) { cv -> plateCameraGlyph(cv, markerInk, Color.WHITE) })
         style.addImage("cam-surveillance", marker(c(0x5FD08A)) { cv -> drawIcon(cv, Icons.Filled.Videocam, RectF(12f, 12f, 34f, 34f), markerInk) })
         style.addImage("traffic-light", trafficLight())
@@ -203,6 +204,12 @@ object MapIcons {
         cv.drawRect(RectF(18f, 26.5f, 28f, 29.5f), paint(bg))
     }
 
+    /** A red light camera: a small set of traffic lights. */
+    private fun redLightCameraGlyph(cv: IconCanvas, fg: Int, bg: Int) {
+        cv.drawRoundRect(RectF(16.5f, 9.5f, 29.5f, 36.5f), 5f, 5f, paint(fg))
+        for (y in listOf(15.5f, 23f, 30.5f)) cv.drawCircle(23f, y, 2.7f, paint(bg))
+    }
+
     private fun plateCameraGlyph(cv: IconCanvas, fg: Int, bg: Int) {
         val w = paint(fg)
         cv.drawRoundRect(RectF(12f, 18f, 30f, 27f), 2f, 2f, w)
@@ -230,6 +237,8 @@ object MapIcons {
         cv.drawLine(7f, 7f, 19f, 19f, red)
         cv.drawLine(19f, 7f, 7f, 19f, red)
     }
+
+    fun redLightCamera() = badge(c(0xD32F2F)) { cv, red -> redLightCameraGlyph(cv, Color.WHITE, red) }
 
     fun plateCamera() = badge(c(0x7B1FA2)) { cv, purple -> plateCameraGlyph(cv, Color.WHITE, purple) }
 

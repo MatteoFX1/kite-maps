@@ -481,8 +481,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (route.mode != TravelMode.DRIVE) return
         val line = route.polyline; val id = route.id
         val speed = s.speedCameras; val plate = s.plateCameras
-        // Waze's speed cameras too, while Waze is switched on.
-        WazeCameras.enabled = s.wazeOn
+        // Waze's map of cameras too, whether or not live road alerts are on.
+        WazeCameras.enabled = s.wazeCamerasOn
+        val red = s.redLightCameras
+        fun wanted(c: RoadCamera) = c.kind != RoadCamera.Kind.RED_LIGHT || red
         fullRoadData = false
         matchedLimits = false
         matchedWays = emptyList()
@@ -514,7 +516,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         suspend fun useKnown() {
             val known = withContext(Dispatchers.Default) {
                 val k = RoadCache.shared.along(line)
-                val cams = CameraAlerts.project(k.cameras.filter { if (it.kind == RoadCamera.Kind.SPEED) speed else plate }, line)
+                val cams = CameraAlerts.project(k.cameras.filter { when (it.kind) { RoadCamera.Kind.SPEED -> speed; RoadCamera.Kind.RED_LIGHT -> speed && red; RoadCamera.Kind.PLATE -> plate } }, line)
                 Triple(cams, if (k.ways.isEmpty()) emptyList() else Overpass.speedLimits(k.ways, line), k.signals)
             }
             if (route.id != id || fullRoadData) return
@@ -547,15 +549,28 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                 }
             }
             // OpenStreetMap never answered: Waze's cameras, read in the meantime, still show.
-            val found = result ?: run { if (route.id == id) useKnown(); return@launch }
+            val found = result ?: run {
+                if (route.id == id) useKnown()
+                WazeCameras.loadRest(line, going = { route.id == id && !fullRoadData }) { useKnown() }
+                return@launch
+            }
             if (route.id != id) return@launch
             fullRoadData = true
-            routeCameras = onOurSide(CameraAlerts.project(found.cameras, line))
+            routeCameras = onOurSide(CameraAlerts.project(found.cameras.filter(::wanted), line))
             if (!matchedLimits) setLimits(Overpass.speedLimits(found.ways, line))
             zones = CameraAlerts.merge(found.zones, CameraAlerts.averageZones(routeCameras))
             routeSignals = found.signals
             routeCrossings = found.crossings
             camerasTick++
+            // A long drive: Waze's cameras past the first couple of hundred miles come in as you go.
+            WazeCameras.loadRest(line, going = { route.id == id }) {
+                val all = withContext(Dispatchers.Default) {
+                    CameraAlerts.project(WazeCameras.merge(found.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
+                }
+                if (route.id != id) return@loadRest
+                routeCameras = onOurSide(all)
+                camerasTick++
+            }
         }
     }
 

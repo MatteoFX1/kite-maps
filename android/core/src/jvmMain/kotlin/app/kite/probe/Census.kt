@@ -8,6 +8,7 @@ import java.io.File
  * A count of every camera Waze's map holds for a list of map pieces (one piece number a line):
  * `probe camcensus tiles.txt outdir`. Asks the way the app does, six at a time, and can be stopped and
  * started again: pieces already answered (done.txt) aren't asked for twice. CENSUS_MINUTES caps a run.
+ * Used for the December 2026 check of every UK camera (the whole country is about 236,000 pieces, 4 hours).
  * Every row of the camera table is kept, whatever its kind, so what Kite leaves out can be looked at too.
  */
 suspend fun camCensus(tilesFile: String, outDir: String) {

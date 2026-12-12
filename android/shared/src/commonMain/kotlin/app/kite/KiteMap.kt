@@ -724,19 +724,20 @@ class KiteMap(private val model: AppModel) {
     private fun renderCameras(style: Style) {
         val s = model.settings
         val line = model.nav?.route?.polyline ?: model.directions?.route?.polyline ?: emptyList()
-        val waze = s.speedCameras && s.wazeOn
+        val waze = s.speedCameras && s.wazeCamerasOn
         // While driving, only what's on your way stands out: everything off the route fades back.
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
-        val key = "${s.speedCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving"
+        val key = "${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving"
         if (key == lastCameraKey) return
         lastCameraKey = key
-        val mapped = cameras.values.filter { if (it.kind == RoadCamera.Kind.SPEED) s.speedCameras else s.plateCameras }
-        // Waze's speed cameras join OpenStreetMap's; one both maps hold shows once.
-        val shown = if (waze) WazeCameras.merge(mapped, WazeCameras.shared.known()) else mapped
+        val mapped = cameras.values.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
+        // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
+        val shown = (if (waze) WazeCameras.merge(mapped, WazeCameras.shared.known()) else mapped)
+            .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
         val cum = if (line.size >= 2) Geo.cumulative(line) else null
         val features = shown.map { cam ->
             val onRoute = cum != null && Geo.project(cam.location, line, cum).offset < 40
-            point(cam.location, mapOf("icon" to if (cam.kind == RoadCamera.Kind.SPEED) "cam-speed" else "cam-plate",
+            point(cam.location, mapOf("icon" to when (cam.kind) { RoadCamera.Kind.SPEED -> "cam-speed"; RoadCamera.Kind.RED_LIGHT -> "cam-red"; RoadCamera.Kind.PLATE -> "cam-plate" },
                 "big" to if (onRoute) 1 else 0, "op" to if (driving && !onRoute) OFF_ROUTE_OPACITY else 1.0,
                 "surveillanceId" to if (cam.kind == RoadCamera.Kind.PLATE) cam.id.toString() else ""))
         }.toMutableList()
@@ -921,8 +922,8 @@ class KiteMap(private val model: AppModel) {
     /** Waze's speed cameras for what's on screen, once zoomed in to a town; each piece of its map once a week. */
     fun loadWazeCameras(m: MapHandle) {
         val s = model.settings
-        WazeCameras.enabled = s.wazeOn
-        if (!s.speedCameras || !s.wazeOn || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
+        WazeCameras.enabled = s.wazeCamerasOn
+        if (!s.speedCameras || !s.wazeCamerasOn || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
         val b = m.visibleBounds ?: return
         wazeCameraFetch = scope.launch {
             val fresh = runCatching { WazeCameras.load(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast) }.getOrDefault(false)
