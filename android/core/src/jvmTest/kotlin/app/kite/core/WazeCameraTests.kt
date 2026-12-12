@@ -39,20 +39,36 @@ class WazeCameraTests {
     private val j5 = "2ef0eaff5d6d090346000270629e00007ff0eaffa36c0903fa00027099190000"
 
     @Test fun theSpeedCamerasInAPieceOfWazesMap() {
-        // After the two real ones: one Waze calls a dummy (kind 3), and a speed camera placed far outside the piece.
-        val extra = "30f0eaff606d0903000003000100000000000000000000004600027002000000"
-        val cams = WazeCameras.parse(piece(321512094, bytes(j5 + extra)))!!
-        assertEquals(2, cams.size)
+        // Before the two real ones: one Waze calls a dummy (kind 3). After them: a speed camera placed far outside the piece.
+        val dummy = "30f0eaff606d09030000030001000000"; val outside = "00000000000000004600027002000000"
+        val cams = WazeCameras.parse(piece(321512094, bytes(dummy + j5 + outside)))!!
+        assertEquals(3, cams.size)
         assertEquals(50.949469, cams[0].location.lat, 0.000001)
         assertEquals(-1.380306, cams[0].location.lng, 0.000001)
         assertEquals(50.949283, cams[1].location.lat, 0.000001)
-        assertEquals(listOf(RoadCamera.Kind.SPEED, RoadCamera.Kind.SPEED), cams.map { it.kind })
-        assertEquals(listOf<Double?>(112.0, 112.0), cams.map { it.maxspeedKmh })
+        // The dummy is a speed camera like the others, with no limit of its own, and comes after the real ones.
+        assertEquals(listOf(RoadCamera.Kind.SPEED, RoadCamera.Kind.SPEED, RoadCamera.Kind.SPEED), cams.map { it.kind })
+        assertEquals(listOf<Double?>(112.0, 112.0, null), cams.map { it.maxspeedKmh })
         // Numbered below zero, so they never clash with OpenStreetMap's, and each its own.
         assertTrue(cams.all { WazeCameras.isWaze(it) })
-        assertEquals(2, cams.map { it.id }.toSet().size)
+        assertEquals(3, cams.map { it.id }.toSet().size)
         // No direction is taken from Waze: its meaning isn't certain, so the camera counts both ways.
         assertNull(cams[0].directions)
+    }
+
+    @Test fun aDummyBesideARealSpeedCameraShowsOnce() {
+        val osm = RoadCamera(7, RoadCamera.Kind.SPEED, LatLng(50.9494996, -1.3803431), maxspeedKmh = 48.0)
+        val real = RoadCamera(-2, RoadCamera.Kind.SPEED, LatLng(50.92021, -1.39097), maxspeedKmh = 64.0)
+        // By OpenStreetMap's camera, 30 m from Waze's real one, alone, that one's double, and one 30 m from the lone one.
+        val byMapped = RoadCamera(-20, RoadCamera.Kind.SPEED, LatLng(50.94951, -1.38040))
+        val byReal = RoadCamera(-21, RoadCamera.Kind.SPEED, LatLng(50.92048, -1.39097))
+        val alone = RoadCamera(-22, RoadCamera.Kind.SPEED, LatLng(50.9100, -1.4040))
+        val double = RoadCamera(-23, RoadCamera.Kind.SPEED, LatLng(50.91001, -1.4040))
+        val near = RoadCamera(-24, RoadCamera.Kind.SPEED, LatLng(50.91027, -1.4040))
+        // Whatever order they come in, the one with a limit is kept; two dummies 30 m apart are two cameras.
+        val all = WazeCameras.merge(listOf(osm), listOf(byMapped, byReal, alone, double, near, real))
+        assertEquals(setOf(7L, -2L, -22L, -24L), all.map { it.id }.toSet())
+        assertEquals(all.map { it.id }, WazeCameras.merge(all, listOf(byMapped, byReal, alone, double, near, real)).map { it.id })
     }
 
     @Test fun redLightCamerasComeFromWazesMapToo() {
@@ -86,8 +102,8 @@ class WazeCameraTests {
             WazeCameraStore(file.path).put(mapOf(321494092 to cams), emptyList(), 1_794_000_000_000L)
             Thread.sleep(3500)
             assertEquals(cams, WazeCameraStore(file.path).known())
-            // A file written before red light cameras were kept is read again from Waze, not trusted.
-            file.writeText(file.readText().replace("\"v\":2,", ""))
+            // A file written before every kind of camera was kept is read again from Waze, not trusted.
+            file.writeText(file.readText().replace("\"v\":3,", ""))
             val old = WazeCameraStore(file.path)
             assertEquals(emptyList<RoadCamera>(), old.known())
             assertEquals(listOf(321494092), old.stale(listOf(321494092), 1_794_000_000_000L))

@@ -16,7 +16,12 @@ and Kent.
   "Red light camera" card as you approach. Quieter than a speed camera: no chime and no voice.
   They can be turned off in Settings, Cameras, or in the map layers.
 - **Long drives keep their cameras:** on a drive of more than about 150 miles, Waze's cameras for
-  the later part now load as you go instead of stopping.
+  the later part now load as you go instead of stopping. If a stretch won't load (no signal),
+  Kite asks again later in the drive.
+- **Every camera on Waze's map:** about 3,200 more that Waze's own editors mark as dummies now
+  show and warn like any other speed camera, so nothing Waze has is left out. Some of them are
+  empty boxes. Checked across the whole UK: all 12,932 camera entries on Waze's map end up in
+  Kite, either as their own camera or as part of one standing at the same spot.
 
 ## 0.8.6 (iPhone and Android)
 
