@@ -113,7 +113,11 @@ class AppModel {
     var searching by mutableStateOf(false)
     var notice by mutableStateOf<String?>(null)
     /** Goes up each time the Settings tab is tapped while already on it: the page goes back to its main list. */
+    /** Kite is being shown on a car's screen (Android Auto): the map lives there, not on the phone. */
+    var onCar by mutableStateOf(false)
     var settingsHome by mutableStateOf(0)
+    /** Set to open Settings on one of its pages ("offline", "smart"); Settings clears it. */
+    var settingsOpen by mutableStateOf<String?>(null)
     /** How the last trip was made (drive, bike or walk), for the time on a place card. Not saved: the default stays as set. */
     var lastMode by mutableStateOf<TravelMode?>(null)
     var detent by mutableStateOf(SheetDetent.HALF)
@@ -138,6 +142,8 @@ class AppModel {
     /** The "Add stop" search sheet. */
     var addingStop by mutableStateOf(false)
     var picking by mutableStateOf<PickKind?>(null)
+    /** The "My drives" list is open on the Saved page. */
+    var showDrives by mutableStateOf(false)
     var showSteps by mutableStateOf(false)
     /** "Start" on a place: begin the drive as soon as its route arrives. */
     var autoStart by mutableStateOf(false)
@@ -204,6 +210,18 @@ class AppModel {
         loadAllModes()
     }
 
+    /** Straight to driving there (from a car's screen): the route is worked out and the trip starts by itself. */
+    fun driveTo(place: Place) {
+        if (nav != null) endNavigation()
+        resumeOffer = null
+        selected = null
+        results = emptyList()
+        directions = DirectionsState(destination = place, mode = TravelMode.DRIVE)
+        detent = SheetDetent.PEEK
+        autoStart = true
+        loadAllModes()
+    }
+
     fun dismissResume() {
         resumeOffer = null
         settings.trip = null
@@ -261,6 +279,7 @@ class AppModel {
     fun searchThisArea() {
         val q = searchedText ?: return
         searchHere = false
+        if (searchedSmart) { smartSearch(q, again = true); return }
         search(q, searchedTitle, again = true)
     }
 
@@ -270,6 +289,7 @@ class AppModel {
         if (title == null && MapLinks.looksLikeLink(q)) { openLink(q); return }
         query = title ?: q
         searchedText = q; searchedTitle = title; searchedView = null; searchHere = false
+        smartNotes = emptyMap(); searchedSmart = false
         if (!again) settings.addRecent(title ?: q)
         searchTask?.cancel()
         selected = null
@@ -400,9 +420,94 @@ class AppModel {
         resolve(place)
     }
 
+    /** Smart search: why each place fits the wish, and Google's link to it (shown with the result, as Google asks). */
+    class SmartNote(val reason: String?, val uri: String?)
+    var smartNotes by mutableStateOf<Map<String, SmartNote>>(emptyMap())
+    private var searchedSmart = false
+
+    /**
+     * A wish in the person's own words. With their Google key, Google's AI picks places from Google
+     * Maps and says why; otherwise the phone boils the wish down to a plain search and its filters.
+     */
+    fun smartSearch(text: String, again: Boolean = false) {
+        val q = text.trim()
+        if (q.isEmpty()) return
+        if (!settings.smartUsesGoogle) { phoneSmartSearch(q, again); return }
+        query = q
+        searchedText = q; searchedTitle = null; searchedView = null; searchHere = false; searchedSmart = true
+        if (!again) settings.addRecent(q)
+        searchTask?.cancel()
+        selected = null
+        directions = null
+        searching = true
+        notice = null
+        openNowOnly = false
+        rating4Only = false
+        sort = SortMode.RELEVANCE
+        smartNotes = emptyMap()
+        val vp = viewport
+        val user = userLatLng
+        val key = settings.geminiKey
+        val useGoogle = !settings.noGoogle
+        searchTask = scope.launch {
+            val answer = GeminiMaps.ask(key, q, vp.first)
+            ensureActive()
+            if (answer.picks.isEmpty()) {
+                // Google's AI couldn't help: say why, and still show an ordinary search.
+                val why = answer.error
+                phoneSmartSearch(q, again = true, useAi = false)
+                notice = why
+                return@launch
+            }
+            val found = answer.picks.map { pick ->
+                async {
+                    val hits = runCatching { PlaceSearch.search(pick.name, vp.first, vp.second, useGoogle).places }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+                    val place = GeminiMaps.match(pick, hits, vp.first)
+                        ?: (pick.uri?.let { runCatching { MapLinks.resolve(it) }.getOrNull() } as? MapLinks.Target.Spot)?.let { Place("ai:${pick.placeId ?: pick.name}", pick.name, it.at, "google", placeId = pick.placeId) }
+                    place?.let { it to pick }
+                }
+            }.awaitAll().filterNotNull().distinctBy { it.first.id }
+            ensureActive()
+            var places = found.map { it.first }
+            if (user != null) places = places.map { it.copy(distanceMeters = user.distanceTo(it.location)) }
+            smartNotes = found.associate { it.first.id to SmartNote(it.second.reason, it.second.uri) }
+            searching = false
+            resultsTitle = q
+            results = places
+            awaitingResultsView = true
+            if (places.isEmpty()) {
+                notice = Connectivity.explain("Google's AI named places Kite couldn't find on the map. Try other words.")
+            } else {
+                detent = SheetDetent.HALF
+                frame(nearbyToFrame(places, vp.first, vp.second))
+            }
+        }
+    }
+
+    /** The wish as a plain search plus filters: by the phone's own AI where there is one, else by word rules. */
+    private fun phoneSmartSearch(q: String, again: Boolean, useAi: Boolean = true) {
+        fun run(plan: Wish.Plan) {
+            search(plan.search, title = q, again = again)
+            searchedSmart = false
+            openNowOnly = plan.openNow
+            rating4Only = plan.topRated
+        }
+        val ai = PhoneAi.bridge?.takeIf { useAi && PhoneAi.available }
+        if (ai == null) { run(Wish.plan(q)); return }
+        searchTask?.cancel()
+        query = q
+        searching = true
+        notice = null
+        var answered = false
+        ai.ask(Wish.instructions, q) { answer -> if (!answered) { answered = true; run(Wish.fromAnswer(answer, q)) } }
+        // The phone's AI is given a few seconds; past that the word rules answer instead.
+        scope.launch { delay(6_000); if (!answered) { answered = true; run(Wish.plan(q)) } }
+    }
+
     fun clearSearch() {
         searchTask?.cancel()
         searchHere = false; searchedView = null; searchedText = null
+        smartNotes = emptyMap(); searchedSmart = false
         query = ""
         results = emptyList()
         resultsTitle = ""
@@ -888,8 +993,36 @@ class AppModel {
         mapTick++
     }
 
+    /** The trip sheet's Routes button: ask for the other ways from here and pull the map back to show them. */
+    fun showRouteChoices() {
+        val n = nav ?: return
+        n.onChoices = {
+            if (nav === n) {
+                val left = n.progress?.let { Geo.slice(n.route.polyline, it.alongMeters, Geo.length(n.route.polyline)) } ?: n.route.polyline
+                frame(left + (n.choices ?: emptyList()).flatMap { it.polyline }, bottomFraction = 0.25f, top = 250)
+                mapTick++
+            }
+        }
+        n.findChoices()
+        overviewNav()
+    }
+
+    fun takeRouteChoice(i: Int) {
+        val n = nav ?: return
+        n.takeChoice(i)
+        recenterNav()
+        mapTick++
+    }
+
+    fun closeRouteChoices() {
+        nav?.closeChoices()
+        recenterNav()
+        mapTick++
+    }
+
     fun recenterNav() {
         val n = nav ?: return
+        n.closeChoices()
         n.following = true
         location.last?.let { followCamera(n, it, animated = true) }
     }

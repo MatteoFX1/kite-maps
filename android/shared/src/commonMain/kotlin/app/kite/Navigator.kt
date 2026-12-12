@@ -64,6 +64,15 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     var rerouting by mutableStateOf(false); private set
     private var tracedNext: Int? = -2
     var arrived by mutableStateOf(false); private set
+    /** Adds the trip up as it's driven, for the arrival card and "My drives". */
+    private val meter = DriveMeter(nowMillis(), destination.name, route0.mode.raw)
+    /** The finished trip, once arrived (or ended early after a real stretch of driving). */
+    var drive by mutableStateOf<Drive?>(null); private set
+
+    private fun finishDrive(didArrive: Boolean) {
+        if (drive != null || DemoScript.active) return
+        drive = meter.finish(nowMillis(), didArrive)?.also { DriveLog.add(it) }
+    }
     private var voiceState = mutableStateOf(
         if (!AppSettings.voice) VoiceMode.OFF else if (AppSettings.voiceAlertsOnly) VoiceMode.ALERTS else VoiceMode.ALL)
     /** What the voice says: everything, only warnings (cameras, police, hazards), or nothing. */
@@ -248,6 +257,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 
     fun stop() {
         stopped = true
+        finishDrive(arrived)
         gpsWatch.cancel()
         Voice.stop()
     }
@@ -337,6 +347,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (!demoAlerts) speedMps = max(0.0, loc.speed)
         val course = heading(loc)
         if (!estimated) noteFix(loc)
+        if (!estimated) meter.fix(loc.coord, loc.timeMillis, if (loc.speedKnown) loc.speed else null)
         val p = update(loc, course)
         progress = p
         val toPin = loc.coord.distanceTo(destination.location)
@@ -354,6 +365,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         } ?: false
         if (p.arrived || parked || (route.mode == TravelMode.DRIVE && toPin < 40 && nearPin)) {
             arrived = true
+            finishDrive(true)
+            closeChoices()
             fasterOffer = null
             fasterRoute = null
             estimating = false
@@ -580,6 +593,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         // Keep the card up, counting down, until its own camera is passed.
         cameraAhead?.let { ahead ->
             val left = cameraAheadAt - p.alongMeters
+            // Passed it: counted for the trip summary, and whether that was over the limit it checks.
+            if (left <= 0 && ahead.kind == RoadCamera.Kind.SPEED) meter.passedCamera(ahead.limitKmh?.let { speedMps * 3.6 > it + 3 } ?: false)
             cameraAhead = if (left > 0 && left < CameraAlerts.maxLead) ahead.copy(meters = left) else null
         }
         val spoken = routeCameras.indices.filter { spokenCameras.contains(routeCameras[it].camera.id) }.toSet()
@@ -925,6 +940,56 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         }
     }
 
+    /**
+     * The other ways from here, asked for with the trip sheet's Routes button and drawn on the map to
+     * tap. Null when not choosing; empty while loading, or when there is no other way.
+     */
+    var choices by mutableStateOf<List<Route>?>(null); private set
+    var choicesLoading by mutableStateOf(false); private set
+    /** Told when the choices have arrived, so the map can show them all. */
+    var onChoices: (() -> Unit)? = null
+    private var choicesRequest = 0
+
+    fun findChoices() {
+        val loc = lastFix ?: return
+        if (arrived || stopped || route.mode != TravelMode.DRIVE) return
+        choicesRequest++
+        val req = choicesRequest
+        choicesLoading = true
+        choices = emptyList()
+        val id = route.id
+        val via = stops.map { it.location }
+        scope.launch {
+            val r = runCatching {
+                Directions.routes(loc.coord, destination.location, TravelMode.DRIVE, avoidHighways, avoidTolls, !AppSettings.noGoogle, via, heading(loc), alternatives = true)
+            }.getOrNull()
+            if (req != choicesRequest) return@launch
+            choicesLoading = false
+            if (stopped || arrived || route.id != id) { choices = null; return@launch }
+            val p = progress
+            val left = p?.let { Geo.slice(route.polyline, it.alongMeters, Geo.length(route.polyline)) } ?: route.polyline
+            // Not the way already being driven, and not back along a road that was tapped away.
+            choices = (r?.routes ?: emptyList()).filter { !RouteChoice.sameWay(it.polyline, left) && !Directions.touches(it.polyline, avoid) }.take(3)
+            onChoices?.invoke()
+        }
+    }
+
+    /** A tap on one of the other ways: drive it from here. */
+    fun takeChoice(i: Int) {
+        val fresh = choices?.getOrNull(i)
+        closeChoices()
+        if (fresh == null || stopped || arrived) return
+        adopt(fresh)
+        following = true
+        sayNewRoute()
+    }
+
+    fun closeChoices() {
+        choicesRequest++
+        choices = null
+        choicesLoading = false
+    }
+
     /** "Take it" on the card, or nothing tapped in time. */
     fun takeFaster() {
         val fresh = fasterRoute
@@ -1043,6 +1108,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 
     /** Drives [fresh] from here on: a reroute, or a faster way found on the way. */
     private fun adopt(fresh: Route) {
+        // The other ways on the map were worked out for the route being left.
+        closeChoices()
         // A reroute while the faster route card was up: that offer started from somewhere else.
         fasterOffer = null
         fasterRoute = null

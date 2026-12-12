@@ -52,6 +52,25 @@ actual object Phone {
         present(listOf(NSURL.fileURLWithPath(path)))
     }
 
+    // Kept here while the file chooser is open: iPhone doesn't hold on to it by itself.
+    private var filePicker: FilePickerDelegate? = null
+
+    actual fun pickFile(onPicked: (name: String, bytes: ByteArray) -> Unit) {
+        val top = topController() ?: return
+        val delegate = FilePickerDelegate { url ->
+            filePicker = null
+            val path = url?.path ?: return@FilePickerDelegate
+            val bytes = app.kite.core.Disk.read(path) ?: return@FilePickerDelegate
+            onPicked(url.lastPathComponent ?: "file", bytes)
+        }
+        filePicker = delegate
+        // asCopy: Kite gets its own copy to read, so no lasting access to the person's files is needed.
+        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(platform.UniformTypeIdentifiers.UTTypeItem), asCopy = true)
+        picker.delegate = delegate
+        picker.allowsMultipleSelection = false
+        top.presentViewController(picker, true, null)
+    }
+
     actual fun copy(text: String) { UIPasteboard.generalPasteboard.string = text }
 
     // hasStrings / hasURLs don't read what was copied, so iPhone shows no "pasted from" notice.
@@ -74,6 +93,13 @@ actual object Phone {
 
     actual val deviceName: String
         get() = "${UIDevice.currentDevice.model}, ${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion} (${machine()})"
+}
+
+private class FilePickerDelegate(val done: (NSURL?) -> Unit) : platform.darwin.NSObject(), UIDocumentPickerDelegateProtocol {
+    override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+        done(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
+    }
+    override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) { done(null) }
 }
 
 /** The model code, like "iPhone18,1" (or the simulated one on the Mac). */

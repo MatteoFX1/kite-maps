@@ -3,6 +3,40 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.8 (iPhone and Android)
+
+Six new things, picked from the ideas page.
+
+- **Offline maps:** Settings, Offline maps, Download an area. Move the map until the area you
+  want is inside the frame and press Download. With no signal, Kite then still shows the map and
+  the speed cameras inside it. A download carries on while you use Kite, and picks up again if
+  Kite was closed. "Update my areas" fetches them again when the map has changed. Working out a
+  new route still needs signal.
+- **Backup, and bring your old places over:** Settings, Backup and import. One small file holds
+  Home, Work, saved places, your drives and every setting; save it anywhere, or send it to your
+  other phone and put it back there. Starred places and saved lists from Google Maps (Google
+  Takeout) can be brought in, with step-by-step help on the page. Waze has no way to export its
+  places, so those can't be brought in.
+- **Switch route while driving:** "Other routes" in the trip sheet shows the other ways from
+  where you are, each with how much longer or shorter it is. Tap one on the map to take it.
+- **Trip summary and My drives:** arriving shows the time, distance, average speed, cameras
+  passed and time standing still. Finished trips are kept in Saved, My drives, on the phone
+  only, and can be removed or switched off there.
+- **Smart search:** type what you're after in your own words ("quiet cafe with parking, open
+  now") and tap Ask at the top of the list. Its own page in Settings has the switch, who answers,
+  and a guide. With your own free Google key, Google's AI picks places from Google Maps and says
+  why each fits. Without one, the phone answers: Apple Intelligence on iPhones that have it,
+  simple word matching otherwise. The key stays on the phone, is never in a backup, and no key is
+  built into Kite.
+- **Android Auto (Android only):** Kite on the car's screen, with its own map, the next turn,
+  the distance and arrival time, and "Where to?" with Home, Work, saved places and search. The
+  phone shows a simple card meanwhile. Kite isn't from Google Play, so Android Auto lists it only
+  after "Unknown sources" is switched on in Android Auto's developer settings. This first
+  version has been checked on an emulator, not yet in a real car.
+
+Under the bonnet: the map's own store of tiles moved to a folder the phone doesn't clear when it
+is short of space, so the first launch after updating loads the map afresh once.
+
 ## 0.8.7 (iPhone and Android)
 
 Cameras, after checking every UK camera Kite knows against the official lists for London, Wales
