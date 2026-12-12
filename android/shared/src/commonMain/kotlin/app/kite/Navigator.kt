@@ -1144,12 +1144,12 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     private var lastWordsAt = 0L
 
     private fun speak(text: String, urgent: Boolean = false, alert: Boolean = false) {
-        // Test drives: everything Kite would say goes in the log, even with the voice off.
-        if (DemoScript.active) klog("KiteTrace", "say: $text")
-        if (stopped || !(voiceMode == VoiceMode.ALL || (voiceMode == VoiceMode.ALERTS && alert))) return
         // A second reroute seconds after the first leads to the same turn: the same words once is enough.
         if (!urgent && text == lastWords && since(lastWordsAt) < 20) return
         lastWords = text; lastWordsAt = now()
+        // Test drives: everything Kite would say goes in the log, even with the voice off.
+        if (DemoScript.active) klog("KiteTrace", "say: $text")
+        if (stopped || !(voiceMode == VoiceMode.ALL || (voiceMode == VoiceMode.ALERTS && alert))) return
         speakingAlert = alert
         Voice.say(text, urgent)
     }
