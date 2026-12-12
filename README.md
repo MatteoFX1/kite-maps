@@ -123,9 +123,13 @@ Actions, named after its version (like `v0.8.9`) with a "What's new" list from
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/roundabout.jpg" width="150"> | <img src="docs/screenshots/camalert.jpg" width="150"> | <img src="docs/screenshots/wazealert.jpg" width="150"> | <img src="docs/screenshots/transit.jpg" width="150"> | <img src="docs/screenshots/saved.jpg" width="150"> |
 
-| Light mode | Big text | Departure board | Street View | Settings |
+| Light mode | Faster route | Departure board | Street View | Settings |
 |:-:|:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/light-nav.jpg" width="150"> | <img src="docs/screenshots/big-directions.jpg" width="150"> | <img src="docs/screenshots/board.jpg" width="150"> | <img src="docs/screenshots/streetview.jpg" width="150"> | <img src="docs/screenshots/settings.jpg" width="150"> |
+| <img src="docs/screenshots/light-nav.jpg" width="150"> | <img src="docs/screenshots/faster.jpg" width="150"> | <img src="docs/screenshots/board.jpg" width="150"> | <img src="docs/screenshots/streetview.jpg" width="150"> | <img src="docs/screenshots/settings.jpg" width="150"> |
+
+| Offline maps | Smart search | Trip summary | My drives | Backup |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/offline.jpg" width="150"> | <img src="docs/screenshots/smart.jpg" width="150"> | <img src="docs/screenshots/endtrip.jpg" width="150"> | <img src="docs/screenshots/drives.jpg" width="150"> | <img src="docs/screenshots/backup.jpg" width="150"> |
 
 ### On Android
 
