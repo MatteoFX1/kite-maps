@@ -127,7 +127,7 @@ Actions, named after its version (like `v0.8.9`) with a "What's new" list from
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/light-nav.jpg" width="150"> | <img src="docs/screenshots/faster.jpg" width="150"> | <img src="docs/screenshots/board.jpg" width="150"> | <img src="docs/screenshots/streetview.jpg" width="150"> | <img src="docs/screenshots/settings.jpg" width="150"> |
 
-| Offline maps | Smart search | Trip summary | My drives | Backup |
+| Offline maps | Smart search | End a trip | My drives | Backup |
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/offline.jpg" width="150"> | <img src="docs/screenshots/smart.jpg" width="150"> | <img src="docs/screenshots/endtrip.jpg" width="150"> | <img src="docs/screenshots/drives.jpg" width="150"> | <img src="docs/screenshots/backup.jpg" width="150"> |
 

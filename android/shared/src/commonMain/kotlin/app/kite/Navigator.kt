@@ -1037,15 +1037,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             speak(continueWords(d))
         } else {
             spokenStage[i] = if (d <= near) 2 else 1
-            val words = "In ${Fmt.spokenDistance(d)}, ${m.spokenWords.lowercasedFirst()}"
-            // A second reroute seconds after the first often leads to the same turn: once is enough.
-            if (words == newRouteWords && since(newRouteWordsAt) < 20) return
-            newRouteWords = words; newRouteWordsAt = now()
-            speak(words)
+            speak("In ${Fmt.spokenDistance(d)}, ${m.spokenWords.lowercasedFirst()}")
         }
     }
-    private var newRouteWords = ""
-    private var newRouteWordsAt = 0L
 
     /** The way the phone is moving, once it's fast enough for that to be trusted. */
     private fun heading(loc: Fix): Double? {
@@ -1146,10 +1140,16 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     /** Something the app needs to tell the driver mid-drive, where a notice wouldn't be seen. */
     fun say(text: String) = speak(text)
 
+    private var lastWords = ""
+    private var lastWordsAt = 0L
+
     private fun speak(text: String, urgent: Boolean = false, alert: Boolean = false) {
         // Test drives: everything Kite would say goes in the log, even with the voice off.
         if (DemoScript.active) klog("KiteTrace", "say: $text")
         if (stopped || !(voiceMode == VoiceMode.ALL || (voiceMode == VoiceMode.ALERTS && alert))) return
+        // A second reroute seconds after the first leads to the same turn: the same words once is enough.
+        if (!urgent && text == lastWords && since(lastWordsAt) < 20) return
+        lastWords = text; lastWordsAt = now()
         speakingAlert = alert
         Voice.say(text, urgent)
     }
