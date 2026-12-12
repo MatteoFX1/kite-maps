@@ -31,6 +31,7 @@ internal fun topController(): UIViewController? {
 
 actual object Phone {
     actual fun open(url: String) {
+        if (!opensSafely(url)) return
         val u = NSURL.URLWithString(url) ?: return
         UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any?>(), null)
     }
@@ -50,6 +51,30 @@ actual object Phone {
 
     actual fun shareFile(path: String, mime: String, title: String) {
         present(listOf(NSURL.fileURLWithPath(path)))
+    }
+
+    // Kept here while the file chooser is open: iPhone doesn't hold on to it by itself.
+    private var filePicker: FilePickerDelegate? = null
+
+    actual fun pickFile(onPicked: (name: String, bytes: ByteArray) -> Unit) {
+        val top = topController() ?: return
+        val delegate = FilePickerDelegate { url ->
+            filePicker = null
+            val path = url?.path ?: return@FilePickerDelegate
+            // A backup or a places list is small; refuse anything huge rather than fill the phone's memory.
+            val handle = NSFileHandle.fileHandleForReadingAtPath(path) ?: return@FilePickerDelegate
+            val size = handle.seekToEndOfFile().toLong()
+            handle.closeFile()
+            if (size > MAX_PICKED_FILE_BYTES) { onPicked(url.lastPathComponent ?: "file", ByteArray(0)); return@FilePickerDelegate }
+            val bytes = app.kite.core.Disk.read(path) ?: return@FilePickerDelegate
+            onPicked(url.lastPathComponent ?: "file", bytes)
+        }
+        filePicker = delegate
+        // asCopy: Kite gets its own copy to read, so no lasting access to the person's files is needed.
+        val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(platform.UniformTypeIdentifiers.UTTypeItem), asCopy = true)
+        picker.delegate = delegate
+        picker.allowsMultipleSelection = false
+        top.presentViewController(picker, true, null)
     }
 
     actual fun copy(text: String) { UIPasteboard.generalPasteboard.string = text }
@@ -74,6 +99,13 @@ actual object Phone {
 
     actual val deviceName: String
         get() = "${UIDevice.currentDevice.model}, ${UIDevice.currentDevice.systemName} ${UIDevice.currentDevice.systemVersion} (${machine()})"
+}
+
+private class FilePickerDelegate(val done: (NSURL?) -> Unit) : platform.darwin.NSObject(), UIDocumentPickerDelegateProtocol {
+    override fun documentPicker(controller: UIDocumentPickerViewController, didPickDocumentsAtURLs: List<*>) {
+        done(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
+    }
+    override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) { done(null) }
 }
 
 /** The model code, like "iPhone18,1" (or the simulated one on the Mac). */

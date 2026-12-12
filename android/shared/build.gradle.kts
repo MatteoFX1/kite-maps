@@ -46,6 +46,8 @@ kotlin {
             implementation("androidx.core:core-ktx:1.17.0")
             implementation("androidx.activity:activity-compose:1.12.0")
             implementation("androidx.webkit:webkit:1.17.0")
+            // Android Auto: the car's turn card, lists and the surface the map is drawn on.
+            implementation("androidx.car.app:app:1.7.0")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
             // The map's drawing engine for Android (the iPhone's Metal one comes with maplibre-compose).
             // OpenGL, like Kite always used: it works on every phone and the emulator.

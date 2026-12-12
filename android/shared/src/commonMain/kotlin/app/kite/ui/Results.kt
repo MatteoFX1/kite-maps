@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,6 +109,19 @@ fun ResultRow(model: AppModel, place: Place) {
         Text(place.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText)
         PlaceMetaLine(place, here = model.userLatLng)
         StatusText(place)
+        // Smart search: why this one fits, with Google's own credit and link when its AI chose it.
+        model.smartNotes[place.id]?.let { note ->
+            note.reason?.let { why ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+                    Icon(Icons.Filled.AutoAwesome, null, Modifier.padding(top = 2.dp).size(16.dp), tint = Vela.accentText(LocalDark.current))
+                    Text(why, fontSize = KType.subheadline, color = primaryText)
+                }
+            }
+            note.uri?.let { link ->
+                Text("Google Maps", fontSize = 13.sp, fontFamily = FontFamily.SansSerif, color = if (LocalDark.current) Color.White else Color(0xFF5E5E5E),
+                    modifier = Modifier.tap { ctx.open(link) }.padding(vertical = 4.dp))
+            }
+        }
         if (place.rating == null) place.address?.let {
             Text(it, fontSize = KType.subheadline, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

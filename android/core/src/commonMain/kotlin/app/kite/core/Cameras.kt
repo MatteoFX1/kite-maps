@@ -481,8 +481,10 @@ object CameraAlerts {
     fun project(cams: List<RoadCamera>, line: List<LatLng>, maxOffset: Double = 35.0): List<PlacedCamera> {
         if (line.size < 2) return emptyList()
         val cum = Geo.cumulative(line)
+        val corridor = if (cams.size > 8) Geo.Corridor(line, maxOffset) else null
         val out = mutableListOf<PlacedCamera>()
         for (c in cams) {
+            if (corridor != null && !corridor.mayHold(c.location)) continue
             val p = Geo.project(c.location, line, cum)
             if (p.offset > maxOffset) continue
             out.add(PlacedCamera(c.copy(quiet = otherWay(c, p.along, p.offset, line, cum)), p.along))

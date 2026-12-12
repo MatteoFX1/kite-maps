@@ -17,6 +17,7 @@ actual object Phone {
     private val ctx: Context get() = AndroidHost.activity ?: AndroidHost.app
 
     actual fun open(url: String) {
+        if (!opensSafely(url)) return
         val c = ctx
         runCatching {
             val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -55,6 +56,42 @@ actual object Phone {
             val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             c.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    /** The Android shell registers [fileLauncher] at start and passes the chosen file to [deliverFile]. */
+    var fileLauncher: (() -> Unit)? = null
+    private var filePending: ((String, ByteArray) -> Unit)? = null
+
+    actual fun pickFile(onPicked: (name: String, bytes: ByteArray) -> Unit) {
+        val l = fileLauncher ?: return
+        filePending = onPicked
+        runCatching { l() }.onFailure { filePending = null }
+    }
+
+    fun deliverFile(uri: Uri?) {
+        val done = filePending ?: return
+        filePending = null
+        uri ?: return
+        runCatching {
+            val c = AndroidHost.app
+            var name = uri.lastPathSegment ?: "file"
+            c.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { q ->
+                if (q.moveToFirst()) q.getString(0)?.let { name = it }
+            }
+            // A backup or a places list is small; refuse anything huge rather than fill the phone's memory.
+            val bytes = c.contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n)
+                    if (out.size() > MAX_PICKED_FILE_BYTES) { done(name, ByteArray(0)); return }
+                }
+                out.toByteArray()
+            } ?: return
+            done(name, bytes)
         }
     }
 

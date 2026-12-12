@@ -19,8 +19,12 @@ on:
   pull_request:
     types: [labeled]
 
+# Safety: by default a run may only read the repository; the one or two jobs that publish
+# (a release, the AltStore and F-Droid links, the screenshot branches) ask for write themselves.
+# Helpers that aren't GitHub's own are pinned to an exact, checked copy (the long code after @),
+# so a helper that gets taken over later can't slip new code into Kite's builds or reach its keys.
 permissions:
-  contents: write
+  contents: read
 
 # Asking again for the same pictures on the same branch replaces the run still going.
 concurrency:
@@ -30,6 +34,8 @@ concurrency:
 jobs:
   duo:
     name: Screenshots (iPhone Duo)
+    permissions:
+      contents: write
     if: >-
       (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'duo'))
       || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-duo'
@@ -49,7 +55,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the shared app (the same code as Android)
         run: .github/ios/shared-app.sh sim
       - name: Make the Xcode project
@@ -106,6 +112,8 @@ jobs:
 
   screens:
     name: Screenshots (simulator)
+    permissions:
+      contents: write
     if: >-
       (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'iphone'))
       || github.event.label.name == 'screenshots' || github.event.label.name == 'screenshots-iphone'
@@ -125,7 +133,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the shared app (the same code as Android)
         run: .github/ios/shared-app.sh sim
       - name: Make the Xcode project
@@ -149,7 +157,7 @@ jobs:
           xcrun simctl install "$DEV" simbuild/Build/Products/Debug-iphonesimulator/Kite.app
           xcrun simctl privacy "$DEV" grant location app.kitemaps.ios || true
           mkdir -p shots
-          for step in browse search place directions nav cameras layers transit board mine stops rail welcome camalert streetview svtest svtest90 lookaround copy wazelink googlelink listscroll wazealert trafficalert wazedemo wazetap wazeroute wazesettings wazemap wazeintro searchfocus settings saved pickhome locationoff longname longdir addstop allalerts endtrip resume charges zones avoid faster browse3d browse2d mapsettings routechoice routepick; do
+          for step in browse search place directions nav cameras layers transit board mine stops rail welcome camalert streetview wazelink googlelink listscroll wazealert trafficalert wazedemo wazetap wazeroute wazesettings wazemap wazeintro searchfocus settings saved pickhome locationoff longname longdir addstop allalerts endtrip resume charges faster browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask backupsettings drives; do
             # The several-routes check drives Reading to Heathrow, so it starts in Reading; the rest start in Davis.
             case $step in routechoice|routepick) xcrun simctl location "$DEV" set 51.4545,-0.9781;; *) xcrun simctl location "$DEV" set 38.5449,-121.7405;; esac
             xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$step.err.txt" "$DEV" app.kitemaps.ios -demo "$step"
@@ -276,6 +284,8 @@ jobs:
 
   android:
     name: Screenshots on an Android emulator
+    permissions:
+      contents: write
     # A look at every main screen, saved to the android-screenshots branch.
     if: >-
       (github.event_name == 'workflow_dispatch' && (inputs.which == 'all' || inputs.which == 'android'))
@@ -290,11 +300,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: platform-tools
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Build the APK (throwaway key, only for these pictures)
         working-directory: android
         run: |
@@ -309,7 +319,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Take screenshots
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 35
           target: google_apis
@@ -325,7 +335,7 @@ jobs:
             adb shell pm grant app.kite android.permission.ACCESS_COARSE_LOCATION
             adb shell pm grant app.kite android.permission.POST_NOTIFICATIONS || true
             adb emu geo fix -0.9731 51.4543
-            for step in icons welcome wazeintro browse search place directions nav camalert trafficalert allalerts roundabout uk layers settings saved pickhome wazemap transit stops addstop endtrip wazesettings diagnostics puckflat puckpitch rail cameras wazedemo wazetap longname longdir searchfocus locationoff transituk wazelink googlelink mine board streetview listscroll wazeroute livecams livecamcard livecamroute livecamroutecard resume charges faster nextlimit flat northup closer wider browse3d browse2d mapsettings routechoice routepick; do adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; t=15; case $step in nav|camalert|trafficalert|allalerts|roundabout|uk|endtrip|faster|nextlimit|flat|northup|closer|wider) t=100;; browse3d|browse2d) t=24;; mapsettings) t=18;; search|place|directions|transit) t=30;; stops|addstop|wazeroute|charges|routechoice|routepick) t=45;; welcome|wazeintro|layers|wazetap|searchfocus|locationoff|mine) t=24;; livecams|livecamcard|livecamroute|livecamroutecard) t=60;; cameras|wazemap|wazedemo|rail|longname|longdir|board|wazelink|googlelink|transituk|streetview|listscroll) t=30;; esac; i=0; while [ $i -lt $t ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); done; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true; sleep 1; adb exec-out screencap -p > shots/$step.png; echo "=== $step" >> shots/steps-log.txt; adb logcat -d -s KiteTrace:* KiteApp:* AndroidRuntime:E >> shots/steps-log.txt || true; adb logcat -c || true; done
+            for step in icons welcome wazeintro browse search place directions nav camalert trafficalert allalerts roundabout uk layers settings saved pickhome wazemap transit stops addstop endtrip wazesettings diagnostics puckflat puckpitch rail cameras wazedemo wazetap longname longdir searchfocus locationoff transituk wazelink googlelink mine board streetview listscroll wazeroute livecams livecamcard livecamroute livecamroutecard resume charges faster nextlimit flat northup closer wider browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask backupsettings drives; do adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; t=15; case $step in nav|camalert|trafficalert|allalerts|roundabout|uk|endtrip|faster|nextlimit|flat|northup|closer|wider) t=100;; browse3d|browse2d) t=24;; mapsettings) t=18;; search|place|directions|transit) t=30;; stops|addstop|wazeroute|charges|routechoice|routepick) t=45;; welcome|wazeintro|layers|wazetap|searchfocus|locationoff|mine) t=24;; livecams|livecamcard|livecamroute|livecamroutecard) t=60;; cameras|wazemap|wazedemo|rail|longname|longdir|board|wazelink|googlelink|transituk|streetview|listscroll) t=30;; esac; i=0; while [ $i -lt $t ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); done; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true; sleep 1; adb exec-out screencap -p > shots/$step.png; echo "=== $step" >> shots/steps-log.txt; adb logcat -d -s KiteTrace:* KiteApp:* AndroidRuntime:E >> shots/steps-log.txt || true; adb logcat -c || true; done
             # Test drives: the app moves the car along its route itself; a picture every 30 seconds and what it said.
             adb logcat -d -s AndroidRuntime:E KiteTrace:* KiteApp:* > shots/crash-log-screens.txt || true
             for step in drive drivewrong; do adb logcat -c; adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; i=0; n=10; while [ $i -lt 480 ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); if [ $((i % 30)) -eq 0 ]; then adb exec-out screencap -p > shots/$step-$n.png; n=$((n+1)); fi; done; adb logcat -d -s KiteVoice:* KiteTrace:* AndroidRuntime:E > shots/$step-log.txt || true; done

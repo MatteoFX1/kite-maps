@@ -86,8 +86,12 @@ object Json {
         out.append('"')
     }
 
+    /** How deep objects and arrays may nest. Google's answers go about 20 deep; a file made to nest thousands deep would otherwise crash the app. */
+    private const val MAX_DEPTH = 200
+
     private class Parser(val s: String) {
         var i = 0
+        private var depth = 0
 
         fun ws() {
             while (i < s.length && (s[i] == ' ' || s[i] == '\n' || s[i] == '\r' || s[i] == '\t')) i++
@@ -96,14 +100,21 @@ object Json {
         fun value(): Any? {
             if (i >= s.length) throw Bad("end")
             return when (val c = s[i]) {
-                '{' -> obj()
-                '[' -> arr()
+                '{' -> nested { obj() }
+                '[' -> nested { arr() }
                 '"' -> str()
                 't' -> lit("true", true)
                 'f' -> lit("false", false)
                 'n' -> lit("null", null)
                 else -> if (c == '-' || c in '0'..'9') num() else throw Bad("char $c at $i")
             }
+        }
+
+        private inline fun <T> nested(read: () -> T): T {
+            if (++depth > MAX_DEPTH) throw Bad("too deep")
+            val v = read()
+            depth--
+            return v
         }
 
         fun lit(word: String, v: Any?): Any? {

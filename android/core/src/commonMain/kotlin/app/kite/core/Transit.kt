@@ -57,6 +57,14 @@ data class TransitTrip(
     val path: List<LatLng> get() = legs.flatMap { it.path }
 }
 
+/** A train's internal code (British rail data sends ones like "XR274000") is no name for a line. */
+private val rawLineCode = Regex("""[A-Z]{2}\d{5,6}""")
+
+/** What to call a line: its short name, else its long one, else who runs it; never a raw code. */
+internal fun lineName(leg: Map<String, Any?>): String =
+    listOf(leg["routeShortName"], leg["displayName"], leg["routeLongName"], leg["agencyName"])
+        .mapNotNull { (it as? String)?.trim() }.firstOrNull { it.isNotEmpty() && !rawLineCode.matches(it) } ?: ""
+
 /** Public transit directions from Transitous (transitous.org), keyless, with live delays where agencies send them. */
 object Transitous {
     const val base = "https://api.transitous.org"
@@ -120,7 +128,7 @@ object Transitous {
             val time = date(place["departure"]) ?: return@mapNotNull null
             var delay: Int? = null
             if (st["realTime"] == true) date(place["scheduledDeparture"])?.let { delay = ((time - it) / 60_000.0).roundToInt() }
-            val line = listOf(st["routeShortName"], st["displayName"], st["routeLongName"]).mapNotNull { (it as? String)?.trim() }.firstOrNull { it.isNotEmpty() } ?: ""
+            val line = lineName(st)
             val end = st["tripTo"].asMap()?.get("name") as? String
             if (end != null && stopName.isNotEmpty() && end == stopName) return@mapNotNull null
             var headsign = st["headsign"] as? String ?: ""
@@ -227,7 +235,7 @@ object Transitous {
         }
         if (out.distanceMeters == 0.0) out.distanceMeters = Geo.length(out.path)
         if (out.isWalk) return out
-        out.line = listOf(l["routeShortName"], l["displayName"], l["routeLongName"]).mapNotNull { (it as? String)?.trim() }.firstOrNull { it.isNotEmpty() } ?: ""
+        out.line = lineName(l)
         out.color = hex(l["routeColor"])
         out.textColor = hex(l["routeTextColor"])
         out.headsign = (l["headsign"] as? String)?.ifEmpty { null }

@@ -139,16 +139,21 @@ class KiteMap(private val model: AppModel) {
         building = scope.launch {
             val cache = cacheDir() + "/liberty-style.json"
             var base: Map<String, Any?>? = null
+            var online = false
             for (attempt in 0 until 20) {
                 val fresh = withContext(Dispatchers.Default) {
                     runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
                 }
+                online = fresh != null
                 base = fresh?.let { Json.obj(it) }?.also { Disk.write(cache, fresh) }
                     ?: Disk.read(cache)?.let { Json.obj(it) }
+                    // The copy kept with the offline maps, should the phone have cleared its caches.
+                    ?: OfflineMaps.keptStyle()?.let { Json.obj(it) }
                 if (base != null) break
                 delay(min(30_000L, 2_000L * (attempt + 1)))
             }
-            val b = base ?: return@launch
+            // With offline maps on the phone, the map asks for the same issue of tiles they hold.
+            val b = OfflineMaps.styleFor(base ?: return@launch, online)
             val st = Style(b)
             for (l in st.layers) if (l.isSymbol) originalLabels[l.id] = Triple(l.textColor, l.textHaloColor, l.textHaloWidth)
             MapStyler.reset()
@@ -172,14 +177,18 @@ class KiteMap(private val model: AppModel) {
         model.map = m
         model.glide.frames = mapScope
         m.style = style
-        if (!movedToUser) state.setCameraPosition(CameraPosition(LatLng(51.5074, -0.1278), 11.0).let {
+        // Opened from a link before the map was up: start on that place, not on the London default
+        // (a little below it, so the pin sits clear above the place card).
+        val picked = model.selected?.location?.takeIf { model.directions == null && model.nav == null }
+        if (!movedToUser) state.setCameraPosition((picked?.let { CameraPosition(LatLng(it.lat - 0.0038 * kotlin.math.cos(it.lat * kotlin.math.PI / 180), it.lng), 15.0) } ?: CameraPosition(LatLng(51.5074, -0.1278), 11.0)).let {
             org.maplibre.compose.camera.CameraPosition(org.maplibre.spatialk.geojson.Position(it.target.lng, it.target.lat), it.zoom) })
         WazeHistory.onChange = { render() }
         LiveCamStore.onChange = { render() }
         LocationService.last?.let { moveToUserOnce(it) }
     }
 
-    fun detach() {
+    fun detach(state: MapState? = null) {
+        if (state != null && map?.state !== state) return
         style?.detach()
         styleReady = false
         map = null
@@ -664,7 +673,7 @@ class KiteMap(private val model: AppModel) {
             val next = n.nextManeuver
             if (n.following && !n.arrived && p != null && road != null &&
                 (next == null || next.alongMeters - p.alongMeters > 260 || next.type == ManeuverType.STRAIGHT)) {
-                val cum = Geo.cumulative(n.route.polyline)
+                val cum = measure(n.route.polyline)
                 val total = cum.last()
                 val a = p.alongMeters + 40; val b = minOf(p.alongMeters + 220, total)
                 if (b - a > 80) { line = Geo.slice(n.route.polyline, a, b, cum); name = road }
@@ -727,16 +736,25 @@ class KiteMap(private val model: AppModel) {
         val waze = s.speedCameras && s.wazeCamerasOn
         // While driving, only what's on your way stands out: everything off the route fades back.
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
-        val key = "${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving"
+        val key = "${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
         if (key == lastCameraKey) return
         lastCameraKey = key
-        val mapped = cameras.values.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
+        // The cameras kept with offline maps show with or without signal; ones just read from the network win.
+        val offline = OfflineMaps.cameras
+        val all = if (offline.isEmpty()) cameras.values else (offline.filter { !WazeCameras.isWaze(it) && it.id !in cameras } + cameras.values)
+        val mapped = all.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
         // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
-        val shown = (if (waze) WazeCameras.merge(mapped, WazeCameras.shared.known()) else mapped)
+        val wazeKnown = if (!waze) emptyList() else WazeCameras.shared.known().let { known ->
+            val have = known.mapTo(HashSet()) { it.id }
+            known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
+        }
+        val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
-        val cum = if (line.size >= 2) Geo.cumulative(line) else null
+        val cum = if (line.size >= 2) measure(line) else null
+        // Thousands of cameras against a long route: only those that could be beside it are measured.
+        val corridor = if (cum != null) Geo.Corridor(line, 40.0) else null
         val features = shown.map { cam ->
-            val onRoute = cum != null && Geo.project(cam.location, line, cum).offset < 40
+            val onRoute = cum != null && corridor != null && corridor.mayHold(cam.location) && Geo.project(cam.location, line, cum).offset < 40
             point(cam.location, mapOf("icon" to when (cam.kind) { RoadCamera.Kind.SPEED -> "cam-speed"; RoadCamera.Kind.RED_LIGHT -> "cam-red"; RoadCamera.Kind.PLATE -> "cam-plate" },
                 "big" to if (onRoute) 1 else 0, "op" to if (driving && !onRoute) OFF_ROUTE_OPACITY else 1.0,
                 "surveillanceId" to if (cam.kind == RoadCamera.Kind.PLATE) cam.id.toString() else ""))
@@ -1060,6 +1078,15 @@ class KiteMap(private val model: AppModel) {
         style.getLayer("vela-turn-arrow-edge")?.setProperties(wave)
     }
 
+    // The route line's running distances, added up once per line and not at every redraw: while
+    // driving the line is cut again every few metres, and a long trip's line has tens of thousands of points.
+    private var measuredLine: List<LatLng>? = null
+    private var measured = DoubleArray(1)
+    private fun measure(line: List<LatLng>): DoubleArray {
+        if (line !== measuredLine) { measured = Geo.cumulative(line); measuredLine = line }
+        return measured
+    }
+
     private fun renderRoutes(style: Style) {
         var alts = emptyList<Route>()
         var main: Route? = null
@@ -1068,6 +1095,9 @@ class KiteMap(private val model: AppModel) {
         val d = model.directions
         if (n != null) { main = n.route; from = n.progress?.alongMeters ?: 0.0 }
         else if (d != null) { main = d.route; alts = d.current.filter { it.id != main?.id } }
+        // Mid-drive, after the Routes button: the other ways from here, to tap.
+        val choices = n?.choices ?: emptyList()
+        if (n != null) alts = choices
         val trip = if (n == null) d?.pickedTrip else null
         val key = (if (n == null) "" else "nav") + (trip?.id ?: "") + (main?.id ?: "") + alts.joinToString("") { it.id } + "${(from / 5).toInt()}" +
             (n?.nextManeuver?.alongMeters ?: "") + (main?.trafficSpans?.size ?: 0)
@@ -1088,7 +1118,7 @@ class KiteMap(private val model: AppModel) {
             flowLen = 0.0; lastNextRoadKey = ""; drawnRoute = ""
             return
         }
-        val cum = Geo.cumulative(r.polyline)
+        val cum = measure(r.polyline)
         val total = cum.last()
         val ahead = if (from > 1) Geo.slice(r.polyline, from, total, cum) else r.polyline
         setShape(style, "vela-route", if (ahead.size >= 2) listOf(polyline(ahead)) else emptyList())
@@ -1154,6 +1184,15 @@ class KiteMap(private val model: AppModel) {
         if (nextRoadKey != lastNextRoadKey) {
             lastNextRoadKey = nextRoadKey
             setShape(style, "vela-next-road", nextRoad?.let { (at, name) -> listOf(point(at, mapOf("label" to name))) } ?: emptyList())
+        }
+        if (n != null && choices.isNotEmpty()) {
+            val left = if (ahead.size >= 2) ahead else r.polyline
+            val now = n.progress?.remainingSeconds ?: r.durationSeconds
+            setShape(style, "vela-route-bubbles", choices.mapIndexed { i, alt ->
+                val others = listOf(left) + choices.filterIndexed { j, _ -> j != i }.map { it.polyline }
+                point(RouteChoice.bubbleSpot(alt.polyline, others), mapOf("label" to RouteChoice.label(alt.durationSeconds, now), "sel" to 0, "idx" to i))
+            })
+            return
         }
         if (n != null || d == null) { setShape(style, "vela-route-bubbles", emptyList()); return }
         // Each time bubble sits on a stretch only its own route uses, and far enough from the bubbles already placed
@@ -1261,7 +1300,21 @@ class KiteMap(private val model: AppModel) {
     /** A tap on the map: the thing tapped opens (looked up once the map says what's there). */
     fun tapped(at: LatLng) {
         val m = map ?: return
-        if (model.nav != null || now() - pinDroppedAt < 1000) return
+        val n = model.nav
+        if (n != null) {
+            // Mid-drive the map only takes taps while the other routes are up: on a time bubble, or on a grey route.
+            val alts = n.choices?.takeIf { it.isNotEmpty() } ?: return
+            scope.launch {
+                val box = box(m, at) ?: return@launch
+                val hits = m.at(box, "vela-route-bubble-0", "vela-route-alt", "vela-route-alt-edge")
+                val i = hits.firstOrNull { it.has("idx") }?.number("idx")?.toInt()
+                    ?: if (hits.isEmpty() || m.at(box, "vela-route-line").isNotEmpty()) null
+                    else alts.indices.minByOrNull { Geo.project(at, alts[it].polyline).offset }
+                if (i != null) model.takeRouteChoice(i)
+            }
+            return
+        }
+        if (now() - pinDroppedAt < 1000) return
         scope.launch { tapped(m, at) }
     }
 

@@ -34,9 +34,9 @@ version = {
 
 source = {
     "name": "Kite Maps",
-    "identifier": "app.vela.ios.source",
-    "subtitle": "A free, open-source maps app for iPhone.",
-    "description": "The official source for Kite Maps, an unofficial iPhone port of Vela Maps.",
+    "identifier": "app.kitemaps.ios.source",
+    "subtitle": "A free, open-source maps and sat nav app.",
+    "description": "The official source for Kite Maps: private maps and turn-by-turn navigation, built for driving.",
     "iconURL": f"{raw}/docs/icon.png",
     "website": f"https://github.com/{repo}",
     "tintColor": "#14857A",
@@ -48,8 +48,8 @@ source = {
             "subtitle": "Maps, search and turn-by-turn navigation.",
             "localizedDescription": (
                 "Kite Maps is a free, open-source maps app: search places, get directions, "
-                "voice navigation with speed cameras and lane guidance, transit, Street View and more. "
-                "It's an unofficial iPhone port of Vela Maps by PimpinPumpkin."
+                "voice navigation with speed cameras and lane guidance, live road alerts, offline maps, "
+                "transit, Street View and more. No account and no tracking."
             ),
             "iconURL": f"{raw}/docs/icon.png",
             "tintColor": "#14857A",

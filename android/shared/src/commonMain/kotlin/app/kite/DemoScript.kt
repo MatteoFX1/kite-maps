@@ -221,7 +221,20 @@ object DemoScript {
                 return
             }
             "pickhome" -> { model.picking = PickKind.HOME; return }
-            "settings", "wazesettings", "diagnostics" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
+            // Choosing an area for an offline map, over Reading.
+            "offlinepick" -> { delay(3000); center(model, 51.4543, -0.9731, 10.5); OfflineMaps.picking = true; return }
+            // A wish typed into the search box: the "Ask" row shows at the top of the list.
+            "smartask" -> { model.query = "quiet cafe with parking open now"; return }
+            // The saved drives list, with two made-up trips.
+            "drives" -> {
+                val now = nowMillis()
+                if (DriveLog.all.isEmpty()) {
+                    DriveLog.add(Drive(now - 5_400_000, now - 3_600_000, 28_400.0, "Home", 0, 3, 0, 240, true))
+                    DriveLog.add(Drive(now - 90_000_000, now - 88_900_000, 9_700.0, "The Old Bell", 0, 1, 0, 95, true))
+                }
+                model.tab = AppTab.SAVED; model.showDrives = true; return
+            }
+            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "transit" -> {
                 // Reading to London Paddington: trains.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")

@@ -121,32 +121,6 @@ private suspend fun runDiagnostics(model: AppModel, includeMap: Boolean, progres
     return withContext(Dispatchers.IO) {
         val files = listOf("diagnostics.txt" to lines.joinToString("\n").encodeToByteArray()) + listOfNotNull(map?.let { "map.png" to it })
         val path = cacheDir() + "/shared/Kite-diagnostics.zip"
-        path.takeIf { Disk.write(it, storedZip(files)) }
+        path.takeIf { Disk.write(it, DiagnosticZip.archive(files.map { (name, data) -> DiagnosticZip.Entry(name, data) })) }
     }
-}
-
-/** A ZIP with the files kept as they are (not squeezed): the report is tiny and the PNG is already packed. */
-internal fun storedZip(files: List<Pair<String, ByteArray>>): ByteArray {
-    val out = Bytes(files.sumOf { it.second.size } + 256)
-    val central = Bytes()
-    fun Bytes.u16(v: Int) { write(v and 0xff); write((v shr 8) and 0xff) }
-    fun Bytes.u32(v: Long) { u16((v and 0xffff).toInt()); u16(((v shr 16) and 0xffff).toInt()) }
-    for ((name, data) in files) {
-        val offset = out.size.toLong()
-        val crc = crc32(data)
-        val nameBytes = name.encodeToByteArray()
-        out.u32(0x04034b50); out.u16(20); out.u16(0x0800); out.u16(0); out.u16(0); out.u16(0x21)
-        out.u32(crc); out.u32(data.size.toLong()); out.u32(data.size.toLong()); out.u16(nameBytes.size); out.u16(0)
-        out.write(nameBytes); out.write(data)
-        central.u32(0x02014b50); central.u16(20); central.u16(20); central.u16(0x0800); central.u16(0); central.u16(0); central.u16(0x21)
-        central.u32(crc); central.u32(data.size.toLong()); central.u32(data.size.toLong()); central.u16(nameBytes.size)
-        central.u16(0); central.u16(0); central.u16(0); central.u16(0); central.u32(0); central.u32(offset)
-        central.write(nameBytes)
-    }
-    val start = out.size.toLong()
-    val dir = central.toByteArray()
-    out.write(dir)
-    out.u32(0x06054b50); out.u16(0); out.u16(0); out.u16(files.size); out.u16(files.size)
-    out.u32(dir.size.toLong()); out.u32(start); out.u16(0)
-    return out.toByteArray()
 }

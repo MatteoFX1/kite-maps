@@ -19,8 +19,12 @@ on:
       - '.github/fdroid/**'
   workflow_dispatch:
 
+# Safety: by default a run may only read the repository; the one or two jobs that publish
+# (a release, the AltStore and F-Droid links, the screenshot branches) ask for write themselves.
+# Helpers that aren't GitHub's own are pinned to an exact, checked copy (the long code after @),
+# so a helper that gets taken over later can't slip new code into Kite's builds or reach its keys.
 permissions:
-  contents: write
+  contents: read
 
 # A newer push to a pull request replaces the run still going. On main nothing is cancelled, so a
 # second merge never cuts off the first one's F-Droid upload halfway.
@@ -31,6 +35,8 @@ concurrency:
 jobs:
   apk:
     name: Build Kite.apk
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,12 +51,12 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: platform-tools
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
       - name: Version
         id: version
@@ -100,7 +106,7 @@ jobs:
 
       - name: Add the APK to the release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: Kite Maps ${{ steps.version.outputs.version }}

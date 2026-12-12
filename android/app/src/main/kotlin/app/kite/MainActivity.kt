@@ -19,6 +19,8 @@ class MainActivity : ComponentActivity() {
     }
     private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> Dictation.deliver(r.data) }
 
+    private val filePick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> Phone.deliverFile(uri) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
         Kite.start()
         GpsHardware.asker = { list -> permissions.launch(list) }
         Dictation.launcher = { i -> speech.launch(i) }
+        Phone.fileLauncher = { filePick.launch(arrayOf("*/*")) }
         handle(intent)
         setContent {
             KiteTheme {
@@ -62,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (AndroidHost.activity === this) {
             GpsHardware.asker = null
             Dictation.launcher = null
+            Phone.fileLauncher = null
         }
         super.onDestroy()
     }
@@ -80,6 +84,8 @@ class MainActivity : ComponentActivity() {
         // The screenshot scripts, for the build's emulator only: on a real phone another app could
         // otherwise start Kite in a demo that mutes the voice.
         if (onEmulator) i.getStringExtra("demo")?.let { DemoScript.start(model, it) }
+        // The build's emulator only: draws the Android Auto map with no car attached and saves a picture of it.
+        if (onEmulator) i.getStringExtra("carcheck")?.let { app.kite.car.CarSelfCheck.run(this, model, it.toIntOrNull() ?: 25) }
     }
 
     private val onEmulator: Boolean

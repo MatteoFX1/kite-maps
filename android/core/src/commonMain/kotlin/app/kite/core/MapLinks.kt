@@ -68,6 +68,8 @@ object MapLinks {
         val m = linkRe.find(t) ?: return null
         var s = m.value
         if (!s.lowercase().startsWith("http")) s = "https://$s"
+        // Always the safe kind of link: these sites all answer on https.
+        if (s.lowercase().startsWith("http://")) s = "https://" + s.substring(7)
         return Link(s)
     }
 
@@ -249,11 +251,27 @@ object MapLinks {
 
     private val noRedirects = Http.client(10, followRedirects = false)
 
+    private val linkSites = listOf("goo.gl", "share.google", "g.co", "waze.com", "apple.com")
+    private val googleSite = Regex("""(^|\.)google\.(com|[a-z]{2}|com?\.[a-z]{2})$""")
+
+    /**
+     * Whether [url] is on one of the map sites themselves (Google, Waze, Apple), over https. Kite
+     * only ever goes to those to follow a short link: a look-alike address ("goo.gl.example.com")
+     * or a short link that hops somewhere else is not fetched, so a pasted or shared link can't
+     * make the phone call a stranger's server.
+     */
+    fun trusted(url: Link): Boolean {
+        if (url.scheme?.lowercase() != "https") return false
+        val host = url.host?.lowercase()?.trimEnd('.') ?: return false
+        return linkSites.any { host == it || host.endsWith(".$it") } || googleSite.containsMatchIn(host)
+    }
+
     /** Each place a short link redirects to, in order, up to six hops. */
     suspend fun redirects(start: Link): List<Link> {
         val out = mutableListOf<Link>()
         var url = start
         for (i in 0 until 6) {
+            if (!trusted(url)) break
             val r = try {
                 Http.get(url.raw, mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 16; Pixel 10 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36"), noRedirects)
             } catch (e: CancellationException) { throw e } catch (e: Exception) { break }

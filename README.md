@@ -21,7 +21,7 @@
 > [!note]
 > **Kite is a hobby project in beta.** It's not on the App Store or Google Play: you install it
 > yourself (AltStore on iPhone, F-Droid on Android). Expect bugs, and please [open an issue](https://github.com/matteofx1/kite-maps/issues)
-> if you find one.
+> if you find one. Found a security problem? See [SECURITY.md](SECURITY.md).
 
 Kite is an open-source Google Maps alternative for iPhone and Android, made for driving. The
 same app, screen for screen and with the same version numbers, on both phones. The map itself is open data (OpenStreetMap, drawn with MapLibre).
@@ -68,16 +68,17 @@ Needs Android 8 or newer.
 ### New versions
 
 Every change merged into `main` builds a new release for both phones automatically on GitHub
-Actions, named after its version (like `v0.7.8`) with a "What's new" list from
+Actions, named after its version (like `v0.8.9`) with a "What's new" list from
 [CHANGELOG.md](CHANGELOG.md).
 
 ## What you get
 
-- 🗺️ **A clean, calm map**: a Waze-like look at night, classic by day, on OpenFreeMap tiles.
-  While you drive it strips down to just roads and names. Live traffic and satellite from the
-  layers button.
+- 🗺️ **A clean, calm map**: dark at night, light by day, on OpenFreeMap tiles. While you drive
+  it strips down to just roads and names, with a bold white route line. Live traffic and
+  satellite from the layers button.
 - 🚘 **Made for driving**: big buttons you can hit in a phone holder, a huge turn banner, a smooth
   3D car arrow, the road you're on under the arrow, and a bottom dock with Map, Saved and Settings.
+  Set off with no route and Kite switches to a driving view by itself, cameras and all.
 - 🔎 **Google search with no account**: suggestions as you type, category chips, ratings,
   open now, sort and filters. Falls back to OpenStreetMap if Google doesn't answer. Paste a
   Google Maps, Waze or Apple Maps link and it opens the place.
@@ -85,16 +86,24 @@ Actions, named after its version (like `v0.7.8`) with a "What's new" list from
   share. Press and hold anything to copy it. Tap the map to look up a spot, or long-press to
   drop a pin.
 - 🚗 **Directions**: drive, bike, walk and public transit, with live traffic times, alternate
-  routes, and avoid tolls or motorways.
+  routes, and avoid tolls or motorways. UK road charges and clean air zones on the way are flagged.
 - 🧭 **Turn-by-turn navigation** with voice, rerouting, arrival time and the speed limit, and
-  it keeps going with the screen off.
+  it keeps going with the screen off. Switch to another route mid-drive, get offered a faster
+  one when traffic changes, and see a trip summary when you arrive.
 - 🚦 **Waze-style driving help**: lane arrows, a roundabout picture with your exit, road signs,
   and speed camera warnings with a chime and a countdown bar. Average speed checks show your
   average against the limit.
-- 📷 **Speed and number plate cameras** from OpenStreetMap on the map.
+- 📷 **Speed, red light and number plate cameras** on the map, from OpenStreetMap and Waze's map
+  together: about 11,000 across the UK.
+- 📥 **Offline maps**: download an area and the map and its cameras still show with no signal.
+- ✨ **Smart search**: ask in your own words ("quiet cafe with parking, open now"). Answered on
+  the phone, or by Google's AI if you add your own free key.
+- 🚙 **Android Auto** (Android): Kite's own map and next turn on the car's screen.
+- 💾 **Backup and import**: one small file with your places, drives and settings to move between
+  phones, and your starred places and lists can be brought in from Google Maps.
 - 🚓 **Live Waze reports (beta)**: police, crashes, hazards, weather, roadworks and closures from Waze
   drivers, on the map and as warnings on your route, plus a police heat map. Pick which ones in
-  **Settings → Waze integration**. Plus a police risk score for the road ahead and police aircraft alerts (from [adsb.lol](https://adsb.lol)), all worked out on your phone.
+  **Settings → Road alerts**. Plus a police risk score for the road ahead and police aircraft alerts (from [adsb.lol](https://adsb.lol)), all worked out on your phone.
 - 🚆 **Transit**: live departure boards at stops and stations, line colours and live delays, from
   [Transitous](https://transitous.org).
 - 🇬🇧 **Great in the UK**: miles and yards, British signs, postcode search, and clockwise
@@ -114,9 +123,13 @@ Actions, named after its version (like `v0.7.8`) with a "What's new" list from
 |:-:|:-:|:-:|:-:|:-:|
 | <img src="docs/screenshots/roundabout.jpg" width="150"> | <img src="docs/screenshots/camalert.jpg" width="150"> | <img src="docs/screenshots/wazealert.jpg" width="150"> | <img src="docs/screenshots/transit.jpg" width="150"> | <img src="docs/screenshots/saved.jpg" width="150"> |
 
-| Light mode | Big text | Departure board | Street View | Settings |
+| Light mode | Faster route | Stations | Street View | Settings |
 |:-:|:-:|:-:|:-:|:-:|
-| <img src="docs/screenshots/light-nav.jpg" width="150"> | <img src="docs/screenshots/big-directions.jpg" width="150"> | <img src="docs/screenshots/board.jpg" width="150"> | <img src="docs/screenshots/streetview.jpg" width="150"> | <img src="docs/screenshots/settings.jpg" width="150"> |
+| <img src="docs/screenshots/light-nav.jpg" width="150"> | <img src="docs/screenshots/faster.jpg" width="150"> | <img src="docs/screenshots/board.jpg" width="150"> | <img src="docs/screenshots/streetview.jpg" width="150"> | <img src="docs/screenshots/settings.jpg" width="150"> |
+
+| Offline maps | Smart search | End a trip | My drives | Backup |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/offline.jpg" width="150"> | <img src="docs/screenshots/smart.jpg" width="150"> | <img src="docs/screenshots/endtrip.jpg" width="150"> | <img src="docs/screenshots/drives.jpg" width="150"> | <img src="docs/screenshots/backup.jpg" width="150"> |
 
 ### On Android
 
@@ -134,7 +147,9 @@ Actions, named after its version (like `v0.7.8`) with a "What's new" list from
 | Search | **Your search text, anonymously**, like a logged-out browser |
 | Tap a place | **An anonymous lookup of that place** for its hours, photos and reviews |
 | Get directions | **Where the trip starts and ends, anonymously.** Turn-by-turn steps come from the open OSRM router |
-| Waze reports (beta, only if you turn them on) | **The map area you're looking at, or your route, anonymously**, sent to Waze (owned by Google) |
+| Speed cameras | **The map area or your route, anonymously**, sent to Waze (owned by Google) for its camera map, and to OpenStreetMap's servers |
+| Live road alerts (beta, only if you turn them on) | **The map area you're looking at, or your route, anonymously**, sent to Waze |
+| Smart search with Google's AI (only if you add your own key) | **What you asked and roughly where the map is**, sent to Google with your key. Without a key it is worked out on the phone |
 | Your saved places, history and settings | **Nothing, ever.** No account, no tracking, no Kite server |
 
 Turn on **Settings → Use Kite without Google** (or pick "Open data only" on first launch) and
@@ -149,6 +164,10 @@ starting from Vela's open-source code. I test it while driving around the UK.
 
 That means the code hasn't been reviewed by an experienced iOS or Android developer. It works well for me,
 but treat it as a beta, and bug reports and pull requests are very welcome.
+
+What it does have: automatic tests on every change, live checks of British junctions and
+cameras, and a safety pass before each bigger release (how keys are stored, what files and links
+Kite will open, and how the builds are made and signed).
 
 ## Credits
 
@@ -188,4 +207,4 @@ Since 0.8.0 Kite is one app for both phones, written once in Kotlin
 
 ## License
 
-GPL-3.0, the same as Vela (Kite uses Vela's code, so it stays GPL). See [LICENSE](LICENSE).
+GPL-3.0, the same as Vela Maps, whose code Kite started from (so it stays GPL). See [LICENSE](LICENSE).

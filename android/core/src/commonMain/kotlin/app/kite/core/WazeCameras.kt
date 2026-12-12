@@ -335,6 +335,8 @@ class WazeCameraStore(private val file: String? = defaultFile) {
         val close = all.filter { it.location.lat in s0..n0 && it.location.lng in w0..e0 }
         if (close.isEmpty()) return emptyList()
         val cum = Geo.cumulative(line)
-        return close.filter { Geo.project(it.location, line, cum).offset <= meters }
+        // Only cameras that could be near the line are measured against it (all of them, on a long drive, took seconds).
+        val corridor = Geo.Corridor(line, meters)
+        return close.filter { corridor.mayHold(it.location) && Geo.project(it.location, line, cum).offset <= meters }
     }
 }
