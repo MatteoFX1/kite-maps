@@ -80,7 +80,7 @@ class OfflineAreaTests {
         assertTrue(a.contains(LatLng(50.9, -1.4)))
         assertFalse(a.contains(LatLng(51.5, -0.1)))
     }
-    @Test fun ukPiecesCoverTheUk() {
+    @Test fun ukLandCoversTheUk() {
         val towns = listOf(50.07 to -5.71, 50.37 to -4.14, 51.45 to -2.59, 51.51 to -0.13, 51.13 to 1.31, 52.63 to 1.30,
             51.48 to -3.18, 51.88 to -5.27, 53.29 to -4.47, 52.48 to -1.90, 53.48 to -2.24, 53.80 to -1.55, 54.97 to -1.61,
             55.77 to -2.01, 54.60 to -3.14, 55.86 to -4.25, 55.95 to -3.19, 57.15 to -2.09, 57.48 to -4.22, 56.82 to -5.11,
@@ -95,8 +95,15 @@ class OfflineAreaTests {
         val n = OfflineMath.tilesAt(50.85, -1.55, 50.98, -1.25, 14)
         assertTrue(n in 100..400, "$n")
         assertFalse(OfflineMath.tooBig(50.85, -1.55, 50.98, -1.25))
-        // All of southern England is too much for one download.
-        assertTrue(OfflineMath.tooBig(50.0, -5.0, 52.0, 1.5))
+        // The whole UK in one frame is fine now: it's fetched in pieces, leaving out the open sea.
+        assertFalse(OfflineMath.tooBig(49.8, -8.3, 61.0, 2.0))
+        val uk = OfflineMath.pieces(49.8, -8.3, 61.0, 2.0)
+        assertTrue(uk.size in 15..80, "${uk.size}")
+        assertTrue(uk.all { OfflineMath.tiles(it[0], it[1], it[2], it[3]) <= OfflineMath.pieceTiles })
+        assertTrue(OfflineMath.bytes(49.8, -8.3, 61.0, 2.0) in 2_000_000_000L..4_500_000_000L, "${OfflineMath.bytes(49.8, -8.3, 61.0, 2.0)}")
+        // A town is still one piece; most of Europe is still too much.
+        assertEquals(1, OfflineMath.pieces(50.85, -1.55, 50.98, -1.25).size)
+        assertTrue(OfflineMath.tooBig(36.0, -10.0, 60.0, 25.0))
         assertTrue(OfflineMath.bytes(50.85, -1.55, 50.98, -1.25) in 62_000_000L..95_000_000L)
         assertEquals("84 MB", OfflineMath.size(84_300_000))
     }

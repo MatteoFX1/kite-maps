@@ -5,9 +5,11 @@ the middle number for big milestones.
 
 ## 0.8.10 (iPhone and Android)
 
-- **Download the whole UK for offline use:** Settings, Offline maps now has "Download the whole
-  UK". It is about 3 GB, so it checks there is room first, fetches the UK in 15 pieces behind one
-  progress bar, and carries on by itself if the connection drops. The cameras come with it.
+- **Offline maps can be much bigger:** the area you choose can now be as big as the whole UK
+  (about 3 GB). Kite fetches a big area in pieces behind the scenes, skips the open sea, checks
+  there is room first, shows one progress bar and tries again by itself if the connection drops.
+- **Downloads keep going in the background:** with the phone locked or another app open. On
+  iPhone (iOS 26) iOS shows the progress itself; on Android a quiet progress line shows.
 - **A Smart button in the search bar:** Smart search now has its own teal button next to the
   microphone. Tap it, then ask in your own words ("good pub with food open now"), or tap one of
   the ideas it shows.

@@ -43,6 +43,10 @@ targets:
         UIBackgroundModes:
           - location
           - audio
+          - processing
+        # Offline maps keep downloading in the background (iOS 26 continued tasks).
+        BGTaskSchedulerPermittedIdentifiers:
+          - app.kitemaps.ios.download.*
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

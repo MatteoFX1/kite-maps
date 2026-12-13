@@ -13,7 +13,7 @@ data class OfflineArea(
     val madeAt: Long,
     /** Which issue of the map's tiles it holds (OpenFreeMap puts out a new one about weekly). */
     val tiles: String? = null,
-    /** Set on the pieces of a bigger download fetched in parts ("uk" for the whole UK), so they show as one. */
+    /** Set on the pieces of a big download fetched in parts (the id of the whole), so they show as one. */
     val group: String? = null,
 ) {
     fun contains(p: LatLng) = p.lat in south..north && p.lng in west..east
@@ -35,8 +35,12 @@ data class OfflineArea(
 object OfflineMath {
     /** The deepest zoom the map's tiles go to; the map draws closer views from these. */
     const val maxZoom = 14
-    /** About 150 km across at the UK's latitude: bigger than that and the download is asked to be zoomed in. */
+    /** About 150 km across at the UK's latitude: bigger than that, a download is fetched in pieces behind the scenes. */
     const val mostTiles = 12_000L
+    /** Each piece of a big download stays under this many tiles, so a dropped connection costs little. */
+    const val pieceTiles = 40_000L
+    /** Bigger than this and the frame asks to zoom in: comfortably more than the whole UK with Ireland. */
+    const val mostTotalTiles = 900_000L
     /** Measured on OpenFreeMap around the UK: town tiles are heavier, country ones far lighter. */
     private const val bytesPerDeepTile = 38_000L
     /** Every download also carries the map's lettering and signs: measured at about 60 MB on a real one. */
@@ -56,13 +60,48 @@ object OfflineMath {
     fun tiles(south: Double, west: Double, north: Double, east: Double): Long =
         (0..maxZoom).sumOf { tilesAt(south, west, north, east, it) }
 
-    fun tooBig(south: Double, west: Double, north: Double, east: Double) = tiles(south, west, north, east) > mostTiles
+    fun tooBig(south: Double, west: Double, north: Double, east: Double) = tiles(south, west, north, east) > mostTotalTiles
 
-    /** A rough size for the download, to show before it starts. */
-    fun bytes(south: Double, west: Double, north: Double, east: Double): Long {
-        val deep = (12..maxZoom).sumOf { tilesAt(south, west, north, east, it) }
-        return fixedBytes + deep * bytesPerDeepTile
+    /** Around the UK, sea with no land piece in it is left out of big downloads. */
+    private val ukRegion = doubleArrayOf(49.5, -8.8, 61.2, 2.2)
+
+    /**
+     * The boxes to fetch for a frame (south, west, north, east each). A small frame is one box. A big
+     * one is cut in halves until each part is a manageable piece; parts in the UK's waters keep only
+     * what overlaps the land pieces in [ukPieces], so open sea isn't fetched tile by tile.
+     */
+    fun pieces(south: Double, west: Double, north: Double, east: Double): List<DoubleArray> {
+        if (tiles(south, west, north, east) <= mostTiles) return listOf(doubleArrayOf(south, west, north, east))
+        val cells = ArrayList<DoubleArray>()
+        fun cut(b: DoubleArray) {
+            if (tiles(b[0], b[1], b[2], b[3]) <= pieceTiles) { cells.add(b); return }
+            val wide = x(b[3], maxZoom) - x(b[1], maxZoom) >= y(b[0], maxZoom) - y(b[2], maxZoom)
+            if (wide) { val m = (b[1] + b[3]) / 2; cut(doubleArrayOf(b[0], b[1], b[2], m)); cut(doubleArrayOf(b[0], m, b[2], b[3])) }
+            else { val m = (b[0] + b[2]) / 2; cut(doubleArrayOf(b[0], b[1], m, b[3])); cut(doubleArrayOf(m, b[1], b[2], b[3])) }
+        }
+        cut(doubleArrayOf(south, west, north, east))
+        val out = ArrayList<DoubleArray>()
+        for (c in cells) {
+            val inUkWaters = c[0] >= ukRegion[0] && c[1] >= ukRegion[1] && c[2] <= ukRegion[2] && c[3] <= ukRegion[3]
+            if (!inUkWaters) { out.add(c); continue }
+            for ((_, p) in ukPieces) {
+                val s = maxOf(c[0], p[0]); val w = maxOf(c[1], p[1]); val n = minOf(c[2], p[2]); val e = minOf(c[3], p[3])
+                if (s < n && w < e) out.add(doubleArrayOf(s, w, n, e))
+            }
+        }
+        return out
     }
+
+    /** A rough size for the download, to show before it starts. Big areas are mostly fields, hills and sea, so lighter per tile. */
+    fun bytes(south: Double, west: Double, north: Double, east: Double): Long {
+        val deep = pieces(south, west, north, east).sumOf { b -> (12..maxZoom).sumOf { tilesAt(b[0], b[1], b[2], b[3], it) } }
+        val perTile = if (deep <= mostTiles) bytesPerDeepTile
+            else maxOf(9_500.0, bytesPerDeepTile * kotlin.math.sqrt(mostTiles.toDouble() / deep)).toLong()
+        return fixedBytes + deep * perTile
+    }
+
+    /** Room to leave free on top of a download, so the phone isn't left full. */
+    const val spareBytes = 500_000_000L
 
     private val issue = Regex("""/planet/([^/]+)/\{z\}""")
 
@@ -87,8 +126,8 @@ object OfflineMath {
     }
 
     /**
-     * The whole UK, cut into land-hugging pieces (south, west, north, east) so no piece is huge
-     * and little sea is fetched. Together they cover Great Britain, its islands and Northern Ireland.
+     * The UK's land, as boxes (south, west, north, east) that hug the coast. Together they cover
+     * Great Britain, its islands and Northern Ireland; big downloads skip the sea outside them.
      */
     val ukPieces: List<Pair<String, DoubleArray>> = listOf(
         "Cornwall and Devon" to doubleArrayOf(49.85, -6.45, 51.30, -2.90),
@@ -107,10 +146,6 @@ object OfflineMath {
         "Orkney and Shetland" to doubleArrayOf(58.70, -3.50, 60.90, -0.70),
         "Northern Ireland" to doubleArrayOf(54.00, -8.20, 55.35, -5.40),
     )
-    /** About how much the whole UK takes on the phone (OpenFreeMap tiles down to street level; sea tiles are tiny). */
-    const val ukBytes = 3_000_000_000L
-    /** Room to leave free on top of the download, so the phone isn't left full. */
-    const val spareBytes = 500_000_000L
 
     const val planet = "https://tiles.openfreemap.org/planet"
     fun tileUrl(issue: String) = "$planet/$issue/{z}/{x}/{y}.pbf"

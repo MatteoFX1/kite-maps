@@ -40,6 +40,12 @@ internal expect fun leaveOutOfBackup(path: String)
 internal expect fun freeBytes(): Long?
 
 /**
+ * Tells the phone a download is going (or has stopped), so it keeps running with the screen
+ * locked or another app open: a progress line on Android, iOS's own progress on iPhone.
+ */
+internal expect fun keepDownloading(active: Boolean, percent: Int, title: String, detail: String)
+
+/**
  * Offline maps: areas of the map kept on the phone, so the map and its cameras still show with
  * no signal. MapLibre does the downloading and the keeping; this names the areas, shows how far
  * each has got, and keeps the cameras for them.
@@ -73,7 +79,7 @@ object OfflineMaps {
     private var watching: Job? = null
     private val live = LinkedHashMap<OfflinePack, Row>()
     private val resumed = HashSet<OfflinePack>()
-    /** Camera lookups for new downloads go one at a time, so the whole UK's pieces don't crowd the servers. */
+    /** Camera lookups for new downloads go one at a time, so a big download's pieces don't crowd the servers. */
     private val cameraTurn = Mutex()
     private val storage: OfflineStorage? get() = runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
 
@@ -111,7 +117,22 @@ object OfflineMaps {
         scope.launch { loadCameras() }
     }
 
-    private fun publish() { rows = live.values.sortedBy { it.area.madeAt } }
+    private fun publish() {
+        rows = live.values.sortedBy { it.area.madeAt }
+        val going = rows.filter { it.state == State.WAITING || it.state == State.DOWNLOADING || it.state == State.PAUSED }
+        val active = going.isNotEmpty()
+        val names = going.map { it.area.group ?: it.area.id }.distinct()
+        // The pieces of the downloads still going, done ones included, so the bar doesn't jump back.
+        val all = rows.filter { (it.area.group ?: it.area.id) in names }
+        val percent = if (all.isEmpty()) 100 else all.sumOf { it.percent } / all.size
+        val detail = going.firstOrNull()?.area?.name?.let { "$it · $percent%" } ?: ""
+        if (active != shownActive || percent != shownPercent) {
+            shownActive = active; shownPercent = percent
+            runCatching { keepDownloading(active, percent, "Downloading offline map", detail) }
+        }
+    }
+    private var shownActive = false
+    private var shownPercent = -1
 
     private fun rowOf(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row = when (p) {
         is DownloadProgress.Healthy -> {
@@ -136,41 +157,38 @@ object OfflineMaps {
         OfflineMath.issue(Http.getOrNull(OfflineMath.planet, client = Http.client(15))?.takeIf { it.ok }?.let { Json.obj(it.body) })
     }
 
-    /** Starts downloading the box. Null when it began, else what to tell the person. */
-    suspend fun download(name: String, south: Double, west: Double, north: Double, east: Double): String? =
-        start { issue -> listOf(OfflineArea("a${nowMillis()}", name, south, west, north, east, nowMillis(), issue)) }
-
-    /** The whole UK is on the phone, or on its way. */
-    val hasUk: Boolean get() = rows.any { it.area.group == UK }
-    const val UK = "uk"
-
-    /**
-     * Not enough room for the whole UK: what to tell the person, or null when it fits (or the
-     * phone won't say, then MapLibre stops by itself if it runs out).
-     */
-    fun ukRoomProblem(): String? {
+    /** Not enough room for a download of about [bytes]: what to tell the person, or null when it fits (or the phone won't say). */
+    fun roomProblem(bytes: Long): String? {
         val free = runCatching { freeBytes() }.getOrNull() ?: return null
-        val need = OfflineMath.ukBytes + OfflineMath.spareBytes
-        return if (free >= need) null else "The whole UK needs about ${OfflineMath.size(need)} free. This phone has ${OfflineMath.size(free)}. Free up some space, or download just the areas you drive."
+        val need = bytes + OfflineMath.spareBytes
+        return if (free >= need) null else "This needs about ${OfflineMath.size(need)} free and the phone has ${OfflineMath.size(free)}. Free up some space, or choose a smaller area."
     }
 
-    /** Starts the whole UK, in pieces. Null when it began, else what to tell the person. */
-    suspend fun downloadUk(): String? {
-        ukRoomProblem()?.let { return it }
+    /**
+     * Starts downloading the box. Null when it began, else what to tell the person. A big box (a
+     * county, a country) is fetched in pieces behind the scenes, shown as one line.
+     */
+    suspend fun download(name: String, south: Double, west: Double, north: Double, east: Double): String? {
+        roomProblem(OfflineMath.bytes(south, west, north, east))?.let { return it }
+        val boxes = OfflineMath.pieces(south, west, north, east)
         val at = nowMillis()
-        return start { issue ->
-            OfflineMath.ukPieces.mapIndexed { i, (name, b) -> OfflineArea("uk$at-$i", name, b[0], b[1], b[2], b[3], at + i, issue, UK) }
+        val group = if (boxes.size > 1) "g$at" else null
+        return start(OfflineArea(group ?: "a$at", name, south, west, north, east, at)) { issue ->
+            boxes.mapIndexed { i, b -> OfflineArea(if (group == null) "a$at" else "$group-$i", name, b[0], b[1], b[2], b[3], at, issue, group) }
         }
     }
 
-    private suspend fun start(make: (String) -> List<OfflineArea>): String? {
+    /** [whole] is the full box, for its cameras; [make] gives the pieces to fetch for a map issue. */
+    private suspend fun start(whole: OfflineArea, make: (String) -> List<OfflineArea>): String? {
         val st = storage ?: return "Offline maps couldn't start on this phone."
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         val areas = make(issue)
         try {
             for (area in areas) st.resume(st.create(definition(area), area.encode()))
             // Older downloads holding an earlier issue come along, so the whole map stays on one.
-            for (row in rows) if (row.area.tiles != issue) renew(st, row, issue)
+            val old = rows.filter { it.area.tiles != issue }
+            for (row in old) renew(st, row, issue)
+            for (w in wholes(old)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -179,7 +197,7 @@ object OfflineMaps {
         AppSettings.offlineIssue = issue
         needsUpdate = false
         keepStyle()
-        for (area in areas) scope?.launch { fetchCameras(area) }
+        scope?.launch { fetchCameras(whole) }
         return null
     }
 
@@ -187,7 +205,13 @@ object OfflineMaps {
         val a = row.area.copy(tiles = issue, madeAt = nowMillis())
         st.resume(st.create(definition(a), a.encode()))
         st.delete(row.pack)
-        scope?.launch { fetchCameras(a) }
+    }
+
+    /** One area per download: a single box as it is, the pieces of a big one as their whole (named by the group). */
+    private fun wholes(list: List<Row>): List<OfflineArea> = list.groupBy { it.area.group ?: it.area.id }.map { (key, part) ->
+        val a = part.map { it.area }
+        if (a.size == 1 && a[0].group == null) a[0]
+        else a[0].copy(id = key, south = a.minOf { it.south }, west = a.minOf { it.west }, north = a.maxOf { it.north }, east = a.maxOf { it.east })
     }
 
     /** Fetches every download again in the newest issue. Null when it began, else what went wrong. */
@@ -195,7 +219,9 @@ object OfflineMaps {
         val st = storage ?: return "Offline maps couldn't start on this phone."
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         try {
-            for (row in rows) renew(st, row, issue)
+            val all = rows
+            for (row in all) renew(st, row, issue)
+            for (w in wholes(all)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -218,8 +244,11 @@ object OfflineMaps {
         loadCameras()
     }
 
-    /** Removes every piece of a download made in parts (the whole UK). */
-    suspend fun remove(rows: List<Row>) { for (r in rows) remove(r) }
+    /** Removes a download, every piece of it if it was fetched in parts. */
+    suspend fun remove(rows: List<Row>) {
+        rows.mapNotNull { it.area.group }.distinct().forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
+        for (r in rows) remove(r)
+    }
 
     /** A copy of the base style in the lasting folder: with no signal, the map is built from it. */
     private fun keepStyle() {
@@ -303,7 +332,7 @@ object OfflineMaps {
         if (found.isNotEmpty()) { withContext(Dispatchers.Default) { Disk.write(cameraFile(a.id), encodeCameras(found.values.toList())) }; loadCameras() }
     }
 
-    /** A name for the area around [center]: the town, or the county for a wide one. */
+    /** A name for the area around [center]: the town, the county, the nation (England...) or the country, by its width. */
     suspend fun nameFor(center: LatLng, widthMeters: Double): String {
         val r = withContext(Dispatchers.Default) {
             Http.getOrNull("https://photon.komoot.io/reverse?lat=${center.lat.plain()}&lon=${center.lng.plain()}&limit=1", mapOf("User-Agent" to UA), Http.client(8))
@@ -312,6 +341,11 @@ object OfflineMaps {
         fun s(k: String) = p?.get(k) as? String
         val town = s("city") ?: s("town") ?: s("village") ?: s("district")
         val county = s("county") ?: s("state")
-        return (if (widthMeters > 45_000) county ?: town else town ?: county) ?: "Offline area"
+        return when {
+            widthMeters > 450_000 -> s("country")
+            widthMeters > 150_000 -> s("state") ?: county
+            widthMeters > 45_000 -> county ?: town
+            else -> town ?: county
+        } ?: town ?: county ?: "Offline area"
     }
 }

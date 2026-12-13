@@ -17,6 +17,8 @@ struct KiteApp: App {
         PhoneAi.shared.bridge = PhoneAI()
         // Your own Google key for Smart search is kept in the iPhone's Keychain.
         SecretStore.shared.bridge = KeychainSecrets()
+        // Offline maps keep downloading with the iPhone locked or in another app.
+        BackgroundDownload.shared.keeper = BackgroundDownloads()
         // Kite swiped away for good: a trip under way ends by itself, and the lock screen's next
         // turn goes with it (waited for briefly, as iOS is about to stop the app).
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
