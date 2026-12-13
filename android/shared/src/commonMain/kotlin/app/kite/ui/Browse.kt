@@ -221,7 +221,7 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (model.query.isEmpty()) Text(when {
                 listening -> "Listening\u2026"
-                model.smartMode -> "Ask in your own words\u2026"
+                model.smartMode -> "Ask in your words\u2026"
                 else -> "Where to?"
             }, fontSize = 19.sp, fontWeight = FontWeight.Medium, color = if (model.smartMode) Vela.accentText(dark) else Vela.muted(dark),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -243,6 +243,8 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
                 Box(Modifier.size(48.dp).clip(CircleShape).tap { model.clearSearch(); unfocus() }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Close, "Clear search", tint = primaryText, modifier = Modifier.size(22.dp))
                 }
+            // Smart mode: the words get the room, so the microphone steps aside.
+            model.smartMode -> {}
             else -> Box(Modifier.size(48.dp).clip(CircleShape).tap {
                 unfocus()
                 // Phones without Google (like GrapheneOS) may have no speech service at all: say so plainly.
