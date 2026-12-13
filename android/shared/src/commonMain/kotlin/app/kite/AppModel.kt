@@ -184,7 +184,7 @@ class AppModel {
     var mapWidthDp = 400f
     var mapHeightDp = 800f
     /** Moves the nav arrow and camera every frame between GPS fixes. */
-    val glide = NavGlide()
+    val glide = NavGlide().also { g -> g.cruiseFollowing = { browseFollowing } }
     private var routesRequest = 0
     private var transitRequest = 0
     private var transitLoadedAt = 0L
@@ -1055,6 +1055,7 @@ class AppModel {
         cruise?.let { c ->
             if (directions != null || selected != null || results.isNotEmpty()) { endCruise(); return }
             c.handle(f)
+            cruiseCamera(f, jump = false)
             mapTick++
             return
         }
@@ -1085,8 +1086,21 @@ class AppModel {
         browseFollowing = true
         showLayers = false
         c.handle(f)
-        followBrowse(f, entering = true)
+        cruiseCamera(f, jump = true)
         mapTick++
+    }
+
+    /**
+     * The driving view with no route: the car low on the screen like on a trip, gliding between fixes.
+     * In town the same closeness as always (the glide's 240 m equals the old 190 m, as it zooms in a
+     * little on the tilted map); faster than about 30 mph it pulls back with speed the way a trip does,
+     * to about 420 m at 70 mph, so more of the road ahead shows (Matteo's pick B, 2026-12-13).
+     */
+    private fun cruiseCamera(f: Fix, jump: Boolean) {
+        // Called even while the map is moved by hand: the car keeps moving, only the camera stays put.
+        val trip = NavZoom.view(f.speed, null, null, driving = true).applying(settings.mapZoom, browseLook)
+        glide.look = browseLook
+        glide.cruise(f, max(240.0 * settings.mapZoom.scale, trip.across * 1.3), trip.pitch, jump)
     }
 
     /** Back to the map; [closed] is the ✕, which keeps it away until the next stop. */
@@ -1097,6 +1111,7 @@ class AppModel {
         movingSince = null
         if (closed) { cruiseClosed = true; cruiseClosedStill = null }
         if (nav == null) {
+            glide.stop()
             location.setNavigating(false)
             browseLook = MapLook.NORTH
             browseFollowing = false
@@ -1109,7 +1124,7 @@ class AppModel {
         if (cruise == null) return
         val f = location.last ?: return
         browseFollowing = true
-        followBrowse(f, entering = true)
+        cruiseCamera(f, jump = false)
     }
 
     /** The next turn and arrival time on the lock screen: Android's drive notification, the iPhone's Live Activity. */
@@ -1175,6 +1190,7 @@ class AppModel {
     private fun followBrowse(f: Fix, entering: Boolean) {
         val m = map ?: return
         if (!browseFollowing || browseLook == MapLook.NORTH || nav != null) return
+        if (cruise != null) { if (entering) cruiseCamera(f, jump = false); return }
         if (!entering && (selected != null || results.isNotEmpty() || directions != null)) return
         val course = if (f.courseKnown && f.speed > 2) f.course else m.cameraPosition.bearing
         val tilted = browseLook == MapLook.TILTED

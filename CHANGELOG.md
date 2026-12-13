@@ -13,6 +13,10 @@ the middle number for big milestones.
 - **A Smart button in the search bar:** Smart search now has its own teal button next to the
   microphone. Tap it, then ask in your own words ("good pub with food open now"), or tap one of
   the ideas it shows.
+- **Better "just driving" view (no route):** the car arrow now sits low on the screen like on a
+  trip, so you see much more of the road ahead, and it glides smoothly instead of jumping. Above
+  about 30 mph the map pulls back a little to show further ahead. The soft circle under the arrow
+  is gone, and cameras stacked on the same spot show as one pin while driving.
 
 ## 0.8.9 (iPhone and Android)
 

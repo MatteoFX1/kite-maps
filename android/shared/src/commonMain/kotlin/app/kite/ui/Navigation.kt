@@ -121,26 +121,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val h = maxHeight
         val w = maxWidth
-        // The car, while the camera follows it: always at the same spot, pointing up the screen and
-        // lying flat on the tilted map.
-        // In 2D it lies round, and north up it moves up to the middle and turns the way you're going.
-        if (model.glide.carOnScreen) {
-            val puck = remember(dark) { MapIcons.puck(dark) }
-            val density = LocalDensity.current
-            // The disc sits on a soft teal circle that lies flat on the map with it.
-            Box(Modifier.fillMaxWidth().offset {
-                IntOffset(0, with(density) { (NavGlide.carY(h.value, model.glide.carNorth).dp - 92.dp).roundToPx() })
-            }, contentAlignment = Alignment.TopCenter) {
-                Box(Modifier.size(184.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { scaleY = model.glide.carSquash }.clip(CircleShape)
-                        .background((if (dark) Color(0xFF6AD2C0) else Color(0xFF19B5A2)).copy(alpha = 0.13f)))
-                    Image(puck, null, Modifier.size(80.dp).graphicsLayer {
-                        scaleY = model.glide.carSquash
-                        rotationZ = model.glide.carTurn
-                    })
-                }
-            }
-        }
+        FollowCar(model, h)
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
         Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1340,4 +1321,30 @@ fun detourColor(s: Double): Color = when {
     s < 180 -> Vela.open
     s < 600 -> hex(0xE37400)
     else -> Vela.closed
+}
+
+/**
+ * The car, while the camera follows it: always at the same spot, pointing up the screen and lying
+ * flat on the tilted map. In 2D it lies round, and north up it moves up to the middle and turns the
+ * way you're going. [halo] is the soft teal circle under it on a trip; the driving view with no route
+ * leaves it off (Matteo's pick, 2026-12-13).
+ */
+@Composable
+fun FollowCar(model: AppModel, h: androidx.compose.ui.unit.Dp, halo: Boolean = true) {
+    if (!model.glide.carOnScreen) return
+    val dark = LocalDark.current
+    val puck = remember(dark) { MapIcons.puck(dark) }
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxWidth().offset {
+        IntOffset(0, with(density) { (NavGlide.carY(h.value, model.glide.carNorth).dp - 92.dp).roundToPx() })
+    }, contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.size(184.dp), contentAlignment = Alignment.Center) {
+            if (halo) Box(Modifier.fillMaxSize().graphicsLayer { scaleY = model.glide.carSquash }.clip(CircleShape)
+                .background((if (dark) Color(0xFF6AD2C0) else Color(0xFF19B5A2)).copy(alpha = 0.13f)))
+            Image(puck, null, Modifier.size(80.dp).graphicsLayer {
+                scaleY = model.glide.carSquash
+                rotationZ = model.glide.carTurn
+            })
+        }
+    }
 }

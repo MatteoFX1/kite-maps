@@ -225,7 +225,11 @@ class KiteMap(private val model: AppModel) {
     }
 
     /** Any move of the map by hand while navigating stops following the car. */
-    fun gestureMove() { model.nav?.let { if (it.following) it.following = false } }
+    fun gestureMove() {
+        model.nav?.let { if (it.following) it.following = false }
+        // A pinch in the driving view with no route stops following too (Re-centre brings it back).
+        if (model.nav == null && model.cruise != null && model.browseFollowing) model.browseFollowing = false
+    }
 
     private var lastMeKey = ""
 
@@ -239,15 +243,15 @@ class KiteMap(private val model: AppModel) {
         val moving = f.courseKnown && f.speed > 2.5
         val compass = LocationService.heading?.takeIf { !moving && elapsedRealtime() - LocationService.headingAt < 5_000 }
         val wide = Compass.wide(LocationService.headingAccuracy)
-// The driving view with no route shows the same car disc as a trip does.
-        val car = show && model.cruise != null && moving
+        // The driving view with no route shows the same car disc as a trip does, moved by the glide
+        // (stopped at lights too, so the car never turns back into the blue dot mid-drive).
+        val car = show && model.cruise != null
         val key = if (show) fmt("%.6f,%.6f,%.0f,%.0f,%.0f,%s,%s", f.lat, f.lng, f.accuracy, if (f.courseKnown) f.course else -1.0, compass ?: -1.0, wide, car) else ""
         if (key == lastMeKey) return
         lastMeKey = key
         if (!show) { setShape(st, "vela-me", emptyList()); return }
         if (car) {
             setShape(st, "vela-me", emptyList())
-            setShape(st, NavGlide.PUCK, listOf(point(f.coord, mapOf("bearing" to f.course))))
             lastPuckKey = "cruise"
             return
         }
@@ -654,7 +658,14 @@ class KiteMap(private val model: AppModel) {
         updateHeat()
         renderMine(style)
         if (s.transitLines) loadRail(m)
+        // While driving the camera glides every frame and may never come to rest, so the cameras for
+        // the road ahead are also fetched every 10 seconds (each piece of map only once).
+        if (driving && elapsedRealtime() - drivingLoadAt > 10_000) {
+            drivingLoadAt = elapsedRealtime()
+            loadCameras(m); loadWazeCameras(m)
+        }
     }
+    private var drivingLoadAt = 0L
 
     /**
      * The road's name on the road ahead: 40 to 220 m along the route while navigating (left off
@@ -736,7 +747,9 @@ class KiteMap(private val model: AppModel) {
         val waze = s.speedCameras && s.wazeCamerasOn
         // While driving, only what's on your way stands out: everything off the route fades back.
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
-        val key = "${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
+        // Driving with or without a route: cameras stacked on one spot show as one pin.
+        val tidy = driving || model.cruise != null
+        val key = "$tidy"${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
         if (key == lastCameraKey) return
         lastCameraKey = key
         // The cameras kept with offline maps show with or without signal; ones just read from the network win.
@@ -750,6 +763,7 @@ class KiteMap(private val model: AppModel) {
         }
         val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
+            .let { if (tidy) onePinPerSpot(it) else it }
         val cum = if (line.size >= 2) measure(line) else null
         // Thousands of cameras against a long route: only those that could be beside it are measured.
         val corridor = if (cum != null) Geo.Corridor(line, 40.0) else null
@@ -767,6 +781,31 @@ class KiteMap(private val model: AppModel) {
             }
         }
         setShape(style, "vela-cameras", features)
+    }
+
+    /**
+     * Speed and red light cameras of one kind within about 40 m of each other (both ways at a junction,
+     * one camera on both maps) become one pin, so they don't stack up on top of each other.
+     * Plate cameras stay one each, as each opens its own details.
+     */
+    private fun onePinPerSpot(list: List<RoadCamera>): List<RoadCamera> {
+        val cell = 0.0008
+        val kept = ArrayList<RoadCamera>(list.size)
+        val grid = HashMap<Long, MutableList<RoadCamera>>()
+        fun key(y: Int, x: Int) = y.toLong() * 4_000_000L + x
+        for (cam in list) {
+            if (cam.kind == RoadCamera.Kind.PLATE) { kept.add(cam); continue }
+            val y = floor(cam.location.lat / cell).toInt(); val x = floor(cam.location.lng / cell).toInt()
+            var near = false
+            loop@ for (dy in -1..1) for (dx in -1..1) {
+                val others = grid[key(y + dy, x + dx)] ?: continue
+                if (others.any { it.kind == cam.kind && it.location.distanceTo(cam.location) < 40 }) { near = true; break@loop }
+            }
+            if (near) continue
+            grid.getOrPut(key(y, x)) { mutableListOf() }.add(cam)
+            kept.add(cam)
+        }
+        return kept
     }
 
     private fun renderSignals(style: Style) {

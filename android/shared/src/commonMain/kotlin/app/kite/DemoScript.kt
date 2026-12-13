@@ -313,6 +313,23 @@ object DemoScript {
                 return
             }
             "locationoff" -> return
+            "cruise" -> {
+                // Driving with no route: along the A33 (Mountbatten Way, Southampton) at about 38 mph,
+                // so the driving view starts by itself and the car glides low on the screen.
+                AppSettings.autoDrive = true
+                val road = listOf(LatLng(50.90531, -1.41638), LatLng(50.90555, -1.41696), LatLng(50.90625, -1.41819), LatLng(50.90666, -1.41902), LatLng(50.90685, -1.41962), LatLng(50.90688, -1.42136), LatLng(50.90703, -1.42268), LatLng(50.90725, -1.42372), LatLng(50.90772, -1.42522), LatLng(50.90900, -1.42872), LatLng(50.90922, -1.42918), LatLng(50.90947, -1.42954), LatLng(50.91022, -1.43033), LatLng(50.91043, -1.43057), LatLng(50.91082, -1.43115), LatLng(50.91148, -1.43262), LatLng(50.91182, -1.43353), LatLng(50.91206, -1.43427), LatLng(50.91263, -1.43614), LatLng(50.91289, -1.43748), LatLng(50.91306, -1.43948), LatLng(50.91315, -1.44189), LatLng(50.91323, -1.44346), LatLng(50.91330, -1.44439), LatLng(50.91348, -1.44620), LatLng(50.91367, -1.44759), LatLng(50.91393, -1.44898), LatLng(50.91420, -1.45020), LatLng(50.91444, -1.45111))
+                val cum = Geo.cumulative(road)
+                LocationService.simulating = true
+                var along = 0.0
+                while (along < cum.last() - 20) {
+                    val here = Geo.point(road, along, cum)
+                    val course = Geo.bearing(here, Geo.point(road, along + 15, cum))
+                    LocationService.inject(Fix(here.lat, here.lng, 5.0, 17.0, course, 0.0, nowMillis()))
+                    along += 17.0
+                    delay(1000)
+                }
+                return
+            }
             "drive", "drivewrong" -> {
                 // A test drive: Reading town centre to the stadium, the car moved along the route
                 // second by second; "drivewrong" leaves the route halfway to check it finds a new one.

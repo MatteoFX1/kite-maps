@@ -26,12 +26,15 @@ import app.kite.*
 private fun hex(v: Long) = Color(0xFF000000 or v)
 
 /**
- * The driving view with no route: the warning card up top (a speed camera or a Waze report), the
- * speed sign bottom left, and one slim bar with ✕. The road's name is written on the road itself.
+ * The driving view with no route: the car low on the screen, the warning card up top (a speed camera
+ * or a Waze report), the speed sign bottom left, and one slim bar with ✕. The road's name is written
+ * on the road itself.
  */
 @Composable
 fun CruiseOverlay(model: AppModel, cruise: Cruise) {
     val dark = LocalDark.current
+    // The car low on the screen, like on a trip, so the road ahead fills the view; no teal circle under it.
+    BoxWithConstraints(Modifier.fillMaxSize()) { FollowCar(model, maxHeight, halo = false) }
     Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val cam = cruise.cameraAhead
