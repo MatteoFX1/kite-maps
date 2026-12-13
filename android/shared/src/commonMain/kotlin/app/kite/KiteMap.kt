@@ -749,7 +749,7 @@ class KiteMap(private val model: AppModel) {
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
         // Driving with or without a route: cameras stacked on one spot show as one pin.
         val tidy = driving || model.cruise != null
-        val key = "$tidy"${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
+        val key = "$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
         if (key == lastCameraKey) return
         lastCameraKey = key
         // The cameras kept with offline maps show with or without signal; ones just read from the network win.
