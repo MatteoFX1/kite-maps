@@ -3,6 +3,21 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.10 (iPhone and Android)
+
+- **Offline maps can be much bigger:** the area you choose can now be as big as the whole UK
+  (about 3 GB). Kite fetches a big area in pieces behind the scenes, skips the open sea, checks
+  there is room first, shows one progress bar and tries again by itself if the connection drops.
+- **Downloads keep going in the background:** with the phone locked or another app open. On
+  iPhone (iOS 26) iOS shows the progress itself; on Android a quiet progress line shows.
+- **A Smart button in the search bar:** Smart search now has its own teal button next to the
+  microphone. Tap it, then ask in your own words ("good pub with food open now"), or tap one of
+  the ideas it shows.
+- **Better "just driving" view (no route):** the car arrow now sits low on the screen like on a
+  trip, so you see much more of the road ahead, and it glides smoothly instead of jumping. Above
+  about 30 mph the map pulls back a little to show further ahead. The soft circle under the arrow
+  is gone, and cameras stacked on the same spot show as one pin while driving.
+
 ## 0.8.9 (iPhone and Android)
 
 A full check and a safety pass before telling more people about Kite. Nothing looks different.

@@ -14,3 +14,23 @@ internal actual fun leaveOutOfBackup(path: String) {
     platform.Foundation.NSURL.fileURLWithPath(path)
         .setResourceValue(platform.Foundation.NSNumber(bool = true), forKey = platform.Foundation.NSURLIsExcludedFromBackupKey, error = null)
 }
+
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+internal actual fun freeBytes(): Long? {
+    val key = platform.Foundation.NSURLVolumeAvailableCapacityForImportantUsageKey
+    val values = platform.Foundation.NSURL.fileURLWithPath(filesDir()).resourceValuesForKeys(listOf(key), null)
+    return (values?.get(key) as? platform.Foundation.NSNumber)?.longLongValue
+}
+
+/** The iPhone side that asks iOS to let a download carry on in the background (Swift: BackgroundDownloads). */
+interface DownloadKeeper {
+    fun update(active: Boolean, percent: Int, title: String, detail: String)
+}
+
+object BackgroundDownload {
+    var keeper: DownloadKeeper? = null
+}
+
+internal actual fun keepDownloading(active: Boolean, percent: Int, title: String, detail: String) {
+    runCatching { BackgroundDownload.keeper?.update(active, percent, title, detail) }
+}

@@ -45,7 +45,7 @@ fun OfflineSettings(model: AppModel) {
     val dark = LocalDark.current
     val rows = OfflineMaps.rows
     var message by remember { mutableStateOf<String?>(null) }
-    var removing by remember { mutableStateOf<OfflineMaps.Row?>(null) }
+    var removing by remember { mutableStateOf<OfflineEntry?>(null) }
     var updating by remember { mutableStateOf(false) }
 
     SettingsGroup(footer = "With no signal, Kite still shows the map and the cameras inside the areas you keep. Working out a new route still needs signal.") {
@@ -59,23 +59,24 @@ fun OfflineSettings(model: AppModel) {
 
     if (rows.isNotEmpty()) {
         SettingsGroup("On this phone") {
-            rows.forEachIndexed { i, row ->
+            OfflineEntry.of(rows).forEachIndexed { i, entry ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = 16.dp))
-                Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).tap { if (row.state == OfflineMaps.State.ERROR) OfflineMaps.retry(row) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).tap { entry.rows.filter { it.state == OfflineMaps.State.ERROR }.forEach { OfflineMaps.retry(it) } }
                     .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(row.area.name, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText)
-                        val status = when (row.state) {
-                            OfflineMaps.State.DONE -> "Ready · ${OfflineMath.size(row.bytes)}"
-                            OfflineMaps.State.DOWNLOADING -> "Downloading · ${row.percent}%"
+                        Text(entry.name, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText)
+                        val status = when (entry.state) {
+                            OfflineMaps.State.DONE -> "Ready · ${OfflineMath.size(entry.bytes)}"
+                            OfflineMaps.State.DOWNLOADING -> "Downloading · ${entry.percent}%" +
+                                (if (entry.rows.size > 1) " · ${OfflineMath.size(entry.bytes)}" else "")
                             OfflineMaps.State.ERROR -> "Stopped. Tap to carry on"
                             else -> "Starting"
                         }
-                        Text(status, fontSize = KType.footnote, color = if (row.state == OfflineMaps.State.ERROR) (if (dark) Vela.closedDark else Vela.closed) else secondaryText)
-                        if (row.state != OfflineMaps.State.DONE) LinearProgressIndicator(progress = { row.percent / 100f },
+                        Text(status, fontSize = KType.footnote, color = if (entry.state == OfflineMaps.State.ERROR) (if (dark) Vela.closedDark else Vela.closed) else secondaryText)
+                        if (entry.state != OfflineMaps.State.DONE) LinearProgressIndicator(progress = { entry.percent / 100f },
                             modifier = Modifier.fillMaxWidth().padding(end = 8.dp).height(6.dp).clip(CircleShape), color = Vela.accent(dark), trackColor = secondaryText.copy(alpha = 0.2f), gapSize = 0.dp, drawStopIndicator = {})
                     }
-                    Box(Modifier.size(52.dp).clip(CircleShape).tap { removing = row }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(52.dp).clip(CircleShape).tap { removing = entry }, contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Delete, "Remove", tint = secondaryText)
                     }
                 }
@@ -91,12 +92,33 @@ fun OfflineSettings(model: AppModel) {
         }
     }
 
-    removing?.let { row ->
+    removing?.let { entry ->
         AlertDialog(onDismissRequest = { removing = null },
-            title = { Text("Remove ${row.area.name}?") },
+            title = { Text("Remove ${entry.name}?") },
             text = { Text("The map of this area will need signal again.") },
-            confirmButton = { TextButton({ removing = null; model.scope.launch { OfflineMaps.remove(row) } }) { Text("Remove") } },
+            confirmButton = { TextButton({ removing = null; model.scope.launch { OfflineMaps.remove(entry.rows) } }) { Text("Remove") } },
             dismissButton = { TextButton({ removing = null }) { Text("Keep") } })
+    }
+}
+
+/** What the list shows: one download, with every piece of a big one as one line. */
+class OfflineEntry(val name: String, val rows: List<OfflineMaps.Row>) {
+    val state: OfflineMaps.State = when {
+        rows.all { it.state == OfflineMaps.State.DONE } -> OfflineMaps.State.DONE
+        rows.any { it.state == OfflineMaps.State.ERROR } -> OfflineMaps.State.ERROR
+        rows.any { it.state == OfflineMaps.State.DOWNLOADING || it.state == OfflineMaps.State.DONE } -> OfflineMaps.State.DOWNLOADING
+        else -> OfflineMaps.State.WAITING
+    }
+    val percent: Int = if (state == OfflineMaps.State.DONE) 100 else (rows.sumOf { it.percent } / rows.size.coerceAtLeast(1)).coerceAtMost(99)
+    val bytes: Long = rows.sumOf { it.bytes }
+
+    companion object {
+        /** Single downloads stay as they are; pieces of one bigger download become one line, where its first piece sits. */
+        fun of(rows: List<OfflineMaps.Row>): List<OfflineEntry> =
+            rows.groupBy { it.area.group ?: "one:" + it.area.id }.map { (key, list) ->
+                if (key.startsWith("one:")) OfflineEntry(list[0].area.name, list)
+                else OfflineEntry(list[0].area.name, list)
+            }
     }
 }
 
@@ -154,8 +176,11 @@ fun OfflinePicker(model: AppModel) {
             Text(error ?: when {
                 busy -> "Starting the download"
                 a == null -> "Getting the map ready"
-                tooBig -> "That's too big for one download. Zoom in a little."
-                else -> "About ${OfflineMath.size(OfflineMath.bytes(a[0], a[1], a[2], a[3]))}. Best on Wi-Fi. It carries on while you use Kite."
+                tooBig -> "That's bigger than Kite can keep. Zoom in a little."
+                else -> OfflineMath.bytes(a[0], a[1], a[2], a[3]).let { b ->
+                    if (b < 1_000_000_000L) "About ${OfflineMath.size(b)}. Best on Wi-Fi. It carries on while you use Kite."
+                    else "About ${OfflineMath.size(b)}, so use Wi-Fi. It can take an hour or more, and keeps going with the phone locked."
+                }
             }, fontSize = KType.subheadline, color = if (error != null || tooBig) (if (dark) Vela.closedDark else Vela.closed) else secondaryText)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Cancel", Icons.Filled.Close, modifier = Modifier.weight(1f)) { if (!busy) leave() }

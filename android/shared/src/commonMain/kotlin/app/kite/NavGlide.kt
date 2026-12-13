@@ -63,6 +63,10 @@ class NavGlide {
     }
 
     private var nav: Navigator? = null
+    /** Driving with no route: no line to roll along, the camera just follows the car ahead of it. */
+    private var cruising = false
+    /** While cruising: whether the camera follows the car (false once the map is moved by hand). */
+    var cruiseFollowing: () -> Boolean = { true }
     private var running = false
     private var lastFrame = 0L
 
@@ -102,6 +106,7 @@ class NavGlide {
     /** Called on every GPS fix while navigating. */
     fun fix(n: Navigator, loc: Fix, across: Double, pitch: Double = 50.0, jump: Boolean) {
         nav = n
+        cruising = false
         val p = n.progress
         val poly = n.route.polyline
         if (poly.size != line.size || poly.firstOrNull() != line.firstOrNull() || poly.lastOrNull() != line.lastOrNull()) {
@@ -130,8 +135,36 @@ class NavGlide {
         if (jump) step(0.0)
     }
 
+    /**
+     * Called on every GPS fix while driving with no route: the same glide and the same car spot low on
+     * the screen as on a trip, so the road ahead fills the view.
+     */
+    fun cruise(loc: Fix, across: Double, pitch: Double, jump: Boolean) {
+        nav = null
+        if (!cruising) { cruising = true; line = emptyList(); cum = DoubleArray(1); shownAlong = null }
+        onRoute = false
+        fixAt = nanoNow()
+        fixAlong = 0.0
+        fixCoord = loc.coord
+        fixSpeed = if (loc.speed > 0.5) loc.speed else 0.0
+        fixCourse = if (loc.courseKnown && loc.speed > 2) loc.course else -1.0
+        fixBearing = if (fixCourse >= 0) fixCourse else shownBearing
+        targetAcross = across
+        targetPitch = pitch
+        if (jump || shownCoord == null) {
+            shownCoord = fixCoord
+            shownBearing = fixBearing
+            shownAcross = across
+            shownPitch = pitch
+            northBlend = if (look == MapLook.NORTH) 1.0 else 0.0
+        }
+        start()
+        if (jump) step(0.0)
+    }
+
     fun stop() {
         loop?.cancel(); loop = null
+        cruising = false
         running = false
         nav = null
         shownAlong = null
@@ -168,7 +201,8 @@ class NavGlide {
 
     private fun step(dt: Double) {
         val n = nav; val m = map
-        if (n == null || m == null) { stop(); return }
+        if ((n == null && !cruising) || m == null) { stop(); return }
+        val following = n?.following ?: cruiseFollowing()
         val ahead = fixSpeed * min(2.0, max(0.0, (nanoNow() - fixAt) / 1e9))
         val k = if (dt == 0.0) 1.0 else 1 - exp(-dt / 0.35)
 
@@ -201,7 +235,7 @@ class NavGlide {
         shownPitch += (targetPitch - shownPitch) * (if (dt == 0.0) 1.0 else 1 - exp(-dt / zoomTime))
 
         val style = m.style ?: return
-        if (n.following) {
+        if (following) {
             if (!carOnScreen) carOnScreen = true
             if (puckOnMap) { clearPuck(); puckOnMap = false }
         } else {
@@ -218,7 +252,7 @@ class NavGlide {
         val northTarget = if (look == MapLook.NORTH) 1.0 else 0.0
         northBlend += (northTarget - northBlend) * (if (dt == 0.0) 1.0 else 1 - exp(-dt / 0.3))
         if (abs(northTarget - northBlend) < 0.001) northBlend = northTarget
-        if (n.following) {
+        if (following) {
             // North up: the map turns to face north and the car moves up to the middle, as the road
             // ahead can be any way round. Otherwise it faces the way you go with the car low down.
             var toNorth = (-shownBearing) % 360
