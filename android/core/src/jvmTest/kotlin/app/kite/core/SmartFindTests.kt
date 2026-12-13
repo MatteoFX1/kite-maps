@@ -75,9 +75,20 @@ class OfflineAreaTests {
         assertEquals(a, OfflineArea.decode(a.encode()))
         assertNull(OfflineArea.decode("nope".encodeToByteArray()))
         assertNull(OfflineArea.decode(null))
+        val g = a.copy(group = "uk")
+        assertEquals(g, OfflineArea.decode(g.encode()))
         assertTrue(a.contains(LatLng(50.9, -1.4)))
         assertFalse(a.contains(LatLng(51.5, -0.1)))
     }
+    @Test fun ukPiecesCoverTheUk() {
+        val towns = listOf(50.07 to -5.71, 50.37 to -4.14, 51.45 to -2.59, 51.51 to -0.13, 51.13 to 1.31, 52.63 to 1.30,
+            51.48 to -3.18, 51.88 to -5.27, 53.29 to -4.47, 52.48 to -1.90, 53.48 to -2.24, 53.80 to -1.55, 54.97 to -1.61,
+            55.77 to -2.01, 54.60 to -3.14, 55.86 to -4.25, 55.95 to -3.19, 57.15 to -2.09, 57.48 to -4.22, 56.82 to -5.11,
+            57.41 to -6.19, 58.21 to -6.39, 58.64 to -3.07, 58.98 to -2.96, 60.15 to -1.15, 54.60 to -5.93, 55.00 to -7.32, 55.47 to -5.10)
+        for ((lat, lng) in towns) assertTrue(OfflineMath.ukPieces.any { (_, b) -> lat in b[0]..b[2] && lng in b[1]..b[3] }, "$lat,$lng")
+        assertTrue(OfflineMath.ukPieces.all { (_, b) -> b[0] < b[2] && b[1] < b[3] })
+    }
+
     @Test fun tileCounts() {
         assertEquals(1, OfflineMath.tilesAt(50.85, -1.55, 50.98, -1.25, 0))
         // Southampton and around: a few hundred street-level tiles, far under the cap.

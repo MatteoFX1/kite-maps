@@ -3,6 +3,15 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.10 (iPhone and Android)
+
+- **Download the whole UK for offline use:** Settings, Offline maps now has "Download the whole
+  UK". It is about 3 GB, so it checks there is room first, fetches the UK in 15 pieces behind one
+  progress bar, and carries on by itself if the connection drops. The cameras come with it.
+- **A Smart button in the search bar:** Smart search now has its own teal button next to the
+  microphone. Tap it, then ask in your own words ("good pub with food open now"), or tap one of
+  the ideas it shows.
+
 ## 0.8.9 (iPhone and Android)
 
 A full check and a safety pass before telling more people about Kite. Nothing looks different.

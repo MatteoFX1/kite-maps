@@ -10,6 +10,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,6 +128,8 @@ fun BrowseOverlay(model: AppModel) {
             .padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SearchBar(model, focused, { focused = it }, unfocus = { focus.clearFocus(); focused = false })
             if (focused) SuggestionsPanel(model) { focus.clearFocus(); focused = false }
+            // Leaving the search box ends Smart mode; the next tap on the bar is an ordinary search.
+            LaunchedEffect(focused) { if (!focused) model.smartMode = false }
             val n = model.notice
             if (n != null && !focused) NoticeBanner(n) { model.notice = null }
             // Moved the map away from the results: one tap searches where you're looking now.
@@ -150,7 +153,9 @@ fun BrowseOverlay(model: AppModel) {
     }
     // The back button closes things one at a time, like the iPhone's back arrows.
     // Screenshot run only: the search box open, to check nothing sits on its panel.
-    if (DemoScript.step == "searchfocus" || DemoScript.step == "smartask") LaunchedEffect(Unit) { kotlinx.coroutines.delay(8000); focused = true }
+    if (DemoScript.step == "searchfocus" || DemoScript.step == "smartask" || DemoScript.step == "smartbutton") LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(8000); if (DemoScript.step == "smartbutton") model.smartMode = true; focused = true
+    }
     androidx.compose.ui.backhandler.BackHandler(enabled = focused || hasSheet) {
         if (focused) {
             focus.clearFocus(); focused = false
@@ -214,14 +219,23 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
             Icon(Icons.Filled.Search, null, tint = Vela.muted(dark), modifier = Modifier.padding(start = 8.dp).size(24.dp))
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (model.query.isEmpty()) Text(if (listening) "Listening\u2026" else "Where to?", fontSize = 19.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
+            if (model.query.isEmpty()) Text(when {
+                listening -> "Listening\u2026"
+                model.smartMode -> "Ask in your own words\u2026"
+                else -> "Where to?"
+            }, fontSize = 19.sp, fontWeight = FontWeight.Medium, color = if (model.smartMode) Vela.accentText(dark) else Vela.muted(dark),
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(model.query, { q -> model.query = q; if (focused) model.typed(q) },
                 Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused != focused) onFocus(it.isFocused) },
                 singleLine = true,
                 textStyle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium, color = primaryText, fontFamily = Rounded),
                 cursorBrush = SolidColor(Vela.accent(dark)),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { unfocus(); model.search() }))
+                keyboardActions = KeyboardActions(onSearch = {
+                    val q = model.query
+                    unfocus()
+                    if (model.smartMode && q.isNotBlank()) model.smartSearch(q) else model.search()
+                }))
         }
         when {
             model.searching -> CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 3.dp, color = Vela.accent(dark))
@@ -248,8 +262,33 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
                     tint = if (listening) Vela.accent(dark) else primaryText, modifier = Modifier.size(24.dp))
             }
         }
+        // Smart search's own button, so it's easy to find (like Google Maps' Ask). Hidden while a search is showing.
+        val bare = model.results.isEmpty() && model.selected == null && !model.searching
+        if (AppSettings.smartFind && bare && (model.query.isEmpty() || model.smartMode)) SmartPill(model.smartMode) {
+            when {
+                !model.smartMode -> { model.smartMode = true; onFocus(true) }
+                model.query.isNotBlank() -> { val q = model.query; unfocus(); model.smartSearch(q) }
+                else -> { model.smartMode = false }
+            }
+        }
     }
 }
+
+/** The Smart button: a soft teal pill with a sparkle. Brighter while Smart mode is on. */
+@Composable
+fun SmartPill(on: Boolean, tap: () -> Unit) {
+    val dark = LocalDark.current
+    val bg = if (on) Vela.accent(dark) else Vela.tonal(dark)
+    val fg = if (on) Vela.onAccent(dark) else Vela.accentText(dark)
+    Row(Modifier.height(44.dp).clip(CircleShape).background(bg).tap(tap).padding(start = 12.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(Icons.Filled.AutoAwesome, null, tint = fg, modifier = Modifier.size(20.dp))
+        Text("Smart", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
+    }
+}
+
+/** Wishes the Smart panel offers to tap; each one works with the phone's own word rules too. */
+private val smartExamples = listOf("good pub with food open now", "quiet cafe with parking", "petrol station open now", "best rated curry near me")
 
 @Composable
 fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
@@ -259,8 +298,18 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
     Column(Modifier.padding(horizontal = 12.dp).heightIn(max = 460.dp).glass(RoundedCornerShape(20.dp))
         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         val sug = model.suggestions
+        // Smart mode with nothing typed yet: a few wishes to tap, to show what it understands.
+        if (model.smartMode && model.query.isBlank()) {
+            Text("Try something like", fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = secondaryText, modifier = Modifier.padding(start = 18.dp, top = 6.dp, bottom = 4.dp))
+            FlowRow(Modifier.padding(horizontal = 14.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (wish in smartExamples) Text(wish, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText,
+                    modifier = Modifier.clip(CircleShape).background(Vela.tonal(LocalDark.current)).tap { model.query = wish; done(); model.smartSearch(wish) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp))
+            }
+            return@Column
+        }
         // A wish in your own words: Smart search answers it (Settings, Smart search).
-        if (s.smartFind && Wish.looksLikeWish(model.query)) {
+        if (s.smartFind && (Wish.looksLikeWish(model.query) || (model.smartMode && model.query.isNotBlank()))) {
             val wish = model.query.trim()
             IconRow(Icons.Filled.AutoAwesome, "Ask: $wish", if (s.smartUsesGoogle) "Google's AI picks places for this" else "Smart search", height = 56.dp) { done(); model.smartSearch(wish) }
             HorizontalDivider(Modifier.padding(horizontal = 18.dp))

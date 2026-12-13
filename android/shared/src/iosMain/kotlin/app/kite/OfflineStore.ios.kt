@@ -14,3 +14,10 @@ internal actual fun leaveOutOfBackup(path: String) {
     platform.Foundation.NSURL.fileURLWithPath(path)
         .setResourceValue(platform.Foundation.NSNumber(bool = true), forKey = platform.Foundation.NSURLIsExcludedFromBackupKey, error = null)
 }
+
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+internal actual fun freeBytes(): Long? {
+    val key = platform.Foundation.NSURLVolumeAvailableCapacityForImportantUsageKey
+    val values = platform.Foundation.NSURL.fileURLWithPath(filesDir()).resourceValuesForKeys(listOf(key), null)
+    return (values?.get(key) as? platform.Foundation.NSNumber)?.longLongValue
+}

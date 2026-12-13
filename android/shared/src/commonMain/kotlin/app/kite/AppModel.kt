@@ -104,6 +104,8 @@ class AppModel {
     val scope = MainScope()
 
     var query by mutableStateOf("")
+    /** The Smart button in the search bar was tapped: what's typed next is asked in your own words. */
+    var smartMode by mutableStateOf(false)
     /** Autocomplete while typing: Google's, or OpenStreetMap's without Google. */
     var suggestions by mutableStateOf(SuggestParser.Result())
     private var suggestTask: Job? = null

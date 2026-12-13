@@ -225,6 +225,7 @@ object DemoScript {
             "offlinepick" -> { delay(3000); center(model, 51.4543, -0.9731, 10.5); OfflineMaps.picking = true; return }
             // A wish typed into the search box: the "Ask" row shows at the top of the list.
             "smartask" -> { model.query = "quiet cafe with parking open now"; return }
+            "smartbutton" -> { model.smartMode = true; return }
             // The saved drives list, with two made-up trips.
             "drives" -> {
                 val now = nowMillis()

@@ -13,6 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.map.MapRuntimeOptions
@@ -33,6 +35,9 @@ internal expect fun keepMapStore(options: MapRuntimeOptions.Builder, path: Strin
  * fetched again. (Android says the same in the app's backup rules, so this does nothing there.)
  */
 internal expect fun leaveOutOfBackup(path: String)
+
+/** Room left on the phone for Kite's files, in bytes, or null when the phone won't say. */
+internal expect fun freeBytes(): Long?
 
 /**
  * Offline maps: areas of the map kept on the phone, so the map and its cameras still show with
@@ -68,6 +73,8 @@ object OfflineMaps {
     private var watching: Job? = null
     private val live = LinkedHashMap<OfflinePack, Row>()
     private val resumed = HashSet<OfflinePack>()
+    /** Camera lookups for new downloads go one at a time, so the whole UK's pieces don't crowd the servers. */
+    private val cameraTurn = Mutex()
     private val storage: OfflineStorage? get() = runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
 
     /** Starts following the downloads (once per launch). Ones cut short by closing Kite carry on. */
@@ -90,6 +97,8 @@ object OfflineMaps {
                                 live[pack] = row
                                 publish()
                                 if (row.state == State.PAUSED && resumed.add(pack)) runCatching { st.resume(pack) }
+                                // A dropped connection stops a download: try again by itself a minute later.
+                                if (row.state == State.ERROR && was != State.ERROR) launch { delay(60_000); if (live[pack]?.state == State.ERROR) runCatching { st.resume(pack) } }
                                 if (row.state == State.DONE && was != null && was != State.DONE) keepStyle()
                             }
                         }
@@ -128,12 +137,38 @@ object OfflineMaps {
     }
 
     /** Starts downloading the box. Null when it began, else what to tell the person. */
-    suspend fun download(name: String, south: Double, west: Double, north: Double, east: Double): String? {
+    suspend fun download(name: String, south: Double, west: Double, north: Double, east: Double): String? =
+        start { issue -> listOf(OfflineArea("a${nowMillis()}", name, south, west, north, east, nowMillis(), issue)) }
+
+    /** The whole UK is on the phone, or on its way. */
+    val hasUk: Boolean get() = rows.any { it.area.group == UK }
+    const val UK = "uk"
+
+    /**
+     * Not enough room for the whole UK: what to tell the person, or null when it fits (or the
+     * phone won't say, then MapLibre stops by itself if it runs out).
+     */
+    fun ukRoomProblem(): String? {
+        val free = runCatching { freeBytes() }.getOrNull() ?: return null
+        val need = OfflineMath.ukBytes + OfflineMath.spareBytes
+        return if (free >= need) null else "The whole UK needs about ${OfflineMath.size(need)} free. This phone has ${OfflineMath.size(free)}. Free up some space, or download just the areas you drive."
+    }
+
+    /** Starts the whole UK, in pieces. Null when it began, else what to tell the person. */
+    suspend fun downloadUk(): String? {
+        ukRoomProblem()?.let { return it }
+        val at = nowMillis()
+        return start { issue ->
+            OfflineMath.ukPieces.mapIndexed { i, (name, b) -> OfflineArea("uk$at-$i", name, b[0], b[1], b[2], b[3], at + i, issue, UK) }
+        }
+    }
+
+    private suspend fun start(make: (String) -> List<OfflineArea>): String? {
         val st = storage ?: return "Offline maps couldn't start on this phone."
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
-        val area = OfflineArea("a${nowMillis()}", name, south, west, north, east, nowMillis(), issue)
+        val areas = make(issue)
         try {
-            st.resume(st.create(definition(area), area.encode()))
+            for (area in areas) st.resume(st.create(definition(area), area.encode()))
             // Older downloads holding an earlier issue come along, so the whole map stays on one.
             for (row in rows) if (row.area.tiles != issue) renew(st, row, issue)
         } catch (e: CancellationException) {
@@ -144,7 +179,7 @@ object OfflineMaps {
         AppSettings.offlineIssue = issue
         needsUpdate = false
         keepStyle()
-        scope?.launch { fetchCameras(area) }
+        for (area in areas) scope?.launch { fetchCameras(area) }
         return null
     }
 
@@ -182,6 +217,9 @@ object OfflineMaps {
         if (live.isEmpty()) { AppSettings.offlineIssue = ""; needsUpdate = false }
         loadCameras()
     }
+
+    /** Removes every piece of a download made in parts (the whole UK). */
+    suspend fun remove(rows: List<Row>) { for (r in rows) remove(r) }
 
     /** A copy of the base style in the lasting folder: with no signal, the map is built from it. */
     private fun keepStyle() {
@@ -236,7 +274,11 @@ object OfflineMaps {
 
     /** Reads the cameras inside a new download and keeps them with it. Quiet: a miss is tried again next launch. */
     private suspend fun fetchCameras(a: OfflineArea) {
-        AppSettings.offlineAreas = (AppSettings.offlineAreas + a.id).distinct().takeLast(40)
+        AppSettings.offlineAreas = (AppSettings.offlineAreas + a.id).distinct().takeLast(60)
+        cameraTurn.withLock { if (a.id in AppSettings.offlineAreas) fetchCamerasNow(a) }
+    }
+
+    private suspend fun fetchCamerasNow(a: OfflineArea) {
         var mapped: List<RoadCamera>? = null
         for (attempt in 0 until 3) {
             mapped = runCatching { Overpass.cameras(a.south, a.west, a.north, a.east, true, true) }.getOrNull()

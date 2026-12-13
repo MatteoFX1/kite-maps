@@ -13,19 +13,21 @@ data class OfflineArea(
     val madeAt: Long,
     /** Which issue of the map's tiles it holds (OpenFreeMap puts out a new one about weekly). */
     val tiles: String? = null,
+    /** Set on the pieces of a bigger download fetched in parts ("uk" for the whole UK), so they show as one. */
+    val group: String? = null,
 ) {
     fun contains(p: LatLng) = p.lat in south..north && p.lng in west..east
     val center get() = LatLng((south + north) / 2, (west + east) / 2)
 
     fun encode(): ByteArray = Json.write(mapOf("kite" to 1, "id" to id, "name" to name, "s" to south, "w" to west, "n" to north, "e" to east,
-        "at" to madeAt, "tiles" to tiles)).encodeToByteArray()
+        "at" to madeAt, "tiles" to tiles, "group" to group)).encodeToByteArray()
 
     companion object {
         fun decode(bytes: ByteArray?): OfflineArea? {
             val m = bytes?.let { Json.obj(it) } ?: return null
             return OfflineArea(m["id"].text() ?: return null, m["name"].text() ?: "Offline area",
                 m["s"].num() ?: return null, m["w"].num() ?: return null, m["n"].num() ?: return null, m["e"].num() ?: return null,
-                m["at"].long() ?: 0, m["tiles"].text())
+                m["at"].long() ?: 0, m["tiles"].text(), m["group"].text())
         }
     }
 }
@@ -83,6 +85,32 @@ object OfflineMath {
         val days = era * 146097L + doe - 719468
         return nowMillis / 86_400_000L - days
     }
+
+    /**
+     * The whole UK, cut into land-hugging pieces (south, west, north, east) so no piece is huge
+     * and little sea is fetched. Together they cover Great Britain, its islands and Northern Ireland.
+     */
+    val ukPieces: List<Pair<String, DoubleArray>> = listOf(
+        "Cornwall and Devon" to doubleArrayOf(49.85, -6.45, 51.30, -2.90),
+        "Wessex and the South" to doubleArrayOf(50.50, -2.90, 51.70, -0.60),
+        "London and the South East" to doubleArrayOf(50.70, -0.60, 51.70, 1.80),
+        "South and Mid Wales" to doubleArrayOf(51.30, -5.40, 52.60, -2.90),
+        "North Wales" to doubleArrayOf(52.60, -4.85, 53.45, -2.90),
+        "West Midlands" to doubleArrayOf(51.70, -2.90, 53.00, -1.20),
+        "East Midlands and East Anglia" to doubleArrayOf(51.70, -1.20, 53.00, 1.80),
+        "North West" to doubleArrayOf(53.00, -3.70, 55.00, -2.00),
+        "Yorkshire and the North East" to doubleArrayOf(53.00, -2.00, 55.00, 0.40),
+        "South of Scotland" to doubleArrayOf(54.60, -5.20, 56.10, -1.40),
+        "Central and East Scotland" to doubleArrayOf(56.10, -4.40, 58.00, -1.70),
+        "West Highlands and Islands" to doubleArrayOf(55.20, -7.70, 58.70, -4.00),
+        "Far North of Scotland" to doubleArrayOf(57.60, -4.40, 58.70, -2.90),
+        "Orkney and Shetland" to doubleArrayOf(58.70, -3.50, 60.90, -0.70),
+        "Northern Ireland" to doubleArrayOf(54.00, -8.20, 55.35, -5.40),
+    )
+    /** About how much the whole UK takes on the phone (OpenFreeMap tiles down to street level; sea tiles are tiny). */
+    const val ukBytes = 3_000_000_000L
+    /** Room to leave free on top of the download, so the phone isn't left full. */
+    const val spareBytes = 500_000_000L
 
     const val planet = "https://tiles.openfreemap.org/planet"
     fun tileUrl(issue: String) = "$planet/$issue/{z}/{x}/{y}.pbf"
