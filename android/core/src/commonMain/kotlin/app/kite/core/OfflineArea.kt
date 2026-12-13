@@ -15,19 +15,26 @@ data class OfflineArea(
     val tiles: String? = null,
     /** Set on the pieces of a big download fetched in parts (the id of the whole), so they show as one. */
     val group: String? = null,
+    /** On a piece: how many pieces the whole download has, so a set cut short can be finished. 0 when unknown. */
+    val parts: Int = 0,
+    /** On a piece: the whole download's box (south, west, north, east), to work out the missing pieces. */
+    val whole: List<Double>? = null,
 ) {
     fun contains(p: LatLng) = p.lat in south..north && p.lng in west..east
     val center get() = LatLng((south + north) / 2, (west + east) / 2)
 
     fun encode(): ByteArray = Json.write(mapOf("kite" to 1, "id" to id, "name" to name, "s" to south, "w" to west, "n" to north, "e" to east,
-        "at" to madeAt, "tiles" to tiles, "group" to group)).encodeToByteArray()
+        "at" to madeAt, "tiles" to tiles, "group" to group)
+        + (if (parts > 0) mapOf("parts" to parts) else emptyMap())
+        + (if (whole != null && whole.size == 4) mapOf("whole" to whole) else emptyMap())).encodeToByteArray()
 
     companion object {
         fun decode(bytes: ByteArray?): OfflineArea? {
             val m = bytes?.let { Json.obj(it) } ?: return null
             return OfflineArea(m["id"].text() ?: return null, m["name"].text() ?: "Offline area",
                 m["s"].num() ?: return null, m["w"].num() ?: return null, m["n"].num() ?: return null, m["e"].num() ?: return null,
-                m["at"].long() ?: 0, m["tiles"].text(), m["group"].text())
+                m["at"].long() ?: 0, m["tiles"].text(), m["group"].text(),
+                m["parts"].num()?.toInt() ?: 0, m["whole"].asList()?.mapNotNull { it.num() }?.takeIf { it.size == 4 })
         }
     }
 }

@@ -77,6 +77,9 @@ class OfflineAreaTests {
         assertNull(OfflineArea.decode(null))
         val g = a.copy(group = "uk")
         assertEquals(g, OfflineArea.decode(g.encode()))
+        // A piece of a big download remembers the whole box and how many pieces it has.
+        val p = g.copy(id = "uk-3", parts = 43, whole = listOf(49.8, -8.0, 61.0, 2.0))
+        assertEquals(p, OfflineArea.decode(p.encode()))
         assertTrue(a.contains(LatLng(50.9, -1.4)))
         assertFalse(a.contains(LatLng(51.5, -0.1)))
     }

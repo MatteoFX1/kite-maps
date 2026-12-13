@@ -3,6 +3,15 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.11 (iPhone and Android)
+
+- **Fixed: Kite crashed when starting a big offline download on iPhone,** and then on every
+  launch after. Asking iOS to keep the download going in the background was done in a way iOS
+  refuses. It is now asked the right way, and if iOS ever refuses again Kite just carries on
+  without it instead of closing.
+- **A big download cut short while starting now finishes itself:** any missing pieces are added
+  the next time Kite opens, so the whole area really ends up on the phone.
+
 ## 0.8.10 (iPhone and Android)
 
 - **Offline maps can be much bigger:** the area you choose can now be as big as the whole UK
