@@ -3,6 +3,14 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.13 (iPhone and Android)
+
+- **No more black screen while the map starts:** with a big offline map (like the whole UK) on
+  the phone, the map engine takes a few seconds to open its store when Kite starts. Kite now
+  shows the map's own colour with a faint Kite logo during that time, and it fades into the map.
+- **The map starts from the saved style straight away,** instead of waiting for a fresh copy
+  from the internet; the fresh copy is fetched alongside for next time.
+
 ## 0.8.12 (iPhone and Android)
 
 - **Smart search is answered on the phone only:** the "Google's AI" choice is gone. Google
