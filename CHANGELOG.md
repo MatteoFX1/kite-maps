@@ -3,6 +3,13 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.12 (iPhone and Android)
+
+- **Smart search is answered on the phone only:** the "Google's AI" choice is gone. Google
+  stopped letting new free keys use its AI with Google Maps, so it only ever said "Google's AI
+  couldn't answer that." The phone now always answers (Apple Intelligence on iPhones that have
+  it, simple word matching otherwise), and any Google key saved in Kite is wiped from the phone.
+
 ## 0.8.11 (iPhone and Android)
 
 - **Fixed: Kite crashed when starting a big offline download on iPhone,** and then on every
