@@ -256,6 +256,14 @@ fun KiteDock(model: AppModel, modifier: Modifier = Modifier, showing: Boolean = 
     }
 }
 
+/** Behind the floating tab bar on the full pages: the page colour fades in, so list text doesn't show through the bar. */
+@Composable
+fun PageBottomFade(modifier: Modifier = Modifier) {
+    val g = Vela.ground(LocalDark.current)
+    Box(modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(g.copy(alpha = 0f), g.copy(alpha = 0.92f), g)))
+        .navigationBarsPadding().height(96.dp))
+}
+
 @Composable
 fun HeatLegend() {
     Row(Modifier.height(28.dp).glass(CircleShape).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,

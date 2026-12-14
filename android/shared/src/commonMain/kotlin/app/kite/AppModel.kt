@@ -982,7 +982,7 @@ class AppModel {
         showSteps = false
         browseLook = MapLook.NORTH
         browseFollowing = false
-        resetCamera()
+        resetCamera(zoomOut = true)
         mapTick++
     }
 
@@ -1106,7 +1106,7 @@ class AppModel {
             location.setNavigating(false)
             browseLook = MapLook.NORTH
             browseFollowing = false
-            if (directions == null && selected == null) resetCamera()
+            if (directions == null && selected == null) resetCamera(zoomOut = true)
         }
         mapTick++
     }
@@ -1210,10 +1210,14 @@ class AppModel {
             .tilt(0.0).bearing(0.0).build(), ms = 500)
     }
 
-    private fun resetCamera() {
+    private fun resetCamera(zoomOut: Boolean = false) {
         val m = map ?: return
         val c = m.cameraPosition
-        MapCam.animate(m, CameraPosition.Builder(c).tilt(0.0).bearing(0.0).padding(0.0, 0.0, 0.0, 0.0).build(), ms = 500)
+        // Out of the close driving zoom too, onto the place card's place when there is one, so the map
+        // doesn't stay at street level after a trip ends.
+        val b = CameraPosition.Builder(c).tilt(0.0).bearing(0.0).padding(0.0, 0.0, 0.0, 0.0)
+        if (zoomOut) { b.zoom(minOf(c.zoom, 15.0)); selected?.location?.let { b.target(it) } }
+        MapCam.animate(m, b.build(), ms = 600)
     }
 
     /** A spot on the map, close up (a report along the route). */

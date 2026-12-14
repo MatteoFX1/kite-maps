@@ -20,6 +20,12 @@ the middle number for big milestones.
 - **The Kite logo breathes** gently while the map is loading, so it's clear it's on its way.
 - **Settings > Offline maps** now says clearly at the top that routes aren't included: offline
   maps show the map, where you are and the cameras, but a new route still needs signal.
+- Whole-app check fixes: the welcome page no longer looks cut off by the Get started button
+  (and says the Waze part is a beta); big text no longer breaks Settings rows or runs the back
+  label into page titles; lists no longer show through the tab bar in Saved and Settings;
+  stations no longer get restaurant pins; the speed box turns red at the same moment as the
+  camera warning; the map zooms back out after a trip ends; the search bar fits with big text;
+  screen reader labels for the search, layers and parking buttons.
 
 ## 0.8.13 (iPhone and Android)
 

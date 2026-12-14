@@ -1,6 +1,7 @@
 package app.kite
 
 import androidx.compose.animation.*
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -150,7 +151,9 @@ fun KiteScreen(model: AppModel = Kite.model) {
         if (!LocationService.authorized) LocationService.ask()
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // While the welcome is up, screen readers can't wander into the app underneath it.
+    val welcomeUp = !s.welcomed || s.needsWazeChoice
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (welcomeUp) Modifier.clearAndSetSemantics { } else Modifier)) {
         model.mapWidthDp = maxWidth.value
         model.mapHeightDp = maxHeight.value
         model.glide.heightDp = maxHeight.value

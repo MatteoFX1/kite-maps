@@ -25,6 +25,7 @@ import org.jetbrains.compose.resources.painterResource
 import app.kite.resources.Res
 import app.kite.resources.kite_logo
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kite.*
@@ -38,9 +39,15 @@ private fun IntroPage(button: String, onButton: () -> Unit, content: @Composable
     androidx.compose.ui.backhandler.BackHandler {}
     val dark = LocalDark.current
     Column(Modifier.fillMaxSize().background(Vela.ground(dark)).pointerInput(Unit) { }.systemBarsPadding()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            Spacer(Modifier.height(20.dp))
-            content()
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 24.dp).padding(top = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                content()
+            }
+            // More below (big text, small phone): the page fades at the bottom so nothing looks cut
+            // off by the button, and it's clear there's more to scroll to.
+            if (scroll.canScrollForward) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(40.dp)
+                .background(Brush.verticalGradient(listOf(Vela.ground(dark).copy(alpha = 0f), Vela.ground(dark)))))
         }
         Box(Modifier.padding(horizontal = 24.dp, vertical = 12.dp).fillMaxWidth().height(54.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onButton),
             contentAlignment = Alignment.Center) {
@@ -77,13 +84,13 @@ fun WelcomeScreen() {
         s.wazeAsked = true
         s.welcomed = true
     }) {
-        Image(painterResource(Res.drawable.kite_logo), null, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
+        Image(painterResource(Res.drawable.kite_logo), null, Modifier.size(60.dp).clip(RoundedCornerShape(14.dp)))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Welcome to Kite", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = primaryText)
-            Text("Maps, search and turn-by-turn directions with no account and no tracking.", fontSize = 20.sp, color = secondaryText)
+            Text("Maps, search and turn-by-turn directions with no account and no tracking.", fontSize = 18.sp, color = secondaryText)
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IntroOption("Best results", "Search, place details, live traffic and routes from Google, and live road alerts from Waze, all asked anonymously. The map itself is open data.",
+            IntroOption("Best results", "Search, place details, live traffic and routes from Google, and live road alerts from Waze (a beta that may stop working), all asked anonymously. The map itself is open data.",
                 Icons.Filled.AutoAwesome, !openOnly) { openOnly = false }
             IntroOption("Open data only", "Nothing is sent to Google. Search from OpenStreetMap and routes from open servers.",
                 Icons.Filled.Security, openOnly) { openOnly = true }

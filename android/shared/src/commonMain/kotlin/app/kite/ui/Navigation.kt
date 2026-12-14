@@ -459,7 +459,8 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null, throb:
     val metric = Fmt.metric
     val v = (mps * (if (metric) 3.6 else 2.23694)).roundToInt()
     // Red once more than a little over the limit.
-    val over = limitKmh?.let { mps * 3.6 > it + 5 } ?: false
+    val over = throb || (limitKmh?.let { mps * 3.6 > it + 5 } ?: false)
+    // (Near a camera it goes red at the same point as the road, the edge glow and the "Slow down" card.)
     val tile = RoundedCornerShape(20.dp)
     // Going over the limit, the tile turns red smoothly instead of snapping.
     val red by animateColorAsState(if (over) Vela.closed else Vela.closed.copy(alpha = 0f), tween(350), label = "over")
