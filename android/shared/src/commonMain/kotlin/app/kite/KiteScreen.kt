@@ -1,6 +1,13 @@
 package app.kite
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import org.jetbrains.compose.resources.painterResource
+import app.kite.resources.Res
+import app.kite.resources.kite_logo
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -301,7 +308,24 @@ fun KiteMapView(model: AppModel, kiteMap: KiteMap, modifier: Modifier) {
         Box(Modifier.fillMaxSize().navigationBarsPadding()) {
             MapCredits(Modifier.align(Alignment.BottomStart).padding(start = 8.dp), dock = model.nav == null && model.tab == AppTab.MAP)
         }
+        MapCover(visible = !kiteMap.drawn)
     })
+}
+
+/**
+ * Shown while the map starts, in the map's own land colour with a faint Kite, so the first
+ * seconds look like the map loading rather than a black screen. (With a big offline download the
+ * map engine needs a few seconds to open its store.) It fades away once the map has drawn.
+ */
+@Composable
+private fun MapCover(visible: Boolean) {
+    val dark = LocalDark.current
+    AnimatedVisibility(visible, enter = EnterTransition.None, exit = fadeOut(tween(350))) {
+        Box(Modifier.fillMaxSize().background(Color(if (dark) 0xFF1A1F2E else 0xFFEEF0F4)), contentAlignment = Alignment.Center) {
+            Image(painterResource(Res.drawable.kite_logo), null,
+                Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).alpha(if (dark) 0.35f else 0.5f))
+        }
+    }
 }
 
 /**

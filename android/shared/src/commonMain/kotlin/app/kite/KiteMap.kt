@@ -54,6 +54,8 @@ class KiteMap(private val model: AppModel) {
     private var building: Job? = null
     private val scope get() = model.scope
     private var styleReady = false
+    /** Kite's map has drawn once since launch: until then a calm cover shows instead of a black screen. */
+    var drawn by mutableStateOf(false); private set
     private var movedToUser = false
     private var pinDroppedAt = 0L
     private val originalLabels = mutableMapOf<String, Triple<PropertyValue<*>, PropertyValue<*>, PropertyValue<*>>>()
@@ -137,27 +139,31 @@ class KiteMap(private val model: AppModel) {
     fun buildStyle() {
         if (building != null || style != null) return
         building = scope.launch {
-            var base: Map<String, Any?>? = null
-            var online = false
             val cache = cacheDir() + "/liberty-style.json"
-            // With a copy on the phone, a slow or missing connection isn't waited on for long:
-            // the map (and any offline maps) shows straight from the copy instead.
-            val kept = Disk.read(cache) != null || OfflineMaps.keptStyle() != null
-            for (attempt in 0 until 20) {
-                val fresh = withContext(Dispatchers.Default) {
-                    // No signal at all: straight to the copy (asking would only wait for nothing).
-                    if (kept && !Connectivity.online) null
-                    else if (kept) deadline(5.0) { runCatching { Http.get(STYLE_URL, client = Http.client(5)).takeIf { it.code == 200 }?.body }.getOrNull() }
-                    else runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
+            // The copy saved last time (or the one kept with the offline maps) is used straight
+            // away, so the map never waits on the internet to start; a fresh copy is fetched
+            // alongside for next time.
+            var base: Map<String, Any?>? = withContext(Dispatchers.Default) {
+                (Disk.read(cache) ?: OfflineMaps.keptStyle())?.let { Json.obj(it) }
+            }
+            if (base != null) {
+                scope.launch(Dispatchers.Default) {
+                    runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
+                        ?.takeIf { Json.obj(it) != null }?.let { Disk.write(cache, it) }
                 }
-                online = fresh != null
+            }
+            for (attempt in 0 until 20) {
+                if (base != null) break
+                val fresh = withContext(Dispatchers.Default) {
+                    runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
+                }
                 base = fresh?.let { Json.obj(it) }?.also { Disk.write(cache, fresh) }
                     ?: Disk.read(cache)?.let { Json.obj(it) }
-                    // The copy kept with the offline maps, should the phone have cleared its caches.
                     ?: OfflineMaps.keptStyle()?.let { Json.obj(it) }
                 if (base != null) break
                 delay(min(30_000L, 2_000L * (attempt + 1)))
             }
+            val online = Connectivity.online
             // With offline maps on the phone, the map asks for the same issue of tiles they hold.
             val b = OfflineMaps.styleFor(base ?: return@launch, online)
             val st = Style(b)
@@ -203,6 +209,7 @@ class KiteMap(private val model: AppModel) {
 
     /** The map has loaded Kite's style: changes go to it from now on. */
     fun styleLoaded() {
+        drawn = true
         val m = map ?: return
         val st = style ?: return
         st.goLive(m.state)
