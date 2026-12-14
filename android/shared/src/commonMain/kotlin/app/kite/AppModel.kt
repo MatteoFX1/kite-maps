@@ -88,6 +88,8 @@ data class DirectionsState(
     val original: Place? = null,
     /** What the trip ends at instead of the place itself: "Main entrance", or the car park's name. */
     val endNote: String? = null,
+    /** Still finding routes after 10 s: probably a weak signal, and the card says so. */
+    val slow: Boolean = false,
 ) {
     /** Just looking: the trip doesn't start where you are, so there's no Go. */
     val previewOnly: Boolean get() = reversed || origin != null
@@ -785,7 +787,7 @@ class AppModel {
         // No signal: routes are worked out online, so say so at once instead of a spinner that
         // never ends, and look again by itself as soon as the signal is back.
         if (!Connectivity.online) {
-            val why = "No signal. Routes need the internet; the offline map still shows where you are. Kite will look again when the signal is back."
+            val why = NO_SIGNAL_TEXT
             routesRequest++
             edit { it.copy(loading = emptySet(), errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
             val id = d.destination.id
@@ -806,28 +808,59 @@ class AppModel {
         // The way of travel that is showing goes first; the others start once it has answered (or
         // after 20 s), so a long trip's three answers are not all worked through at once.
         val first = kotlinx.coroutines.CompletableDeferred<Unit>()
+        // A phone can say it's online with almost no signal (one bar, a dead car park, Wi-Fi with no
+        // internet): then the answers just don't come. After 10 s the card says the signal looks weak.
+        edit { it.copy(slow = false) }
+        scope.launch {
+            delay(10_000)
+            if (routesRequest != req || directions?.mode !in (directions?.loading ?: emptySet())) return@launch
+            edit { it.copy(slow = true) }
+            // Then a tiny check that the internet answers at all. Nothing within 6 s: say "No signal"
+            // now rather than spin on, and look again by itself every 15 s.
+            val answered = app.kite.core.deadline(6.0) { app.kite.core.Http.getOrNull("https://routing.openstreetmap.de/") } != null
+            val m = directions?.mode ?: return@launch
+            if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
+            klog("KiteTrace", "routes: no answer from the internet after 16 s, showing No signal")
+            edit { it.copy(loading = it.loading - m, errors = it.errors + (m to NO_SIGNAL_TEXT), slow = false) }
+            val id = d.destination.id
+            delay(15_000)
+            if (routesRequest == req && directions?.destination?.id == id && directions?.routes?.values?.all { it.isEmpty() } != false) reloadRoutes()
+        }
         for (m in TravelMode.entries.sortedBy { it != d.mode }) {
             edit { it.copy(loading = it.loading + m) }
             scope.launch {
                 if (m != d.mode) kotlinx.coroutines.withTimeoutOrNull(20_000) { first.await() }
                 val started = nowMillis()
-                // A cap, so a connection that drops part way can't leave it loading for ever.
-                val r = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                // A cap, so a weak or dropped connection can't leave it loading for ever: 30 s for the
+                // way of travel on screen (a long UK trip answers in well under 15 s), 60 s for the others.
+                var timedOut = false
+                val r = kotlinx.coroutines.withTimeoutOrNull(if (m == d.mode) 30_000L else 60_000L) {
                     runCatching {
                         Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                     }.getOrElse { Directions.Result(emptyList(), it.message) }
-                } ?: Directions.Result(emptyList(), null)
+                } ?: Directions.Result(emptyList(), null).also { timedOut = true }
+                val noSignal = r.routes.isEmpty() && r.reason == null && (timedOut || !Connectivity.online || looksOffline(r.error))
                 if (m == d.mode) first.complete(Unit)
                 klog("KiteTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
                 if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
                 edit {
                     var e = it.errors
                     // Why, when Kite can tell (too far, no road all the way, offline); otherwise the plain words.
-                    if (r.routes.isEmpty()) e = e + (m to Connectivity.explain(r.reason
+                    if (r.routes.isEmpty()) e = e + (m to if (noSignal) NO_SIGNAL_TEXT else Connectivity.explain(r.reason
                         ?: if (r.error == "No route found.") "No route found." else "Couldn't get a route just now. Try again in a moment."))
                     // The fastest first, so it's the one picked (a bike route marked "Slower route" was picked
                     // while one 5 min faster sat below it).
-                    it.copy(loading = it.loading - m, routes = it.routes + (m to r.routes.sortedBy { x -> x.durationSeconds }), errors = e)
+                    it.copy(loading = it.loading - m, routes = it.routes + (m to r.routes.sortedBy { x -> x.durationSeconds }), errors = e,
+                        slow = if (m == it.mode) false else it.slow)
+                }
+                // No signal on the way of travel on screen: look again by itself every 15 s while
+                // this trip's card is open with nothing on it, until the signal comes back.
+                if (noSignal && m == d.mode) {
+                    val id = d.destination.id
+                    scope.launch {
+                        delay(15_000)
+                        if (Connectivity.online && routesRequest == req && directions?.destination?.id == id && directions?.routes?.values?.all { it.isEmpty() } != false) reloadRoutes()
+                    }
                 }
                 if (m == directions?.mode) {
                     frameRoute()
@@ -1212,3 +1245,13 @@ class AppModel {
 
 /** Street View asked for from a place: where, and what to call it. */
 data class StreetViewRequest(val name: String, val pano: StreetView.Panorama, val heading: Double)
+
+/** What the trip card says when routes can't be fetched for lack of signal. */
+const val NO_SIGNAL_TEXT = "No signal. Routes need the internet; the offline map still shows where you are. Kite will look again when the signal is back."
+
+/** Whether a failed route ask's words mean the phone couldn't reach the internet (no signal, timed out, no such host). */
+internal fun looksOffline(error: String?): Boolean {
+    val e = error?.lowercase() ?: return false
+    return listOf("offline", "timed out", "timeout", "network", "connect", "unable to resolve", "unknownhost", "host", "-1009", "-1001", "-1004", "-1005", "-1020", "not connected", "socket")
+        .any { it in e }
+}

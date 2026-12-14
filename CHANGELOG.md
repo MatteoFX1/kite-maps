@@ -14,6 +14,12 @@ the middle number for big milestones.
   red. Inside an average speed check the zone ahead is yellow, and turns red when your average
   is over. The limit only ever comes from the camera or the map, never a guess.
 - The popups are the same as before. Crashes, hazards and everything else stay as they were.
+- **No signal, said clearly:** with a weak or no signal, finding a route no longer spins on.
+  After 10 seconds the card says the signal looks weak; if the internet doesn't answer at all it
+  says "No signal" and tries again by itself every 15 seconds.
+- **The Kite logo breathes** gently while the map is loading, so it's clear it's on its way.
+- **Settings > Offline maps** now says clearly at the top that routes aren't included: offline
+  maps show the map, where you are and the cameras, but a new route still needs signal.
 
 ## 0.8.13 (iPhone and Android)
 

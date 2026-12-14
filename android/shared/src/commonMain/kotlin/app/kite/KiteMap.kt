@@ -445,7 +445,7 @@ class KiteMap(private val model: AppModel) {
         style.addLayerBelow(LineLayer("vela-alert", "vela-alert").withProperties(lineWidth(17f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
             lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(0xFFC400, 0f))), stop(1, color(c(0xFFC400, 0f)))))), "vela-route-arrows")
         style.addLayerAbove(CircleLayer("vela-alert-ring", "vela-alert-ring").withProperties(circleRadius(10f), circleOpacity(0f),
-            circleStrokeWidth(3f), circleStrokeColor(c(0xFFC400, 0f)), circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)), "vela-route-arrows")
+            circleStrokeWidth(3f), circleStrokeColor(c(0xFFC400, 0f)), circlePitchAlignment("map")), "vela-route-arrows")
 
         src("vela-rail")
         val railCase = line("vela-rail-case", "vela-rail", if (dark) c(0x000000, 0.9f) else c(0xFFFFFF, 0.9f), 5.5f)

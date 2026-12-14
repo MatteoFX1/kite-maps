@@ -48,7 +48,18 @@ fun OfflineSettings(model: AppModel) {
     var removing by remember { mutableStateOf<OfflineEntry?>(null) }
     var updating by remember { mutableStateOf(false) }
 
-    SettingsGroup(footer = "With no signal, Kite still shows the map and the cameras inside the areas you keep. Working out a new route still needs signal.") {
+    // A clear note first: offline areas hold the map and cameras, not routes (people expected routes to work too).
+    Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()
+        .background(Color(if (dark) 0x33FFC400 else 0x26FFB000), RoundedCornerShape(14.dp))
+        .border(1.dp, Color(if (dark) 0x66FFC400 else 0x66E0A000), RoundedCornerShape(14.dp))
+        .padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.SignalCellularOff, null, Modifier.size(26.dp), tint = Color(if (dark) 0xFFFFC400 else 0xFFB07800))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Routes are not included", fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText)
+            Text("Offline maps show the map, where you are and the cameras. Finding a new route still needs signal.", fontSize = KType.footnote, color = secondaryText)
+        }
+    }
+    SettingsGroup(footer = "With no signal, Kite still shows the map and the cameras inside the areas you keep.") {
         SettingsNextRow("Download an area", "Choose it on the map", Icons.Filled.Download, 0x0F766E) {
             message = null
             OfflineMaps.picking = true
