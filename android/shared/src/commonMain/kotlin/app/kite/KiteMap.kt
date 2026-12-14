@@ -137,12 +137,18 @@ class KiteMap(private val model: AppModel) {
     fun buildStyle() {
         if (building != null || style != null) return
         building = scope.launch {
-            val cache = cacheDir() + "/liberty-style.json"
             var base: Map<String, Any?>? = null
             var online = false
+            val cache = cacheDir() + "/liberty-style.json"
+            // With a copy on the phone, a slow or missing connection isn't waited on for long:
+            // the map (and any offline maps) shows straight from the copy instead.
+            val kept = Disk.read(cache) != null || OfflineMaps.keptStyle() != null
             for (attempt in 0 until 20) {
                 val fresh = withContext(Dispatchers.Default) {
-                    runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
+                    // No signal at all: straight to the copy (asking would only wait for nothing).
+                    if (kept && !Connectivity.online) null
+                    else if (kept) deadline(5.0) { runCatching { Http.get(STYLE_URL, client = Http.client(5)).takeIf { it.code == 200 }?.body }.getOrNull() }
+                    else runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
                 }
                 online = fresh != null
                 base = fresh?.let { Json.obj(it) }?.also { Disk.write(cache, fresh) }

@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineAreas")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -168,6 +168,8 @@ object AppSettings {
     }
     /** Which issue of the map's tiles the offline downloads hold ("" with none), and the downloads' ids. */
     var offlineIssue: String by Pref("offlineIssue", { it.getString("offlineIssue") ?: "" }, { e, v -> e.putString("offlineIssue", v) })
+    /** An issue of the map's tiles the server was found to have dropped (the map then uses the newest). */
+    var offlineIssueGone: String by Pref("offlineIssueGone", { it.getString("offlineIssueGone") ?: "" }, { e, v -> e.putString("offlineIssueGone", v) })
     var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")

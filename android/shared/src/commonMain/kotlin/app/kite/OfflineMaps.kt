@@ -57,7 +57,9 @@ internal expect fun keepDownloading(active: Boolean, percent: Int, title: String
 object OfflineMaps {
     enum class State { WAITING, DOWNLOADING, PAUSED, DONE, ERROR }
 
-    class Row(val area: OfflineArea, internal val pack: OfflinePack, val state: State, val percent: Int, val bytes: Long)
+    class Row(val area: OfflineArea, internal val pack: OfflinePack, val state: State, val percent: Int, val bytes: Long,
+        /** The phone has said how much of it is on the phone (false until it has). */
+        internal val known: Boolean = true)
 
     /** The downloads, oldest first. */
     var rows by mutableStateOf<List<Row>>(emptyList()); private set
@@ -108,9 +110,18 @@ object OfflineMaps {
                                 val was = live[pack]?.state
                                 live[pack] = row
                                 publish()
-                                if (row.state == State.PAUSED && resumed.add(pack)) runCatching { st.resume(pack) }
+                                // Cut short last time (Kite closed or stopped mid-way): carry on. A finished
+                                // download is never started again: that makes MapLibre check every tile
+                                // of it once more, which held up the map and showed a download at launch.
+                                if (row.state == State.PAUSED && row.known && pack !in resumed) { resumed.add(pack); runCatching { st.resume(pack) } }
+                                // Not told yet how far it got: give the phone a moment to say before deciding.
+                                if (row.state == State.PAUSED && !row.known && pack !in resumed) launch {
+                                    delay(8_000)
+                                    val now = live[pack]
+                                    if (now != null && now.state == State.PAUSED && pack !in resumed) { resumed.add(pack); runCatching { st.resume(pack) }; publish() }
+                                }
                                 // A dropped connection stops a download: try again by itself a minute later.
-                                if (row.state == State.ERROR && was != State.ERROR) launch { delay(60_000); if (live[pack]?.state == State.ERROR) runCatching { st.resume(pack) } }
+                                if (row.state == State.ERROR && was != State.ERROR) launch { delay(60_000); if (live[pack]?.state == State.ERROR) { resumed.add(pack); runCatching { st.resume(pack) } } }
                                 if (row.state == State.DONE && was != null && was != State.DONE) keepStyle()
                             }
                         }
@@ -125,31 +136,39 @@ object OfflineMaps {
 
     private fun publish() {
         rows = live.values.sortedBy { it.area.madeAt }
-        val going = rows.filter { it.state == State.WAITING || it.state == State.DOWNLOADING || it.state == State.PAUSED }
+        // Only downloads really under way count: a finished one, or one not yet looked at, mustn't
+        // ask the phone to keep Kite running (on iPhone that showed a download's progress at launch).
+        val going = rows.filter { it.state == State.DOWNLOADING || ((it.state == State.WAITING || it.state == State.PAUSED) && it.pack in resumed) }
         val active = going.isNotEmpty()
         val names = going.map { it.area.group ?: it.area.id }.distinct()
         // The pieces of the downloads still going, done ones included, so the bar doesn't jump back.
         val all = rows.filter { (it.area.group ?: it.area.id) in names }
         val percent = if (all.isEmpty()) 100 else all.sumOf { it.percent } / all.size
-        val detail = going.firstOrNull()?.area?.name?.let { "$it · $percent%" } ?: ""
+        going.firstOrNull()?.area?.name?.let { shownName = it }
+        val detail = if (active) "$shownName · $percent%" else shownName
         if (active != shownActive || percent != shownPercent) {
             shownActive = active; shownPercent = percent
-            runCatching { keepDownloading(active, percent, "Downloading offline map", detail) }
+            runCatching { keepDownloading(active, percent, if (active) "Downloading offline map" else "Offline map ready", detail) }
         }
     }
     private var shownActive = false
     private var shownPercent = -1
+    private var shownName = ""
 
     private fun rowOf(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row = when (p) {
         is DownloadProgress.Healthy -> {
             val percent = if (p.requiredResourceCount > 0) (p.completedResourceCount * 100 / p.requiredResourceCount).toInt().coerceIn(0, 100) else 0
-            val state = when (p.status) {
-                DownloadStatus.Complete -> State.DONE
-                DownloadStatus.Downloading -> State.DOWNLOADING
+            val full = p.requiredResourceCount > 0 && p.completedResourceCount >= p.requiredResourceCount
+            val state = when {
+                p.status == DownloadStatus.Complete -> State.DONE
+                p.status == DownloadStatus.Downloading -> State.DOWNLOADING
+                // Not downloading and everything it needs is on the phone: it's done.
+                full -> State.DONE
                 else -> State.PAUSED
             }
             // The count of what's needed grows as the download finds out, so it never shows 100% before it's done.
-            Row(area, pack, state, if (state == State.DONE) 100 else percent.coerceAtMost(99), p.completedResourceBytes)
+            Row(area, pack, state, if (state == State.DONE) 100 else percent.coerceAtMost(99), p.completedResourceBytes,
+                known = p.requiredResourceCount > 0 || p.completedResourceCount > 0)
         }
         is DownloadProgress.Error, is DownloadProgress.TileLimitExceeded -> Row(area, pack, State.ERROR, live[pack]?.percent ?: 0, live[pack]?.bytes ?: 0)
         else -> Row(area, pack, State.WAITING, 0, 0)
@@ -198,6 +217,7 @@ object OfflineMaps {
         try {
             // Every piece is listed first and only then started, so a hiccup part way leaves as little half-made as can be.
             val packs = areas.map { st.create(definition(it), it.encode()) }
+            resumed.addAll(packs)
             for (pack in packs) runCatching { st.resume(pack) }
             // Older downloads holding an earlier issue come along, so the whole map stays on one.
             val old = rows.filter { it.area.tiles != issue }
@@ -238,7 +258,7 @@ object OfflineMaps {
                 val id = "$g-$i"
                 if (id !in have) {
                     val a = first.copy(id = id, south = b[0], west = b[1], north = b[2], east = b[3])
-                    runCatching { st.resume(st.create(definition(a), a.encode())) }
+                    runCatching { val pack = st.create(definition(a), a.encode()); resumed.add(pack); st.resume(pack) }
                 }
             }
         }
@@ -246,7 +266,9 @@ object OfflineMaps {
 
     private suspend fun renew(st: OfflineStorage, row: Row, issue: String) {
         val a = row.area.copy(tiles = issue, madeAt = nowMillis())
-        st.resume(st.create(definition(a), a.encode()))
+        val pack = st.create(definition(a), a.encode())
+        resumed.add(pack)
+        st.resume(pack)
         st.delete(row.pack)
     }
 
@@ -275,7 +297,7 @@ object OfflineMaps {
         return null
     }
 
-    fun retry(row: Row) { runCatching { storage?.resume(row.pack) } }
+    fun retry(row: Row) { resumed.add(row.pack); runCatching { storage?.resume(row.pack) } }
 
     suspend fun remove(row: Row) {
         runCatching { storage?.delete(row.pack) }
@@ -308,10 +330,13 @@ object OfflineMaps {
     suspend fun styleFor(base: Map<String, Any?>, online: Boolean): Map<String, Any?> {
         val issue = AppSettings.offlineIssue
         if (issue.isEmpty()) return base
-        if (online) {
-            val code = withContext(Dispatchers.Default) { deadline(4.0) { Http.getOrNull(OfflineMath.probeUrl(issue), client = Http.client(4))?.code } }
-            if (code != null && code in 400..499) { needsUpdate = true; return base }
-            if (OfflineMath.ageDays(issue, nowMillis())?.let { it > 45 } == true) needsUpdate = true
+        if (OfflineMath.ageDays(issue, nowMillis())?.let { it > 45 } == true) needsUpdate = true
+        // Whether the server still has the issue is checked alongside, not waited for (waiting kept
+        // the map black at launch). What it finds counts from the next time the map is built.
+        if (AppSettings.offlineIssueGone == issue) { needsUpdate = true; return base }
+        if (online) scope?.launch {
+            val code = withContext(Dispatchers.Default) { deadline(6.0) { Http.getOrNull(OfflineMath.probeUrl(issue), client = Http.client(6))?.code } }
+            if (code != null && code in 400..499 && AppSettings.offlineIssue == issue) { AppSettings.offlineIssueGone = issue; needsUpdate = true }
         }
         return OfflineMath.pinned(base, issue) ?: base
     }
