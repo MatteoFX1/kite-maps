@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -780,6 +782,19 @@ class AppModel {
             }
             return
         }
+        // No signal: routes are worked out online, so say so at once instead of a spinner that
+        // never ends, and look again by itself as soon as the signal is back.
+        if (!Connectivity.online) {
+            val why = "No signal. Routes need the internet; the offline map still shows where you are. Kite will look again when the signal is back."
+            routesRequest++
+            edit { it.copy(loading = emptySet(), errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
+            val id = d.destination.id
+            scope.launch {
+                snapshotFlow { Connectivity.online }.first { it }
+                if (directions?.destination?.id == id && directions?.routes?.values?.all { it.isEmpty() } != false) reloadRoutes()
+            }
+            return
+        }
         val (from, to) = if (d.reversed) d.destination.location to me else me to d.destination.location
         val via = (if (d.reversed) d.stops.reversed() else d.stops).map { it.location }
         routesRequest++
@@ -796,9 +811,12 @@ class AppModel {
             scope.launch {
                 if (m != d.mode) kotlinx.coroutines.withTimeoutOrNull(20_000) { first.await() }
                 val started = nowMillis()
-                val r = runCatching {
-                    Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
-                }.getOrElse { Directions.Result(emptyList(), it.message) }
+                // A cap, so a connection that drops part way can't leave it loading for ever.
+                val r = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                    runCatching {
+                        Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
+                    }.getOrElse { Directions.Result(emptyList(), it.message) }
+                } ?: Directions.Result(emptyList(), null)
                 if (m == d.mode) first.complete(Unit)
                 klog("KiteTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
                 if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch

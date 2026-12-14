@@ -8,6 +8,8 @@ the middle number for big milestones.
 - **No more black screen while the map starts:** with a big offline map (like the whole UK) on
   the phone, the map engine takes a few seconds to open its store when Kite starts. Kite now
   shows the map's own colour with a faint Kite logo during that time, and it fades into the map.
+- **No signal: routes say so instead of loading for ever.** Kite plans routes online, so with
+  no signal it now says that at once, and looks again by itself when the signal is back.
 - **The map starts from the saved style straight away,** instead of waiting for a fresh copy
   from the internet; the fresh copy is fetched alongside for next time.
 
