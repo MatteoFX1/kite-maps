@@ -79,6 +79,10 @@ object OfflineMaps {
     private var watching: Job? = null
     private val live = LinkedHashMap<OfflinePack, Row>()
     private val resumed = HashSet<OfflinePack>()
+    /** Big downloads whose pieces are being listed right now (they look unfinished until it's done). */
+    private val making = HashSet<String>()
+    /** Big downloads already checked for missing pieces this launch (or being removed). */
+    private val healed = HashSet<String>()
     /** Camera lookups for new downloads go one at a time, so a big download's pieces don't crowd the servers. */
     private val cameraTurn = Mutex()
     private val storage: OfflineStorage? get() = runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
@@ -95,6 +99,8 @@ object OfflineMaps {
                         runCatching { leaveOutOfBackup(storePath) }
                         live.keys.retainAll(s.packs)
                         publish()
+                        // On Kite's own scope, so a change to the list part way doesn't cut it short again.
+                        this@OfflineMaps.scope?.launch { runCatching { finishCutShort(st) } }
                         for (pack in s.packs) launch {
                             combine(pack.metadata, pack.downloadProgress) { m, p -> m to p }.collect { (meta, progress) ->
                                 val area = OfflineArea.decode(meta) ?: return@collect
@@ -173,8 +179,12 @@ object OfflineMaps {
         val boxes = OfflineMath.pieces(south, west, north, east)
         val at = nowMillis()
         val group = if (boxes.size > 1) "g$at" else null
+        val whole = listOf(south, west, north, east)
         return start(OfflineArea(group ?: "a$at", name, south, west, north, east, at)) { issue ->
-            boxes.mapIndexed { i, b -> OfflineArea(if (group == null) "a$at" else "$group-$i", name, b[0], b[1], b[2], b[3], at, issue, group) }
+            boxes.mapIndexed { i, b ->
+                if (group == null) OfflineArea("a$at", name, b[0], b[1], b[2], b[3], at, issue)
+                else OfflineArea("$group-$i", name, b[0], b[1], b[2], b[3], at, issue, group, boxes.size, whole)
+            }
         }
     }
 
@@ -183,8 +193,12 @@ object OfflineMaps {
         val st = storage ?: return "Offline maps couldn't start on this phone."
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         val areas = make(issue)
+        val key = areas.firstOrNull()?.group
+        if (key != null) making.add(key)
         try {
-            for (area in areas) st.resume(st.create(definition(area), area.encode()))
+            // Every piece is listed first and only then started, so a hiccup part way leaves as little half-made as can be.
+            val packs = areas.map { st.create(definition(it), it.encode()) }
+            for (pack in packs) runCatching { st.resume(pack) }
             // Older downloads holding an earlier issue come along, so the whole map stays on one.
             val old = rows.filter { it.area.tiles != issue }
             for (row in old) renew(st, row, issue)
@@ -193,12 +207,41 @@ object OfflineMaps {
             throw e
         } catch (e: Exception) {
             return "The download couldn't start. Try again in a moment."
+        } finally {
+            if (key != null) making.remove(key)
         }
         AppSettings.offlineIssue = issue
         needsUpdate = false
         keepStyle()
         scope?.launch { fetchCameras(whole) }
         return null
+    }
+
+    /**
+     * A big download whose pieces weren't all listed (Kite was closed or stopped while starting
+     * it): the missing pieces are added, so the whole area really ends up on the phone.
+     */
+    private suspend fun finishCutShort(st: OfflineStorage) {
+        // The list as it is now, not as it was when this was asked for.
+        val packs = (st.state.value as? OfflineStorageState.Ready)?.packs ?: return
+        val areas = packs.mapNotNull { runCatching { OfflineArea.decode(it.metadata.value) }.getOrNull() }
+        for ((g, list) in areas.filter { it.group != null }.groupBy { it.group!! }) {
+            if (g in making || g in healed) continue
+            healed.add(g)
+            val first = list.firstOrNull { it.parts > 0 && it.whole != null } ?: continue
+            if (list.size >= first.parts) continue
+            val w = first.whole!!
+            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3])
+            if (boxes.size != first.parts) continue
+            val have = list.map { it.id }.toSet()
+            boxes.forEachIndexed { i, b ->
+                val id = "$g-$i"
+                if (id !in have) {
+                    val a = first.copy(id = id, south = b[0], west = b[1], north = b[2], east = b[3])
+                    runCatching { st.resume(st.create(definition(a), a.encode())) }
+                }
+            }
+        }
     }
 
     private suspend fun renew(st: OfflineStorage, row: Row, issue: String) {
@@ -246,6 +289,7 @@ object OfflineMaps {
 
     /** Removes a download, every piece of it if it was fetched in parts. */
     suspend fun remove(rows: List<Row>) {
+        healed.addAll(rows.mapNotNull { it.area.group })
         rows.mapNotNull { it.area.group }.distinct().forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
         for (r in rows) remove(r)
     }
