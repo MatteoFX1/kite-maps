@@ -289,10 +289,13 @@ fun SmartPill(on: Boolean, tap: () -> Unit) {
     val dark = LocalDark.current
     val bg = if (on) Vela.accent(dark) else Vela.tonal(dark)
     val fg = if (on) Vela.onAccent(dark) else Vela.accentText(dark)
-    Row(Modifier.height(44.dp).clip(CircleShape).background(bg).tap(tap).padding(start = 12.dp, end = 16.dp),
+    val bigText = LocalDensity.current.fontScale > 1.15f
+    Row(Modifier.height(44.dp).clip(CircleShape).background(bg).tap(tap).padding(start = 12.dp, end = if (bigText) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(Icons.Filled.AutoAwesome, null, tint = fg, modifier = Modifier.size(20.dp))
-        Text("Smart", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
+        // With big text just the sparkle, so the search bar keeps room for "Where to?".
+        val big = LocalDensity.current.fontScale > 1.15f
+        Icon(Icons.Filled.AutoAwesome, if (big) "Smart search" else null, tint = fg, modifier = Modifier.size(20.dp))
+        if (!big) Text("Smart", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
     }
 }
 

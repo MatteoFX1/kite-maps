@@ -225,9 +225,14 @@ private fun RowScope.MineTile(model: AppModel, icon: ImageVector, color: Color, 
                 Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
+            val dist = place?.let(distance) ?: (if (place == null) "Set" else "")
+            // With big text the distance goes under the name, so "Home" never breaks into "Hom / e".
+            if (LocalDensity.current.fontScale > 1.15f) {
+                Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
+                if (dist.isNotEmpty()) Text(dist, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
+            } else Row(verticalAlignment = Alignment.Bottom) {
                 Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, modifier = Modifier.weight(1f))
-                Text(place?.let(distance) ?: (if (place == null) "Set" else ""), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
+                Text(dist, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
             }
         }
         DropdownMenu(menu, { menu = false }) {
@@ -753,7 +758,8 @@ private fun WazeSettings() {
 fun LayersSheet(liveCount: Int? = null, close: () -> Unit) {
     val s = AppSettings
     val dark = LocalDark.current
-    ModalBottomSheet(onDismissRequest = close, containerColor = Vela.sheet(dark), dragHandle = null) {
+    // Opens fully, so its second row of buttons is never left under the gesture bar.
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Vela.sheet(dark), dragHandle = null) {
         Column(Modifier.padding(20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Layers", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.weight(1f))
