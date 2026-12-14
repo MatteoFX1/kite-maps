@@ -399,11 +399,11 @@ fun TripHeader(model: AppModel) {
                         Text("${Fmt.distance(r.distanceMeters)} · arrive ${Fmt.arrival(r.durationSeconds)}", fontSize = 17.sp,
                             fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    d.mode in d.loading -> Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    d.mode in d.loading -> Row(Modifier.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = Vela.accent(dark))
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text("Finding routes…", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
-                            if (d.slow) Text("The signal looks weak. Routes need the internet.", fontSize = 15.sp, color = Vela.muted(dark))
+                            if (d.slow) Text("The signal looks weak. Routes need the internet.", fontSize = 15.sp, lineHeight = 19.sp, color = Vela.muted(dark))
                         }
                     }
                     else -> Column(Modifier.heightIn(min = 52.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
