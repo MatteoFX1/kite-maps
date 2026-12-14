@@ -39,7 +39,8 @@ object AlertGlow {
         cam.kind == RoadCamera.Kind.SPEED && cam.limitKmh?.let { speedMps * 3.6 > it + 3 } == true
 
     fun look(nav: Navigator, nowMs: Long = elapsedRealtime()): Look? {
-        if (nav.arrived) return null
+        // Nothing once you're there (or the last few metres), even if a warning was still up.
+        if (nav.arrived || (nav.progress?.remainingMeters ?: 1e9) < 30) return null
         val along = nav.progress?.alongMeters ?: return null
         val cam = nav.cameraAhead?.takeIf { it.kind == RoadCamera.Kind.SPEED || it.kind == RoadCamera.Kind.RED_LIGHT }
         val police = nav.wazeAhead?.takeIf { it.alert.kind == WazeAlert.Kind.POLICE }

@@ -367,6 +367,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         } ?: false
         if (p.arrived || parked || (route.mode == TravelMode.DRIVE && toPin < 40 && nearPin)) {
             arrived = true
+            // Warnings end with the trip: no camera card or glow left on the arrived screen.
+            cameraAhead = null; wazeAhead = null; averageCheck = null; glowPassed = null
             finishDrive(true)
             closeChoices()
             fasterOffer = null
