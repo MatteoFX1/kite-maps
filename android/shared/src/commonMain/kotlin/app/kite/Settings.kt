@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "offlineIssue", "offlineAreas")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -157,23 +157,19 @@ object AppSettings {
     var driveLog by bool("driveLog", true)
     /** Smart search: the "Ask" row for a wish typed in your own words. */
     var smartFind by bool("smartFind", true)
-    /** Who answers a wish: Google's AI (needs [geminiKey]) or this phone. */
-    var smartGoogle by bool("smartGoogle", true)
-    /** The person's own key from Google AI Studio. Only ever on this phone: never in the app, never in a backup (Kite's or the phone's). */
-    var geminiKey: String by Pref("geminiKey", { p ->
-        // Kept in the phone's protected store (Secrets), not with the ordinary settings. A key saved
-        // by 0.8.8, which did keep it there, is moved across the first time it is read.
-        val old = p.getString("geminiKey")?.takeIf { it.isNotEmpty() }
-        if (old != null && Secrets.set("geminiKey", old)) p.remove("geminiKey")
-        old ?: Secrets.get("geminiKey") ?: ""
-    }, { e, v ->
-        // Only if the protected store won't take it does the key stay with the settings, as before.
-        if (Secrets.set("geminiKey", v) || v.isEmpty()) e.remove("geminiKey") else e.putString("geminiKey", v)
-    })
-    /** Google's AI answers wishes: switched to it, and a key is in. */
-    val smartUsesGoogle: Boolean get() = smartGoogle && geminiKey.isNotBlank()
+    /**
+     * Google's AI for Smart search is gone (0.8.12): Google stopped letting new free keys use it.
+     * A key saved by 0.8.8 to 0.8.11 is wiped from the phone, once, at launch.
+     */
+    fun forgetGoogleAiKey() {
+        d.remove("geminiKey")
+        if (Secrets.get("geminiKey") != null) Secrets.set("geminiKey", null)
+        d.remove("smartGoogle")
+    }
     /** Which issue of the map's tiles the offline downloads hold ("" with none), and the downloads' ids. */
     var offlineIssue: String by Pref("offlineIssue", { it.getString("offlineIssue") ?: "" }, { e, v -> e.putString("offlineIssue", v) })
+    /** An issue of the map's tiles the server was found to have dropped (the map then uses the newest). */
+    var offlineIssueGone: String by Pref("offlineIssueGone", { it.getString("offlineIssueGone") ?: "" }, { e, v -> e.putString("offlineIssueGone", v) })
     var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")

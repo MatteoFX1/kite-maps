@@ -48,7 +48,13 @@ final class BackgroundDownloads: NSObject, DownloadKeeper {
             self.active = active
             self.percent = percent
             self.detail = detail
-            if !active { self.finish(success: true); self.endShort(); return }
+            if !active {
+                // Says it's done (not the last percent) in the moment iOS shows it finishing.
+                if #available(iOS 26.0, *), let t = self.task as? BGContinuedProcessingTask { t.updateTitle(title, subtitle: detail) }
+                self.finish(success: true)
+                self.endShort()
+                return
+            }
             if #available(iOS 26.0, *) {
                 if let t = self.task as? BGContinuedProcessingTask {
                     t.progress.completedUnitCount = Int64(percent)

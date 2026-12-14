@@ -313,7 +313,7 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
         // A wish in your own words: Smart search answers it (Settings, Smart search).
         if (s.smartFind && (Wish.looksLikeWish(model.query) || (model.smartMode && model.query.isNotBlank()))) {
             val wish = model.query.trim()
-            IconRow(Icons.Filled.AutoAwesome, "Ask: $wish", if (s.smartUsesGoogle) "Google's AI picks places for this" else "Smart search", height = 56.dp) { done(); model.smartSearch(wish) }
+            IconRow(Icons.Filled.AutoAwesome, "Ask: $wish", "Smart search", height = 56.dp) { done(); model.smartSearch(wish) }
             HorizontalDivider(Modifier.padding(horizontal = 18.dp))
         }
         if (model.query.isNotEmpty() && !(sug.places.isEmpty() && sug.queries.isEmpty())) {

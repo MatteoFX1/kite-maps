@@ -3,6 +3,19 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.12 (iPhone and Android)
+
+- **Smart search is answered on the phone only:** the "Google's AI" choice is gone. Google
+  stopped letting new free keys use its AI with Google Maps, so it only ever said "Google's AI
+  couldn't answer that." The phone now always answers (Apple Intelligence on iPhones that have
+  it, simple word matching otherwise), and any Google key saved in Kite is wiped from the phone.
+- **Fixed: a finished offline map looked like it was still downloading.** On iPhone, every launch
+  showed "Downloading offline map 98%" at the top and buzzed. Kite now only says it's
+  downloading when it really is, and says "Offline map ready" when it finishes.
+- **The map shows sooner when Kite opens:** it no longer waits for a server check first (that
+  left the map black for a second or two). With no signal it goes straight to the copy on the
+  phone, so the offline map can show.
+
 ## 0.8.11 (iPhone and Android)
 
 - **Fixed: Kite crashed when starting a big offline download on iPhone,** and then on every

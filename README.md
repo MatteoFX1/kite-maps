@@ -97,7 +97,7 @@ Actions, named after its version (like `v0.8.9`) with a "What's new" list from
   together: about 11,000 across the UK.
 - 📥 **Offline maps**: download an area and the map and its cameras still show with no signal.
 - ✨ **Smart search**: ask in your own words ("quiet cafe with parking, open now"). Answered on
-  the phone, or by Google's AI if you add your own free key.
+  the phone (Apple Intelligence where the iPhone has it, simple word rules otherwise).
 - 🚙 **Android Auto** (Android): Kite's own map and next turn on the car's screen.
 - 💾 **Backup and import**: one small file with your places, drives and settings to move between
   phones, and your starred places and lists can be brought in from Google Maps.
@@ -149,7 +149,7 @@ Actions, named after its version (like `v0.8.9`) with a "What's new" list from
 | Get directions | **Where the trip starts and ends, anonymously.** Turn-by-turn steps come from the open OSRM router |
 | Speed cameras | **The map area or your route, anonymously**, sent to Waze (owned by Google) for its camera map, and to OpenStreetMap's servers |
 | Live road alerts (beta, only if you turn them on) | **The map area you're looking at, or your route, anonymously**, sent to Waze |
-| Smart search with Google's AI (only if you add your own key) | **What you asked and roughly where the map is**, sent to Google with your key. Without a key it is worked out on the phone |
+| Smart search | **Nothing extra.** Your words are turned into an ordinary search on the phone |
 | Your saved places, history and settings | **Nothing, ever.** No account, no tracking, no Kite server |
 
 Turn on **Settings → Use Kite without Google** (or pick "Open data only" on first launch) and
