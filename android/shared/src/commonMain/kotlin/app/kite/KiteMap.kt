@@ -437,6 +437,15 @@ class KiteMap(private val model: AppModel) {
             symbolPlacement(Property.SYMBOL_PLACEMENT_LINE), symbolSpacing(70f), iconImage("route-arrow"), iconRotate(90f),
             iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP), iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
             iconAllowOverlap(true), iconIgnorePlacement(true), visibility(Property.NONE)))
+        // A camera or police report ahead: the road up to it painted in its colour, with a soft halo
+        // under the line and a ring rippling out from the camera ([AlertGlow]). Painted every frame.
+        src("vela-alert", metrics = true); src("vela-alert-ring")
+        style.addLayerBelow(LineLayer("vela-alert-halo", "vela-alert").withProperties(lineWidth(44f), lineBlur(16f), lineOpacity(0f),
+            lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND)), "vela-route-edge")
+        style.addLayerBelow(LineLayer("vela-alert", "vela-alert").withProperties(lineWidth(17f), lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
+            lineGradient(interpolate(linear(), lineProgress(), stop(0, color(c(0xFFC400, 0f))), stop(1, color(c(0xFFC400, 0f)))))), "vela-route-arrows")
+        style.addLayerAbove(CircleLayer("vela-alert-ring", "vela-alert-ring").withProperties(circleRadius(10f), circleOpacity(0f),
+            circleStrokeWidth(3f), circleStrokeColor(c(0xFFC400, 0f)), circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)), "vela-route-arrows")
 
         src("vela-rail")
         val railCase = line("vela-rail-case", "vela-rail", if (dark) c(0x000000, 0.9f) else c(0xFFFFFF, 0.9f), 5.5f)
@@ -1114,7 +1123,7 @@ class KiteMap(private val model: AppModel) {
         flowJob = scope.launch {
             val start = nowMillis()
             while (model.nav != null && styleReady) {
-                style?.let { paintFlow(it, (nowMillis() - start) / 1000.0) }
+                style?.let { val t = (nowMillis() - start) / 1000.0; paintFlow(it, t); paintAlert(it, t) }
                 delay(50)
             }
         }
@@ -1128,6 +1137,59 @@ class KiteMap(private val model: AppModel) {
         val wave = lineOpacity(Expression.raw("""["match",["get","i"],0,${lit(0)},1,${lit(1)},${lit(2)}]"""))
         style.getLayer("vela-turn-arrow")?.setProperties(wave)
         style.getLayer("vela-turn-arrow-edge")?.setProperties(wave)
+    }
+
+    // The painted road and its ripple ([AlertGlow]): the colour slides between yellow, red, blue and
+    // teal over about half a second, and the halo and ring beat with the screen's edge.
+    private var alertRgb: DoubleArray? = null
+    private var alertLogged: Int? = null
+    private var alertKey = ""
+    private var alertShown = false
+    private var alertPhase = 0.0
+    private var alertLastT = 0.0
+    private fun paintAlert(style: Style, t: Double) {
+        val dt = (t - alertLastT).coerceIn(0.0, 0.2); alertLastT = t
+        val n = model.nav
+        val look = n?.let { AlertGlow.look(it) }
+        // Test drives write each change of the glow to the log, to check it against the camera cards.
+        if (LocationService.simulating && look?.rgb != alertLogged) {
+            alertLogged = look?.rgb
+            klog("KiteTrace", "glow ${when (look?.rgb) { null -> "off"; AlertGlow.YELLOW -> "yellow"; AlertGlow.RED -> "red"; AlertGlow.BLUE -> "blue"; AlertGlow.TEAL -> "teal"; else -> "?" }}" +
+                (n?.cameraAhead?.let { " camera ${it.kind} ${it.meters.toInt()} m limit ${it.limitKmh?.toInt()} speed ${(n.speedMps * 3.6).toInt()} km/h" } ?: "") +
+                (n?.averageCheck?.let { " average ${it.averageKmh.toInt()} limit ${it.limitKmh?.toInt()}" } ?: ""))
+        }
+        val target = look?.rgb?.let { doubleArrayOf(((it shr 16) and 0xFF).toDouble(), ((it shr 8) and 0xFF).toDouble(), (it and 0xFF).toDouble()) }
+        val cur = alertRgb
+        alertRgb = if (target == null) null else if (cur == null) target else DoubleArray(3) { cur[it] + (target[it] - cur[it]) * min(1.0, dt / 0.45) }
+        val r = n?.route
+        val from = n?.progress?.alongMeters ?: 0.0
+        val end = look?.endAlong
+        if (look == null || r == null || end == null || end - from < 6) {
+            if (alertShown) { setShape(style, "vela-alert", emptyList()); setShape(style, "vela-alert-ring", emptyList()); alertShown = false; alertKey = "" }
+            return
+        }
+        val cum = measure(r.polyline)
+        val key = "${r.id}:${(from / 3).toInt()}:${(end / 3).toInt()}"
+        if (key != alertKey) {
+            alertKey = key
+            val piece = Geo.slice(r.polyline, from, min(end, cum.last()), cum)
+            setShape(style, "vela-alert", if (piece.size >= 2) listOf(polyline(piece)) else emptyList())
+            setShape(style, "vela-alert-ring", look.ringAlong?.let { listOf(point(Geo.point(r.polyline, it, cum))) } ?: emptyList())
+        }
+        alertShown = true
+        alertPhase += dt / look.period
+        val beat = 0.5 + 0.5 * sin(2 * PI * alertPhase)
+        val rgb = alertRgb ?: return
+        val col = ((rgb[0].roundToInt() shl 16) or (rgb[1].roundToInt() shl 8) or rgb[2].roundToInt()).toLong()
+        val a = look.alpha.coerceIn(0f, 1f)
+        // Fades in from the car over the first 30 m, so it never starts with a hard edge under the arrow.
+        val fade = min(0.45, 30.0 / max(end - from, 1.0))
+        style.getLayer("vela-alert")?.setProperties(lineGradient(interpolate(linear(), lineProgress(),
+            stop(0, color(c(col, 0f))), stop(fade, color(c(col, a))), stop(1, color(c(col, a))))))
+        style.getLayer("vela-alert-halo")?.setProperties(lineColor(c(col)), lineOpacity(((0.3 + 0.25 * beat) * a).toFloat()))
+        val ph = alertPhase - floor(alertPhase)
+        style.getLayer("vela-alert-ring")?.setProperties(circleRadius((14 + 40 * ph).toFloat()),
+            circleColor(c(col)), circleOpacity((0.22 * (1 - ph) * a).toFloat()), circleStrokeColor(c(col, ((1 - ph) * a).toFloat())))
     }
 
     // The route line's running distances, added up once per line and not at every redraw: while
@@ -1166,7 +1228,8 @@ class KiteMap(private val model: AppModel) {
         } ?: emptyList())
         val r = main
         if (r == null) {
-            for (id in listOf("vela-route", "vela-route-flow", "vela-route-traffic", "vela-route-bubbles", "vela-route-done", "vela-turn-arrow", "vela-next-road")) setShape(style, id, emptyList())
+            for (id in listOf("vela-route", "vela-route-flow", "vela-route-traffic", "vela-route-bubbles", "vela-route-done", "vela-turn-arrow", "vela-next-road", "vela-alert", "vela-alert-ring")) setShape(style, id, emptyList())
+            alertKey = ""
             flowLen = 0.0; lastNextRoadKey = ""; drawnRoute = ""
             return
         }

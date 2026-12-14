@@ -89,7 +89,8 @@ object DemoScript {
      * whole route in real time, at the road's speed limit, slowing for turns and roundabouts, with
      * everything Kite shows and would say written to the log ("KiteTrace").
      * Flags after the name: ":off" leaves the route halfway (rerouting), ":km" kilometres, ":waze" road
-     * alerts on, ":dark" dark theme, ":sat" satellite map, ":flat" the same speed the whole way.
+     * alerts on, ":dark" dark theme, ":sat" satellite map, ":flat" the same speed the whole way,
+     * ":fast" about 15% over the limit (to see the camera warnings turn red).
      */
     private class TestDrive(val start: LatLng, val to: Place, val mode: TravelMode = TravelMode.DRIVE)
 
@@ -129,6 +130,7 @@ object DemoScript {
         st.theme = if ("dark" in flags) ThemeMode.DARK else ThemeMode.LIGHT
         st.satellite = "sat" in flags
         st.waze = "waze" in flags
+        limitShare = if ("fast" in flags) 1.15 else 0.95
         LocationService.simulating = true
         LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
         center(model, d.start.lat, d.start.lng, 15.0)
@@ -152,8 +154,9 @@ object DemoScript {
     }
 
     /** How fast a careful driver goes here: the limit (or the route's average), slower into turns and roundabouts. */
+    private var limitShare = 0.95
     private fun targetSpeed(nav: Navigator, along: Double, fallback: Double): Double {
-        val limit = nav.route.speedLimit(along)?.let { it / 3.6 * 0.95 } ?: fallback
+        val limit = nav.route.speedLimit(along)?.let { it / 3.6 * limitShare } ?: fallback
         val next = nav.route.maneuvers.firstOrNull { !it.silent && it.alongMeters > along }
         val toTurn = next?.let { it.alongMeters - along } ?: Double.MAX_VALUE
         val slowFor = when (next?.type) {

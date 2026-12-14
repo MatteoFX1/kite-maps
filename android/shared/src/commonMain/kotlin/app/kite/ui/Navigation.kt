@@ -2,6 +2,12 @@
 
 package app.kite.ui
 
+import app.kite.AlertGlow
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+
 import kotlinx.coroutines.IO
 
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -122,6 +128,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         val h = maxHeight
         val w = maxWidth
         FollowCar(model, h)
+        // A camera or police report ahead: the screen's edge glows in its colour, under the panels.
+        AlertEdgeGlow(nav)
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
         Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -210,7 +218,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().popIn(), verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val limitDrop = nav.limitDropAhead
-                    SpeedBadge(nav.speedMps, nav.speedLimitKmh, limitDrop)
+                    SpeedBadge(nav.speedMps, nav.speedLimitKmh, limitDrop, throb = AlertGlow.look(nav)?.red == true)
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -446,7 +454,7 @@ private fun ThenView(nav: Navigator) {
  * when you're over, so that's the only loud thing about it.
  */
 @Composable
-fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
+fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null, throb: Boolean = false) {
     val dark = LocalDark.current
     val metric = Fmt.metric
     val v = (mps * (if (metric) 3.6 else 2.23694)).roundToInt()
@@ -465,7 +473,10 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null) {
         }
         if (limitKmh != null) SpeedLimitSign(limitKmh, 66.dp)
         // At least this big; taller and wider when the phone's text size is turned up, so "mph" is never cut.
-        Column(Modifier.defaultMinSize(68.dp, 62.dp).glass(tile).background(red).padding(horizontal = 6.dp, vertical = 4.dp),
+        // Too fast for a camera or an average check just ahead: the tile beats gently with the screen's glow.
+        val beat = if (throb) rememberInfiniteTransition(label = "throb").animateFloat(1f, 1.06f,
+            infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "throbScale").value else 1f
+        Column(Modifier.scale(beat).defaultMinSize(68.dp, 62.dp).glass(tile).background(red).padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Text("$v", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = ink, lineHeight = 32.sp)
             Text(if (metric) "km/h" else "mph", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,

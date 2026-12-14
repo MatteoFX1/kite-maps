@@ -3,6 +3,18 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.8.14 (iPhone and Android)
+
+- **Camera and police warnings you can see from the corner of your eye:** when a speed
+  camera, red light camera or police report is coming up, the road up to it is painted in its
+  colour (yellow for cameras, blue for police and speed traps) and the edge of the screen glows
+  in the same colour. The glow grows and beats faster as you get closer, then fades once you
+  pass, turning Kite's teal for a moment if you went past under the limit.
+- **Red means too fast:** over a camera's limit, the road, the glow and the speed box all turn
+  red. Inside an average speed check the zone ahead is yellow, and turns red when your average
+  is over. The limit only ever comes from the camera or the map, never a guess.
+- The popups are the same as before. Crashes, hazards and everything else stay as they were.
+
 ## 0.8.13 (iPhone and Android)
 
 - **No more black screen while the map starts:** with a big offline map (like the whole UK) on

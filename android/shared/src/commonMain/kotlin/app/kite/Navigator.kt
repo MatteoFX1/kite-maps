@@ -113,6 +113,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     /** How far along the route the card's camera is. */
     private var cameraAheadAt = 0.0
     var wazeAhead by mutableStateOf<WazeAhead?>(null); private set
+    /** The camera or police report just driven past, so the screen's glow can fade after it ([AlertGlow]). */
+    var glowPassed by mutableStateOf<AlertGlow.Passed?>(null); private set
     var wazeWarned by mutableIntStateOf(0); private set
     var policeRisk by mutableStateOf<Int?>(null); private set
     var aircraftNear by mutableStateOf<AircraftNear?>(null); private set
@@ -484,6 +486,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     private fun loadCameras() {
         routeCameras = emptyList()
         cameraAhead = null
+        glowPassed = null
         zones = emptyList()
         zoneEntry = null
         averageCheck = null
@@ -595,6 +598,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             val left = cameraAheadAt - p.alongMeters
             // Passed it: counted for the trip summary, and whether that was over the limit it checks.
             if (left <= 0 && ahead.kind == RoadCamera.Kind.SPEED) meter.passedCamera(ahead.limitKmh?.let { speedMps * 3.6 > it + 3 } ?: false)
+            if (left <= 0 && (ahead.kind == RoadCamera.Kind.SPEED || ahead.kind == RoadCamera.Kind.RED_LIGHT))
+                glowPassed = AlertGlow.Passed(elapsedRealtime(), if (AlertGlow.overCamera(ahead, speedMps)) AlertGlow.RED else AlertGlow.TEAL)
             cameraAhead = if (left > 0 && left < CameraAlerts.maxLead) ahead.copy(meters = left) else null
         }
         val spoken = routeCameras.indices.filter { spokenCameras.contains(routeCameras[it].camera.id) }.toSet()
@@ -665,6 +670,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                 val a = ahead.copy(meters = max(hit.along - p.alongMeters, 0.0))
                 if (a.meters > 0) a else null
             } else null
+            if (wazeAhead == null && ahead.alert.kind == WazeAlert.Kind.POLICE && hit != null) glowPassed = AlertGlow.Passed(elapsedRealtime(), AlertGlow.BLUE)
         }
         if (!s.wazeOn || speedMps < CameraAlerts.movingFloor) return
         val lead = min(max(speedMps * 20, 250.0), 1200.0)
