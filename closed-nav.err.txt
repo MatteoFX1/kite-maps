@@ -1,0 +1,2 @@
+2026-12-15 06:26:43.862 Kite[37898:112084] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-15 06:26:43.935 Kite[37898:112084] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
