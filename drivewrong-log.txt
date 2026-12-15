@@ -1,0 +1,189 @@
+--------- beginning of main
+12-15 07:08:25.816 24880 24880 I KiteTrace: routes DRIVE: 2 in 2356 ms (google 2 634, open 740, steps 2 924, plain 1 924, fitted 1067, settled 1069, )
+12-15 07:08:29.504 24880 24880 I KiteTrace: routes BIKE: 3 in 2863 ms (open 170, google 3 1016, steps 3 1970, plain 1 1970, fitted 2099, settled 2192, )
+12-15 07:08:30.397 24880 24880 I KiteTrace: routes WALK: 3 in 3756 ms (open 186, google 3 1679, steps 3 2847, plain 1 2847, fitted 2857, settled 2888, )
+12-15 07:08:33.285 24880 24880 I KiteTrace: say: Starting route to Select Car Leasing Stadium. In 50 yards, turn left onto Bridge St.
+12-15 07:08:33.291 24880 24880 I KiteVoice: say: Starting route to Select Car Leasing Stadium. In 50 yards, turn left onto Bridge Street.
+12-15 07:08:33.336 24880 24880 I KiteTrace: banner: Turn left onto Bridge St | type TURN_LEFT road Bridge St exit null lanes 0 hint null in 64 m
+12-15 07:08:33.337 24880 24880 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 07:08:37.055 24880 24880 I KiteTrace: at 51.45404,-0.97302 along 14 off 0 next 1 in 50 offRoute false speed 14
+12-15 07:08:37.056 24880 24880 I KiteTrace: say: Turn left onto Bridge St
+12-15 07:08:37.066 24880 24880 I KiteVoice: say: Turn left onto Bridge Street
+12-15 07:08:40.212 24880 24880 I KiteTrace: at 51.45393,-0.97338 along 42 off 0 next 1 in 22 offRoute false speed 14
+12-15 07:08:43.759 24880 24880 I KiteTrace: banner: 3rd exit | type ROUNDABOUT road null exit 3 lanes 0 hint null in 239 m
+12-15 07:08:43.759 24880 24880 I KiteTrace: at 51.45378,-0.97362 along 70 off 0 next 2 in 239 offRoute false speed 14
+12-15 07:08:43.760 24880 24880 I KiteTrace: say: In 250 yards, at the roundabout, take the 3rd exit. Use the right lane
+12-15 07:08:43.762 24880 24880 I KiteVoice: say: In 250 yards, at the roundabout, take the 3rd exit. Use the right lane
+12-15 07:08:46.880 24880 24880 I KiteTrace: at 51.45357,-0.97340 along 98 off 0 next 2 in 211 offRoute false speed 14
+12-15 07:08:50.827 24880 24880 I KiteTrace: at 51.45336,-0.97318 along 126 off 0 next 2 in 183 offRoute false speed 14
+12-15 07:08:54.058 24880 24880 I KiteTrace: at 51.45315,-0.97297 along 154 off 0 next 2 in 155 offRoute false speed 14
+12-15 07:08:55.747 24880 24880 I KiteTrace: waze browse: live map failed, drivers' reports 18 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-15 07:08:58.420 24880 24880 I KiteTrace: at 51.45283,-0.97264 along 196 off 0 next 2 in 113 offRoute false speed 14
+12-15 07:09:01.784 24880 24880 I KiteTrace: at 51.45261,-0.97247 along 224 off 0 next 2 in 85 offRoute false speed 14
+12-15 07:09:06.088 24880 24880 I KiteTrace: at 51.45230,-0.97214 along 266 off 0 next 2 in 43 offRoute false speed 14
+12-15 07:09:06.088 24880 24880 I KiteTrace: say: At the roundabout, take the 3rd exit
+12-15 07:09:06.095 24880 24880 I KiteVoice: say: At the roundabout, take the 3rd exit
+12-15 07:09:10.185 24880 24880 I KiteTrace: banner: Keep left at the fork onto A33 | type FORK_LEFT road A33 exit null lanes 0 hint null in 344 m
+12-15 07:09:10.188 24880 24880 I KiteTrace: at 51.45199,-0.97178 along 308 off 0 next 3 in 344 offRoute false speed 14
+12-15 07:09:14.641 24880 24880 I KiteTrace: at 51.45183,-0.97129 along 350 off 0 next 3 in 302 offRoute false speed 14
+12-15 07:09:17.913 24880 24880 I KiteTrace: at 51.45158,-0.97130 along 378 off 0 next 3 in 274 offRoute false speed 14
+12-15 07:09:20.865 24880 24880 I KiteTrace: say: In 250 yards, keep left at the fork onto A33
+12-15 07:09:20.886 24880 24880 I KiteVoice: say: In 250 yards, keep left at the fork onto A33
+12-15 07:09:22.236 24880 24880 I KiteTrace: at 51.45141,-0.97181 along 420 off 0 next 3 in 232 offRoute false speed 14
+12-15 07:09:25.326 24880 24880 I KiteTrace: at 51.45126,-0.97214 along 448 off 0 next 3 in 204 offRoute false speed 14
+12-15 07:09:29.463 24880 24880 I KiteTrace: at 51.45101,-0.97259 along 490 off 0 next 3 in 162 offRoute false speed 14
+12-15 07:09:33.484 24880 24880 I KiteTrace: at 51.45076,-0.97305 along 532 off 0 next 3 in 120 offRoute false speed 14
+12-15 07:09:36.496 24880 24880 I KiteTrace: at 51.45060,-0.97336 along 560 off 0 next 3 in 92 offRoute false speed 14
+12-15 07:09:39.968 24880 24880 I KiteTrace: at 51.45047,-0.97371 along 588 off 0 next 3 in 64 offRoute false speed 14
+12-15 07:09:41.458 24880 24880 I KiteTrace: say: Keep left at the fork onto A33
+12-15 07:09:41.461 24880 24880 I KiteVoice: say: Keep left at the fork onto A33
+12-15 07:09:43.060 24880 24880 I KiteTrace: at 51.45042,-0.97409 along 616 off 0 next 3 in 36 offRoute false speed 14
+12-15 07:09:47.420 24880 24880 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road A33 exit 2 lanes 0 hint null in 2732 m
+12-15 07:09:47.421 24880 24880 I KiteTrace: at 51.45033,-0.97466 along 658 off 0 next 4 in 2732 offRoute false speed 14
+12-15 07:09:51.669 24880 24880 I KiteTrace: at 51.45014,-0.97518 along 700 off 0 next 4 in 2690 offRoute false speed 14
+12-15 07:09:55.339 24880 24880 I KiteTrace: at 51.44993,-0.97539 along 728 off 0 next 4 in 2662 offRoute false speed 14
+12-15 07:09:58.933 24880 24880 I KiteTrace: at 51.44969,-0.97545 along 756 off 0 next 4 in 2634 offRoute false speed 14
+12-15 07:10:02.517 24880 24880 I KiteTrace: at 51.44943,-0.97546 along 784 off 0 next 4 in 2606 offRoute false speed 14
+12-15 07:10:06.565 24880 24880 I KiteTrace: at 51.44920,-0.97533 along 812 off 0 next 4 in 2578 offRoute false speed 14
+12-15 07:10:11.118 24880 24880 I KiteTrace: at 51.44884,-0.97514 along 854 off 0 next 4 in 2536 offRoute false speed 14
+12-15 07:10:15.201 24880 24880 I KiteTrace: at 51.44848,-0.97495 along 896 off 0 next 4 in 2494 offRoute false speed 14
+12-15 07:10:18.560 24880 24880 I KiteTrace: at 51.44824,-0.97483 along 924 off 0 next 4 in 2466 offRoute false speed 14
+12-15 07:10:22.044 24880 24880 I KiteTrace: at 51.44800,-0.97472 along 952 off 0 next 4 in 2438 offRoute false speed 14
+12-15 07:10:25.051 24880 24880 I KiteTrace: at 51.44775,-0.97460 along 980 off 0 next 4 in 2410 offRoute false speed 14
+12-15 07:10:28.283 24880 24880 I KiteTrace: at 51.44751,-0.97451 along 1008 off 0 next 4 in 2382 offRoute false speed 14
+12-15 07:10:28.628 24880 24880 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+12-15 07:10:31.304 24880 24880 I KiteTrace: at 51.44714,-0.97440 along 1050 off 0 next 4 in 2340 offRoute false speed 14
+12-15 07:10:34.320 24880 24880 I KiteTrace: at 51.44676,-0.97434 along 1092 off 0 next 4 in 2298 offRoute false speed 14
+12-15 07:10:37.342 24880 24880 I KiteTrace: at 51.44639,-0.97433 along 1134 off 0 next 4 in 2256 offRoute false speed 14
+12-15 07:10:40.354 24880 24880 I KiteTrace: at 51.44601,-0.97439 along 1176 off 0 next 4 in 2214 offRoute false speed 14
+12-15 07:10:43.425 24880 24880 I KiteTrace: at 51.44564,-0.97452 along 1218 off 0 next 4 in 2172 offRoute false speed 14
+12-15 07:10:46.460 24880 24880 I KiteTrace: at 51.44528,-0.97471 along 1260 off 0 next 4 in 2130 offRoute false speed 14
+12-15 07:10:49.477 24880 24880 I KiteTrace: at 51.44494,-0.97496 along 1302 off 0 next 4 in 2088 offRoute false speed 14
+12-15 07:10:52.502 24880 24880 I KiteTrace: at 51.44462,-0.97528 along 1344 off 0 next 4 in 2046 offRoute false speed 14
+12-15 07:10:55.526 24880 24880 I KiteTrace: at 51.44433,-0.97567 along 1386 off 0 next 4 in 2004 offRoute false speed 14
+12-15 07:10:58.550 24880 24880 I KiteTrace: at 51.44406,-0.97609 along 1428 off 0 next 4 in 1962 offRoute false speed 14
+12-15 07:11:01.560 24880 24880 I KiteTrace: at 51.44375,-0.97644 along 1470 off 0 next 4 in 1920 offRoute false speed 14
+12-15 07:11:04.573 24880 24880 I KiteTrace: at 51.44339,-0.97660 along 1512 off 0 next 4 in 1878 offRoute false speed 14
+12-15 07:11:07.645 24880 24880 I KiteTrace: at 51.44302,-0.97667 along 1554 off 0 next 4 in 1836 offRoute false speed 14
+12-15 07:11:10.652 24880 24880 I KiteTrace: at 51.44264,-0.97671 along 1596 off 0 next 4 in 1794 offRoute false speed 14
+12-15 07:11:13.661 24880 24880 I KiteTrace: at 51.44226,-0.97675 along 1638 off 0 next 4 in 1752 offRoute false speed 14
+12-15 07:11:16.673 24880 24880 I KiteTrace: at 51.44189,-0.97678 along 1680 off 0 next 4 in 1710 offRoute false speed 14
+12-15 07:11:19.696 24880 24880 I KiteTrace: at 51.44151,-0.97683 along 1722 off 0 next 4 in 1668 offRoute false speed 14
+12-15 07:11:22.718 24880 24880 I KiteTrace: at 51.44113,-0.97688 along 1764 off 0 next 4 in 1626 offRoute false speed 14
+12-15 07:11:25.752 24880 24880 I KiteTrace: at 51.44076,-0.97693 along 1806 off 0 next 4 in 1584 offRoute false speed 14
+12-15 07:11:28.782 24880 24880 I KiteTrace: at 51.44038,-0.97698 along 1848 off 0 next 4 in 1542 offRoute false speed 14
+12-15 07:11:32.079 24880 24880 I KiteTrace: at 51.44013,-0.97701 along 1876 off 0 next 4 in 1514 offRoute false speed 14
+12-15 07:11:35.615 24880 24880 I KiteTrace: at 51.43988,-0.97705 along 1904 off 0 next 4 in 1486 offRoute false speed 14
+12-15 07:11:39.016 24880 24880 I KiteTrace: at 51.43963,-0.97708 along 1932 off 0 next 4 in 1458 offRoute false speed 14
+12-15 07:11:43.212 24880 24880 I KiteTrace: at 51.43939,-0.97732 along 1960 off 13 next 4 in 1430 offRoute false speed 14
+12-15 07:11:46.699 24880 24880 I KiteTrace: at 51.43941,-0.97772 along 1960 off 41 next 4 in 1430 offRoute false speed 14
+12-15 07:11:49.541 24880 24880 I KiteTrace: reroute from 51.43942833243259,-0.9781200350304322
+12-15 07:11:49.542 24880 24880 I KiteTrace: say: Rerouting.
+12-15 07:11:49.545 24880 24880 I KiteVoice: say: Rerouting.
+12-15 07:11:51.338 24880 24880 I KiteTrace: banner: Slight left onto Rose Kiln Ln | type SLIGHT_LEFT road Rose Kiln Ln exit null lanes 0 hint null in 460 m
+12-15 07:11:51.350 24880 24880 I KiteTrace: at 51.43943,-0.97812 along 0 off 60 next 1 in 460 offRoute false speed 14
+12-15 07:11:51.351 24880 24880 I KiteTrace: say: In 500 yards, slight left onto Rose Kiln Ln
+12-15 07:11:51.358 24880 24880 I KiteVoice: say: In 500 yards, slight left onto Rose Kiln Lane
+12-15 07:11:54.567 24880 24880 I KiteTrace: at 51.43946,-0.97872 along 0 off 102 next 1 in 460 offRoute true speed 14
+12-15 07:11:58.356 24880 24880 I KiteTrace: reroute from 51.43949102099209,-0.9793264517833671
+12-15 07:11:59.155 24880 24880 I KiteTrace: at 51.43949,-0.97933 along 0 off 144 next 1 in 459 offRoute false speed 14
+12-15 07:12:02.486 24880 24880 I KiteTrace: at 51.43951,-0.97973 along 0 off 172 next 1 in 459 offRoute true speed 14
+12-15 07:12:05.639 24880 24880 I KiteTrace: at 51.43953,-0.98013 along 0 off 200 next 1 in 459 offRoute true speed 14
+12-15 07:12:05.647 24880 24880 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+12-15 07:12:06.647 24880 24880 I KiteTrace: reroute from 51.43954326145833,-0.9803318003423527
+12-15 07:12:08.901 24880 24880 I KiteTrace: at 51.43956,-0.98073 along 0 off 242 next 1 in 459 offRoute true speed 14
+12-15 07:12:13.127 24880 24880 I KiteTrace: at 51.43959,-0.98114 along 0 off 270 next 1 in 459 offRoute true speed 14
+12-15 07:12:17.410 24880 24880 I KiteTrace: at 51.43964,-0.97722 along 28 off 0 next 1 in 431 offRoute false speed 14
+12-15 07:12:20.986 24880 24880 I KiteTrace: at 51.43989,-0.97719 along 56 off 0 next 1 in 403 offRoute false speed 14
+12-15 07:12:24.096 24880 24880 I KiteTrace: at 51.44014,-0.97716 along 84 off 0 next 1 in 375 offRoute false speed 14
+12-15 07:12:28.365 24880 24880 I KiteTrace: at 51.44052,-0.97710 along 126 off 0 next 1 in 333 offRoute false speed 14
+12-15 07:12:32.352 24880 24880 I KiteTrace: at 51.44077,-0.97707 along 154 off 0 next 1 in 305 offRoute false speed 14
+12-15 07:12:35.354 24880 24880 I KiteTrace: at 51.44102,-0.97703 along 182 off 0 next 1 in 277 offRoute false speed 14
+12-15 07:12:38.116 24880 24880 I KiteTrace: say: In 250 yards, slight left onto Rose Kiln Ln
+12-15 07:12:38.128 24880 24880 I KiteVoice: say: In 250 yards, slight left onto Rose Kiln Lane
+12-15 07:12:39.904 24880 24880 I KiteTrace: at 51.44140,-0.97698 along 224 off 0 next 1 in 235 offRoute false speed 14
+12-15 07:12:43.771 24880 24880 I KiteTrace: at 51.44177,-0.97693 along 266 off 0 next 1 in 193 offRoute false speed 14
+12-15 07:12:47.549 24880 24880 I KiteTrace: at 51.44215,-0.97688 along 308 off 0 next 1 in 151 offRoute false speed 14
+12-15 07:12:52.219 24880 24880 I KiteTrace: at 51.44253,-0.97683 along 350 off 0 next 1 in 109 offRoute false speed 14
+12-15 07:12:56.612 24880 24880 I KiteTrace: at 51.44290,-0.97679 along 392 off 0 next 1 in 67 offRoute false speed 14
+12-15 07:12:57.933 24880 24880 I KiteTrace: say: Slight left onto Rose Kiln Ln
+12-15 07:12:57.960 24880 24880 I KiteVoice: say: Slight left onto Rose Kiln Lane
+12-15 07:13:00.943 24880 24880 I KiteTrace: at 51.44328,-0.97677 along 434 off 0 next 1 in 25 offRoute false speed 14
+12-15 07:13:04.162 24880 24880 I KiteTrace: banner: Turn right onto Rose Kiln Ln | type TURN_RIGHT road Rose Kiln Ln exit null lanes 0 hint Use any lane in 83 m
+12-15 07:13:04.175 24880 24880 I KiteTrace: at 51.44353,-0.97680 along 462 off 0 next 2 in 83 offRoute false speed 14
+12-15 07:13:06.825 24880 24880 I KiteTrace: say: Turn right
+12-15 07:13:06.836 24880 24880 I KiteVoice: say: Turn right
+12-15 07:13:08.129 24880 24880 I KiteTrace: at 51.44390,-0.97685 along 504 off 0 next 2 in 41 offRoute false speed 14
+12-15 07:13:11.771 24880 24880 I KiteTrace: at 51.44414,-0.97675 along 532 off 0 next 2 in 13 offRoute false speed 14
+12-15 07:13:13.974 24880 24880 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road Rose Kiln Ln exit 2 lanes 0 hint null in 1995 m
+12-15 07:13:16.397 24880 24880 I KiteTrace: at 51.44423,-0.97642 along 560 off 0 next 3 in 1981 offRoute false speed 14
+12-15 07:13:19.883 24880 24880 I KiteTrace: at 51.44401,-0.97630 along 588 off 0 next 3 in 1953 offRoute false speed 14
+12-15 07:13:23.191 24880 24880 I KiteTrace: at 51.44379,-0.97641 along 616 off 0 next 3 in 1925 offRoute false speed 14
+12-15 07:13:26.902 24880 24880 I KiteTrace: at 51.44356,-0.97656 along 644 off 0 next 3 in 1897 offRoute false speed 14
+12-15 07:13:30.900 24880 24880 I KiteTrace: at 51.44318,-0.97665 along 686 off 0 next 3 in 1855 offRoute false speed 14
+12-15 07:13:34.507 24880 24880 I KiteTrace: at 51.44293,-0.97668 along 714 off 0 next 3 in 1827 offRoute false speed 14
+12-15 07:13:35.506 24880 24880 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-15 07:13:38.012 24880 24880 I KiteTrace: at 51.44255,-0.97671 along 756 off 0 next 3 in 1785 offRoute false speed 14
+12-15 07:13:41.520 24880 24880 I KiteTrace: at 51.44230,-0.97674 along 784 off 0 next 3 in 1757 offRoute false speed 14
+12-15 07:13:45.468 24880 24880 I KiteTrace: at 51.44205,-0.97677 along 812 off 0 next 3 in 1729 offRoute false speed 14
+12-15 07:13:49.581 24880 24880 I KiteTrace: at 51.44180,-0.97679 along 840 off 0 next 3 in 1701 offRoute false speed 14
+12-15 07:13:54.153 24880 24880 I KiteTrace: at 51.44142,-0.97684 along 882 off 0 next 3 in 1659 offRoute false speed 14
+12-15 07:13:57.822 24880 24880 I KiteTrace: at 51.44105,-0.97689 along 924 off 0 next 3 in 1617 offRoute false speed 14
+12-15 07:14:01.696 24880 24880 I KiteTrace: at 51.44080,-0.97692 along 952 off 0 next 3 in 1589 offRoute false speed 14
+12-15 07:14:04.987 24880 24880 I KiteTrace: at 51.44055,-0.97696 along 980 off 0 next 3 in 1561 offRoute false speed 14
+12-15 07:14:08.827 24880 24880 I KiteTrace: at 51.44017,-0.97701 along 1022 off 0 next 3 in 1519 offRoute false speed 14
+12-15 07:14:11.852 24880 24880 I KiteTrace: at 51.43979,-0.97706 along 1064 off 0 next 3 in 1477 offRoute false speed 14
+12-15 07:14:14.866 24880 24880 I KiteTrace: at 51.43942,-0.97711 along 1106 off 0 next 3 in 1435 offRoute false speed 14
+12-15 07:14:17.883 24880 24880 I KiteTrace: at 51.43904,-0.97716 along 1148 off 0 next 3 in 1393 offRoute false speed 14
+12-15 07:14:20.908 24880 24880 I KiteTrace: at 51.43866,-0.97721 along 1190 off 0 next 3 in 1351 offRoute false speed 14
+12-15 07:14:23.921 24880 24880 I KiteTrace: at 51.43829,-0.97726 along 1232 off 0 next 3 in 1309 offRoute false speed 14
+12-15 07:14:26.931 24880 24880 I KiteTrace: at 51.43791,-0.97731 along 1274 off 0 next 3 in 1267 offRoute false speed 14
+12-15 07:14:29.942 24880 24880 I KiteTrace: at 51.43754,-0.97739 along 1316 off 0 next 3 in 1225 offRoute false speed 14
+12-15 07:14:33.156 24880 24880 I KiteTrace: at 51.43717,-0.97753 along 1358 off 0 next 3 in 1183 offRoute false speed 14
+12-15 07:14:36.169 24880 24880 I KiteTrace: at 51.43680,-0.97766 along 1400 off 0 next 3 in 1141 offRoute false speed 14
+12-15 07:14:40.432 24880 24880 I KiteTrace: at 51.43642,-0.97768 along 1442 off 0 next 3 in 1099 offRoute false speed 14
+12-15 07:14:44.947 24880 24880 I KiteTrace: at 51.43617,-0.97769 along 1470 off 0 next 3 in 1071 offRoute false speed 14
+12-15 07:14:48.349 24880 24880 I KiteTrace: at 51.43580,-0.97774 along 1512 off 0 next 3 in 1029 offRoute false speed 14
+12-15 07:14:52.528 24880 24880 I KiteTrace: at 51.43555,-0.97777 along 1540 off 0 next 3 in 1001 offRoute false speed 14
+12-15 07:14:53.846 24880 24880 I KiteTrace: say: In 0.6 miles, at the roundabout, take the 2nd exit onto Rose Kiln Ln
+12-15 07:14:53.856 24880 24880 I KiteVoice: say: In 0.6 miles, at the roundabout, take the 2nd exit onto Rose Kiln Lane
+12-15 07:14:55.727 24880 24880 I KiteTrace: at 51.43529,-0.97781 along 1568 off 0 next 3 in 973 offRoute false speed 14
+12-15 07:15:00.005 24880 24880 I KiteTrace: at 51.43492,-0.97784 along 1610 off 0 next 3 in 931 offRoute false speed 14
+12-15 07:15:04.616 24880 24880 I KiteTrace: at 51.43454,-0.97788 along 1652 off 0 next 3 in 889 offRoute false speed 14
+12-15 07:15:04.622 24880 24880 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-15 07:15:07.639 24880 24880 I KiteTrace: at 51.43416,-0.97793 along 1694 off 0 next 3 in 847 offRoute false speed 14
+12-15 07:15:10.784 24880 24880 I KiteTrace: at 51.43379,-0.97797 along 1736 off 0 next 3 in 805 offRoute false speed 14
+12-15 07:15:15.124 24880 24880 I KiteTrace: at 51.43341,-0.97799 along 1778 off 0 next 3 in 763 offRoute false speed 14
+12-15 07:15:18.418 24880 24880 I KiteTrace: at 51.43316,-0.97801 along 1806 off 0 next 3 in 735 offRoute false speed 14
+12-15 07:15:22.889 24880 24880 I KiteTrace: at 51.43278,-0.97806 along 1848 off 0 next 3 in 693 offRoute false speed 14
+12-15 07:15:27.335 24880 24880 I KiteTrace: at 51.43241,-0.97811 along 1890 off 0 next 3 in 651 offRoute false speed 14
+12-15 07:15:31.799 24880 24880 I KiteTrace: at 51.43203,-0.97818 along 1932 off 0 next 3 in 609 offRoute false speed 14
+12-15 07:15:35.719 24880 24880 I KiteTrace: at 51.43166,-0.97830 along 1974 off 0 next 3 in 567 offRoute false speed 14
+12-15 07:15:38.881 24880 24880 I KiteTrace: at 51.43129,-0.97845 along 2016 off 0 next 3 in 525 offRoute false speed 14
+12-15 07:15:42.089 24880 24880 I KiteTrace: at 51.43094,-0.97866 along 2058 off 0 next 3 in 483 offRoute false speed 14
+12-15 07:15:45.117 24880 24880 I KiteTrace: at 51.43058,-0.97887 along 2100 off 0 next 3 in 441 offRoute false speed 14
+12-15 07:15:48.195 24880 24880 I KiteTrace: at 51.43023,-0.97907 along 2142 off 0 next 3 in 399 offRoute false speed 14
+12-15 07:15:51.218 24880 24880 I KiteTrace: at 51.42987,-0.97928 along 2184 off 0 next 3 in 357 offRoute false speed 14
+12-15 07:15:54.316 24880 24880 I KiteTrace: at 51.42952,-0.97949 along 2226 off 0 next 3 in 315 offRoute false speed 14
+12-15 07:15:57.707 24880 24880 I KiteTrace: at 51.42916,-0.97969 along 2268 off 0 next 3 in 273 offRoute false speed 14
+12-15 07:16:00.250 24880 24880 I KiteTrace: say: In 250 yards, at the roundabout, take the 2nd exit onto Rose Kiln Ln. Use the left 2 lanes
+12-15 07:16:00.258 24880 24880 I KiteVoice: say: In 250 yards, at the roundabout, take the 2nd exit onto Rose Kiln Lane. Use the left 2 lanes
+12-15 07:16:01.581 24880 24880 I KiteTrace: at 51.42881,-0.97990 along 2310 off 0 next 3 in 231 offRoute false speed 14
+12-15 07:16:04.607 24880 24880 I KiteTrace: at 51.42858,-0.98005 along 2338 off 0 next 3 in 203 offRoute false speed 14
+12-15 07:16:09.283 24880 24880 I KiteTrace: at 51.42823,-0.98028 along 2380 off 0 next 3 in 161 offRoute false speed 14
+12-15 07:16:13.276 24880 24880 I KiteTrace: at 51.42799,-0.98043 along 2408 off 0 next 3 in 133 offRoute false speed 14
+12-15 07:16:16.824 24880 24880 I KiteTrace: at 51.42775,-0.98054 along 2436 off 0 next 3 in 105 offRoute false speed 14
+12-15 07:16:19.994 24880 24880 I KiteTrace: at 51.42750,-0.98061 along 2464 off 0 next 3 in 77 offRoute false speed 14
+12-15 07:16:23.601 24880 24880 I KiteTrace: at 51.42725,-0.98065 along 2492 off 0 next 3 in 49 offRoute false speed 14
+12-15 07:16:23.601 24880 24880 I KiteTrace: say: At the roundabout, take the 2nd exit onto Rose Kiln Ln
+12-15 07:16:23.609 24880 24880 I KiteVoice: say: At the roundabout, take the 2nd exit onto Rose Kiln Lane
+12-15 07:16:26.979 24880 24880 I KiteTrace: at 51.42700,-0.98064 along 2520 off 0 next 3 in 21 offRoute false speed 14
+12-15 07:16:28.583 24880 24880 I KiteTrace: banner: 2nd exit | type ROUNDABOUT road South Oak Way exit 2 lanes 0 hint null in 541 m
+12-15 07:16:28.584 24880 24880 I KiteTrace: say: In 600 yards, at the roundabout, take the 2nd exit onto South Oak Way
+12-15 07:16:28.596 24880 24880 I KiteVoice: say: In 600 yards, at the roundabout, take the 2nd exit onto South Oak Way
+12-15 07:16:30.121 24880 24880 I KiteTrace: at 51.42676,-0.98055 along 2548 off 0 next 4 in 527 offRoute false speed 14
+12-15 07:16:33.419 24880 24880 I KiteTrace: at 51.42651,-0.98046 along 2576 off 0 next 4 in 499 offRoute false speed 14
+12-15 07:16:37.127 24880 24880 I KiteTrace: at 51.42626,-0.98039 along 2604 off 0 next 4 in 471 offRoute false speed 14
+12-15 07:16:41.979 24880 24880 I KiteTrace: at 51.42589,-0.98027 along 2646 off 0 next 4 in 429 offRoute false speed 14
+12-15 07:16:43.253 24880 24880 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-15 07:16:45.453 24880 24880 I KiteTrace: at 51.42564,-0.98025 along 2674 off 0 next 4 in 401 offRoute false speed 14

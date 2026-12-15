@@ -1,0 +1,437 @@
+=== icons
+=== welcome
+=== wazeintro
+=== browse
+=== search
+=== place
+=== directions
+--------- beginning of main
+12-15 06:10:27.682  5491  5491 I KiteTrace: routes DRIVE: 1 in 1138 ms (google 1 362, open 1010, steps 1 1130, plain 2 1130, fitted 1138, settled 1138, )
+12-15 06:10:28.668  5491  5491 I KiteTrace: routes BIKE: 1 in 986 ms (open 163, google 1 351, steps 1 498, plain 1 498, fitted 498, settled 499, )
+12-15 06:10:28.668  5491  5491 I KiteTrace: routes WALK: 1 in 986 ms (open 114, google 1 318, steps 1 451, plain 1 451, fitted 451, settled 451, )
+=== nav
+--------- beginning of main
+12-15 06:10:59.260  5687  5687 I KiteTrace: routes DRIVE: 1 in 973 ms (google 1 310, steps 1 588, open 593, plain 2 593, fitted 594, settled 595, )
+12-15 06:11:00.319  5687  5687 I KiteTrace: routes BIKE: 1 in 533 ms (google 1 401, open 411, steps 1 526, plain 1 526, fitted 526, settled 526, )
+12-15 06:11:00.356  5687  5687 I KiteTrace: routes WALK: 1 in 562 ms (open 395, google 1 413, steps 1 558, plain 1 558, fitted 558, settled 559, )
+12-15 06:11:06.288  5687  5687 I KiteTrace: say: Starting route to Nirai Reading. In 200 feet, turn right onto St Mary's Butts.
+12-15 06:11:06.304  5687  5687 I KiteTrace: banner: Turn right onto St Mary's Butts | type TURN_RIGHT road Gun Street exit null lanes 0 hint null in 64 m
+12-15 06:11:06.304  5687  5687 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:11:10.067  5687  5687 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:11:13.251  5687  5687 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:11:16.908  5687  5687 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:11:20.100  5687  5687 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:11:24.078  5687  5687 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:11:27.141  5687  5687 I KiteTrace: say: You have arrived at Nirai Reading, on the right.
+=== camalert
+--------- beginning of main
+12-15 06:12:44.038  6075  6075 I KiteTrace: routes DRIVE: 1 in 677 ms (google 1 317, open 454, steps 1 461, plain 2 467, fitted 471, settled 471, )
+12-15 06:12:45.003  6075  6075 I KiteTrace: routes WALK: 1 in 548 ms (open 126, google 1 305, steps 1 541, plain 1 541, fitted 542, settled 542, )
+12-15 06:12:45.040  6075  6075 I KiteTrace: routes BIKE: 1 in 585 ms (open 125, google 1 320, steps 1 577, plain 1 577, fitted 578, settled 578, )
+12-15 06:12:51.343  6075  6075 I KiteTrace: say: Starting route to Nirai Reading. In 200 feet, turn right onto St Mary's Butts.
+12-15 06:12:51.361  6075  6075 I KiteTrace: banner: Turn right onto St Mary's Butts | type TURN_RIGHT road Gun Street exit null lanes 0 hint null in 64 m
+12-15 06:12:51.364  6075  6075 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:12:55.143  6075  6075 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:12:56.761  6075  6075 I KiteTrace: say: Turn right onto St Mary's Butts
+12-15 06:12:58.739  6075  6075 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:13:01.852  6075  6075 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:13:05.453  6075  6075 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:13:08.567  6075  6075 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:13:11.483  6075  6075 I KiteTrace: say: You have arrived at Nirai Reading, on the right.
+=== trafficalert
+--------- beginning of main
+12-15 06:14:30.699  6381  6381 I KiteTrace: routes DRIVE: 1 in 1129 ms (google 1 391, open 795, steps 1 1120, plain 2 1122, fitted 1123, settled 1123, )
+12-15 06:14:32.940  6381  6381 I KiteTrace: routes BIKE: 1 in 2241 ms (open 117, google 1 2126, steps 1 2239, plain 1 2239, fitted 2239, settled 2239, )
+12-15 06:14:32.941  6381  6381 I KiteTrace: routes WALK: 1 in 2242 ms (open 136, google 1 2116, steps 1 2232, plain 1 2232, fitted 2232, settled 2232, )
+12-15 06:14:37.569  6381  6381 I KiteTrace: say: Starting route to Nirai Reading. In 200 feet, turn right onto St Mary's Butts.
+12-15 06:14:37.591  6381  6381 I KiteTrace: banner: Turn right onto St Mary's Butts | type TURN_RIGHT road Gun Street exit null lanes 0 hint null in 64 m
+12-15 06:14:37.591  6381  6381 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:14:41.211  6381  6381 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:14:44.211  6381  6381 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:14:47.233  6381  6381 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:14:51.128  6381  6381 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:14:54.159  6381  6381 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:14:57.222  6381  6381 I KiteTrace: say: You have arrived at Nirai Reading, on the right.
+=== allalerts
+--------- beginning of main
+12-15 06:16:16.833  6688  6688 I KiteTrace: routes DRIVE: 1 in 1098 ms (google 1 273, open 721, steps 1 1096, plain 2 1096, fitted 1098, settled 1098, )
+12-15 06:16:19.453  6688  6688 I KiteTrace: routes WALK: 1 in 2619 ms (google 1 2494, open 2612, steps 1 2613, plain 1 2614, fitted 2614, settled 2614, )
+12-15 06:16:19.454  6688  6688 I KiteTrace: routes BIKE: 1 in 2621 ms (google 1 2500, open 2611, steps 1 2616, plain 1 2616, fitted 2616, settled 2616, )
+12-15 06:16:23.736  6688  6688 I KiteTrace: say: Starting route to Nirai Reading. In 200 feet, turn right onto St Mary's Butts.
+12-15 06:16:23.751  6688  6688 I KiteTrace: banner: Turn right onto St Mary's Butts | type TURN_RIGHT road Gun Street exit null lanes 0 hint null in 64 m
+12-15 06:16:23.752  6688  6688 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:16:27.297  6688  6688 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:16:29.107  6688  6688 I KiteTrace: say: Turn right onto St Mary's Butts
+12-15 06:16:31.035  6688  6688 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:16:35.567  6688  6688 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:16:38.963  6688  6688 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:16:42.821  6688  6688 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 16
+12-15 06:16:44.388  6688  6688 I KiteTrace: say: You have arrived at Nirai Reading, on the right.
+=== roundabout
+--------- beginning of main
+12-15 06:18:00.519  7026  7026 I KiteTrace: routes DRIVE: 3 in 8539 ms (open 1583, google 3 3835, steps 3 4813, plain 2 4813, fitted 8482, settled 8504, )
+12-15 06:18:02.471  7026  7026 I KiteTrace: say: Starting route to Pitlochry. In 50 yards, continue on Castle Street.
+12-15 06:18:02.502  7026  7026 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Castle Street exit 1 lanes 0 hint null in 169 m
+12-15 06:18:02.502  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:18:02.502  7026  7026 I KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Castle Street. Use the left lane
+12-15 06:18:06.368  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:18:09.615  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:09.627  7026  7026 I KiteTrace: routes WALK: 1 in 9095 ms (open 1896, google 1 3891, steps 0 7174, plain 1 7175, fitted 7230, settled 8440, )
+12-15 06:18:11.005  7026  7026 I KiteTrace: routes BIKE: 1 in 10473 ms (open 1770, google 1 5026, steps 1 8660, plain 1 8674, fitted 9089, settled 9904, )
+12-15 06:18:12.827  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:16.544  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:20.164  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:24.148  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:27.299  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:30.433  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:33.817  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:36.845  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:39.932  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:43.233  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:46.347  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:50.389  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:53.392  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:18:57.295  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:00.411  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:03.878  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:07.304  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:10.363  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:14.318  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:17.606  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:21.163  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+12-15 06:19:25.186  7026  7026 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 16
+=== uk
+--------- beginning of main
+12-15 06:19:46.599  7365  7365 I KiteTrace: routes DRIVE: 3 in 8693 ms (open 1261, google 3 3414, steps 3 4047, plain 2 4047, fitted 8629, settled 8689, )
+12-15 06:19:48.710  7365  7365 I KiteTrace: say: Starting route to Pitlochry. In 50 yards, continue on Castle Street.
+12-15 06:19:48.731  7365  7365 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Castle Street exit 1 lanes 0 hint null in 169 m
+12-15 06:19:48.731  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:19:48.731  7365  7365 I KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Castle Street. Use the left lane
+12-15 06:19:52.477  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:19:55.595  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:19:59.103  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:02.416  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:05.508  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:09.787  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:13.045  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:13.347  7365  7365 I KiteTrace: routes BIKE: 1 in 26683 ms (open 1554, google 1 4008, steps 1 25103, plain 1 25103, fitted 25384, settled 25908, )
+12-15 06:20:14.865  7365  7365 I KiteTrace: routes WALK: 1 in 28201 ms (open 1781, google 1 25099, steps 0 25947, plain 1 25947, fitted 26098, settled 27198, )
+12-15 06:20:16.762  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:19.816  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:23.449  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:27.063  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:30.104  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:34.579  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:38.247  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:42.432  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:46.411  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:49.750  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:53.518  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:20:57.147  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:21:01.779  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:21:04.897  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:21:08.061  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:21:11.631  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:21:15.044  7365  7365 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+=== layers
+=== settings
+=== saved
+=== pickhome
+=== wazemap
+--------- beginning of main
+12-15 06:23:09.121  8302  8302 I KiteTrace: waze after 28 s: no answer yet; page: not tried
+=== transit
+--------- beginning of main
+12-15 06:23:38.909  8668  8668 I KiteTrace: routes DRIVE: 3 in 6609 ms (open 1643, google 3 1797, steps 3 2230, plain 2 2231, fitted 5388, settled 5794, )
+12-15 06:23:42.749  8668  8668 I KiteTrace: routes BIKE: 3 in 3839 ms (open 433, google 3 1488, steps 1 1882, plain 1 1889, fitted 1996, settled 2640, )
+12-15 06:23:43.254  8668  8668 I KiteTrace: routes WALK: 3 in 4344 ms (open 530, google 3 1824, steps 3 2671, plain 1 2672, fitted 2677, settled 2812, )
+=== stops
+--------- beginning of main
+12-15 06:24:18.641  9036  9036 I KiteTrace: routes DRIVE: 1 in 2056 ms (google 1 311, open 1140, steps 1 1589, plain 2 1594, fitted 1598, settled 1598, )
+12-15 06:24:19.557  9036  9036 I KiteTrace: routes DRIVE: 1 in 2985 ms (google 1 311, open 1140, steps 1 1589, plain 2 1594, fitted 1598, settled 1598, )
+12-15 06:24:21.048  9036  9036 I KiteTrace: routes WALK: 1 in 1490 ms (open 158, google 1 644, steps 1 757, plain 1 757, fitted 757, settled 758, )
+12-15 06:24:21.050  9036  9036 I KiteTrace: routes BIKE: 1 in 1492 ms (open 272, google 1 648, steps 1 794, plain 1 794, fitted 794, settled 795, )
+12-15 06:24:21.050  9036  9036 I KiteTrace: routes WALK: 1 in 1401 ms (open 158, google 1 644, steps 1 757, plain 1 757, fitted 757, settled 758, )
+12-15 06:24:21.070  9036  9036 I KiteTrace: routes BIKE: 1 in 1421 ms (open 272, google 1 648, steps 1 794, plain 1 794, fitted 794, settled 795, )
+12-15 06:24:34.373  9036  9036 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+=== addstop
+--------- beginning of main
+12-15 06:25:04.855  9374  9374 I KiteTrace: routes DRIVE: 1 in 1325 ms (google 1 264, open 735, steps 1 738, plain 2 738, fitted 795, settled 795, )
+12-15 06:25:06.845  9374  9374 I KiteTrace: routes BIKE: 1 in 1111 ms (open 142, google 1 237, steps 1 623, plain 1 623, fitted 623, settled 624, )
+12-15 06:25:06.846  9374  9374 I KiteTrace: routes WALK: 1 in 1106 ms (open 146, google 1 602, steps 1 725, plain 1 726, fitted 726, settled 726, )
+=== endtrip
+--------- beginning of main
+12-15 06:25:59.350  9726  9726 I KiteTrace: routes DRIVE: 1 in 1095 ms (google 1 604, open 672, steps 1 785, plain 2 786, fitted 788, settled 788, )
+12-15 06:26:00.741  9726  9726 I KiteTrace: routes WALK: 1 in 801 ms (open 228, google 1 397, steps 1 542, plain 1 542, fitted 543, settled 543, )
+12-15 06:26:00.742  9726  9726 I KiteTrace: routes BIKE: 1 in 805 ms (open 399, google 1 471, steps 1 592, plain 1 592, fitted 593, settled 593, )
+12-15 06:26:06.918  9726  9726 I KiteTrace: say: Starting route to Nirai Reading. In 50 yards, turn right onto St Mary's Butts.
+12-15 06:26:06.972  9726  9726 I KiteTrace: banner: Turn right onto St Mary's Butts | type TURN_RIGHT road Gun Street exit null lanes 0 hint null in 64 m
+12-15 06:26:06.972  9726  9726 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:26:11.443  9726  9726 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:26:14.926  9726  9726 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:26:16.712  9726  9726 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-15 06:26:18.688  9726  9726 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:26:21.695  9726  9726 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:26:25.716  9726  9726 I KiteTrace: say: You have arrived at Nirai Reading, on the right.
+=== wazesettings
+=== diagnostics
+=== puckflat
+=== puckpitch
+=== rail
+--------- beginning of main
+12-15 06:28:41.874 11059 11059 I KiteTrace: transit lines: 72 at zoom 12 (HTTP 200, 7781269 bytes in 3013 ms)
+12-15 06:28:57.109 11059 11059 I KiteTrace: transit lines: 431 at zoom 12 (HTTP 200, 3812241 bytes in 2073 ms)
+=== cameras
+=== wazedemo
+=== wazetap
+=== longname
+=== longdir
+--------- beginning of main
+12-15 06:31:34.118 12662 12662 I KiteTrace: routes DRIVE: 1 in 3048 ms (open 844, google 1 1744, steps 1 1887, plain 1 1887, fitted 1951, settled 1951, )
+12-15 06:31:37.262 12662 12662 I KiteTrace: routes BIKE: 1 in 1044 ms (open 183, google 1 539, steps 1 643, plain 1 644, fitted 644, settled 644, )
+12-15 06:31:37.266 12662 12662 I KiteTrace: routes WALK: 2 in 1047 ms (open 148, google 2 543, steps 2 649, plain 1 649, fitted 650, settled 651, )
+=== searchfocus
+=== locationoff
+=== transituk
+--------- beginning of main
+12-15 06:33:09.157 13477 13477 I KiteTrace: routes DRIVE: 3 in 5361 ms (open 1336, google 3 1339, steps 3 1910, plain 1 1910, fitted 4540, settled 4718, )
+12-15 06:33:13.530 13477 13477 I KiteTrace: routes BIKE: 3 in 3791 ms (open 960, google 3 1543, steps 2 2416, plain 1 2446, fitted 2713, settled 2843, )
+12-15 06:33:13.530 13477 13477 I KiteTrace: routes WALK: 3 in 3791 ms (open 698, google 3 1678, steps 2 2666, plain 1 2711, fitted 2732, settled 2904, )
+=== wazelink
+=== googlelink
+=== mine
+=== board
+=== streetview
+--------- beginning of main
+12-15 06:35:56.213 14952 14952 I KiteTrace: street view: pano Ym80fPMYZCabrQCY1Zu_UQ thumbnail 200 88846 bytes image/jpeg; tile 200 60915 bytes
+=== listscroll
+=== wazeroute
+--------- beginning of main
+12-15 06:37:35.858 15600 15600 I KiteTrace: routes DRIVE: 1 in 2129 ms (google 1 466, open 772, steps 1 1190, plain 2 1226, fitted 1227, settled 1278, )
+12-15 06:37:37.160 15600 15600 I KiteTrace: routes BIKE: 1 in 620 ms (google 1 412, open 596, steps 1 598, plain 1 598, fitted 598, settled 598, )
+12-15 06:37:37.361 15600 15600 I KiteTrace: routes WALK: 1 in 820 ms (open 587, google 1 595, steps 1 738, plain 1 738, fitted 739, settled 739, )
+12-15 06:37:56.787 15600 15600 I KiteTrace: waze browse: live map failed, drivers' reports 123 (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+=== livecams
+--------- beginning of main
+12-15 06:38:40.222 15897 15897 I KiteTrace: waze browse: live map failed, drivers' reports 123 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+=== livecamcard
+--------- beginning of main
+12-15 06:40:01.365 16252 16252 I KiteTrace: waze browse: live map failed, drivers' reports 66 (Waze: nothing; page: no answer)
+=== livecamroute
+--------- beginning of main
+12-15 06:40:23.903 16587 16587 I KiteTrace: routes DRIVE: 3 in 5951 ms (open 1414, google 3 1658, steps 3 2144, plain 1 2144, fitted 3638, settled 3755, )
+12-15 06:40:26.299 16587 16587 I KiteTrace: routes BIKE: 0 in 964 ms (open 153, google 0 221, )
+12-15 06:40:26.302 16587 16587 I KiteTrace: routes WALK: 0 in 967 ms (open 152, google 0 320, )
+12-15 06:40:49.118 16587 16587 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+=== livecamroutecard
+--------- beginning of main
+12-15 06:41:28.362 17091 17091 I KiteTrace: routes DRIVE: 3 in 5037 ms (google 3 1473, open 1580, steps 3 1779, plain 1 1780, fitted 4391, settled 4675, )
+12-15 06:41:31.147 17091 17091 I KiteTrace: routes WALK: 0 in 1458 ms (open 329, google 0 853, )
+12-15 06:41:31.149 17091 17091 I KiteTrace: routes BIKE: 0 in 1461 ms (open 149, google 0 858, )
+12-15 06:41:57.110 17091 17091 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+=== resume
+=== charges
+--------- beginning of main
+12-15 06:43:01.388 17801 17801 I KiteTrace: routes DRIVE: 1 in 2593 ms (google 1 625, open 1778, steps 1 1989, plain 2 1989, fitted 1990, settled 1991, )
+12-15 06:43:03.495 17801 17801 I KiteTrace: routes BIKE: 1 in 1524 ms (open 148, google 1 344, steps 1 762, plain 1 762, fitted 762, settled 762, )
+12-15 06:43:03.498 17801 17801 I KiteTrace: routes WALK: 1 in 1527 ms (open 216, google 1 535, steps 1 763, plain 1 763, fitted 763, settled 763, )
+12-15 06:43:18.230 17801 17801 I KiteTrace: waze browse: live map failed, drivers' reports 123 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+=== faster
+--------- beginning of main
+12-15 06:43:49.502 18099 18099 I KiteTrace: routes DRIVE: 1 in 1899 ms (google 1 694, steps 1 864, open 870, plain 2 870, fitted 871, settled 872, )
+12-15 06:43:51.526 18099 18099 I KiteTrace: routes BIKE: 1 in 1264 ms (open 119, google 1 260, steps 1 372, plain 1 372, fitted 372, settled 372, )
+12-15 06:43:51.526 18099 18099 I KiteTrace: routes WALK: 1 in 1264 ms (open 185, google 1 233, steps 1 403, plain 1 403, fitted 403, settled 403, )
+12-15 06:43:55.019 18099 18099 I KiteTrace: say: Starting route to Nirai Reading. In 50 yards, turn right onto St Mary's Butts.
+12-15 06:43:55.086 18099 18099 I KiteTrace: banner: Turn right onto St Mary's Butts | type TURN_RIGHT road Gun Street exit null lanes 0 hint null in 64 m
+12-15 06:43:55.086 18099 18099 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:43:59.172 18099 18099 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:44:03.283 18099 18099 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:44:06.726 18099 18099 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:44:09.850 18099 18099 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:44:13.187 18099 18099 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:44:13.199 18099 18099 I KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+12-15 06:44:14.526 18099 18099 I KiteTrace: say: You have arrived at Nirai Reading, on the right.
+=== nextlimit
+--------- beginning of main
+12-15 06:45:45.426 18442 18442 I KiteTrace: routes DRIVE: 3 in 22350 ms (open 1349, google 3 6870, steps 3 7817, plain 2 7817, fitted 21904, settled 22188, )
+12-15 06:45:48.574 18442 18442 I KiteTrace: say: Starting route to Pitlochry. In 50 yards, turn left onto Bridge St.
+12-15 06:45:48.626 18442 18442 I KiteTrace: banner: Turn left onto Bridge St | type TURN_LEFT road Bridge St exit null lanes 0 hint null in 64 m
+12-15 06:45:48.631 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:45:50.533 18442 18442 I KiteTrace: routes WALK: 1 in 7427 ms (open 1845, google 1 3364, steps 0 4105, plain 1 4105, fitted 4237, settled 5437, )
+12-15 06:45:50.845 18442 18442 I KiteTrace: routes BIKE: 1 in 7749 ms (open 2010, google 1 3271, steps 1 5458, plain 1 5458, fitted 5739, settled 6377, )
+12-15 06:45:52.689 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 0
+12-15 06:45:54.903 18442 18442 I KiteTrace: say: Turn left onto Bridge St
+12-15 06:45:56.588 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:00.583 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:03.096 18442 18442 I KiteTrace: waze browse: live map failed, drivers' reports 123 (Waze: nothing; page: no answer)
+12-15 06:46:04.619 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:07.876 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:11.622 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:15.592 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:18.679 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:21.680 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:25.360 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:28.654 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:31.763 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:34.801 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:38.534 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:41.676 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:45.259 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:48.313 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:51.402 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+12-15 06:46:55.192 18442 18442 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 64 offRoute false speed 23
+=== flat
+--------- beginning of main
+12-15 06:47:12.638 18868 18868 I KiteTrace: routes DRIVE: 3 in 5346 ms (google 3 1160, open 1658, steps 3 1896, plain 2 1896, fitted 4249, settled 4316, )
+12-15 06:47:15.099 18868 18868 I KiteTrace: say: Starting route to Oxford. In 50 yards, continue on Castle Street.
+12-15 06:47:15.187 18868 18868 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Castle Street exit 1 lanes 0 hint null in 169 m
+12-15 06:47:15.188 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:47:15.188 18868 18868 I KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Castle Street. Use the left lane
+12-15 06:47:16.763 18868 18868 I KiteTrace: routes BIKE: 1 in 2642 ms (open 230, google 1 660, steps 1 1397, plain 1 1397, fitted 1421, settled 1470, )
+12-15 06:47:18.546 18868 18868 I KiteTrace: routes WALK: 3 in 4404 ms (open 465, google 3 1435, steps 3 2165, plain 1 2165, fitted 2408, settled 2867, )
+12-15 06:47:19.890 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:47:23.333 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:27.319 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:30.481 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:33.510 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:37.188 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:40.291 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:44.257 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:48.236 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:51.531 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:55.220 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:47:59.918 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:02.946 18868 18868 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: no answer)
+12-15 06:48:03.594 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:06.863 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:10.140 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:14.062 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:18.008 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:21.581 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:24.845 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:28.427 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:31.450 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:35.455 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:48:39.659 18868 18868 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+=== northup
+--------- beginning of main
+12-15 06:49:00.593 19333 19333 I KiteTrace: routes DRIVE: 3 in 4633 ms (google 3 858, open 1414, steps 3 1417, plain 2 1433, fitted 3527, settled 3600, )
+12-15 06:49:03.930 19333 19333 I KiteTrace: routes BIKE: 1 in 1310 ms (open 266, google 1 738, steps 1 1048, plain 1 1048, fitted 1049, settled 1222, )
+12-15 06:49:04.849 19333 19333 I KiteTrace: say: Starting route to Oxford. In 50 yards, continue on Castle Street.
+12-15 06:49:04.896 19333 19333 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Castle Street exit 1 lanes 0 hint null in 169 m
+12-15 06:49:04.896 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:49:04.896 19333 19333 I KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Castle Street. Use the left lane
+12-15 06:49:06.192 19333 19333 I KiteTrace: routes WALK: 3 in 3572 ms (open 370, google 3 1265, steps 3 1918, plain 1 1918, fitted 2068, settled 2198, )
+12-15 06:49:08.691 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:49:12.379 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:15.411 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:18.819 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:22.604 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:26.376 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:30.180 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:33.615 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:37.434 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:40.591 19333 19333 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: no answer)
+12-15 06:49:41.323 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:44.821 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:48.241 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:51.257 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:55.331 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:49:59.248 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:02.548 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:05.985 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:09.306 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:13.066 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:16.959 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:20.318 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:23.584 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:26.593 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+=== closer
+--------- beginning of main
+12-15 06:50:29.690 19333 19333 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:45.621 19732 19732 I KiteTrace: routes DRIVE: 2 in 4863 ms (google 2 1072, open 1458, steps 2 1465, plain 2 1465, fitted 4818, settled 4847, )
+12-15 06:50:48.766 19732 19732 I KiteTrace: say: Starting route to Oxford. In 50 yards, continue on Castle Street.
+12-15 06:50:48.861 19732 19732 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Castle Street exit 1 lanes 0 hint null in 169 m
+12-15 06:50:48.861 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:50:48.861 19732 19732 I KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Castle Street. Use the left lane
+12-15 06:50:50.480 19732 19732 I KiteTrace: routes BIKE: 1 in 4362 ms (open 717, google 1 743, steps 1 1168, plain 1 1168, fitted 1218, settled 1272, )
+12-15 06:50:50.874 19732 19732 I KiteTrace: routes WALK: 3 in 4756 ms (open 804, google 3 835, steps 3 1809, plain 1 1809, fitted 1844, settled 1915, )
+12-15 06:50:53.038 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:50:56.295 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:50:59.613 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:02.867 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:03.443 19732 19732 I KiteTrace: waze browse: live map failed, drivers' reports 10 (Waze: nothing; page: didn't load)
+12-15 06:51:06.604 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:10.551 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:13.571 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:16.995 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:20.352 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:24.578 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:27.637 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:30.644 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:33.930 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:37.334 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:40.559 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:45.153 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:49.216 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:52.225 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:51:56.025 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:00.850 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:03.872 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:06.949 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:10.821 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:13.844 19732 19732 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+=== wider
+--------- beginning of main
+12-15 06:52:36.055 20241 20241 I KiteTrace: routes DRIVE: 3 in 8501 ms (google 3 1103, steps 3 1725, open 1869, plain 2 1892, fitted 7593, settled 8236, )
+12-15 06:52:39.374 20241 20241 I KiteTrace: routes BIKE: 1 in 3290 ms (open 318, google 1 829, steps 1 1157, plain 1 1157, fitted 1169, settled 1232, )
+12-15 06:52:39.378 20241 20241 I KiteTrace: routes WALK: 3 in 3273 ms (open 740, google 3 1067, steps 3 1707, plain 1 1708, fitted 1750, settled 1867, )
+12-15 06:52:40.963 20241 20241 I KiteTrace: say: Starting route to Oxford. In 50 yards, continue on Castle Street.
+12-15 06:52:41.035 20241 20241 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Castle Street exit 1 lanes 0 hint null in 169 m
+12-15 06:52:41.036 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:52:41.036 20241 20241 I KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Castle Street. Use the left lane
+12-15 06:52:44.951 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 0
+12-15 06:52:48.891 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:52.011 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:55.117 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:52:58.779 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:02.299 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:05.299 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:09.701 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:12.818 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:12.829 20241 20241 I KiteTrace: waze browse: live map failed, drivers' reports 123 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+12-15 06:53:15.980 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:20.198 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:23.254 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:26.488 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:30.398 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:33.666 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:37.387 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:40.515 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:43.885 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:47.076 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:51.363 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:55.709 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+12-15 06:53:59.476 20241 20241 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 2 in 169 offRoute false speed 25
+=== browse3d
+=== browse2d
+=== mapsettings
+=== routechoice
+--------- beginning of main
+12-15 06:55:38.033 21487 21487 I KiteTrace: routes DRIVE: 3 in 2997 ms (open 1044, google 3 1369, steps 3 1924, plain 1 1934, fitted 2705, settled 2896, )
+12-15 06:55:40.179 21487 21487 I KiteTrace: routes BIKE: 0 in 2135 ms (google 0 368, open 388, )
+12-15 06:55:40.179 21487 21487 I KiteTrace: routes WALK: 0 in 2135 ms (open 370, google 0 657, )
+12-15 06:56:01.820 21487 21487 I KiteTrace: waze browse: live map failed, drivers' reports 125 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd livemap)
+=== routepick
+--------- beginning of main
+12-15 06:56:29.193 21842 21842 I KiteTrace: routes DRIVE: 3 in 3346 ms (google 3 1006, open 1546, steps 3 1582, plain 1 1583, fitted 2408, settled 2414, )
+12-15 06:56:31.795 21842 21842 I KiteTrace: routes BIKE: 0 in 1214 ms (google 0 371, open 374, )
+12-15 06:56:31.795 21842 21842 I KiteTrace: routes WALK: 0 in 1213 ms (google 0 369, open 378, )
+12-15 06:56:44.286 21842 21842 I KiteTrace: waze browse: live map failed, drivers' reports 125 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+=== offlinesettings
+=== offlinepick
+=== smartsettings
+=== smartask
+=== smartbutton
+=== backupsettings
+=== drives
