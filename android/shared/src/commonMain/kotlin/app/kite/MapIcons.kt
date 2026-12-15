@@ -62,8 +62,10 @@ object MapIcons {
     fun iconName(p: Place): String {
         val cat = (p.category ?: "").lowercase()
         // Stations first: a railway station's list of types can include a café or restaurant inside it.
-        if (listOf("train", "railway", "rail station", "bus station", "bus_station", "subway", "transit", "airport").any { cat.contains(it) }) return "cat-transit"
-        return kinds.firstOrNull { k -> k.words.any { cat.contains(it) } }?.name ?: "cat-default"
+        if (listOf("train", "railway", "rail station", "bus station", "bus_station", "subway", "transit", "transport", "airport", "tram", "ferry").any { cat.contains(it) }) return "cat-transit"
+        // Short words only as whole words: "pub" was found inside "Public Transport" (stations got a
+        // fork and knife), "bar" inside "barber", "inn" inside "dinner".
+        return kinds.firstOrNull { k -> k.words.any { w -> if (w.length <= 4) Regex("\\b$w(s|es)?\\b").containsMatchIn(cat) else cat.contains(w) } }?.name ?: "cat-default"
     }
 
     /** The screen's density (pixels per dp), set by the map when it starts. */

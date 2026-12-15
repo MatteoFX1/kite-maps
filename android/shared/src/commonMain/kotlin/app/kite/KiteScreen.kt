@@ -1,6 +1,8 @@
 package app.kite
 
 import androidx.compose.animation.*
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.alpha
@@ -149,7 +151,9 @@ fun KiteScreen(model: AppModel = Kite.model) {
         if (!LocationService.authorized) LocationService.ask()
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // While the welcome is up, screen readers can't wander into the app underneath it.
+    val welcomeUp = !s.welcomed || s.needsWazeChoice
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (welcomeUp) Modifier.clearAndSetSemantics { } else Modifier)) {
         model.mapWidthDp = maxWidth.value
         model.mapHeightDp = maxHeight.value
         model.glide.heightDp = maxHeight.value
@@ -321,9 +325,12 @@ fun KiteMapView(model: AppModel, kiteMap: KiteMap, modifier: Modifier) {
 private fun MapCover(visible: Boolean) {
     val dark = LocalDark.current
     AnimatedVisibility(visible, enter = EnterTransition.None, exit = fadeOut(tween(350))) {
+        // The faint Kite breathes slowly (a calm fade up and down) so it is clear the map is on its way.
+        val breath by rememberInfiniteTransition().animateFloat(0.15f, 0.55f,
+            infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse))
         Box(Modifier.fillMaxSize().background(Color(if (dark) 0xFF1A1F2E else 0xFFEEF0F4)), contentAlignment = Alignment.Center) {
             Image(painterResource(Res.drawable.kite_logo), null,
-                Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).alpha(if (dark) 0.35f else 0.5f))
+                Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).alpha(if (dark) breath else breath + 0.15f))
         }
     }
 }

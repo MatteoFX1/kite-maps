@@ -2,6 +2,8 @@
 
 package app.kite.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -81,9 +83,10 @@ fun BrowseOverlay(model: AppModel) {
             Row(Modifier.fillMaxWidth().padding(top = if (wide) 12.dp else if (idle) (if (model.resumeOffer != null) 266.dp else 166.dp) else 76.dp)) {
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    MapFab(Icons.Outlined.Layers) { model.showLayers = true }
+                    MapFab(Icons.Outlined.Layers, label = "Map layers") { model.showLayers = true }
                     if (s.parkingButton || s.parking != null) {
-                        MapFab(Icons.Filled.LocalParking, tint = if (s.parking != null) Vela.routeBlue else null) {
+                        MapFab(Icons.Filled.LocalParking, tint = if (s.parking != null) Vela.routeBlue else null,
+                            label = if (s.parking != null) "Where I parked" else "Save where I parked") {
                             val p = s.parking
                             if (p != null) model.select(p) else model.saveParking()
                         }
@@ -209,6 +212,9 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
     LaunchedEffect(focused) { if (focused) runCatching { requester.requestFocus() } }
     var listening by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { Dictation.stop() } }
+    // With very big text, the bar's words stop growing at 1.2x so "Where to?" still fits beside the buttons.
+    val scale = LocalDensity.current.fontScale
+    val barText = 19.sp * (minOf(scale, 1.2f) / scale)
     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(54.dp).glass(CircleShape).padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (focused || model.results.isNotEmpty() || model.selected != null) {
@@ -223,12 +229,13 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
                 listening -> "Listening\u2026"
                 model.smartMode -> "Ask in your words\u2026"
                 else -> "Where to?"
-            }, fontSize = 19.sp, fontWeight = FontWeight.Medium, color = if (model.smartMode) Vela.accentText(dark) else Vela.muted(dark),
+            }, fontSize = barText, fontWeight = FontWeight.Medium, color = if (model.smartMode) Vela.accentText(dark) else Vela.muted(dark),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             BasicTextField(model.query, { q -> model.query = q; if (focused) model.typed(q) },
-                Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused != focused) onFocus(it.isFocused) },
+                Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused != focused) onFocus(it.isFocused) }
+                    .semantics { contentDescription = "Search for a place" },
                 singleLine = true,
-                textStyle = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Medium, color = primaryText, fontFamily = Rounded),
+                textStyle = TextStyle(fontSize = barText, fontWeight = FontWeight.Medium, color = primaryText, fontFamily = Rounded),
                 cursorBrush = SolidColor(Vela.accent(dark)),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
@@ -282,10 +289,13 @@ fun SmartPill(on: Boolean, tap: () -> Unit) {
     val dark = LocalDark.current
     val bg = if (on) Vela.accent(dark) else Vela.tonal(dark)
     val fg = if (on) Vela.onAccent(dark) else Vela.accentText(dark)
-    Row(Modifier.height(44.dp).clip(CircleShape).background(bg).tap(tap).padding(start = 12.dp, end = 16.dp),
+    val bigText = LocalDensity.current.fontScale > 1.15f
+    Row(Modifier.height(44.dp).clip(CircleShape).background(bg).tap(tap).padding(start = 12.dp, end = if (bigText) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Icon(Icons.Filled.AutoAwesome, null, tint = fg, modifier = Modifier.size(20.dp))
-        Text("Smart", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
+        // With big text just the sparkle, so the search bar keeps room for "Where to?".
+        val big = LocalDensity.current.fontScale > 1.15f
+        Icon(Icons.Filled.AutoAwesome, if (big) "Smart search" else null, tint = fg, modifier = Modifier.size(20.dp))
+        if (!big) Text("Smart", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = fg, maxLines = 1)
     }
 }
 

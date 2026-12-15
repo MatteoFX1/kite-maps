@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,6 +138,7 @@ fun SavedPage(model: AppModel) {
                 }
             }
         }
+        PageBottomFade(Modifier.align(Alignment.BottomCenter))
         KiteDock(model, Modifier.align(Alignment.BottomCenter))
     }
     renaming?.let { p ->
@@ -200,6 +202,7 @@ private fun DrivesPage(model: AppModel) {
                 }
             }
         }
+        PageBottomFade(Modifier.align(Alignment.BottomCenter))
         KiteDock(model, Modifier.align(Alignment.BottomCenter))
     }
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, title = { Text("Remove all drives?") },
@@ -222,9 +225,14 @@ private fun RowScope.MineTile(model: AppModel, icon: ImageVector, color: Color, 
                 Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
+            val dist = place?.let(distance) ?: (if (place == null) "Set" else "")
+            // With big text the distance goes under the name, so "Home" never breaks into "Hom / e".
+            if (LocalDensity.current.fontScale > 1.15f) {
+                Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
+                if (dist.isNotEmpty()) Text(dist, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
+            } else Row(verticalAlignment = Alignment.Bottom) {
                 Text(title, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, modifier = Modifier.weight(1f))
-                Text(place?.let(distance) ?: (if (place == null) "Set" else ""), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
+                Text(dist, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
             }
         }
         DropdownMenu(menu, { menu = false }) {
@@ -301,13 +309,18 @@ fun SettingsPage(model: AppModel) {
             if (screen == SettingsScreen.MENU) {
                 Text("Settings", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.padding(start = 20.dp, top = 12.dp, bottom = 8.dp))
             } else {
-                Box(Modifier.fillMaxWidth().height(56.dp)) {
+                // With big text the back label is just the arrow, and the title shrinks to fit between,
+                // so "Settings" never runs into a long title like "Backup and import".
+                val bigText = LocalDensity.current.fontScale > 1.15f
+                Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { screen = screen.parent }
                         .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Vela.accentText(dark))
-                        Text(screen.parent.title, fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to ${screen.parent.title}", tint = Vela.accentText(dark), modifier = Modifier.size(28.dp))
+                        if (!bigText) Text(screen.parent.title, fontSize = KType.body, color = Vela.accentText(dark), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                     }
-                    Text(screen.title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
+                    Text(screen.title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center).padding(horizontal = if (bigText) 56.dp else 108.dp))
                 }
             }
             AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "settings") { sc ->
@@ -332,6 +345,7 @@ fun SettingsPage(model: AppModel) {
                 }
             }
         }
+        PageBottomFade(Modifier.align(Alignment.BottomCenter))
         KiteDock(model, Modifier.align(Alignment.BottomCenter))
     }
     BackHandler { if (screen != SettingsScreen.MENU) screen = screen.parent else { model.reloadRoutes(); model.tab = AppTab.MAP } }
@@ -375,10 +389,9 @@ fun ToggleRow(title: String, icon: ImageVector?, color: Long, on: Boolean, enabl
 @Composable
 fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, options: List<T>, label: (T) -> String, set: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { open = true }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        SettingLabel(title, icon, color, Modifier.weight(1f))
-        // The menu hangs off the value on the right, where the finger is, not the far left.
-        Box {
+    // The menu hangs off the value on the right, where the finger is, not the far left.
+    val picker: @Composable (Modifier) -> Unit = { m ->
+        Box(m) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label(value), fontSize = KType.body, color = secondaryText)
                 Icon(Icons.Filled.UnfoldMore, null, tint = secondaryText, modifier = Modifier.size(18.dp))
@@ -388,6 +401,20 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
                     DropdownMenuItem(text = { Text(label(o)) }, trailingIcon = { if (o == value) Icon(Icons.Filled.Check, null) }, onClick = { set(o); open = false })
                 }
             }
+        }
+    }
+    // With big text the name and the value don't both fit on one line (it broke "Distance units"
+    // letter by letter), so the value goes on its own line under the name.
+    if (LocalDensity.current.fontScale > 1.15f) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { open = true }.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SettingLabel(title, icon, color)
+            picker(Modifier.padding(start = if (icon != null) 41.dp else 0.dp))
+        }
+    } else {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { open = true }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SettingLabel(title, icon, color, Modifier.weight(1f))
+            picker(Modifier)
         }
     }
 }
@@ -731,8 +758,9 @@ private fun WazeSettings() {
 fun LayersSheet(liveCount: Int? = null, close: () -> Unit) {
     val s = AppSettings
     val dark = LocalDark.current
-    ModalBottomSheet(onDismissRequest = close, containerColor = Vela.sheet(dark), dragHandle = null) {
-        Column(Modifier.padding(20.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    // Opens fully, so its second row of buttons is never left under the gesture bar.
+    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Vela.sheet(dark), dragHandle = null) {
+        Column(Modifier.padding(20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Layers", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.weight(1f))
                 CircleIconButton(Icons.Filled.Close, onClick = close)

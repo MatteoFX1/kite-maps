@@ -133,7 +133,8 @@ fun LiveCamCard(model: AppModel, cam: LiveCam) {
         // A fresh photo every minute while the card is open; most cameras update every 1 to 5 minutes.
         while (true) { delay(60_000); state.load(cam, force = true) }
     }
-    val list = model.liveCamRoute
+    // Same list as the row under the route: cameras found switched off drop out of the count too.
+    val list = model.liveCamRoute.filter { !LiveCamStore.isOff(it.id) || it.id == cam.id }
     val index = list.indexOfFirst { it.id == cam.id }.takeIf { it >= 0 }
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 58.dp), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 520.dp).padding(horizontal = 12.dp).fillMaxWidth()

@@ -385,9 +385,9 @@ fun Modifier.glass(shape: Shape): Modifier {
 
 /** Round buttons floating on the map (layers, location, compass). */
 @Composable
-fun MapFab(icon: ImageVector, tint: Color? = null, size: Dp = 48.dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun MapFab(icon: ImageVector, tint: Color? = null, size: Dp = 48.dp, modifier: Modifier = Modifier, label: String? = null, onClick: () -> Unit) {
     Box(modifier.size(size).glass(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = tint ?: primaryText, modifier = Modifier.size(size * 0.46f))
+        Icon(icon, label, tint = tint ?: primaryText, modifier = Modifier.size(size * 0.46f))
     }
 }
 
