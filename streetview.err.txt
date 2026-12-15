@@ -1,0 +1,5 @@
+2026-12-15 06:39:00.939 Kite[67011:170390] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-15 06:39:00.947 Kite[67011:170390] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-15 06:39:02.174 Kite[67011:170391] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-15 06:39:02.269 Kite[67011:170499] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-15 06:39:08.784 Kite[67011:170264] KiteTrace: street view: pano Ym80fPMYZCabrQCY1Zu_UQ thumbnail 200 88846 bytes image/jpeg; tile 200 60915 bytes
