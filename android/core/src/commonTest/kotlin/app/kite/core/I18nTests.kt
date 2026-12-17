@@ -1,0 +1,57 @@
+package app.kite.core
+
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class I18nTests {
+    @AfterTest fun back() { I18n.lang = "en" }
+
+    @Test fun english() {
+        I18n.lang = "en"
+        assertEquals("Turn left onto Rue de Rivoli", tr("Turn left onto Rue de Rivoli"))
+    }
+
+    @Test fun pick() {
+        assertEquals("es", I18n.pick("es-ES"))
+        assertEquals("pt", I18n.pick("pt_BR"))
+        assertEquals("en", I18n.pick("nl"))
+    }
+
+    @Test fun exactAndPatterns() {
+        I18n.lang = "fr"
+        assertEquals("Réglages", tr("Settings"))
+        assertEquals("Tournez à gauche sur Rue de Rivoli", tr("Turn left onto Rue de Rivoli"))
+        assertEquals("Au rond-point, prenez la 2e sortie sur A6", tr("At the roundabout, take the 2nd exit onto A6"))
+        assertEquals("612 avis", tr("612 reviews"))
+        I18n.lang = "de"
+        assertEquals("Einstellungen", tr("Settings"))
+        assertEquals("Im Kreisverkehr die 3. Ausfahrt nehmen", tr("At the roundabout, take the 3rd exit"))
+    }
+
+    @Test fun spokenWithDistance() {
+        I18n.lang = "es"
+        assertEquals("En 300 metros, gira a la derecha hacia Calle Mayor.", tr("In 300 meters, turn right onto Calle Mayor."))
+        I18n.lang = "it"
+        assertEquals("Tra 1 chilometro, svolta a sinistra.", tr("In 1 kilometer, turn left."))
+    }
+
+    @Test fun namesStayAsTheyAre() {
+        I18n.lang = "es"
+        // A short pattern ("%s in %s") must not touch a name or a review.
+        assertEquals("The Inn in the Park", tr("The Inn in the Park"))
+        assertEquals("Great food, friendly staff", tr("Great food, friendly staff"))
+    }
+
+    @Test fun fillReorders() {
+        assertEquals("b a", I18n.fill("%2\$s %1\$s", listOf("a", "b")))
+        assertEquals("x · y", tr("%s · %s", "x", "y"))
+    }
+
+    @Test fun everyTableLoads() {
+        for (l in I18n.supported) {
+            I18n.lang = l
+            check(tr("Settings") != "Settings") { "$l has no Settings" }
+        }
+    }
+}

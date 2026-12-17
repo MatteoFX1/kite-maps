@@ -51,8 +51,12 @@ actual object Speech {
     private fun setUp(t: TextToSpeech) {
         runCatching {
             t.setAudioAttributes(attrs)
+            // Kite's own language first (0.9.0): Spanish words with a Spanish voice. With no voice for it
+            // installed, Kite speaks English instead, so the words always match the voice.
+            val own = app.kite.core.I18n.lang.takeIf { it != "en" }?.let { l -> Locale.getDefault().takeIf { it.language == l } ?: Locale.forLanguageTag(l) }
+            translated = own != null && runCatching { t.setLanguage(own) >= TextToSpeech.LANG_AVAILABLE }.getOrDefault(false)
             val lang = Locale.getDefault().takeIf { it.language == "en" } ?: if (Fmt.yards) Locale.UK else Locale.US
-            val ok = runCatching {
+            val ok = translated || runCatching {
                 t.setLanguage(lang) >= TextToSpeech.LANG_AVAILABLE || t.setLanguage(Locale.UK) >= TextToSpeech.LANG_AVAILABLE ||
                     t.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE
             }.getOrDefault(false)
@@ -108,8 +112,11 @@ actual object Speech {
 
     actual val isSpeaking: Boolean get() = tts?.isSpeaking == true
 
+    /** Whether the voice speaks Kite's language (not English), so the words are translated first. */
+    @Volatile private var translated = false
+
     actual fun speak(text: String, urgent: Boolean) {
-        val said = text
+        val said = if (translated) app.kite.core.I18n.tr(text) else text
         val t = tts
         if (t == null || !ready) { warmUp(); pending.add(said); return }
         am.requestAudioFocus(focus)

@@ -422,7 +422,7 @@ fun ReviewsList(place: Place) {
                         Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                         Column {
                             Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { trAgo(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
+                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { tr(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
                         }
                     }
                     Text(r.text, fontSize = KType.subheadline, color = primaryText, maxLines = 8, overflow = TextOverflow.Ellipsis)

@@ -62,3 +62,6 @@ actual fun foldAccents(s: String): String =
     (s as NSString).decomposedStringWithCanonicalMapping.replace(Regex("\\p{Mn}+"), "")
 
 actual fun systemLanguage(): String = NSLocale.currentLocale.languageCode
+
+// The bundle's pick from the languages Kite lists (Info.plist), which follows Settings > Kite > Language.
+actual fun appLanguage(): String = (NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String) ?: NSLocale.currentLocale.languageCode

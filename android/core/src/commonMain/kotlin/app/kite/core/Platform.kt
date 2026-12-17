@@ -54,6 +54,9 @@ expect fun foldAccents(s: String): String
 /** The phone's language, like "en". */
 expect fun systemLanguage(): String
 
+/** The language Kite's screens should be in: the phone's, or the one picked for Kite alone in the phone's Settings. */
+expect fun appLanguage(): String
+
 /** A growing byte buffer, like ByteArrayOutputStream. */
 class Bytes(capacity: Int = 64) {
     private var buf = ByteArray(maxOf(capacity, 16))

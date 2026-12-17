@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
+import app.kite.ui.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -174,10 +175,13 @@ object Fmt {
 
     private fun r(x: Double) = x.roundToInt()
 
+    /** "1,2 km" in the languages that write a decimal comma. */
+    private fun dec(s: String): String = if (I18n.lang == "en") s else s.replace('.', ',')
+
     fun distance(m: Double): String {
         if (metric) {
             if (m < 950) return "${r(m / 10) * 10} m"
-            return if (m < 9_950) fmt("%.1f km", m / 1000) else "${r(m / 1000)} km"
+            return if (m < 9_950) dec(fmt("%.1f km", m / 1000)) else "${r(m / 1000)} km"
         }
         if (yards) {
             val yd = m * 1.09361
@@ -187,7 +191,7 @@ object Fmt {
             if (ft < 1000) return "${max(r(ft / 50) * 50, 50)} ft"
         }
         val mi = m / 1609.344
-        return if (mi < 9.95) fmt("%.1f mi", mi) else "${r(mi)} mi"
+        return if (mi < 9.95) dec(fmt("%.1f mi", mi)) else "${r(mi)} mi"
     }
 
     /** Words for the voice: "400 feet", "1.2 miles". */
@@ -195,7 +199,7 @@ object Fmt {
         if (metric) {
             if (m < 950) return "${r(m / 50) * 50} meters"
             val km = m / 1000
-            return if (km < 1.05) "1 kilometer" else fmt("%.1f kilometers", km)
+            return if (km < 1.05) "1 kilometer" else dec(fmt("%.1f kilometers", km))
         }
         if (yards) {
             val yd = m * 1.09361
@@ -212,7 +216,7 @@ object Fmt {
         if (mi < 0.55) return "half a mile"
         if (mi < 0.68) return "0.6 miles"
         if (mi < 0.9) return "three quarters of a mile"
-        return if (mi < 1.05) "1 mile" else fmt("%.1f miles", mi)
+        return if (mi < 1.05) "1 mile" else dec(fmt("%.1f miles", mi))
     }
 
     /** A limit for the voice: "30 miles per hour" (to the posted 5), "50 kilometers per hour". */
@@ -262,8 +266,8 @@ object Fmt {
         val days = (then.toEpochDays() - today.toEpochDays()).toLong()
         return when {
             days <= 0L -> ""
-            days == 1L -> "tomorrow"
-            else -> then.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+            days == 1L -> tr("tomorrow")
+            else -> tr(then.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() })
         }
     }
 

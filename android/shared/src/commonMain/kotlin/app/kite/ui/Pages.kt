@@ -518,9 +518,9 @@ private fun LiveCamSettings() {
     }
     if (s.liveCams) {
         SettingsGroup("Show", if (WindyKey.present)
-            "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways. Webcams: Windy.com, worldwide."
-        else "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways. Scenic webcams aren't set up in this version of Kite yet.") {
-            ToggleRow("Road cameras (UK)", Icons.Filled.DirectionsCar, 0x0284C7, s.liveRoadCams) { s.liveRoadCams = it }
+            "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways, plus California (Caltrans) and New York City (NYC DOT). Webcams: Windy.com, worldwide."
+        else "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways, plus California (Caltrans) and New York City (NYC DOT). Scenic webcams aren't set up in this version of Kite yet.") {
+            ToggleRow("Road cameras (UK and US)", Icons.Filled.DirectionsCar, 0x0284C7, s.liveRoadCams) { s.liveRoadCams = it }
             RowDivider()
             ToggleRow("Scenic webcams", Icons.Filled.Landscape, 0x7C3AED, s.liveWebcams && WindyKey.present, enabled = WindyKey.present) { s.liveWebcams = it }
             RowDivider()
@@ -638,6 +638,12 @@ private fun CreditsSettings() {
         link("UK road camera list from OpenHighways (MIT)", "https://github.com/JamesDillonDev/openhighways")
         HorizontalDivider()
         link("Webcams provided by Windy.com", "https://www.windy.com/webcams")
+        HorizontalDivider()
+        link("Spain's fixed cameras from the DGT (CC BY 4.0)", "https://nap.dgt.es")
+        HorizontalDivider()
+        link("US traffic cameras from Caltrans and NYC DOT", "https://cwwp2.dot.ca.gov")
+        HorizontalDivider()
+        link("Country borders from Natural Earth (public domain)", "https://www.naturalearthdata.com")
     }
     SettingsGroup("Code", footer = "Kite is free software under the GPL-3.0.") {
         link("Live Waze reports the way SABRE Plus gets them (MIT)", "https://github.com/nicglazkov/highway-radar-sabre-plus")
