@@ -315,7 +315,7 @@ private fun PickedRoute(r: Route) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
                 // "arrive tomorrow" on a trip that runs past midnight.
-                Text(Fmt.arrivalDay(r.durationSeconds).let { if (it.isEmpty()) "arrive" else "arrive $it" }, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                Text(Fmt.arrivalDay(r.durationSeconds).let { if (it.isEmpty()) tr("arrive") else tr("arrive %s", it) }, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             }
             if (r.summary != null) Text(Fmt.distance(r.distanceMeters), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1)
@@ -567,7 +567,7 @@ fun RouteCharges(route: Route) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
                 Text(buildAnnotatedString {
                     append(tr(when { c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
-                    if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", it)) } }
+                    if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", I18n.price(it))) } }
                 }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
                 Text(Fmt.clock(c.note), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
             }

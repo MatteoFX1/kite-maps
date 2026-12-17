@@ -335,7 +335,7 @@ object Banner {
     fun headline(m: Maneuver?): String {
         m ?: return "Follow the route"
         val n = m.exit
-        if (m.type == ManeuverType.ROUNDABOUT && n != null) return "${ordinal(n)} exit"
+        if (m.type == ManeuverType.ROUNDABOUT && n != null) return if (app.kite.core.I18n.lang == "en") "${ordinal(n)} exit" else app.kite.core.tr("Exit %s", n)
         val text = SpokenText.forScreen(m.instruction)
         // A bare "Turn right" when the street is known: name it, like driving does.
         val road = m.road
@@ -992,7 +992,7 @@ fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
                 NavAlert.CAMERA -> nav.cameraAhead?.let { CameraBadge(it.kind, 24.dp); Fmt.distance(it.meters) }
                 NavAlert.WAZE -> nav.wazeAhead?.let { WazeBadge(it.alert.kind, 24.dp); Fmt.distance(it.meters) }
                 NavAlert.AVERAGE -> nav.averageCheck?.let {
-                    Icon(Icons.Filled.Speed, null, tint = primaryText, modifier = Modifier.size(20.dp)); "Avg ${Fmt.speed(it.averageKmh)} ${Fmt.speedUnit}"
+                    Icon(Icons.Filled.Speed, null, tint = primaryText, modifier = Modifier.size(20.dp)); app.kite.core.tr("Avg %s %s", Fmt.speed(it.averageKmh), Fmt.speedUnit)
                 }
                 NavAlert.AIRCRAFT -> nav.aircraftNear?.let {
                     Icon(if (it.aircraft.helicopter) Icons.Filled.Toys else Icons.Filled.Flight, null, tint = primaryText, modifier = Modifier.size(20.dp))

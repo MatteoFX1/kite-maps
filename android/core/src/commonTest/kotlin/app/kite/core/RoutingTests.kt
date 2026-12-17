@@ -251,6 +251,7 @@ class RoutingTests {
         assertEquals("Take the exit toward Stoneham Way.", v("Take the exit toward Stoneham Wy."))
         assertEquals("Slight left onto the ramp to Southampton", v("Slight left onto the ramp to So'ton"))
         assertEquals("Turn right onto Burgess Road", v("Turn right onto Burgess Rd"))
+        assertEquals("Turn right onto Avenue d'Italie", v("Turn right onto Av. d'Italie"))
         assertEquals("Turn left onto Princes Street.", v("Turn left onto Princes St."))
         assertEquals("Turn left onto Saint Mary's Road", v("Turn left onto St Mary's Rd"))
         assertEquals("At Saint Mary's Roundabout, take the 2nd exit", v("At St Mary's Roundabout, take the 2nd exit"))

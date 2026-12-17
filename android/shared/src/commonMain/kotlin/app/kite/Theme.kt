@@ -321,8 +321,8 @@ fun StatusText(place: Place, fontSize: androidx.compose.ui.unit.TextUnit = KType
     } else place.statusText?.let { s ->
         val parts = Fmt.clock(s).split(" · ")
         Text(buildAnnotatedString {
-            withStyle(SpanStyle(color = c)) { append(parts[0]) }
-            if (parts.size > 1) withStyle(SpanStyle(color = gray)) { append(" · " + parts.drop(1).joinToString(" · ")) }
+            withStyle(SpanStyle(color = c)) { append(app.kite.core.tr(parts[0])) }
+            if (parts.size > 1) withStyle(SpanStyle(color = gray)) { append(" · " + parts.drop(1).joinToString(" · ") { app.kite.core.tr(it) }) }
         }, fontSize = fontSize)
     }
 }

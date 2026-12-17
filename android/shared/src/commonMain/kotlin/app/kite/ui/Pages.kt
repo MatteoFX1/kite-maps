@@ -163,9 +163,11 @@ private fun DrivesPage(model: AppModel) {
                 Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { model.showDrives = false }
                     .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Vela.accentText(dark))
-                    Text("Saved", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
+                    val short = app.kite.core.tr("Saved").length <= 8 && LocalDensity.current.fontScale <= 1.15f
+                    if (short) Text("Saved", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
                 }
-                Text("My drives", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
+                Text("My drives", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 96.dp))
             }
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (drives.isEmpty()) item {
@@ -311,7 +313,8 @@ fun SettingsPage(model: AppModel) {
             } else {
                 // With big text the back label is just the arrow, and the title shrinks to fit between,
                 // so "Settings" never runs into a long title like "Backup and import".
-                val bigText = LocalDensity.current.fontScale > 1.15f
+                // A long word for the page behind ("Einstellungen") also leaves just the arrow.
+                val bigText = LocalDensity.current.fontScale > 1.15f || app.kite.core.tr(screen.parent.title).length > 8
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { screen = screen.parent }
                         .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -356,7 +359,7 @@ fun SettingsPage(model: AppModel) {
 fun SettingsGroup(header: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val dark = LocalDark.current
     Column(Modifier.padding(top = 10.dp)) {
-        if (header != null) Text(header.uppercase(), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText,
+        if (header != null) Text(app.kite.core.tr(header).uppercase(), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText,
             modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Vela.surface(dark))) { content() }
         if (footer != null) Text(footer, fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))

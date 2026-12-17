@@ -45,6 +45,16 @@ object I18n {
     fun spoken(s: String): String = tr(s).let { if (lang == "en") it else it.replace(decimal, "$1,$2") }
     private val decimal = Regex("(\\d)\\.(\\d)")
 
+    /** A price the local way: "€9.60" stays in English, "9,60 €" in the others; pounds stay as they are. */
+    fun price(p: String): String {
+        if (lang == "en") return p
+        val m = priceRe.matchEntire(p.trim()) ?: return p
+        val (sym, whole, cents) = m.destructured
+        if (sym == "£") return p
+        return whole + (if (cents.isEmpty()) "" else "," + cents.drop(1)) + "\u00A0" + sym.trim()
+    }
+    private val priceRe = Regex("(€|CHF ?|\\$|£)(\\d+)(\\.\\d{2})?")
+
     fun tr(s: String): String {
         if (lang == "en" || s.isEmpty()) return s
         cache[s]?.let { return it }

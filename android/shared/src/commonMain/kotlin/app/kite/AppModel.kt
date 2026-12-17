@@ -293,7 +293,7 @@ class AppModel {
         val q = (text ?: query).trim()
         if (q.isEmpty()) return
         if (title == null && MapLinks.looksLikeLink(q)) { openLink(q); return }
-        query = title ?: q
+        query = title?.let { app.kite.core.tr(it) } ?: q
         searchedText = q; searchedTitle = title; searchedView = null; searchHere = false
         if (!again) settings.addRecent(title ?: q)
         searchTask?.cancel()

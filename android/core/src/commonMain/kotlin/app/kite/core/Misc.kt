@@ -153,10 +153,13 @@ object SpokenText {
         "Gr" to "Grove", "Tce" to "Terrace", "Terr" to "Terrace", "Rdbt" to "roundabout", "Rbt" to "roundabout",
         "Jct" to "junction", "Brg" to "Bridge", "Hl" to "Hill", "Nr" to "near", "Ctr" to "Centre", "Ind Est" to "Industrial Estate",
         "So'ton" to "Southampton", "Soton" to "Southampton", "Pompey" to "Portsmouth",
-    ).map { (short, long) -> Regex("(?<![\\p{L}'])" + Regex.escape(short) + "(?![\\p{L}'])") to long }
+    ).map { (short, long) -> Regex("(?<![\\p{L}'])" + Regex.escape(short) + "(?![\\p{L}'])(?:\\.(?= \\p{L}))?") to long }
 
     fun forVoice(text: String): String {
         var s = text
+        // English road words only for the English voice: in Spain "Av." is "Avenida", and a French or
+        // Spanish voice already knows its own short forms.
+        if (I18n.lang != "en") return s
         for ((re, long) in words) s = s.replace(re, Regex.escapeReplacement(long))
         s = s.replace(Regex("(?<=\\p{Lu}[\\p{L}']{1,30} )St(?![\\p{L}'])(?! \\p{Lu})"), "Street")
         s = s.replace(Regex("(?<![\\p{L}'])St\\.?(?= \\p{Lu})"), "Saint")

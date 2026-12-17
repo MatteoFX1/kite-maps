@@ -236,7 +236,8 @@ fun KiteDock(model: AppModel, modifier: Modifier = Modifier, showing: Boolean = 
                 // Tabs you're not on in a softer grey, so the one you're on stands out.
                 val c = if (on) Vela.accentText(dark) else if (dark) Color(0xFF7B8798) else Color(0xFF9AA5B4)
                 Column(
-                    Modifier.size(72.dp, 60.dp).clip(CircleShape).clickable {
+                    // At least 72 wide, wider for a long word ("Einstellungen") so it isn't cut off.
+                    Modifier.height(60.dp).widthIn(min = 72.dp).clip(CircleShape).clickable {
                         if (tab != model.tab && model.tab == AppTab.SETTINGS) model.reloadRoutes()
                         // Settings tapped again from inside a settings page: back to the main list.
                         if (tab == model.tab && tab == AppTab.SETTINGS) model.settingsHome++
@@ -246,7 +247,7 @@ fun KiteDock(model: AppModel, modifier: Modifier = Modifier, showing: Boolean = 
                 ) {
                     Icon(icon, null, tint = c, modifier = Modifier.size(24.dp))
                     Text(title, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, color = c,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 8.dp))
                 }
             }
             item(AppTab.MAP, Icons.Filled.Map, "Map")

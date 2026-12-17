@@ -43,6 +43,15 @@ class I18nTests {
         assertEquals(false, I18n.spoken("In 2.5 kilometers, turn left.").contains("2.5"))
     }
 
+    @Test fun prices() {
+        I18n.lang = "en"
+        assertEquals("€9.60", I18n.price("€9.60"))
+        I18n.lang = "de"
+        assertEquals("9,60\u00A0€", I18n.price("€9.60"))
+        assertEquals("40\u00A0CHF", I18n.price("CHF 40"))
+        assertEquals("£3.50", I18n.price("£3.50"))
+    }
+
     @Test fun namesStayAsTheyAre() {
         I18n.lang = "es"
         // A short pattern ("%s in %s") must not touch a name or a review.

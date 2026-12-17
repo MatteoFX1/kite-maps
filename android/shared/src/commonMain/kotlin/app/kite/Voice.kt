@@ -41,7 +41,7 @@ object Voice {
     fun say(text: String, urgent: Boolean = false) {
         val said = SpokenText.forVoice(text)
         // Logged even when silent, so a test drive can be checked afterwards.
-        klog("KiteVoice", "say: $said")
+        klog("KiteVoice", "say: $said" + if (app.kite.core.I18n.lang == "en") "" else " | ${app.kite.core.I18n.lang}: ${app.kite.core.I18n.spoken(said)}")
         if (silent) return
         Speech.speak(said, urgent)
     }
