@@ -20,7 +20,10 @@ object DemoScript {
     var kite: KiteMap? = null
     val active get() = step != null
 
-    fun start(model: AppModel, s: String) {
+    fun start(model: AppModel, full: String) {
+        // "settings@fr": the step in French (any of Kite's languages), as if the phone were set to it.
+        val s = full.substringBefore('@')
+        full.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let { I18n.lang = it }
         step = s
         Voice.silent = true
         // A drive left over from the last screenshot run isn't one to offer again.
@@ -119,6 +122,16 @@ object DemoScript {
         "walk" to TestDrive(LatLng(50.9077, -1.4134), Place("demo-bargate", "Bargate", LatLng(50.9030, -1.4043), "demo"), TravelMode.WALK),
         // By bike: Southampton Common to Woolston over the Itchen Bridge.
         "bike" to TestDrive(LatLng(50.9300, -1.4100), Place("demo-woolston", "Woolston", LatLng(50.8990, -1.3780), "demo"), TravelMode.BIKE),
+        // Abroad (0.9.0): a drive across each big city, from the edge into the middle.
+        "paris" to TestDrive(LatLng(48.8205, 2.3601), Place("demo-louvre", "Musée du Louvre", LatLng(48.8606, 2.3376), "demo")),
+        "berlin" to TestDrive(LatLng(52.5096, 13.2760), Place("demo-alex", "Alexanderplatz", LatLng(52.5219, 13.4132), "demo")),
+        "madrid" to TestDrive(LatLng(40.4722, -3.5786), Place("demo-sol", "Puerta del Sol", LatLng(40.4169, -3.7035), "demo")),
+        "rome" to TestDrive(LatLng(41.8007, 12.2462), Place("demo-colosseo", "Colosseo", LatLng(41.8902, 12.4922), "demo")),
+        "vienna" to TestDrive(LatLng(48.1206, 16.5623), Place("demo-stephansdom", "Stephansdom", LatLng(48.2085, 16.3721), "demo")),
+        "la" to TestDrive(LatLng(33.9416, -118.4085), Place("demo-griffith", "Griffith Observatory", LatLng(34.1184, -118.3004), "demo")),
+        // Across borders: Munich to Venice (Austria's vignette, Italy's tolls), and London to Rome.
+        "munichvenice" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo")),
+        "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
     )
 
     private suspend fun longDrive(model: AppModel, what: String) {
@@ -126,7 +139,7 @@ object DemoScript {
         val flags = what.split(":").drop(1).toSet()
         val d = longDrives[name] ?: run { klog("KiteTrace", "no test drive called $name"); return }
         val st = AppSettings
-        st.units = if ("km" in flags) UnitsMode.METRIC else UnitsMode.YARDS
+        st.units = if ("km" in flags) UnitsMode.METRIC else if ("auto" in flags) UnitsMode.AUTO else UnitsMode.YARDS
         st.theme = if ("dark" in flags) ThemeMode.DARK else ThemeMode.LIGHT
         st.satellite = "sat" in flags
         st.waze = "waze" in flags
@@ -316,6 +329,35 @@ object DemoScript {
                 return
             }
             "locationoff" -> return
+            "reviews" -> {
+                // A real, busy place (0.9.0): its reviews tab, read off Google's page.
+                LocationService.simulating = true
+                LocationService.inject(Fix(48.8606, 2.3376, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, 48.8606, 2.3376, 15.0)
+                delay(2000)
+                model.search("Angelina Paris rue de Rivoli")
+                for (i in 0 until 20) { if (model.visibleResults.isNotEmpty()) break; delay(1000) }
+                val p = model.visibleResults.firstOrNull() ?: run { klog("KiteTrace", "reviews: no place found"); return }
+                model.select(p)
+                model.showReviews = p.id
+                for (i in 0 until 30) { if (ReviewsWeb.cached(p.featureId ?: "") != null) break; delay(1000) }
+                val r = ReviewsWeb.cached(p.featureId ?: "")
+                klog("KiteTrace", "reviews: ${p.name}: ${r?.reviews?.size ?: 0} reviews, stars ${r?.stars}")
+                return
+            }
+            "abroadroute" -> {
+                // Munich to Venice before pressing Go: Austria's vignette and Italy's tolls on the route sheet.
+                LocationService.simulating = true
+                LocationService.inject(Fix(48.1374, 11.5755, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, 48.1374, 11.5755, 12.0)
+                delay(2000)
+                val to = Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                model.detent = SheetDetent.FULL
+                return
+            }
             "cruise" -> {
                 // Driving with no route: along the A33 (Mountbatten Way, Southampton) at about 38 mph,
                 // so the driving view starts by itself and the car glides low on the screen.
