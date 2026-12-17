@@ -199,7 +199,7 @@ object Fmt {
         if (metric) {
             if (m < 950) return "${r(m / 50) * 50} meters"
             val km = m / 1000
-            return if (km < 1.05) "1 kilometer" else dec(fmt("%.1f kilometers", km))
+            return if (km < 1.05) "1 kilometer" else fmt("%.1f kilometers", km)
         }
         if (yards) {
             val yd = m * 1.09361
@@ -216,7 +216,7 @@ object Fmt {
         if (mi < 0.55) return "half a mile"
         if (mi < 0.68) return "0.6 miles"
         if (mi < 0.9) return "three quarters of a mile"
-        return if (mi < 1.05) "1 mile" else dec(fmt("%.1f miles", mi))
+        return if (mi < 1.05) "1 mile" else fmt("%.1f miles", mi)
     }
 
     /** A limit for the voice: "30 miles per hour" (to the posted 5), "50 kilometers per hour". */

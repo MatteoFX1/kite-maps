@@ -587,36 +587,56 @@ fun RouteTolls(route: Route) {
     val avoid = AppSettings.avoidTolls
     var tolls by remember(route.id, avoid) { mutableStateOf(RouteTollsDemo.tolls) }
     var tollLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
+    var plateLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(route.id, avoid) {
         if (RouteTollsDemo.tolls != null || route.mode != TravelMode.DRIVE) return@LaunchedEffect
         if (!avoid) {
-            tollLands = withContext(Dispatchers.Default) { Abroad.tollCountriesOn(Abroad.countries(route.polyline)) }
+            val codes = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
+            tollLands = Abroad.tollCountriesOn(codes)
+            plateLands = Abroad.plateTollCountriesOn(codes)
             if (tollLands.isEmpty()) return@LaunchedEffect
             // A long trip abroad would take dozens of map questions: just name the countries.
             if (route.distanceMeters > 500_000) return@LaunchedEffect
+            // Only the stretches inside booth countries, so a UK pay-later road isn't called a booth.
+            val stretches = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, Abroad.tollCountries.keys) }
+            if (stretches.isEmpty()) return@LaunchedEffect
+            val found = mutableListOf<String>()
+            for (part in stretches.take(4)) {
+                val got = withContext(Dispatchers.IO) { Valhalla.tolls(part) } ?: return@LaunchedEffect
+                got.forEach { if (it !in found) found += it }
+            }
+            tolls = found
+            return@LaunchedEffect
         }
         tolls = withContext(Dispatchers.IO) { Valhalla.tolls(route.polyline) }
     }
     val t = tolls
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-        when {
-            avoid && t == null -> return@Row
-            avoid && t!!.isEmpty() -> {
-                Icon(Icons.Filled.CheckCircle, null, tint = Vela.open, modifier = Modifier.size(18.dp))
-                Text("No tolls on this route", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.open)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+            when {
+                avoid && t == null -> return@Row
+                avoid && t!!.isEmpty() -> {
+                    Icon(Icons.Filled.CheckCircle, null, tint = Vela.open, modifier = Modifier.size(18.dp))
+                    Text("No tolls on this route", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.open)
+                }
+                avoid -> {
+                    Icon(Icons.Filled.Warning, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+                    Text(tr("No toll-free way found. This route uses %s.", tollList(t!!)), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+                }
+                tollLands.isEmpty() -> return@Row
+                t != null && t.isEmpty() -> return@Row
+                else -> {
+                    Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+                    Text(if (t != null) tr("Tolls on this route: %s. Pay at the booths by card.", tollList(t))
+                        else tr("Toll motorways likely in %s. Pay at the booths by card, or turn on Avoid tolls.", andList(tollLands.map { tr(it) })),
+                        fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+                }
             }
-            avoid -> {
-                Icon(Icons.Filled.Warning, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
-                Text(tr("No toll-free way found. This route uses %s.", tollList(t!!)), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
-            }
-            tollLands.isEmpty() -> return@Row
-            t != null && t.isEmpty() -> return@Row
-            else -> {
-                Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
-                Text(if (t != null) tr("Tolls on this route: %s. Pay at the booths by card.", tollList(t))
-                    else tr("Toll motorways likely in %s. Pay at the booths by card, or turn on Avoid tolls.", andList(tollLands.map { tr(it) })),
-                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
-            }
+        }
+        if (!avoid && plateLands.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+            Text(tr("Some roads in %s have tolls with no booths: cameras read your number plate. Pay online, or turn on Avoid tolls.", andList(plateLands.map { tr(it) })),
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
         }
     }
 }

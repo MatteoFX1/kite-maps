@@ -25,6 +25,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AndroidHost.activity = this
+        // Android's per-app language can change while Kite stays in memory: the screen comes back here,
+        // so Kite takes the new language for its words and its voice.
+        val lang = app.kite.core.I18n.pick(resources.configuration.locales[0]?.language ?: app.kite.core.appLanguage())
+        if (lang != app.kite.core.I18n.lang) { app.kite.core.I18n.lang = lang; Speech.languageChanged() }
         Kite.start()
         GpsHardware.asker = { list -> permissions.launch(list) }
         Dictation.launcher = { i -> speech.launch(i) }

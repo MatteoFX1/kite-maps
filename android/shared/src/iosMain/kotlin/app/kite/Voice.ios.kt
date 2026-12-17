@@ -64,7 +64,7 @@ actual object Speech {
         session(true)
         speaking++
         val v = voice()
-        val u = AVSpeechUtterance.speechUtteranceWithString(if (translated) app.kite.core.I18n.tr(text) else text)
+        val u = AVSpeechUtterance.speechUtteranceWithString(if (translated) app.kite.core.I18n.spoken(text) else text)
         u.voice = v
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.97f
         synth.speakUtterance(u)

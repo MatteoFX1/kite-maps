@@ -41,6 +41,10 @@ object I18n {
     }.sortedByDescending { it.literal }.also { compiled = it }
 
     /** [s] in the phone's language; [s] itself when Kite doesn't know it, or the phone is in English. */
+    /** Words for the voice in Kite's language: translated, with a decimal comma ("2,5 kilómetros"). */
+    fun spoken(s: String): String = tr(s).let { if (lang == "en") it else it.replace(decimal, "$1,$2") }
+    private val decimal = Regex("(\\d)\\.(\\d)")
+
     fun tr(s: String): String {
         if (lang == "en" || s.isEmpty()) return s
         cache[s]?.let { return it }

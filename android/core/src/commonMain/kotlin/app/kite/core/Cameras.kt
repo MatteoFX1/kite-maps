@@ -334,8 +334,12 @@ object Overpass {
      * A way's limit from its tags: `maxspeed`, else the law for its kind of road from `maxspeed:type`,
      * `zone:maxspeed` or `source:maxspeed` ("DE:urban"). Null when none of them gives a number.
      */
-    fun wayLimitKmh(tags: Map<String, Any?>): Double? =
-        sequenceOf("maxspeed", "maxspeed:type", "zone:maxspeed", "source:maxspeed").firstNotNullOfOrNull { maxspeedKmh(tags[it] as? String) }
+    fun wayLimitKmh(tags: Map<String, Any?>): Double? {
+        // A road with its own maxspeed ("signals", "variable" too) keeps it: the law's default for its
+        // kind of road only stands in when nothing is posted at all (an Autobahn with gantries isn't "no limit").
+        if (tags["maxspeed"] != null) return maxspeedKmh(tags["maxspeed"] as? String)
+        return sequenceOf("maxspeed:type", "zone:maxspeed", "source:maxspeed").firstNotNullOfOrNull { maxspeedKmh(tags[it] as? String) }
+    }
 
     /**
      * "No limit" (a German Autobahn's "maxspeed=none"): shown as the white sign with grey stripes,

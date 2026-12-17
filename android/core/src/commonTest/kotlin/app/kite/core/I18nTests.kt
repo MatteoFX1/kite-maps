@@ -36,6 +36,13 @@ class I18nTests {
         assertEquals("Tra 1 chilometro, svolta a sinistra.", tr("In 1 kilometer, turn left."))
     }
 
+    @Test fun decimalCommaOnlyInTranslatedSpeech() {
+        I18n.lang = "en"
+        assertEquals("In 2.5 kilometers, turn left.", I18n.spoken("In 2.5 kilometers, turn left."))
+        I18n.lang = "es"
+        assertEquals(false, I18n.spoken("In 2.5 kilometers, turn left.").contains("2.5"))
+    }
+
     @Test fun namesStayAsTheyAre() {
         I18n.lang = "es"
         // A short pattern ("%s in %s") must not touch a name or a review.

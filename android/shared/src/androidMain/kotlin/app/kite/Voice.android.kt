@@ -35,6 +35,16 @@ actual object Speech {
         warmUp()
     }
 
+    /** The phone's language for Kite changed (Android's per-app language): start the voice again in it. */
+    fun languageChanged() {
+        main.post {
+            val t = tts ?: return@post
+            tts = null; ready = false
+            runCatching { t.stop(); t.shutdown() }
+            warmUp()
+        }
+    }
+
     private fun warmUp() {
         if (tts != null) return
         tts = TextToSpeech(AndroidHost.app) { status ->
@@ -116,7 +126,7 @@ actual object Speech {
     @Volatile private var translated = false
 
     actual fun speak(text: String, urgent: Boolean) {
-        val said = if (translated) app.kite.core.I18n.tr(text) else text
+        val said = if (translated) app.kite.core.I18n.spoken(text) else text
         val t = tts
         if (t == null || !ready) { warmUp(); pending.add(said); return }
         am.requestAudioFocus(focus)

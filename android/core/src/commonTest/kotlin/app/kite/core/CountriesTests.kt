@@ -22,4 +22,16 @@ class CountriesTests {
         val dense = buildList { for (i in 0 until line.size - 1) for (k in 0 until 50) add(LatLng(line[i].lat + (line[i + 1].lat - line[i].lat) * k / 50, line[i].lng + (line[i + 1].lng - line[i].lng) * k / 50)); add(line.last()) }
         assertEquals(listOf("DE", "AT", "IT"), Countries.along(dense))
     }
+
+    @Test fun tollStretchesOnlyAbroad() {
+        // London to Paris in a straight line, a point every ~5 km: only the French part is kept.
+        val a = LatLng(51.5074, -0.1278); val b = LatLng(48.8566, 2.3522)
+        val line = (0..80).map { LatLng(a.lat + (b.lat - a.lat) * it / 80, a.lng + (b.lng - a.lng) * it / 80) }
+        val parts = Abroad.stretchesIn(line, setOf("FR"))
+        assertEquals(1, parts.size)
+        assertEquals(false, parts[0].any { Countries.at(it) == "GB" })
+        assertEquals(line.last(), parts[0].last())
+        assertEquals(listOf("Ireland"), Abroad.plateTollCountriesOn(listOf("GB", "IE")))
+        assertEquals(emptyList(), Abroad.tollCountriesOn(listOf("IE", "US")))
+    }
 }
