@@ -170,6 +170,8 @@ object WazeCameras {
     suspend fun along(line: List<LatLng>): List<RoadCamera>? {
         if (!enabled || line.size < 2) return emptyList()
         return withContext(Dispatchers.IO) {
+            // Spain's own camera list joins Waze's (see OfficialCameras): read it first when the route is there.
+            runCatching { OfficialCameras.ensure(line) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             val ok = load(tileIds(line).take(maxRouteTiles), line[0])
             val found = shared.known(line)
             if (ok || found.isNotEmpty()) found else null
@@ -210,6 +212,9 @@ object WazeCameras {
     suspend fun load(south: Double, west: Double, north: Double, east: Double): Boolean {
         if (!enabled) return false
         return withContext(Dispatchers.IO) {
+            val before = OfficialCameras.known().size
+            runCatching { OfficialCameras.ensure(south, west, north, east) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            if (OfficialCameras.known().size != before) shared.bump()
             val ids = shared.stale(tileIds(south, west, north, east))
             if (ids.isEmpty()) false else load(ids, LatLng((south + north) / 2, (west + east) / 2))
         }
@@ -321,8 +326,12 @@ class WazeCameraStore(private val file: String? = defaultFile) {
         Disk.write(f, text.encodeToByteArray())
     }
 
-    /** Every Waze camera on the phone. */
-    fun known(): List<RoadCamera> = lock.locked { loaded().values.flatMap { it.cameras } }
+    /** Every Waze camera on the phone, with the official lists' (Spain's) for the phone's own store. */
+    fun known(): List<RoadCamera> = lock.locked { loaded().values.flatMap { it.cameras } } +
+        (if (file != null && file == defaultFile) OfficialCameras.known() else emptyList())
+
+    /** The map draws again (an official list just came in). */
+    fun bump() { lock.locked { changes++ } }
 
     /** Those within [meters] of a route. */
     fun known(line: List<LatLng>, meters: Double = 150.0): List<RoadCamera> {

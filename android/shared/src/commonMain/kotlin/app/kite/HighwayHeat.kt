@@ -13,7 +13,7 @@ import kotlin.math.*
 
 /**
  * The police heat map from Highway Radar's own tile server: where police get reported, built from
- * its users' reports over time, for the whole UK at once. Each tile is a 256 px greyscale WebP:
+ * its users' reports over time, for every country it covers (Britain, Europe, the US). Each tile is a 256 px greyscale WebP:
  * brighter is more reports. Kite colours it itself, clear where there's nothing, then glowing
  * blue through violet ("blue lights"). The same as the iPhone app.
  *

@@ -615,7 +615,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             if (m >= meters[i] && m - meters[i] < 200 && routeCameras[j].camera.kind == cam.kind) spokenCameras.add(routeCameras[j].camera.id)
         }
         val ahead = meters[i] - p.alongMeters
-        val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i])) else null
+        val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i]))?.takeIf { it < Overpass.NO_LIMIT_FROM } else null
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
         // The same posted limit, not the same figure (a camera's own 70 mph and the road's mapped 70 can differ
@@ -772,7 +772,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         }
         val i = inside ?: return
         val z = zones[i]
-        val limit = z.kmh ?: route.speedLimit(at)
+        val limit = (z.kmh ?: route.speedLimit(at))?.takeIf { it < Overpass.NO_LIMIT_FROM }
         if (zoneEntry == null) {
             // Rerouted inside a check and still on its road: the same check, carried on quietly
             // with the average so far (every metre driven in it, the reroute included).

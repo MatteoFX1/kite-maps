@@ -163,7 +163,11 @@ object Overpass {
         val parts = mutableListOf<String>()
         if (speed) parts.add("node[\"highway\"=\"speed_camera\"](around:150,$c);")
         if (plate) parts.add("node[\"surveillance:type\"=\"ALPR\"](around:150,$c);")
-        if (limits) parts.add("way[\"highway\"][\"maxspeed\"](around:12,$c);")
+        if (limits) {
+            parts.add("way[\"highway\"][\"maxspeed\"](around:12,$c);")
+            // Roads with only the kind of road on them ("DE:urban"): the law gives their limit.
+            parts.add("way[\"highway\"][!\"maxspeed\"][~\"^(maxspeed:type|zone:maxspeed|source:maxspeed)$\"~\":\"](around:12,$c);")
+        }
         if (speed) parts.add("relation[\"enforcement\"=\"average_speed\"](around:200,$c);")
         parts.add("node[\"highway\"=\"traffic_signals\"](around:50,$c);")
         parts.add("node[\"railway\"=\"level_crossing\"](around:15,$c);")
@@ -288,7 +292,7 @@ object Overpass {
                 val lon = g["lon"].num()
                 if (lat != null && lon != null) LatLng(lat, lon) else null
             }
-            if (line.size >= 2) LimitWay(e["id"].long() ?: 0, britishLimit(maxspeedKmh(tags["maxspeed"]), line[0]), line) else null
+            if (line.size >= 2) LimitWay(e["id"].long() ?: 0, britishLimit(wayLimitKmh(tags), line[0]), line) else null
         }
     }
 
@@ -307,16 +311,59 @@ object Overpass {
     fun inGreatBritain(p: LatLng): Boolean =
         p.lat in 49.8..61.0 && p.lng in -8.0..2.0 && !(p.lat < 55.4 && p.lng < -5.4)
 
-    /** OSM `maxspeed` to km/h: "50", "30 mph", "50 km/h", Britain's "national"; null for "none", "DE:urban" and the like. */
+    /** Limits set by law for a kind of road, in km/h (OSM's implicit maxspeed values, checked against each country's highway code). */
+    private val lawLimits = mapOf(
+        "de:urban" to 50.0, "de:rural" to 100.0, "de:living_street" to 7.0, "de:bicycle_road" to 30.0, "de:motorway" to NO_LIMIT,
+        "at:urban" to 50.0, "at:rural" to 100.0, "at:motorway" to 130.0, "at:trunk" to 100.0,
+        "ch:urban" to 50.0, "ch:rural" to 80.0, "ch:trunk" to 100.0, "ch:motorway" to 120.0,
+        "fr:urban" to 50.0, "fr:motorway" to 130.0, "fr:living_street" to 20.0,
+        "it:urban" to 50.0, "it:rural" to 90.0, "it:trunk" to 110.0, "it:motorway" to 130.0,
+        "es:rural" to 90.0, "es:trunk" to 100.0, "es:motorway" to 120.0, "es:living_street" to 20.0,
+        "pt:urban" to 50.0, "pt:rural" to 90.0, "pt:trunk" to 100.0, "pt:motorway" to 120.0,
+        "nl:urban" to 50.0, "nl:rural" to 80.0, "nl:trunk" to 100.0,
+        "be-vlg:urban" to 50.0, "be-vlg:rural" to 70.0, "be-bru:urban" to 30.0, "be-wal:rural" to 90.0, "be:urban" to 50.0, "be:motorway" to 120.0,
+        "pl:urban" to 50.0, "pl:rural" to 90.0, "pl:expressway" to 120.0, "pl:motorway" to 140.0,
+        "cz:urban" to 50.0, "cz:rural" to 90.0, "cz:motorway" to 130.0, "sk:urban" to 50.0, "sk:rural" to 90.0, "sk:motorway" to 130.0,
+        "hu:urban" to 50.0, "hu:rural" to 90.0, "hu:trunk" to 110.0, "hu:motorway" to 130.0, "si:urban" to 50.0, "si:rural" to 90.0, "si:motorway" to 130.0,
+        "dk:urban" to 50.0, "dk:rural" to 80.0, "dk:motorway" to 130.0, "ie:urban" to 50.0, "ie:rural" to 80.0, "ie:national" to 100.0, "ie:motorway" to 120.0,
+        "lu:urban" to 50.0, "lu:rural" to 90.0, "lu:motorway" to 130.0, "gr:urban" to 50.0, "gr:rural" to 90.0, "gr:motorway" to 130.0,
+        "ro:urban" to 50.0, "ro:rural" to 90.0, "ro:motorway" to 130.0, "hr:urban" to 50.0, "hr:rural" to 90.0, "hr:motorway" to 130.0,
+    )
+
+    /**
+     * A way's limit from its tags: `maxspeed`, else the law for its kind of road from `maxspeed:type`,
+     * `zone:maxspeed` or `source:maxspeed` ("DE:urban"). Null when none of them gives a number.
+     */
+    fun wayLimitKmh(tags: Map<String, Any?>): Double? =
+        sequenceOf("maxspeed", "maxspeed:type", "zone:maxspeed", "source:maxspeed").firstNotNullOfOrNull { maxspeedKmh(tags[it] as? String) }
+
+    /**
+     * "No limit" (a German Autobahn's "maxspeed=none"): shown as the white sign with grey stripes,
+     * never spoken and never "over". Any limit at or above [NO_LIMIT_FROM] means this.
+     */
+    const val NO_LIMIT = 999.0
+    const val NO_LIMIT_FROM = 900.0
+
+    /**
+     * OSM `maxspeed` to km/h: "50", "30 mph", "50 km/h", Britain's "national", "none" ([NO_LIMIT]), and a
+     * country's limit by law for a kind of road ("DE:urban" is 50 in any German town, like Britain's
+     * national limit). Null where the law has no single number (France's rural roads are 80 or 90 by
+     * department, Spain's town streets 30 or 50 by lanes): never a guess.
+     */
     fun maxspeedKmh(raw: String?): Double? {
         val s = raw?.trim()?.lowercase() ?: return null
         if (s.isEmpty()) return null
         if (s == "walk") return 7.0
+        if (s == "none") return NO_LIMIT
         when (s) {
             "national", "gb:nsl_single", "uk:nsl_single" -> return 60 * 1.609344
             "gb:nsl_dual", "uk:nsl_dual", "gb:motorway", "uk:motorway" -> return 70 * 1.609344
             "gb:nsl_restricted", "uk:nsl_restricted", "gb:urban" -> return 30 * 1.609344
         }
+        lawLimits[s]?.let { return it }
+        // "DE:zone30", "FR:zone:30", "IT:zone30": the number on the zone's sign.
+        Regex("^[a-z]{2}(-[a-z]+)?:zone:?(\\d{1,3})$").find(s)?.let { return it.groupValues[2].toDouble() }
+        if (s.contains(':')) return null
         val m = Regex("^\\d+(\\.\\d+)?").find(s) ?: return null
         val n = m.value.toDoubleOrNull() ?: return null
         val kmh = if (s.contains("mph")) n * 1.609344 else n

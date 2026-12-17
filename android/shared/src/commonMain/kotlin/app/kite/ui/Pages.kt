@@ -498,7 +498,7 @@ private fun CameraSettings() {
         RowDivider()
         ToggleRow("Say when I'm over the speed limit", Icons.Filled.Speed, 0xEA580C, s.speedingAlert) { s.speedingAlert = it }
     }
-    SettingsGroup("Show on the map and route", "Camera locations come from OpenStreetMap, and speed and red light cameras from Waze's map too. General surveillance cameras are not necessarily plate readers and are shown only on the map. Some countries, like France and Germany, don't allow warnings of speed cameras, so check before you turn the voice on there.") {
+    SettingsGroup("Show on the map and route", "Camera locations come from OpenStreetMap, and speed and red light cameras from Waze's map too. General surveillance cameras are not necessarily plate readers and are shown only on the map.") {
         ToggleRow("Speed cameras", Icons.Filled.PhotoCamera, 0xDC2626, s.speedCameras) { s.speedCameras = it }
         RowDivider()
         ToggleRow("Red light cameras", Icons.Filled.Traffic, 0xC62828, s.redLightCameras) { s.redLightCameras = it }
@@ -725,7 +725,7 @@ private fun WazeSettings() {
             PickRow("Ignore reports older than", null, 0, s.wazeMaxAge, ages.map { it.first }, { v -> ages.first { it.first == v }.second }) { s.wazeMaxAge = it }
         }
         if (WazeAlert.Kind.POLICE in Waze.shares) {
-            SettingsGroup(footer = "Heat map: where police get reported most, across the whole UK, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.") {
+            SettingsGroup(footer = "Heat map: where police get reported most, in Britain, Europe, the US and beyond, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.") {
                 ToggleRow("Police heat map", null, 0, s.wazeHeatmap) { s.wazeHeatmap = it }
                 HorizontalDivider()
                 ToggleRow("Police risk score while driving", null, 0, s.policeRisk) { s.policeRisk = it }

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.kite.core.KeyValue
 import app.kite.core.LatLng
+import app.kite.core.OfficialCameras
 import app.kite.core.RoadCache
 import app.kite.core.WazeCameraStore
 import org.maplibre.compose.map.DefaultMapRuntime
@@ -67,6 +68,7 @@ object Kite {
         KeyValue.store = SavedValues
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
+        OfficialCameras.file = cacheDir() + "/official-cameras.json"
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
         runCatching {
             DefaultMapRuntime.configure {

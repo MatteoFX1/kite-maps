@@ -503,6 +503,21 @@ fun NextLimitTile(drop: LimitDrop) {
 /** The posted limit: a US-style white sign in miles, a round red-ringed one in kilometers or in Britain. */
 @Composable
 fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
+    if (kmh >= Overpass.NO_LIMIT_FROM) {
+        // No limit (a German Autobahn): the white disc with grey diagonal stripes, as on the road.
+        Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
+            .border(size * 0.03f, hex(0x9CA3AF), CircleShape).semantics { contentDescription = "No speed limit" }) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = this.size.width
+                for (k in -2..2) {
+                    val o = k * w * 0.075f
+                    drawLine(Color(0xFF6B7280), Offset(w * 0.18f + o, w * 0.82f + o), Offset(w * 0.82f + o, w * 0.18f + o),
+                        strokeWidth = w * 0.035f)
+                }
+            }
+        }
+        return
+    }
     if (Fmt.metric || Fmt.yards) {
         val n = if (Fmt.metric) kmh.roundToInt() else Fmt.postedMph(kmh)
         Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)

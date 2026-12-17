@@ -114,8 +114,8 @@ object AppSettings {
     var plateCameras by bool("plateCameras", true)
     /** Cameras at traffic lights, from Waze's map: shown with their own marker and a card, never spoken. */
     var redLightCameras by bool("redLightCameras", true)
-    /** Say "Speed camera ahead" while navigating. On for new users, except where it's against the law. */
-    var cameraWarnings by bool("cameraWarnings") { !camerasRestricted }
+    /** Say "Speed camera ahead" while navigating. On for everyone, in every country (Matteo's call, 0.9.0). */
+    var cameraWarnings by bool("cameraWarnings", true)
     /** Say so when driving over the posted limit. Off by default, like Vela. */
     var speedingAlert by bool("speedingAlert")
     /** How close the driving map sits: Closer, Normal (as Kite always was) or Wider. */
@@ -184,9 +184,6 @@ object AppSettings {
         { e, v -> e.putString("recents", Json.write(v)) })
     /** Places you opened lately, newest first. */
     var recentPlaces: List<Place> by places("recentPlaces")
-
-    /** Countries where apps may not warn of speed cameras (France, Germany, Switzerland and a few more). */
-    val camerasRestricted: Boolean get() = systemCountry() in setOf("FR", "DE", "CH", "CY", "SK", "TR")
 
     /** Waze belongs to Google, so "Use Kite without Google" turns it off too. */
     val wazeOn: Boolean get() = waze && !noGoogle
