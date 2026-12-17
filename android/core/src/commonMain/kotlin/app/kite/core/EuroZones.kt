@@ -1,0 +1,154 @@
+package app.kite.core
+
+/**
+ * Clean air zones and Italy's limited traffic zones (ZTL) outside Britain (0.9.0), from the road
+ * map (OpenStreetMap `boundary=low_emission_zone` / `boundary=limited_traffic_zone`). Britain keeps
+ * its own fixed list ([CleanAirZones]), which knows the charges.
+ *
+ * [load] asks Overpass once for a route's corridor and keeps every zone it hears about, so a
+ * reroute mid-drive can be checked against them without asking again ([on]).
+ */
+object EuroZones {
+    class Zone(val id: Long, val name: String, val country: String?, val ztl: Boolean, val rings: List<List<LatLng>>) {
+        private val all = rings.flatten()
+        private val minLat = all.minOfOrNull { it.lat } ?: 0.0
+        private val maxLat = all.maxOfOrNull { it.lat } ?: 0.0
+        private val minLng = all.minOfOrNull { it.lng } ?: 0.0
+        private val maxLng = all.maxOfOrNull { it.lng } ?: 0.0
+
+        /** Inside, and more than [depth] metres in from the edge (the road along the edge is usually outside). */
+        fun contains(p: LatLng, depth: Double = 40.0): Boolean {
+            if (p.lat <= minLat || p.lat >= maxLat || p.lng <= minLng || p.lng >= maxLng) return false
+            val ring = rings.firstOrNull { inRing(it, p) } ?: return false
+            return Geo.project(p, ring).offset > depth
+        }
+    }
+
+    // Swapped whole, never changed in place: [on] runs on other threads while [load] adds.
+    private var known: Map<Long, Zone> = emptyMap()
+
+    /** Zones the route goes into, from those already heard about. */
+    fun on(line: List<LatLng>): List<RoadCharge> {
+        if (line.size < 2) return emptyList()
+        val zones = known.values.toList()
+        if (zones.isEmpty()) return emptyList()
+        val hit = LinkedHashMap<Long, Zone>()
+        // Every point of a long line is too many: a point about every 100 m is plenty for a city zone.
+        var since = 0.0
+        var prev = line[0]
+        for (p in line) {
+            since += prev.distanceTo(p); prev = p
+            if (since < 100 && p !== line.last() && p !== line.first()) continue
+            since = 0.0
+            for (z in zones) if (z.id !in hit && z.contains(p)) hit[z.id] = z
+        }
+        return hit.values.map { charge(it) }
+    }
+
+    /**
+     * Asks the road map for zones along [line] (skipping Britain), then answers like [on]. Null when
+     * the map server didn't answer at all.
+     */
+    suspend fun load(line: List<LatLng>, countries: List<String>): List<RoadCharge>? {
+        if (line.size < 2) return emptyList()
+        if (countries.none { it != "GB" }) return emptyList()
+        var answered = false
+        val pieces = Overpass.pieces(line, 40_000.0).take(60)
+        for (piece in pieces) {
+            // Only the stretches abroad.
+            val mid = piece[piece.size / 2]
+            if (Countries.at(piece.first()) == "GB" && Countries.at(mid) == "GB" && Countries.at(piece.last()) == "GB") { answered = true; continue }
+            val data = Overpass.firstAnswer(query(Overpass.thinTo(piece, 200), piece.first(), piece.last())) { Json.obj(it) != null } ?: continue
+            answered = true
+            known = (known + parse(data).associateBy { it.id }).let { m -> if (m.size > 300) m.entries.drop(m.size - 300).associate { it.toPair() } else m }
+        }
+        return if (answered) on(line) else null
+    }
+
+    private fun query(pts: List<LatLng>, a: LatLng, b: LatLng): String {
+        val c = pts.joinToString(",") { fmt("%.5f,%.5f", it.lat, it.lng) }
+        val f = "[\"boundary\"~\"^(low_emission_zone|limited_traffic_zone)$\"]"
+        // Zones whose edge the route crosses, plus any the start or the end sits inside.
+        return "[out:json][timeout:30];" + fmt("is_in(%.5f,%.5f)->.ia;is_in(%.5f,%.5f)->.ib;", a.lat, a.lng, b.lat, b.lng) +
+            "(relation$f(around:30,$c);way$f(around:30,$c);area.ia$f;area.ib$f;)->.z;" +
+            "(rel.z;way.z;rel(pivot.z);way(pivot.z););out tags geom;"
+    }
+
+    fun parse(data: ByteArray): List<Zone> {
+        val els = Json.obj(data)?.get("elements").asMaps() ?: return emptyList()
+        return els.mapNotNull { e ->
+            val type = e["type"] as? String ?: return@mapNotNull null
+            if (type == "area") return@mapNotNull null
+            val tags = (e["tags"] as? Map<*, *>) ?: return@mapNotNull null
+            val kind = tags["boundary"] as? String ?: return@mapNotNull null
+            if (kind != "low_emission_zone" && kind != "limited_traffic_zone") return@mapNotNull null
+            val id = (e["id"].long() ?: return@mapNotNull null) * 2 + if (type == "way") 1 else 0
+            val rings = when (type) {
+                "way" -> listOfNotNull(geom(e["geometry"]).takeIf { it.size >= 4 })
+                "relation" -> joinRings(e["members"].asMaps().orEmpty()
+                    .filter { it["type"] == "way" && (it["role"] as? String).let { r -> r == null || r == "" || r == "outer" } }
+                    .map { geom(it["geometry"]) }.filter { it.size >= 2 })
+                else -> emptyList()
+            }
+            if (rings.isEmpty()) return@mapNotNull null
+            val name = (tags["name:en"] as? String) ?: (tags["name"] as? String)
+                ?: if (kind == "limited_traffic_zone") "Limited traffic zone (ZTL)" else "Low emission zone"
+            Zone(id, name, Countries.at(rings[0][0]), kind == "limited_traffic_zone", rings)
+        }
+    }
+
+    private fun geom(g: Any?): List<LatLng> = g.asMaps()?.mapNotNull { p ->
+        val lat = p["lat"].num() ?: return@mapNotNull null
+        val lon = p["lon"].num() ?: return@mapNotNull null
+        LatLng(lat, lon)
+    } ?: emptyList()
+
+    /** Outer ways chained end to end into closed rings (OSM splits a zone's edge into many ways). */
+    fun joinRings(ways: List<List<LatLng>>): List<List<LatLng>> {
+        val left = ways.toMutableList()
+        val out = mutableListOf<List<LatLng>>()
+        fun same(a: LatLng, b: LatLng) = a.distanceTo(b) < 1.0
+        while (left.isNotEmpty()) {
+            val ring = left.removeAt(0).toMutableList()
+            var grew = true
+            while (!same(ring.first(), ring.last()) && grew) {
+                grew = false
+                val i = left.indexOfFirst { same(it.first(), ring.last()) || same(it.last(), ring.last()) }
+                if (i >= 0) {
+                    val w = left.removeAt(i)
+                    ring += (if (same(w.first(), ring.last())) w else w.reversed()).drop(1)
+                    grew = true
+                }
+            }
+            if (ring.size >= 4) out += ring
+        }
+        return out
+    }
+
+    private fun inRing(r: List<LatLng>, p: LatLng): Boolean {
+        var inside = false
+        var j = r.size - 1
+        for (i in r.indices) {
+            val a = r[i]; val b = r[j]
+            if ((a.lat > p.lat) != (b.lat > p.lat) && p.lng < (b.lng - a.lng) * (p.lat - a.lat) / (b.lat - a.lat) + a.lng) inside = !inside
+            j = i
+        }
+        return inside
+    }
+
+    private fun charge(z: Zone): RoadCharge {
+        val note = when {
+            z.ztl -> "Limited traffic zone: cameras fine cars without a permit at set hours. Don't drive in unless your hotel or the council has registered your number plate."
+            z.country == "DE" -> "Low emission zone: cars need the green environmental sticker (Umweltplakette) on the windscreen, bought before you go."
+            z.country == "FR" -> "Low emission zone: cars may need a Crit'Air sticker, ordered online before you go (certificat-air.gouv.fr). Older cars can be banned."
+            z.country == "BE" || z.country == "NL" -> "Low emission zone: older cars are banned, and in Belgium cars from abroad must be registered online before driving in."
+            z.country == "ES" -> "Low emission zone: older cars can be banned. Some cities ask cars from abroad to register first."
+            z.country == "AT" -> "Low emission zone: check the rules for your car before you drive in."
+            else -> "Low emission zone: older cars can be banned or charged. Check the rules for your car before you drive in."
+        }
+        return RoadCharge(z.name, note, zone = true)
+    }
+
+    /** Forgets every zone (Settings > clear data). */
+    fun reset() { known = emptyMap() }
+}

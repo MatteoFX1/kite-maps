@@ -46,7 +46,9 @@ object ClosingCheck {
 }
 
 /** A charge on the way that has no barrier to remind you: you pay online afterwards, or get a fine. */
-data class RoadCharge(val name: String, val note: String, val zone: Boolean = false, val price: String? = null)
+data class RoadCharge(val name: String, val note: String, val zone: Boolean = false, val price: String? = null,
+    /** A pass to buy for a country's motorways ([name] is the country), not a charge for one road. */
+    val vignette: Boolean = false)
 
 /**
  * Britain's pay-later road charges. A short fixed list, not looked up live: each is a spot in the

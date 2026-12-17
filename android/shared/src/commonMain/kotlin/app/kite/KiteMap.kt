@@ -1402,7 +1402,10 @@ class KiteMap(private val model: AppModel) {
     fun loadLiveCams(m: MapHandle) {
         val s = model.settings
         if (model.nav != null || !s.liveCams) return
-        if (s.showsRoadCams || s.liveCamsOnRoute) LiveCamStore.ensureLoaded()
+        if (s.showsRoadCams || s.liveCamsOnRoute) {
+            LiveCamStore.ensureLoaded()
+            m.visibleBounds?.let { b -> LiveCamStore.ensureUs(LatLng((b.latitudeSouth + b.latitudeNorth) / 2, (b.longitudeWest + b.longitudeEast) / 2)) }
+        }
         if (!s.showsWebcams || m.cameraPosition.zoom < LiveCams.WEBCAM_MIN_ZOOM) return
         val b = m.visibleBounds ?: return
         val c = LatLng((b.latitudeSouth + b.latitudeNorth) / 2, (b.longitudeWest + b.longitudeEast) / 2)

@@ -36,6 +36,13 @@ actual object Phone {
         UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any?>(), null)
     }
 
+    actual fun openInApp(url: String) {
+        if (!url.startsWith("https://")) return open(url)
+        val u = NSURL.URLWithString(url) ?: return
+        val top = topController() ?: return open(url)
+        top.presentViewController(platform.SafariServices.SFSafariViewController(u), true, null)
+    }
+
     private fun present(items: List<Any>) {
         val top = topController() ?: return
         val sheet = UIActivityViewController(items, null)

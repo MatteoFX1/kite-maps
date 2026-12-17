@@ -243,6 +243,7 @@ fun RouteLiveCams(model: AppModel, route: Route) {
     val webcams = s.showsWebcams
     LaunchedEffect(route.id, webcams) {
         LiveCamStore.ensureLoaded()
+        LiveCamStore.ensureUs(route.polyline.lastOrNull())
         if (webcams) LiveCamStore.loadWindyRoute(route.id, route.polyline)
     }
     val version = LiveCamStore.version

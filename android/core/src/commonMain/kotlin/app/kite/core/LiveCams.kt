@@ -34,6 +34,8 @@ data class LiveCam(
         TRAFFIC_WALES("traffic_wales", "Traffic Wales"),
         NORTHERN_IRELAND("northern_ireland", "TrafficWatch NI"),
         ESSEX("essex", "Essex Highways"),
+        CALTRANS("caltrans", "Caltrans"),
+        NYC_DOT("nyc_dot", "NYC DOT"),
         WINDY("windy", "Windy.com");
 
         val isRoad: Boolean get() = this != WINDY
@@ -72,6 +74,46 @@ data class LiveCam(
 object LiveCams {
     const val OPEN_HIGHWAYS_URL = "https://openhighways.uk/api/cameras"
     const val TFL_URL = "https://api.tfl.gov.uk/Place/Type/JamCam"
+
+    /** Caltrans' 12 districts, each with its own list of cameras (open data, no key): all of California. */
+    val CALTRANS_URLS = (1..12).map { fmt("https://cwwp2.dot.ca.gov/data/d%d/cctv/cctvStatusD%02d.json", it, it) }
+    /** New York City DOT's traffic cameras (open, no key). */
+    const val NYC_URL = "https://webcams.nyctmc.org/api/cameras"
+
+    /** One Caltrans district list: `data[].cctv` with `location` and `imageData.static.currentImageURL`. */
+    fun parseCaltrans(data: ByteArray): List<LiveCam>? {
+        val list = Json.parse(data).asMap()?.get("data").asMaps() ?: return null
+        return list.mapNotNull { item ->
+            val c = item["cctv"].asMap() ?: return@mapNotNull null
+            if (c["inService"].text()?.lowercase() == "false") return@mapNotNull null
+            val loc = c["location"].asMap() ?: return@mapNotNull null
+            val lat = loc["latitude"].text()?.toDoubleOrNull() ?: loc["latitude"].num() ?: return@mapNotNull null
+            val lng = loc["longitude"].text()?.toDoubleOrNull() ?: loc["longitude"].num() ?: return@mapNotNull null
+            if (!valid(lat, lng)) return@mapNotNull null
+            val img = c["imageData"].asMap()?.get("static").asMap()?.get("currentImageURL").text()
+                ?.let { absolute(it.replace("http://", "https://"), "https://cwwp2.dot.ca.gov") } ?: return@mapNotNull null
+            val id = c["index"].text() ?: img
+            val route = clean(loc["route"].text())
+            val name = clean(loc["locationName"].text()) ?: clean(loc["nearbyPlace"].text()) ?: route ?: "Traffic camera"
+            val dir = clean(loc["direction"].text())
+            LiveCam("ct:${clean(loc["district"].text()) ?: ""}:$id", LiveCam.Source.CALTRANS, tidy(name), route, dir, LatLng(lat, lng), img,
+                clean(c["imageData"].asMap()?.get("streamingVideoURL").text()))
+        }
+    }
+
+    /** NYC DOT's list: `[{id, name, latitude, longitude, imageUrl, isOnline}]`. */
+    fun parseNyc(data: ByteArray): List<LiveCam>? {
+        val list = Json.parse(data).asMaps() ?: return null
+        return list.mapNotNull { o ->
+            val id = o["id"].text() ?: return@mapNotNull null
+            if (o["isOnline"].text()?.lowercase() == "false" || o["isOnline"] == false) return@mapNotNull null
+            val lat = o["latitude"].num() ?: o["latitude"].text()?.toDoubleOrNull() ?: return@mapNotNull null
+            val lng = o["longitude"].num() ?: o["longitude"].text()?.toDoubleOrNull() ?: return@mapNotNull null
+            if (!valid(lat, lng)) return@mapNotNull null
+            val img = o["imageUrl"].text()?.let { absolute(it, "https://webcams.nyctmc.org") } ?: "https://webcams.nyctmc.org/api/cameras/$id/image"
+            LiveCam("nyc:$id", LiveCam.Source.NYC_DOT, tidy(clean(o["name"].text()) ?: "NYC camera"), null, clean(o["area"].text()), LatLng(lat, lng), img)
+        }
+    }
 
     /**
      * OpenHighways (openhighways.uk, MIT): every public UK road camera with a place on the map,

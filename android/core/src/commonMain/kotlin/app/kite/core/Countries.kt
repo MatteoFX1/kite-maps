@@ -19,7 +19,7 @@ object Countries {
     }
 
     private val shapes: List<Shape> by lazy {
-        CountryShapes.all.map { (code, s) -> Shape(code, s.split('|').map(::decode).filter { it.size >= 6 }) }
+        CountryShapes.all.map { (code, s) -> Shape(code, s.split(' ').map(::decode).filter { it.size >= 6 }) }
     }
 
     /** "GB", "FR", "US"…; null at sea or outside Europe and North America. */

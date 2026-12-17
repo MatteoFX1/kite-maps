@@ -42,6 +42,18 @@ actual object Phone {
         }
     }
 
+    actual fun openInApp(url: String) {
+        if (!url.startsWith("https://")) return open(url)
+        runCatching {
+            // A Custom Tab: the browser's page slides up over Kite. Asking for one takes just this
+            // extra (no library needed); a browser that doesn't do them opens the page normally.
+            val extras = android.os.Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).putExtras(extras)
+            if (AndroidHost.activity == null) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
+        }.onFailure { open(url) }
+    }
+
     actual fun share(text: String) {
         runCatching {
             ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)

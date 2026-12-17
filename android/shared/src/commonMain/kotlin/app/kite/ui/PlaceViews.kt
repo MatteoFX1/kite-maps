@@ -383,65 +383,90 @@ fun vehicleIcon(v: TransitLeg.Vehicle) = when (v) {
 }
 
 /**
- * A place's Google reviews inside Kite (GitHub #70): stars, who, when and what they said, the ones
- * Google Maps shows first. When Google won't list them, a button opens them on Google.
+ * A place's Google reviews inside Kite (GitHub #70; option A, 0.9.0): the score, the 5-to-1 star
+ * bars and the top reviews, read off Google's own place page out of sight ([ReviewsWeb]). "See all"
+ * opens Google's page in a browser window over Kite. With no signal, or if Google's page changes,
+ * it falls back to the one review that comes with the place.
  */
 @Composable
 fun ReviewsList(place: Place) {
     val ctx = Phone
     val dark = LocalDark.current
-    // Google's list of reviews stopped answering apps (checked 2026-11-21): the one review Google
-    // sends with the place, and the full list on Google's own page.
-    val reviews: List<GoogleReview>? = null
-    val failed = true
+    val fid = place.featureId
+    var result by remember(fid) { mutableStateOf(fid?.let { ReviewsWeb.cached(it) }) }
+    var loading by remember(fid) { mutableStateOf(fid != null && result == null) }
+    LaunchedEffect(fid) {
+        if (fid != null && result == null) {
+            result = ReviewsWeb.fetch(place)
+            loading = false
+        }
+    }
+    val reviews = result?.reviews.orEmpty()
+    val stars = result?.stars
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         place.rating?.let { rating ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(fmt("%.1f", rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
-                Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(fmt("%.1f", rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
                     // The same stars as the top of the card, halves and all, so 3.4 looks the same in both places.
-                    Stars(rating, 20.dp)
-                    place.reviewCount?.let { Text("${LocalFormat.count(it)} reviews on Google", fontSize = KType.subheadline, color = secondaryText) }
+                    Stars(rating, 16.dp)
+                    place.reviewCount?.let { Text(tr("%s reviews", LocalFormat.count(it)), fontSize = KType.caption, color = secondaryText) }
                 }
+                if (stars != null) StarBars(stars, Modifier.weight(1f))
             }
         }
-        val list = reviews
-        if (list != null) {
-            list.forEach { r ->
+        if (reviews.isNotEmpty()) {
+            reviews.forEach { r ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                         Column {
                             Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText).joinToString("  "), fontSize = KType.caption, color = secondaryText)
+                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { trAgo(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
                         }
                     }
-                    Text(r.text, fontSize = KType.subheadline, color = primaryText)
+                    Text(r.text, fontSize = KType.subheadline, color = primaryText, maxLines = 8, overflow = TextOverflow.Ellipsis)
                 }
                 HorizontalDivider()
             }
-        } else if (!failed) {
+        } else if (loading) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Text("Loading reviews…", color = secondaryText)
+                Text(tr("Loading reviews…"), color = secondaryText)
             }
-        }
-        if ((failed || list?.isEmpty() == true) && place.featuredReview != null) {
-            // Google only hands apps its top review now, so show that one as a proper review.
+        } else if (place.featuredReview != null) {
+            // Google's page couldn't be read (no signal, or it changed): the one review that comes with the place.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Top review on Google", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText)
+                    Text(tr("Top review on Google"), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText)
                     Text("“${place.featuredReview}”", fontSize = KType.subheadline, color = primaryText)
                 }
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(Vela.tonal(dark))
-            .clickable { ctx.open(GoogleReviews.webUrl(place)) }, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            .clickable { ctx.openInApp(fid?.let { ReviewsWeb.cid(it) }?.let { "https://www.google.com/maps?cid=$it" } ?: GoogleReviews.webUrl(place)) },
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.RateReview, null, tint = Vela.onTonal(dark), modifier = Modifier.size(20.dp))
-            Text(if (list?.isNotEmpty() == true) "More reviews on Google" else "Read the reviews on Google", fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+            Text(tr("See all reviews on Google"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+        }
+    }
+}
+
+/** Google's five rows: how many 5-star, 4-star… reviews, as bars against the biggest. */
+@Composable
+private fun StarBars(counts: List<Int>, modifier: Modifier = Modifier) {
+    val dark = LocalDark.current
+    val most = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        counts.forEachIndexed { i, n ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${5 - i}", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.width(10.dp))
+                Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Vela.tonal(dark))) {
+                    Box(Modifier.fillMaxWidth(n.toFloat() / most).fillMaxHeight().clip(CircleShape).background(Color(0xFFFBBC04)))
+                }
+            }
         }
     }
 }

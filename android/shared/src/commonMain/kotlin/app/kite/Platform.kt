@@ -78,6 +78,8 @@ const val MAX_PICKED_FILE_BYTES = 25_000_000
 expect object Phone {
     /** Opens a link in whatever app handles it (browser, dialer, another maps app). */
     fun open(url: String)
+    /** Opens a web page in a browser window on top of Kite (Safari's on iPhone, a Custom Tab on Android), so Kite stays a swipe away. */
+    fun openInApp(url: String)
     fun share(text: String)
     /** Shares a file Kite made (the diagnostics report). */
     fun shareFile(path: String, mime: String, title: String)

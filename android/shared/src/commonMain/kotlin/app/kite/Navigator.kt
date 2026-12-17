@@ -933,9 +933,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val minutes = max(1, (saving / 60).roundToInt())
         // What else changes, so it's an easy call: longer or shorter, and any pay-later charge it adds.
         val clean = AppSettings.cleanCar
-        val had = (RoadCharges.on(remainingLine) + CleanAirZones.on(remainingLine, clean)).map { it.name }.toSet()
+        val had = (RoadCharges.on(remainingLine) + CleanAirZones.on(remainingLine, clean) + EuroZones.on(remainingLine)).map { it.name }.toSet()
         // Named with the price where Kite knows it: "Dartford Crossing £3.50".
-        val charges = (RoadCharges.on(fresh.polyline) + CleanAirZones.on(fresh.polyline, clean)).filter { it.name !in had }
+        val charges = (RoadCharges.on(fresh.polyline) + CleanAirZones.on(fresh.polyline, clean) + EuroZones.on(fresh.polyline)).filter { it.name !in had }
         fun label(c: RoadCharge) = c.name + (c.price?.let { " $it" } ?: "")
         val offer = FasterOffer(minutes, fresh.summary, now() + FASTER_WAIT_MS, fresh.distanceMeters - remainingMeters,
             charges.map(::label), charges.filter { it.zone }.map(::label).toSet())

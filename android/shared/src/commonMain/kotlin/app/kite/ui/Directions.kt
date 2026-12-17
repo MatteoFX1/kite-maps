@@ -544,8 +544,15 @@ fun RouteCharges(route: Route) {
     val clean = AppSettings.cleanCar
     var charges by remember(route.id, clean) { mutableStateOf(RouteChargesDemo.charges) }
     LaunchedEffect(route.id, clean) {
-        val found = withContext(Dispatchers.Default) { RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) }
-        if (found.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = found
+        val countries = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
+        val home = withContext(Dispatchers.Default) {
+            RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
+        }
+        if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
+        // Zones abroad come from the road map: asked once for this route, added when they arrive.
+        val abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) } ?: return@LaunchedEffect
+        val more = abroad.filter { a -> home.none { it.name == a.name } }
+        if (more.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + more
     }
     // The sheet at rest grows by the height of these notes, so one is never cut in half at the bottom of the screen.
     val density = LocalDensity.current
@@ -554,13 +561,13 @@ fun RouteCharges(route: Route) {
     Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(if (c.zone) Icons.Filled.Eco else Icons.Filled.CurrencyPound, null,
+            Icon(when { c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
                 tint = if (c.zone) Color(0xFF15803D) else Color(0xFFE37400), modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
                 Text(buildAnnotatedString {
-                    append(if (c.zone) "Clean air zone on this route: ${c.name}" else "Charge on this route: ${c.name}")
-                    if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append("$it a car") } }
+                    append(tr(when { c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
+                    if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", it)) } }
                 }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
                 Text(Fmt.clock(c.note), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
             }
@@ -570,30 +577,53 @@ fun RouteCharges(route: Route) {
 }
 
 /**
- * With "Avoid tolls" on: a quiet "No tolls" when the route is clear, or a plain warning naming the toll
- * road when there was no way round it. Checked against the road map's own toll marks; nothing at all
- * when the map server doesn't answer.
+ * Toll roads. With "Avoid tolls" on: a quiet "No tolls" when the route is clear, or a plain warning
+ * naming the toll road when there was no way round it. With it off, abroad: the toll motorways the
+ * route uses in countries with toll booths (France, Italy, Spain…), so the cost is no surprise.
+ * Checked against the road map's own toll marks; nothing at all when the map server doesn't answer.
  */
 @Composable
 fun RouteTolls(route: Route) {
     val avoid = AppSettings.avoidTolls
     var tolls by remember(route.id, avoid) { mutableStateOf(RouteTollsDemo.tolls) }
+    var tollLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(route.id, avoid) {
-        if (RouteTollsDemo.tolls != null || !avoid || route.mode != TravelMode.DRIVE) return@LaunchedEffect
+        if (RouteTollsDemo.tolls != null || route.mode != TravelMode.DRIVE) return@LaunchedEffect
+        if (!avoid) {
+            tollLands = withContext(Dispatchers.Default) { Abroad.tollCountriesOn(Abroad.countries(route.polyline)) }
+            if (tollLands.isEmpty()) return@LaunchedEffect
+            // A long trip abroad would take dozens of map questions: just name the countries.
+            if (route.distanceMeters > 500_000) return@LaunchedEffect
+        }
         tolls = withContext(Dispatchers.IO) { Valhalla.tolls(route.polyline) }
     }
-    val t = tolls ?: return
-    if (!avoid) return
+    val t = tolls
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-        if (t.isEmpty()) {
-            Icon(Icons.Filled.CheckCircle, null, tint = Vela.open, modifier = Modifier.size(18.dp))
-            Text("No tolls on this route", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.open)
-        } else {
-            Icon(Icons.Filled.Warning, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
-            Text("No toll-free way found. This route uses ${tollList(t)}.", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+        when {
+            avoid && t == null -> return@Row
+            avoid && t!!.isEmpty() -> {
+                Icon(Icons.Filled.CheckCircle, null, tint = Vela.open, modifier = Modifier.size(18.dp))
+                Text("No tolls on this route", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.open)
+            }
+            avoid -> {
+                Icon(Icons.Filled.Warning, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+                Text(tr("No toll-free way found. This route uses %s.", tollList(t!!)), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+            }
+            tollLands.isEmpty() -> return@Row
+            t != null && t.isEmpty() -> return@Row
+            else -> {
+                Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+                Text(if (t != null) tr("Tolls on this route: %s. Pay at the booths by card.", tollList(t))
+                    else tr("Toll motorways likely in %s. Pay at the booths by card, or turn on Avoid tolls.", andList(tollLands.map { tr(it) })),
+                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+            }
         }
     }
 }
+
+/** "France", "France and Italy", "France, Italy and Spain". */
+fun andList(items: List<String>): String =
+    if (items.size <= 1) items.firstOrNull().orEmpty() else items.dropLast(1).joinToString(", ") + tr(" and ") + items.last()
 
 /** "the M6 Toll", "the M6 Toll and the Dartford Crossing". */
 fun tollList(names: List<String>): String {
