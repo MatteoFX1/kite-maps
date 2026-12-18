@@ -13,6 +13,13 @@ SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 OUT=${OUT:-$ROOT/build/regression/$SHA-$(date +%Y%m%d-%H%M)}
 mkdir -p "$OUT/ios" "$OUT/android"
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
+# A Java 17 for Gradle: $JAVA_HOME, else the Mac's own, else Android Studio's, else the GitHub runner's.
+if [ -z "${JAVA_HOME:-}" ]; then
+  for j in "$(/usr/libexec/java_home -v 17 2>/dev/null)" "/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+           $(ls -d "$HOME"/actions-runner/_work/_tool/Java_Temurin-Hotspot_jdk/17*/arm64/Contents/Home 2>/dev/null | sort -r); do
+    [ -n "$j" ] && [ -x "$j/bin/java" ] && { export JAVA_HOME=$j; break; }
+  done
+fi
 ADB=$ANDROID_HOME/platform-tools/adb; EMU=$ANDROID_HOME/emulator/emulator
 SIM_NAME=${KITE_SIM:-KiteTest}; AVD=${KITE_AVD:-kite}
 IOS_APP_ID=app.kitemaps.ios; PKG=app.kite
@@ -50,7 +57,7 @@ check() { # dir name lang expect
 build() {
   log "building $SHA"
   sed '/pkill/d' "$ROOT/.github/ios/shared-app.sh" > "$ROOT/.github/ios/.shared-app-regression.sh"
-  (cd "$ROOT" && bash .github/ios/.shared-app-regression.sh sim > "$OUT/build-shared.log" 2>&1) || flag "build: shared app failed"
+  (cd "$ROOT" && bash .github/ios/.shared-app-regression.sh sim > "$OUT/build-shared.log" 2>&1) || flag "build: shared app failed (build-shared.log)"
   rm -f "$ROOT/.github/ios/.shared-app-regression.sh"
   (cd "$ROOT" && xcodegen generate > "$OUT/build-xcodegen.log" 2>&1) || flag "build: xcodegen failed"
   (cd "$ROOT" && xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug -sdk iphonesimulator \
@@ -138,7 +145,10 @@ android_run() {
 
 : > "$OUT/FLAGS.txt"; : > "$OUT/summary.txt"
 log "regression set on $SHA into $OUT"
-[ $BUILD = 1 ] && build
+if [ $BUILD = 1 ]; then
+  build
+  grep -q "^build:" "$OUT/FLAGS.txt" && { log "the build failed: no drives run (logs in $OUT)"; cat "$OUT/FLAGS.txt"; exit 1; }
+fi
 # The two phones run side by side: they share nothing but the network.
 [ $IOS = 1 ] && { ios_run & }
 [ $ANDROID = 1 ] && { android_run & }
