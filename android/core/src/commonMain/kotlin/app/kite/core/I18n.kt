@@ -42,7 +42,10 @@ object I18n {
 
     /** [s] in the phone's language; [s] itself when Kite doesn't know it, or the phone is in English. */
     /** Words for the voice in Kite's language: translated, with a decimal comma ("2,5 kilómetros"). */
-    fun spoken(s: String): String = tr(s).let { if (lang == "en") it else it.replace(decimal, "$1,$2") }
+    fun spoken(s: String): String = tr(s).let {
+        // Google's "toward Barcelona and Ronda de Dalt": the "and" in the voice's language too.
+        if (lang == "en") it else it.replace(decimal, "$1,$2").replace(" and ", tr(" and "))
+    }
     private val decimal = Regex("(\\d)\\.(\\d)")
 
     /** A price the local way: "€9.60" stays in English, "9,60 €" in the others; pounds stay as they are. */

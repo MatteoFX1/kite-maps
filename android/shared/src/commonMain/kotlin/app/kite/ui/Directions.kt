@@ -884,7 +884,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                     Icon(Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(20.dp))
                     Column(Modifier.weight(1f, fill = false)) {
                         Text(listOfNotNull(near.name ?: tr("Car park"), tr("%s walk", Fmt.walkMinutes(near.meters)), near.fee?.let { tr(if (it) "Paid" else "Free") })
-                            .joinToString(" · "), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            .joinToString(" · "), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (parks.size > 1) Text("Nearest of ${parks.size} near there", fontSize = 14.sp, color = secondaryText, maxLines = 1)
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondaryText, modifier = Modifier.size(18.dp))

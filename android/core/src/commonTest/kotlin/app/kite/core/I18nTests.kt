@@ -52,6 +52,12 @@ class I18nTests {
         assertEquals("£3.50", I18n.price("£3.50"))
     }
 
+    @Test fun arrivalSideAndGoogleAnd() {
+        I18n.lang = "es"
+        assertEquals("Has llegado a Sagrada Família, a la derecha.", I18n.spoken("You have arrived at Sagrada Família, on the right."))
+        assertEquals(false, I18n.spoken("Keep right at the fork toward Barcelona and Ronda de Dalt").contains(" and "))
+    }
+
     @Test fun carParkNames() {
         I18n.lang = "es"
         assertEquals("Autopark Doge", ArrivalHelp.localName(mapOf("name" to "Autopark Doge")))
