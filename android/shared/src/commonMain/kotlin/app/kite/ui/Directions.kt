@@ -574,10 +574,12 @@ fun RouteCharges(route: Route) {
         for (attempt in 0 until 3) {
             if (attempt > 0) kotlinx.coroutines.delay(20_000L * attempt)
             val t0 = nowMillis()
-            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) }
+            var whole = true
+            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) { whole = it } }
             klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
-                (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers"))
-            if (abroad != null) break
+                (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers") + if (abroad != null && !whole) " (only part of the route answered)" else "")
+            // Part of a long route left unchecked: say so, so a half-done check doesn't read as "no zones".
+            if (abroad != null) { if (!whole && RouteChargesDemo.charges.isEmpty()) unchecked = true; break }
         }
         if (abroad == null) {
             unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }

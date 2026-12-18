@@ -62,7 +62,9 @@ object EuroZones {
      * Asks the road map for zones along [line] (skipping Britain), then answers like [on]. Null when
      * the map server didn't answer at all within [deadlineMillis]; past the deadline, what was heard so far.
      */
-    suspend fun load(line: List<LatLng>, countries: List<String>, deadlineMillis: Long = DEADLINE): List<RoadCharge>? {
+    suspend fun load(line: List<LatLng>, countries: List<String>, deadlineMillis: Long = DEADLINE,
+        /** Told false when the deadline or a busy server left some of the route unchecked. */
+        complete: ((Boolean) -> Unit)? = null): List<RoadCharge>? {
         if (line.size < 2) return emptyList()
         if (countries.none { it != "GB" }) return emptyList()
         // Only the stretches abroad.
@@ -78,6 +80,7 @@ object EuroZones {
         val n = all.size
         val order = abroad.sortedBy { (i, _) -> minOf(i, n - 1 - i) }.map { it.value }
         var answered = false
+        var done = 0
         val lock = Mutex()
         val gate = Semaphore(AT_ONCE)
         withTimeoutOrNull(deadlineMillis) {
@@ -89,11 +92,13 @@ object EuroZones {
                     val found = parse(data)
                     lock.withLock {
                         answered = true
+                        done++
                         known = (known + found.associateBy { it.id }).let { m -> if (m.size > 300) m.entries.drop(m.size - 300).associate { it.toPair() } else m }
                     }
                 }
             }
         }
+        complete?.invoke(done == order.size)
         return if (answered) on(line) else null
     }
 
