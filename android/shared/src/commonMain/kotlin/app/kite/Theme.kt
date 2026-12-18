@@ -391,7 +391,7 @@ fun Modifier.glass(shape: Shape): Modifier {
 @Composable
 fun MapFab(icon: ImageVector, tint: Color? = null, size: Dp = 48.dp, modifier: Modifier = Modifier, label: String? = null, onClick: () -> Unit) {
     Box(modifier.size(size).glass(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = tint ?: primaryText, modifier = Modifier.size(size * 0.46f))
+        Icon(icon, label?.let { app.kite.core.tr(it) }, tint = tint ?: primaryText, modifier = Modifier.size(size * 0.46f))
     }
 }
 
