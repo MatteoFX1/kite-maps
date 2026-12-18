@@ -95,7 +95,8 @@ object DemoScript {
      * alerts on, ":dark" dark theme, ":sat" satellite map, ":flat" the same speed the whole way,
      * ":fast" about 15% over the limit (to see the camera warnings turn red).
      */
-    private class TestDrive(val start: LatLng, val to: Place, val mode: TravelMode = TravelMode.DRIVE)
+    /** [heading]: start already moving that way (degrees), so a motorway start isn't matched to the other side. */
+    private class TestDrive(val start: LatLng, val to: Place, val mode: TravelMode = TravelMode.DRIVE, val heading: Double? = null)
 
     private val longDrives = mapOf(
         // Southampton (St Denys) to Heathrow: town, M27/M3/M25 junctions, motorway merges.
@@ -143,7 +144,7 @@ object DemoScript {
         "potsdam" to TestDrive(LatLng(52.3906, 13.0645), Place("demo-alex", "Alexanderplatz", LatLng(52.5219, 13.4132), "demo")),
         "munichnuremberg" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-nbghbf", "Nürnberg Hbf", LatLng(49.4456, 11.0827), "demo")),
         // Starts on the A9 north of Munich, on a stretch mapped maxspeed=none.
-        "a9" to TestDrive(LatLng(48.3600, 11.6000), Place("demo-ingolstadt", "Ingolstadt", LatLng(48.7665, 11.4258), "demo")),
+        "a9" to TestDrive(LatLng(48.38300, 11.59718), Place("demo-ingolstadtnord", "Ingolstadt-Nord", LatLng(48.8044, 11.4295), "demo"), heading = 0.0),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
     )
 
@@ -158,7 +159,7 @@ object DemoScript {
         st.waze = "waze" in flags
         limitShare = if ("fast" in flags) 1.15 else 0.95
         LocationService.simulating = true
-        LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+        LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, if (d.heading != null) 25.0 else 0.0, d.heading ?: 0.0, 0.0, nowMillis()))
         center(model, d.start.lat, d.start.lng, 15.0)
         delay(3000)
         model.select(d.to); delay(2000)
