@@ -625,12 +625,28 @@ fun RouteTolls(route: Route) {
     var tolls by remember(route.id, avoid) { mutableStateOf(RouteTollsDemo.tolls) }
     var tollLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
     var plateLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
+    // Whether the road matcher found a toll in a number-plate country: null until it answers (or never).
+    var plateTolls by remember(route.id) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(route.id, avoid) {
         if (RouteTollsDemo.tolls != null || route.mode != TravelMode.DRIVE) return@LaunchedEffect
         if (!avoid) {
             val codes = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
             tollLands = Abroad.tollCountriesOn(codes)
             plateLands = Abroad.plateTollCountriesOn(codes)
+            // Plate tolls (US, Ireland, Norway, Portugal): only said when the road matcher finds a toll
+            // on the stretches in those countries, so a short drive in Davis isn't warned about tolls.
+            if (plateLands.isNotEmpty() && route.distanceMeters <= 500_000) {
+                val plateCodes = Abroad.plateTollCountries.keys.filter { Abroad.plateTollCountries[it] in plateLands }.toSet()
+                val parts = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, plateCodes) }
+                val found = mutableListOf<String>()
+                var answered = true
+                for (part in parts.take(4)) {
+                    val got = withContext(Dispatchers.IO) { Valhalla.tolls(part) }
+                    if (got == null) { answered = false; break }
+                    found += got
+                }
+                if (answered) plateTolls = found.isNotEmpty()
+            }
             if (tollLands.isEmpty()) return@LaunchedEffect
             // A long trip abroad would take dozens of map questions: just name the countries.
             if (route.distanceMeters > 500_000) return@LaunchedEffect
@@ -670,7 +686,7 @@ fun RouteTolls(route: Route) {
                 }
             }
         }
-        if (!avoid && plateLands.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+        if (!avoid && plateLands.isNotEmpty() && (plateTolls == true || route.distanceMeters > 500_000)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
             Text(tr("Some roads in %s have tolls with no booths: cameras read your number plate. Pay online, or turn on Avoid tolls.", andList(plateLands.map { tr(it) })),
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
