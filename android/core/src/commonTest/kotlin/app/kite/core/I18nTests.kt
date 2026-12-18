@@ -43,6 +43,13 @@ class I18nTests {
         kotlin.test.assertFalse(parts.first.contains("junction"), parts.first)
     }
 
+    @Test fun reopensOnTheHoursLine() {
+        I18n.lang = "de"
+        assertEquals("Öffnet wieder um 17:00", tr("Reopens 17:00"))
+        I18n.lang = "es"
+        assertEquals("Vuelve a abrir a las 17:00", tr("Reopens 17:00"))
+    }
+
     @Test fun spokenWithDistance() {
         I18n.lang = "es"
         assertEquals("En 300 metros, gira a la derecha hacia Calle Mayor.", tr("In 300 meters, turn right onto Calle Mayor."))
