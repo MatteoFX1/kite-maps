@@ -48,7 +48,9 @@ check() { # dir name lang expect
   grep -q "no test drive called" "$t" && flag "$d $n: demo drive missing in this build"
   if [ "$e" = arrive ] && ! grep -q "test drive .* took" "$t"; then flag "$d $n: did not arrive within the cap"; fi
   if [ "$l" != en ]; then
-    local bad; bad=$(grep -E "^say: " "$t" | sed -E 's/^say: .* \| [a-z]{2}: //' | grep -wE "$ENGLISH" | sort -u | head -5)
+    # Android logs each line twice: the English text, then "English | xx: translation".
+    # Check the translations, and any English line that never got one.
+    local bad; bad=$(awk '/^say: /{ s=substr($0,6); i=index(s," | "); if (i && substr(s,i+5,2)==": ") { tr[substr(s,1,i-1)]=1; print substr(s,i+7) } else plain[s]=1 } END { for (p in plain) if (!(p in tr)) print p }' "$t" | grep -wE "$ENGLISH" | sort -u | head -5)
     [ -n "$bad" ] && flag "$d $n: English left in $l lines: $(echo "$bad" | tr '\n' '/' | cut -c1-300)"
   fi
   grep -E "road data along route|zones on route|test drive" "$t" | sed "s/^/  $d $n: /" >> "$OUT/summary.txt"
