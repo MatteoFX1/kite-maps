@@ -48,6 +48,26 @@ object I18n {
     }
     private val decimal = Regex("(\\d)\\.(\\d)")
 
+    /** Place names joined by Google's English "and" ("Las Rozas sur and El Escorial"), with the "and" in Kite's language. */
+    fun places(s: String): String = if (lang == "en") s else s.replace(" and ", tr(" and "))
+
+    /**
+     * The turn card's two lines in Kite's language: [english] is "Take the exit toward" and
+     * "Las Rozas sur and El Escorial", split from [whole]. The whole step is translated first, then cut
+     * where the place starts, so the small line is never half English ("Toma el exit toward").
+     * Null when the translation doesn't end with the place: then the card shows the step on one line.
+     */
+    fun splitStep(whole: String, english: Pair<String, String>): Pair<String, String>? {
+        if (lang == "en") return english
+        val t = tr(whole)
+        if (t == whole) return english.first to places(english.second)
+        val place = english.second
+        if (!t.endsWith(place)) return null
+        val action = t.dropLast(place.length).trimEnd()
+        if (action.length < 4) return null
+        return action to places(place)
+    }
+
     /** A price the local way: "€9.60" stays in English, "9,60 €" in the others; pounds stay as they are. */
     fun price(p: String): String {
         if (lang == "en") return p

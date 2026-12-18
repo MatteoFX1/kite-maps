@@ -317,7 +317,9 @@ private fun RowScope.TripAction(icon: ImageVector, title: String, onClick: () ->
 
 object Banner {
     /** "At the end of the road, turn left onto Burgess Road" is "At the end of the road, turn left" and "Burgess Road". */
-    fun split(text: String): Pair<String, String>? {
+    fun split(text: String): Pair<String, String>? = english(text)?.let { app.kite.core.I18n.splitStep(text, it) }
+
+    private fun english(text: String): Pair<String, String>? {
         if (text.length <= 26) return null
         for (word in listOf(" onto ", " towards ", " toward ")) {
             val i = text.lastIndexOf(word)
@@ -377,7 +379,7 @@ fun InstructionBanner(nav: Navigator) {
                 else Icon(maneuverIcon(m?.type ?: ManeuverType.STRAIGHT), null, tint = Vela.accentText(dark), modifier = Modifier.size(28.dp))
                 Text(Fmt.distance(p.distanceToNext), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
                 if (refs.isNotEmpty()) refs.take(2).forEach { RoadShield(it) }
-                else Text(Banner.split(head)?.second ?: head, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
+                else Text(Banner.split(head)?.second ?: app.kite.core.I18n.places(tr(head)), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             }
         }
@@ -399,7 +401,7 @@ fun InstructionBanner(nav: Navigator) {
                     Text(parts.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(parts.second, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                 } else {
-                    Text(head, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
+                    Text(app.kite.core.I18n.places(tr(head)), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                 }
                 if (refs.isNotEmpty()) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { refs.forEach { RoadShield(it) } }
                 else if (m?.type == ManeuverType.ROUNDABOUT) m.road?.takeUnless { it.contains("roundabout", ignoreCase = true) }?.let {

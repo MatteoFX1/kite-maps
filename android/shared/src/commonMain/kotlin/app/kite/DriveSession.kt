@@ -48,7 +48,7 @@ object TurnStates {
         return TurnState(title, text,
             symbol = m?.let { symbol(it.type) } ?: "arrow.up",
             distance = p?.let { Fmt.distance(it.distanceToNext) } ?: "",
-            instruction = tr(if (n.arrived) "You've arrived" else Banner.headline(m)),
+            instruction = app.kite.core.I18n.places(tr(if (n.arrived) "You've arrived" else Banner.headline(m))),
             road = if (n.arrived) null else m?.road,
             arrival = Fmt.arrival(left),
             arrived = n.arrived,

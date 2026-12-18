@@ -29,6 +29,20 @@ class I18nTests {
         assertEquals("Im Kreisverkehr die 3. Ausfahrt nehmen", tr("At the roundabout, take the 3rd exit"))
     }
 
+    @Test fun turnCardLinesStayInOneLanguage() {
+        val en = "Take the exit toward" to "Las Rozas sur and El Escorial"
+        val whole = "Take the exit toward Las Rozas sur and El Escorial"
+        I18n.lang = "en"
+        assertEquals(en, I18n.splitStep(whole, en))
+        I18n.lang = "es"
+        assertEquals("Toma la salida hacia" to "Las Rozas sur y El Escorial", I18n.splitStep(whole, en))
+        I18n.lang = "it"
+        val j = "At the 6-Kreuz München-Süd junction, keep right toward A8"
+        val parts = I18n.splitStep(j, "At the 6-Kreuz München-Süd junction, keep right toward" to "A8")!!
+        assertEquals("A8", parts.second)
+        kotlin.test.assertFalse(parts.first.contains("junction"), parts.first)
+    }
+
     @Test fun spokenWithDistance() {
         I18n.lang = "es"
         assertEquals("En 300 metros, gira a la derecha hacia Calle Mayor.", tr("In 300 meters, turn right onto Calle Mayor."))
