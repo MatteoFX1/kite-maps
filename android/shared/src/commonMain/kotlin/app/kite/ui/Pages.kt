@@ -315,7 +315,9 @@ fun SettingsPage(model: AppModel) {
                 // With big text the back label is just the arrow, and the title shrinks to fit between,
                 // so "Settings" never runs into a long title like "Backup and import".
                 // A long word for the page behind ("Einstellungen") also leaves just the arrow.
-                val bigText = LocalDensity.current.fontScale > 1.15f || app.kite.core.tr(screen.parent.title).length > 8
+                // So does a long pair ("À propos" behind "Crédits et licences"), so the two never touch.
+                val back = app.kite.core.tr(screen.parent.title)
+                val bigText = LocalDensity.current.fontScale > 1.15f || back.length > 8 || back.length + app.kite.core.tr(screen.title).length > 26
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { screen = screen.parent }
                         .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
