@@ -27,6 +27,7 @@ private suspend fun run(args: Array<String>) {
         "ramps" -> rampAudit(args.getOrNull(1)?.toIntOrNull())
         "live" -> liveCheck()
         "world" -> worldCheck()
+        "zonesfile" -> zonesFile(args[1], args.drop(2).chunked(2).map { LatLng(it[0].toDouble(), it[1].toDouble()) })
         "camcensus" -> camCensus(args[1], args[2])
         "camdrive" -> camDrive(args[1])
         else -> println("Usage: probe uk | audit | turns [n] | merges | ramps [n] | live | camcensus tiles.txt outdir | camdrive points.csv   (TURNSET=2 for the second junction set)")
@@ -458,4 +459,14 @@ suspend fun worldCheck() {
         note("$name limits: ${along.ways.size} ways, ${none.size} with no limit (${"%.1f".format(km)} km), cameras ${along.cameras.size}")
         delay(2000)
     }
+}
+
+
+/** A saved Overpass zone answer, read the way the app reads it: which zones, and whether each point is inside. */
+fun zonesFile(path: String, points: List<LatLng>) {
+    val data = java.io.File(path).readBytes()
+    val zones = EuroZones.parse(data)
+    println("${zones.size} zones in $path")
+    for (z in zones) println("  ${z.name} · ztl=${z.ztl} · charged=${z.charged} · ${z.country} · ${z.rings.size} rings, ${z.rings.sumOf { it.size }} points · " +
+        points.joinToString { p -> "${p.lat},${p.lng} inside=${z.contains(p)}" })
 }
