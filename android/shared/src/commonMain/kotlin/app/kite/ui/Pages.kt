@@ -297,6 +297,7 @@ fun SettingsPage(model: AppModel) {
         "offlinesettings" -> SettingsScreen.OFFLINE
         "smartsettings" -> SettingsScreen.SMART
         "backupsettings" -> SettingsScreen.BACKUP
+        "credits" -> SettingsScreen.CREDITS
         else -> SettingsScreen.MENU
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }

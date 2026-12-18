@@ -257,7 +257,7 @@ object DemoScript {
                 }
                 model.tab = AppTab.SAVED; model.showDrives = true; return
             }
-            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
+            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "transit" -> {
                 // Reading to London Paddington: trains.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")
