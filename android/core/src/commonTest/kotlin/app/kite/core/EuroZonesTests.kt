@@ -16,6 +16,11 @@ class EuroZonesTests {
         assertTrue(z[0].contains(LatLng(45.465, 9.19)))
     }
 
+    @Test fun milanAreaBIsALowEmissionZone() {
+        val z = EuroZones.parse(way(""""boundary":"low_emission_zone","name":"Area B","official_name":"ZTL Area B""""))
+        assertEquals(false, z[0].ztl)
+    }
+
     @Test fun plainLowEmissionZoneStaysOne() {
         val z = EuroZones.parse(way(""""boundary":"low_emission_zone","name":"Umweltzone""""))
         assertEquals(false, z[0].ztl)

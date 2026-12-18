@@ -97,8 +97,10 @@ object EuroZones {
             // "Limited Traffic Zone Milan - Area C"), and it charges cars on set days and hours.
             val words = listOf("name", "name:en", "alt_name", "alt_name:en", "official_name", "description")
                 .mapNotNull { tags[it] as? String }.joinToString(" ").lowercase()
-            val ztl = kind == "limited_traffic_zone" || "ztl" in words || "traffico limitato" in words || "limited traffic" in words
             val charged = tags.keys.any { (it as? String)?.let { k -> k.startsWith("toll") || k.startsWith("charge") } == true }
+            // A low emission zone named "ZTL" with no charge (Milan's Area B) works like any low emission
+            // zone: older cars are banned, other cars drive in freely. Only the charged one is a ZTL to warn about.
+            val ztl = kind == "limited_traffic_zone" || (charged && ("ztl" in words || "traffico limitato" in words || "limited traffic" in words))
             Zone(id, name, Countries.at(rings[0][0]), ztl, rings, charged)
         }
     }
