@@ -88,6 +88,14 @@ object I18n {
             t[first.uppercase() + s.substring(1)]?.let { return lowerFirst(it) }
         }
         if (depth > 3 || s.length > 400) return null
+        // "Turn slight right onto Ronda del Guinardó, then turn left onto Carrer de Lepant": two steps,
+        // each translated, so the first step's pattern doesn't swallow the second as a street name.
+        val then = s.indexOf(", then ")
+        if (then > 0) t["%s, then %s"]?.let { tpl ->
+            val a = s.substring(0, then); val b = s.substring(then + 7)
+            val ta = find(a, depth + 1); val tb = find(b, depth + 1)
+            if (ta != null || tb != null) return fill(tpl, listOf(ta ?: a, tb ?: b))
+        }
         match(s, depth)?.let { return it }
         if (first != null && first.isLowerCase()) match(first.uppercase() + s.substring(1), depth)?.let { return lowerFirst(it) }
         return null
@@ -114,7 +122,8 @@ object I18n {
 
     private fun startsWithVerbOrSmallWord(s: String): Boolean {
         val w = s.substringBefore(' ')
-        return w in setOf("Links", "Rechts", "Geradeaus", "Halten", "Fahren", "Biegen", "Wenden", "Nehmen", "Im", "In", "Am", "An", "Auf", "Leicht", "Scharf", "Weiter", "Dem", "Der", "Die", "Das", "Bei", "Nach", "Ziel", "Sie")
+        return w in setOf("Links", "Rechts", "Geradeaus", "Halten", "Fahren", "Biegen", "Wenden", "Nehmen", "Im", "In", "Am", "An", "Auf", "Leicht", "Scharf", "Weiter", "Dem", "Der", "Die", "Das", "Bei", "Nach", "Ziel", "Sie",
+            "Nimm", "Nutze", "Folge", "Fahr", "Fahre", "Bleib", "Bleibe", "Verlasse", "Biege", "Halte", "Einfädeln", "Wende", "Zahle")
     }
 
     /** A table as stored in TrEs and the rest: entries split by \u0002, English and translation by \u0001. */

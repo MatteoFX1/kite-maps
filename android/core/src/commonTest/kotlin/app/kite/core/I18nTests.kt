@@ -63,6 +63,21 @@ class I18nTests {
         assertEquals(false, tr("Starting route to Torre de Belém. Slight right.").contains("Slight right"))
     }
 
+    @Test fun spokenLinesFromTheDrives() {
+        I18n.lang = "es"
+        val es = tr("Turn slight right onto Ronda del Guinardó, then turn left onto Carrer de Lepant")
+        assertEquals(false, es.contains("then") || es.contains("turn left"), es)
+        I18n.lang = "fr"
+        val fr = tr("In 1 kilometer, turn slightly right onto Pl. Denfert-Rochereau")
+        assertEquals(false, fr.contains("kilometer") || fr.contains("turn"), fr)
+        I18n.lang = "it"
+        val it = tr("In 250 meters, keep left to continue on A995")
+        assertEquals(false, it.contains("keep left"), it)
+        I18n.lang = "de"
+        val de = tr("In 600 meters, take the slip road toward Bern")
+        assertEquals(true, de.contains(" nimm "), de)
+    }
+
     @Test fun carParkNames() {
         I18n.lang = "es"
         assertEquals("Autopark Doge", ArrivalHelp.localName(mapOf("name" to "Autopark Doge")))
