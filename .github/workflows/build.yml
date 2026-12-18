@@ -112,7 +112,7 @@ jobs:
       - name: Live worldwide check (New York cameras, EU zones, no-limit Autobahn)
         working-directory: android
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 25
         run: ./gradlew --no-daemon -q -PcoreOnly :core:probe --args="world"
 
   # The long checks: 80 tricky British junctions, every merge and every slip road, driven through

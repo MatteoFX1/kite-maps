@@ -65,7 +65,7 @@ object EuroZones {
         return if (answered) on(line) else null
     }
 
-    private fun query(pts: List<LatLng>, a: LatLng, b: LatLng): String {
+    internal fun query(pts: List<LatLng>, a: LatLng, b: LatLng): String {
         val c = pts.joinToString(",") { fmt("%.5f,%.5f", it.lat, it.lng) }
         val f = "[\"boundary\"~\"^(low_emission_zone|limited_traffic_zone)$\"]"
         // Zones whose edge the route crosses, plus any the start or the end sits inside.

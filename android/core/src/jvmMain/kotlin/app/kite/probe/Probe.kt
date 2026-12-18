@@ -416,13 +416,32 @@ suspend fun worldCheck() {
         val r = Overpass.fetch(ep, "[out:json][timeout:10];node(1);out;")
         note("Overpass ${ep.substringAfter("//").substringBefore("/")}: ${r?.second ?: "no answer"} in ${System.currentTimeMillis() - t0} ms")
     }
+    // Paris in detail: the zone question Kite asks, put to each mirror on its own.
+    runCatching { GoogleClient.shared.directions(LatLng(48.8049, 2.1204), LatLng(48.8606, 2.3376), TravelMode.DRIVE) }.getOrNull()?.firstOrNull()?.let { route ->
+        val line = route.polyline
+        val q = EuroZones.query(Overpass.thinTo(line, 200), line.first(), line.last())
+        for (ep in Overpass.endpoints) {
+            val host = ep.substringAfter("//").substringBefore("/")
+            val t0 = System.currentTimeMillis()
+            val r = Overpass.fetch(ep, q)
+            if (r == null) { note("Paris zone query on $host: no answer after ${System.currentTimeMillis() - t0} ms"); continue }
+            val obj = Json.obj(r.first)
+            val els = obj?.get("elements").asMaps()
+            val zs = EuroZones.parse(r.first)
+            val louvre = LatLng(48.8606, 2.3376)
+            note("Paris zone query on $host: HTTP ${r.second} in ${System.currentTimeMillis() - t0} ms, ${els?.size ?: "not JSON"} elements, remark=${obj?.get("remark") ?: "-"}, " +
+                "zones ${zs.joinToString { "${it.name}(${it.rings.size} rings, ztl=${it.ztl}, Louvre inside=${it.contains(louvre)})" }}")
+            els?.take(5)?.forEach { e -> println("   ${e["type"]} ${e["id"]} ${(e["tags"] as? Map<*, *>)?.filterKeys { it in setOf("name", "boundary", "type") }}") }
+            if (obj == null) println("   body: " + r.first.decodeToString().take(300))
+        }
+    }
     // Zones on real routes (Google's line, as in the app).
     val trips = listOf(
+        "Munich Marienplatz to Nuremberg" to (LatLng(48.1374, 11.5755) to LatLng(49.4521, 11.0767)),
         "Versailles to Paris Louvre" to (LatLng(48.8049, 2.1204) to LatLng(48.8606, 2.3376)),
         "Monza to Milan Duomo" to (LatLng(45.5845, 9.2744) to LatLng(45.4642, 9.1900)),
         "Fiumicino to Rome Pantheon" to (LatLng(41.7999, 12.2462) to LatLng(41.8986, 12.4769)),
         "Potsdam to Berlin Alexanderplatz" to (LatLng(52.3906, 13.0645) to LatLng(52.5219, 13.4132)),
-        "Munich Marienplatz to Nuremberg" to (LatLng(48.1374, 11.5755) to LatLng(49.4521, 11.0767)),
     )
     for ((name, ab) in trips) {
         val route = runCatching { GoogleClient.shared.directions(ab.first, ab.second, TravelMode.DRIVE) }.getOrNull()?.firstOrNull()
