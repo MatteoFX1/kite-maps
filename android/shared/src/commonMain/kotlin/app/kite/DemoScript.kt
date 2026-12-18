@@ -22,7 +22,11 @@ object DemoScript {
 
     fun start(model: AppModel, full: String) {
         // "settings@fr": the step in French (any of Kite's languages), as if the phone were set to it.
-        val s = full.substringBefore('@')
+        // "map+offline": the step with no signal (requests fail at once and Kite shows itself offline).
+        val offline = full.substringBefore('@').endsWith("+offline")
+        val s = full.substringBefore('@').removeSuffix("+offline")
+        app.kite.core.Http.demoOffline = offline
+        if (offline) Connectivity.online = false
         full.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let { I18n.lang = it }
         step = s
         Voice.silent = true
