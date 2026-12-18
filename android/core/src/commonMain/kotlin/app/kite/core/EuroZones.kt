@@ -69,9 +69,9 @@ object EuroZones {
         val c = pts.joinToString(",") { fmt("%.5f,%.5f", it.lat, it.lng) }
         val f = "[\"boundary\"~\"^(low_emission_zone|limited_traffic_zone)$\"]"
         // Zones whose edge the route crosses, plus any the start or the end sits inside.
-        return "[out:json][timeout:30];" + fmt("is_in(%.5f,%.5f)->.ia;is_in(%.5f,%.5f)->.ib;", a.lat, a.lng, b.lat, b.lng) +
+        return "[out:json][timeout:60];" + fmt("is_in(%.5f,%.5f)->.ia;is_in(%.5f,%.5f)->.ib;", a.lat, a.lng, b.lat, b.lng) +
             "(relation$f(around:30,$c);way$f(around:30,$c);area.ia$f;area.ib$f;)->.z;" +
-            "(rel.z;way.z;rel(pivot.z);way(pivot.z););out tags geom;"
+            "(rel.z;way.z;rel(pivot.z);way(pivot.z););out body geom;"
     }
 
     fun parse(data: ByteArray): List<Zone> {

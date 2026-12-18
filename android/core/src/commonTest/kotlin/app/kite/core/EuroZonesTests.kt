@@ -21,4 +21,10 @@ class EuroZonesTests {
         assertEquals(false, z[0].ztl)
         assertEquals(false, z[0].charged)
     }
+
+    /** "out tags geom" drops a relation's members, so no zone ever had an edge (Paris showed none). */
+    @Test fun queryAsksForTheEdges() {
+        val q = EuroZones.query(listOf(LatLng(48.80, 2.12), LatLng(48.86, 2.34)), LatLng(48.80, 2.12), LatLng(48.86, 2.34))
+        kotlin.test.assertTrue(q.endsWith("out body geom;"), q)
+    }
 }
