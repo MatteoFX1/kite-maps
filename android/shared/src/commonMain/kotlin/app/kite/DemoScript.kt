@@ -129,6 +129,10 @@ object DemoScript {
         "rome" to TestDrive(LatLng(41.8007, 12.2462), Place("demo-colosseo", "Colosseo", LatLng(41.8902, 12.4922), "demo")),
         "vienna" to TestDrive(LatLng(48.1206, 16.5623), Place("demo-stephansdom", "Stephansdom", LatLng(48.2085, 16.3721), "demo")),
         "la" to TestDrive(LatLng(33.9416, -118.4085), Place("demo-griffith", "Griffith Observatory", LatLng(34.1184, -118.3004), "demo")),
+        "barcelona" to TestDrive(LatLng(41.2974, 2.0833), Place("demo-sagrada", "Sagrada Família", LatLng(41.4036, 2.1744), "demo")),
+        "lisbon" to TestDrive(LatLng(38.7742, -9.1342), Place("demo-belem", "Torre de Belém", LatLng(38.6916, -9.2160), "demo")),
+        "zurich" to TestDrive(LatLng(47.4502, 8.5618), Place("demo-zhbf", "Zürich HB", LatLng(47.3779, 8.5403), "demo")),
+        "nyc" to TestDrive(LatLng(40.6413, -73.7781), Place("demo-timessq", "Times Square", LatLng(40.7580, -73.9855), "demo")),
         // Across borders: Munich to Venice (Austria's vignette, Italy's tolls), and London to Rome.
         "munichvenice" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo")),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
