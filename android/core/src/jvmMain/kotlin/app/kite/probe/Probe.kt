@@ -26,6 +26,7 @@ private suspend fun run(args: Array<String>) {
         "merges" -> mergeCheck()
         "ramps" -> rampAudit(args.getOrNull(1)?.toIntOrNull())
         "live" -> liveCheck()
+        "world" -> worldCheck()
         "camcensus" -> camCensus(args[1], args[2])
         "camdrive" -> camDrive(args[1])
         else -> println("Usage: probe uk | audit | turns [n] | merges | ramps [n] | live | camcensus tiles.txt outdir | camdrive points.csv   (TURNSET=2 for the second junction set)")
@@ -385,5 +386,57 @@ suspend fun liveCheck() {
         val s = WazeLive.lastStatus
         println("WAZE $name: " + if (found == null) "FAILED (code ${s?.code ?: 0})" else s?.summary ?: "nothing")
         delay(1000)
+    }
+}
+
+
+/**
+ * 0.9.0's worldwide data, live from a GitHub runner (the cloud and the Mac can't reach some of it):
+ * New York's camera list and a picture, clean air and ZTL zones on real routes in Paris, Milan,
+ * Rome and Berlin, and the "no limit" German Autobahn limits along a real route.
+ */
+suspend fun worldCheck() {
+    fun note(s: String) = println("::notice title=World check::$s")
+    // New York City DOT cameras.
+    val ny = runCatching { Http.get(LiveCams.NYC_URL) }
+    ny.onFailure { note("NYC list FAILED: $it") }
+    ny.getOrNull()?.let { r ->
+        val cams = LiveCams.parseNyc(r.body)
+        note("NYC list: HTTP ${r.code}, ${r.body.size} bytes, ${cams?.size ?: "unreadable"} cameras online")
+        if (cams == null) println("NYC body starts: " + r.text.take(400))
+        cams?.take(3)?.forEach { c -> println("   ${c.id} · ${c.name} · ${c.location} · ${c.imageUrl}") }
+        cams?.firstOrNull()?.let { c ->
+            val img = runCatching { Http.get(c.imageUrl) }.getOrNull()
+            note("NYC picture ${c.name}: HTTP ${img?.code}, ${img?.body?.size} bytes, ${img?.headers?.get("content-type")}")
+        }
+    }
+    // Every Overpass mirror, on its own.
+    for (ep in Overpass.endpoints) {
+        val t0 = System.currentTimeMillis()
+        val r = Overpass.fetch(ep, "[out:json][timeout:10];node(1);out;")
+        note("Overpass ${ep.substringAfter("//").substringBefore("/")}: ${r?.second ?: "no answer"} in ${System.currentTimeMillis() - t0} ms")
+    }
+    // Zones on real routes (Google's line, as in the app).
+    val trips = listOf(
+        "Versailles to Paris Louvre" to (LatLng(48.8049, 2.1204) to LatLng(48.8606, 2.3376)),
+        "Monza to Milan Duomo" to (LatLng(45.5845, 9.2744) to LatLng(45.4642, 9.1900)),
+        "Fiumicino to Rome Pantheon" to (LatLng(41.7999, 12.2462) to LatLng(41.8986, 12.4769)),
+        "Potsdam to Berlin Alexanderplatz" to (LatLng(52.3906, 13.0645) to LatLng(52.5219, 13.4132)),
+        "Munich Marienplatz to Nuremberg" to (LatLng(48.1374, 11.5755) to LatLng(49.4521, 11.0767)),
+    )
+    for ((name, ab) in trips) {
+        val route = runCatching { GoogleClient.shared.directions(ab.first, ab.second, TravelMode.DRIVE) }.getOrNull()?.firstOrNull()
+        if (route == null) { note("$name: no Google route"); continue }
+        val line = route.polyline
+        EuroZones.reset()
+        val zones = runCatching { EuroZones.load(line, Countries.along(line)) }
+        zones.onFailure { note("$name zones FAILED: $it") }
+        zones.getOrNull().let { z -> note("$name (${(route.distanceMeters / 1000).toInt()} km): zones " + if (z == null) "NO ANSWER" else if (z.isEmpty()) "none" else z.joinToString(" | ") { "${it.name}: ${it.note}" }) }
+        val along = runCatching { Overpass.alongRoute(line, speed = true, plate = false) }.getOrNull()
+        if (along == null) { note("$name limits: NO ANSWER"); continue }
+        val none = along.ways.filter { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }
+        val km = none.sumOf { w -> w.line.zipWithNext { a, b -> a.distanceTo(b) }.sum() } / 1000
+        note("$name limits: ${along.ways.size} ways, ${none.size} with no limit (${"%.1f".format(km)} km), cameras ${along.cameras.size}")
+        delay(2000)
     }
 }
