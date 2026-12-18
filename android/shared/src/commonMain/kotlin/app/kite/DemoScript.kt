@@ -137,6 +137,11 @@ object DemoScript {
         "nyc" to TestDrive(LatLng(40.6413, -73.7781), Place("demo-timessq", "Times Square", LatLng(40.7580, -73.9855), "demo")),
         // Across borders: Munich to Venice (Austria's vignette, Italy's tolls), and London to Rome.
         "munichvenice" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo")),
+        // Clean air and ZTL zones on the route sheet (start outside, end inside), and a no-limit Autobahn.
+        "versailles" to TestDrive(LatLng(48.8049, 2.1204), Place("demo-louvre", "Musée du Louvre", LatLng(48.8606, 2.3376), "demo")),
+        "monza" to TestDrive(LatLng(45.5845, 9.2744), Place("demo-duomo", "Duomo di Milano", LatLng(45.4642, 9.1900), "demo")),
+        "potsdam" to TestDrive(LatLng(52.3906, 13.0645), Place("demo-alex", "Alexanderplatz", LatLng(52.5219, 13.4132), "demo")),
+        "munichnuremberg" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-nbghbf", "Nürnberg Hbf", LatLng(49.4456, 11.0827), "demo")),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
     )
 
@@ -162,6 +167,8 @@ object DemoScript {
         val r = model.directions?.route
         klog("KiteTrace", "test drive $what (${d.mode}): ${r?.let { "${(it.distanceMeters / 1000).toInt()} km, ${(it.durationSeconds / 60).toInt()} min, ${it.maneuvers.size} steps" } ?: "no route: ${model.directions?.errors}"}")
         if (r == null) return
+        // "card": stay on the route sheet, opened full, for a picture of its notes (zones, tolls).
+        if ("card" in flags) { model.detent = SheetDetent.FULL; return }
         delay(2000)
         model.startNavigation(); delay(3000)
         val t0 = nowMillis()
@@ -213,6 +220,7 @@ object DemoScript {
         val st = AppSettings
         delay(6000)
         if (step.startsWith("long:")) { longDrive(model, step.removePrefix("long:")); return }
+        if (step.startsWith("card:")) { longDrive(model, step.removePrefix("card:") + ":card"); return }
         when (step) {
             "browse", "icons" -> return
             "browse3d", "browse2d" -> {
