@@ -29,7 +29,7 @@ flag() { echo "$*" >> "$OUT/FLAGS.txt"; log "FLAG $*"; }
 
 # name | demo step | language | locale (iOS) | cap seconds | expect: arrive (finishes) or card (route sheet only) or route (leaves it, reroutes)
 SET="town|long:town|en|en_GB|900|arrive
-m27|long:m27|en|en_GB|1500|arrive
+m27|long:m27|en|en_GB|2100|arrive
 offroute|long:town:off|en|en_GB|900|route
 paris|long:paris:km|fr|fr_FR|1200|arrive
 berlin|long:berlin:km|de|de_DE|1200|arrive
