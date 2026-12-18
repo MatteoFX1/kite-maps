@@ -335,7 +335,7 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
                 if (trip.stops.isNotEmpty()) Text("via ${trip.stops.joinToString(", ") { it.name }}", fontSize = 15.sp, color = Vela.muted(dark),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = "Not now" }, onClick = onClose)
+            CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = app.kite.core.tr("Not now") }, onClick = onClose)
         }
         Row(Modifier.fillMaxWidth().height(60.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = onGo),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
@@ -418,7 +418,7 @@ fun CompassNeedle(heading: Double, onClick: () -> Unit) {
 fun MapLookButton(look: MapLook, heading: Double = 0.0, size: Dp = 52.dp, onClick: () -> Unit) {
     val gray = secondaryText
     Box(Modifier.size(size).glass(CircleShape).clickable(onClick = onClick)
-        .semantics { contentDescription = "Map view: ${look.title}" }, contentAlignment = Alignment.Center) {
+        .semantics { contentDescription = app.kite.core.tr("Map view: ${look.title}") }, contentAlignment = Alignment.Center) {
         when (look) {
             MapLook.TILTED, MapLook.FLAT -> Text(if (look == MapLook.TILTED) "3D" else "2D", fontSize = (size.value * 0.34f).sp,
                 fontWeight = FontWeight.Black, color = primaryText)

@@ -322,11 +322,16 @@ private fun PickedRoute(r: Route) {
             if (slowNow(r)) Text("+${Fmt.duration(r.durationSeconds - r.typicalSeconds)} traffic", fontSize = 16.sp,
                 fontWeight = FontWeight.Bold, color = delayColor(r, dark), maxLines = 1)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.widthIn(max = 150.dp), horizontalAlignment = Alignment.End) {
+            val day = Fmt.arrivalDay(r.durationSeconds)
+            if (day.isEmpty()) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
-                // "arrive tomorrow" on a trip that runs past midnight.
-                Text(Fmt.arrivalDay(r.durationSeconds).let { if (it.isEmpty()) tr("arrive") else tr("arrive %s", it) }, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                Text(tr("arrive"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+            } else {
+                // "arrive tomorrow" on a trip that runs past midnight: on its own line, so with a
+                // 12-hour clock ("12:22 AM") and a long word ("Ankunft morgen") the trip time keeps its room.
+                Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
+                Text(tr("arrive %s", day), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             }
             if (r.summary != null) Text(Fmt.distance(r.distanceMeters), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1)
@@ -555,6 +560,8 @@ fun RouteCharges(route: Route) {
     val dark = LocalDark.current
     val clean = AppSettings.cleanCar
     var charges by remember(route.id, clean) { mutableStateOf(RouteChargesDemo.charges) }
+    // Abroad, when the map servers never answered: say so quietly rather than look like "no zones".
+    var unchecked by remember(route.id, clean) { mutableStateOf(false) }
     LaunchedEffect(route.id, clean) {
         val countries = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
         val home = withContext(Dispatchers.Default) {
@@ -572,14 +579,17 @@ fun RouteCharges(route: Route) {
                 (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers"))
             if (abroad != null) break
         }
-        if (abroad == null) return@LaunchedEffect
+        if (abroad == null) {
+            unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }
+            return@LaunchedEffect
+        }
         val more = abroad.filter { a -> home.none { it.name == a.name } }
         if (more.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + more
     }
     // The sheet at rest grows by the height of these notes, so one is never cut in half at the bottom of the screen.
     val density = LocalDensity.current
     DisposableEffect(Unit) { onDispose { chargesHeight = 0.dp } }
-    if (charges.isEmpty()) { SideEffect { chargesHeight = 0.dp }; return }
+    if (charges.isEmpty() && !unchecked) { SideEffect { chargesHeight = 0.dp }; return }
     Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -595,6 +605,8 @@ fun RouteCharges(route: Route) {
             }
         }
     }
+    if (unchecked) Text("Couldn't check this route for clean air zones just now.", fontSize = 15.sp, fontWeight = FontWeight.Medium,
+        color = Vela.muted(dark), lineHeight = 19.sp)
     }
 }
 

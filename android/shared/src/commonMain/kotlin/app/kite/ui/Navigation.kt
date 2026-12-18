@@ -242,7 +242,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                         VoiceMode.OFF -> Icons.AutoMirrored.Filled.VolumeOff
                     }
                     MapFab(icon, tint = if (nav.voiceMode == VoiceMode.ALERTS) Vela.accentText(dark) else null, size = 52.dp,
-                        modifier = Modifier.semantics { contentDescription = "Voice: ${nav.voiceMode.title}" }) {
+                        modifier = Modifier.semantics { contentDescription = app.kite.core.tr("Voice: ${nav.voiceMode.title}") }) {
                         nav.voiceMode = nav.voiceMode.next
                         buttonNote = nav.voiceMode.title to nav.voiceMode.detail
                     }
@@ -373,7 +373,7 @@ fun InstructionBanner(nav: Navigator) {
         val head = Banner.headline(m)
         Row(Modifier.fillMaxWidth()) {
             Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 16.dp)
-                .clearAndSetSemantics { contentDescription = "In ${Fmt.distance(p.distanceToNext)}, $head" },
+                .clearAndSetSemantics { contentDescription = app.kite.core.tr("In ${Fmt.distance(p.distanceToNext)}, $head") },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (m?.type == ManeuverType.ROUNDABOUT) RoundaboutDiagram(m.roundabout, m.exit ?: 1, Geo.drivesOnLeft(m.location), Modifier.size(32.dp), number = false)
                 else Icon(maneuverIcon(m?.type ?: ManeuverType.STRAIGHT), null, tint = Vela.accentText(dark), modifier = Modifier.size(28.dp))
@@ -495,7 +495,7 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null, throb:
 @Composable
 fun NextLimitTile(drop: LimitDrop) {
     Column(Modifier.width(68.dp).glass(RoundedCornerShape(18.dp)).padding(top = 8.dp, bottom = 6.dp)
-        .semantics { contentDescription = "Limit drops to ${if (Fmt.metric) drop.kmh.roundToInt() else Fmt.postedMph(drop.kmh)} in ${Fmt.distance(drop.meters)}" },
+        .semantics { contentDescription = app.kite.core.tr("Limit drops to ${if (Fmt.metric) drop.kmh.roundToInt() else Fmt.postedMph(drop.kmh)} in ${Fmt.distance(drop.meters)}") },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         SpeedLimitSign(drop.kmh, 40.dp)
         Text(Fmt.distance(drop.meters), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
@@ -508,7 +508,7 @@ fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
     if (kmh >= Overpass.NO_LIMIT_FROM) {
         // No limit (a German Autobahn): the white disc with grey diagonal stripes, as on the road.
         Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
-            .border(size * 0.03f, hex(0x9CA3AF), CircleShape).semantics { contentDescription = "No speed limit" }) {
+            .border(size * 0.03f, hex(0x9CA3AF), CircleShape).semantics { contentDescription = app.kite.core.tr("No speed limit") }) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = this.size.width
                 for (k in -2..2) {
@@ -984,7 +984,7 @@ enum class NavAlert { CAMERA, WAZE, AVERAGE, AIRCRAFT }
 @Composable
 fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
     Row(Modifier.height(40.dp).glass(CircleShape).tap(onTap).padding(horizontal = 14.dp)
-        .semantics { contentDescription = "Also ahead. Tap to show the next warning" },
+        .semantics { contentDescription = app.kite.core.tr("Also ahead. Tap to show the next warning") },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Two at most, with "+1 more" for any more. On a small phone the words "Also ahead" go first,
         // then the second warning, so the pill never runs off the screen.

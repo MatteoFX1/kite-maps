@@ -44,3 +44,15 @@ fun Text(
     letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
     softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style,
 )
+
+/**
+ * Icons' spoken labels (VoiceOver, TalkBack) in the phone's language, like [Text]. Files that use
+ * Material's star import pick this one up for every Icon with a vector picture.
+ */
+@Composable
+fun Icon(
+    imageVector: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = androidx.compose.material3.LocalContentColor.current,
+) = androidx.compose.material3.Icon(imageVector, contentDescription?.let { I18n.tr(it) }, modifier, tint)
