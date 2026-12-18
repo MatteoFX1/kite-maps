@@ -1,5 +1,13 @@
 package app.kite.core
 
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
+
 /**
  * Clean air zones and Italy's limited traffic zones (ZTL) outside Britain (0.9.0), from the road
  * map (OpenStreetMap `boundary=low_emission_zone` / `boundary=limited_traffic_zone`). Britain keeps
@@ -52,23 +60,47 @@ object EuroZones {
 
     /**
      * Asks the road map for zones along [line] (skipping Britain), then answers like [on]. Null when
-     * the map server didn't answer at all.
+     * the map server didn't answer at all within [deadlineMillis]; past the deadline, what was heard so far.
      */
-    suspend fun load(line: List<LatLng>, countries: List<String>): List<RoadCharge>? {
+    suspend fun load(line: List<LatLng>, countries: List<String>, deadlineMillis: Long = DEADLINE): List<RoadCharge>? {
         if (line.size < 2) return emptyList()
         if (countries.none { it != "GB" }) return emptyList()
-        var answered = false
-        val pieces = Overpass.pieces(line, 40_000.0).take(60)
-        for (piece in pieces) {
-            // Only the stretches abroad.
+        // Only the stretches abroad.
+        val all = Overpass.pieces(line, 40_000.0).take(60)
+        val abroad = all.withIndex().filterNot { (_, piece) ->
             val mid = piece[piece.size / 2]
-            if (Countries.at(piece.first()) == "GB" && Countries.at(mid) == "GB" && Countries.at(piece.last()) == "GB") { answered = true; continue }
-            val data = Overpass.firstAnswer(query(Overpass.thinTo(piece, 200), piece.first(), piece.last())) { Json.obj(it) != null } ?: continue
-            answered = true
-            known = (known + parse(data).associateBy { it.id }).let { m -> if (m.size > 300) m.entries.drop(m.size - 300).associate { it.toPair() } else m }
+            Countries.at(piece.first()) == "GB" && Countries.at(mid) == "GB" && Countries.at(piece.last()) == "GB"
+        }
+        if (abroad.isEmpty()) return on(line)
+        // The two ends first (a trip usually starts or ends in a city, where the zones are), then the
+        // rest; a few at once; and a deadline, so a long trip (London to Rome is 47 pieces, about a
+        // minute each when the map servers are busy) still says something within a minute or two.
+        val n = all.size
+        val order = abroad.sortedBy { (i, _) -> minOf(i, n - 1 - i) }.map { it.value }
+        var answered = false
+        val lock = Mutex()
+        val gate = Semaphore(AT_ONCE)
+        withTimeoutOrNull(deadlineMillis) {
+            coroutineScope {
+                for (piece in order) launch {
+                    val data = gate.withPermit {
+                        Overpass.firstAnswer(query(Overpass.thinTo(piece, 200), piece.first(), piece.last())) { Json.obj(it) != null }
+                    } ?: return@launch
+                    val found = parse(data)
+                    lock.withLock {
+                        answered = true
+                        known = (known + found.associateBy { it.id }).let { m -> if (m.size > 300) m.entries.drop(m.size - 300).associate { it.toPair() } else m }
+                    }
+                }
+            }
         }
         return if (answered) on(line) else null
     }
+
+    /** How long a route's zone check may take before it says what it found (or that it couldn't check). */
+    const val DEADLINE = 90_000L
+    /** Pieces asked at the same time: the map servers are shared, so only a few. */
+    const val AT_ONCE = 3
 
     internal fun query(pts: List<LatLng>, a: LatLng, b: LatLng): String {
         val c = pts.joinToString(",") { fmt("%.5f,%.5f", it.lat, it.lng) }
