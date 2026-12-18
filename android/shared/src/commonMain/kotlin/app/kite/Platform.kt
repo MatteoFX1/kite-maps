@@ -61,7 +61,7 @@ expect fun haptic(long: Boolean = false)
 expect fun keepScreenOn(on: Boolean)
 
 /** The phone's own parts (the iPhone keyboard, the clock at the top) in Kite's light or dark look. */
-expect fun matchSystemLook(dark: Boolean)
+expect fun matchSystemLook(dark: Boolean?)
 
 /**
  * Whether [url] is a kind of link Kite hands on: a web page, a phone number, an email or a map

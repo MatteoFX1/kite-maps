@@ -42,9 +42,17 @@ actual fun haptic(long: Boolean) {
 
 actual fun keepScreenOn(on: Boolean) { UIApplication.sharedApplication.idleTimerDisabled = on }
 
-/** A dark keyboard (and white clock) with Kite's dark theme, a light one with its light theme. */
-actual fun matchSystemLook(dark: Boolean) {
-    val style = if (dark) UIUserInterfaceStyle.UIUserInterfaceStyleDark else UIUserInterfaceStyle.UIUserInterfaceStyleLight
+/**
+ * A dark keyboard (and white clock) with Kite's dark theme, a light one with its light theme. Null:
+ * Kite follows the phone, so nothing is forced (forcing the look at launch kept Kite stuck in it when
+ * the phone later switched between light and dark).
+ */
+actual fun matchSystemLook(dark: Boolean?) {
+    val style = when (dark) {
+        null -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+        true -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        false -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+    }
     for (scene in UIApplication.sharedApplication.connectedScenes) {
         val ws = scene as? UIWindowScene ?: continue
         for (w in ws.windows) (w as? UIWindow)?.overrideUserInterfaceStyle = style

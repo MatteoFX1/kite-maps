@@ -54,7 +54,7 @@ actual fun haptic(long: Boolean) {
 }
 
 /** Android's bars are set by the activity (MainActivity), which already follows Kite's theme. */
-actual fun matchSystemLook(dark: Boolean) {}
+actual fun matchSystemLook(dark: Boolean?) {}
 
 actual fun keepScreenOn(on: Boolean) {
     val w = AndroidHost.activity?.window ?: return

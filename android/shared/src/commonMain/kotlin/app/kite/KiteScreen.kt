@@ -143,7 +143,8 @@ fun KiteScreen(model: AppModel = Kite.model) {
     LaunchedEffect(screenOn) { keepScreenOn(screenOn) }
     // The iPhone keyboard and clock follow Kite's theme, so dark mode gets a dark keyboard.
     val darkLook = LocalDark.current
-    LaunchedEffect(darkLook) { matchSystemLook(darkLook) }
+    val followPhone = AppSettings.theme == ThemeMode.SYSTEM
+    LaunchedEffect(darkLook, followPhone) { matchSystemLook(if (followPhone) null else darkLook) }
     LaunchedEffect(s.wazeOn) { if (!s.wazeOn) WazeWeb.shutDown() }
 
     val ready = s.welcomed && !s.needsWazeChoice
