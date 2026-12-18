@@ -783,7 +783,8 @@ class KiteMap(private val model: AppModel) {
             val have = known.mapTo(HashSet()) { it.id }
             known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
         }
-        val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
+        // Spain's official list shows with Waze off too (with it on, Waze's known list holds it).
+        val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else if (s.speedCameras) WazeCameras.merge(mapped, OfficialCameras.known()) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
             .let { if (tidy) onePinPerSpot(it) else it }
         val cum = if (line.size >= 2) measure(line) else null
@@ -1002,8 +1003,19 @@ class KiteMap(private val model: AppModel) {
     fun loadWazeCameras(m: MapHandle) {
         val s = model.settings
         WazeCameras.enabled = s.wazeCamerasOn
-        if (!s.speedCameras || !s.wazeCamerasOn || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
+        if (!s.speedCameras || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
         val b = m.visibleBounds ?: return
+        if (!s.wazeCamerasOn) {
+            // Waze off: only Spain's official list, read when the map is over Spain.
+            if (!OfficialCameras.touchesSpain(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast)) return
+            wazeCameraFetch = scope.launch {
+                val before = OfficialCameras.known().size
+                runCatching { OfficialCameras.ensure(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast) }
+                wazeCameraFetch = null
+                if (OfficialCameras.known().size != before) { lastCameraKey = ""; render() }
+            }
+            return
+        }
         wazeCameraFetch = scope.launch {
             val fresh = runCatching { WazeCameras.load(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast) }.getOrDefault(false)
             wazeCameraFetch = null

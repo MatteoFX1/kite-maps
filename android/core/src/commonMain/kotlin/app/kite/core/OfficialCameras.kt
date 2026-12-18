@@ -69,6 +69,25 @@ object OfficialCameras {
         ensure(line.minOf { it.lat }, line.minOf { it.lng }, line.maxOf { it.lat }, line.maxOf { it.lng })
     }
 
+    /**
+     * Spain's official cameras within [meters] of a route, read first if needed. These come with or
+     * without Waze: they're the government's own list (Waze off left Spain with OpenStreetMap's only).
+     */
+    suspend fun along(line: List<LatLng>, meters: Double = 150.0): List<RoadCamera> {
+        if (line.size < 2 || !touchesSpain(line)) return emptyList()
+        runCatching { ensure(line) }.onFailure { if (it is CancellationException) throw it }
+        val all = known()
+        if (all.isEmpty()) return emptyList()
+        val pad = 0.004
+        val s0 = line.minOf { it.lat } - pad; val n0 = line.maxOf { it.lat } + pad
+        val w0 = line.minOf { it.lng } - pad; val e0 = line.maxOf { it.lng } + pad
+        val close = all.filter { it.location.lat in s0..n0 && it.location.lng in w0..e0 }
+        if (close.isEmpty()) return emptyList()
+        val cum = Geo.cumulative(line)
+        val corridor = Geo.Corridor(line, meters)
+        return close.filter { corridor.mayHold(it.location) && Geo.project(it.location, line, cum).offset <= meters }
+    }
+
     private val client by lazy { Http.client(30) }
 
     private val entry = Regex("<(?:\\w+:)?predefinedLocation id=\"([^\"]+)\">")

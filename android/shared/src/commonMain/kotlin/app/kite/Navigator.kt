@@ -580,6 +580,16 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             routeSignals = found.signals
             routeCrossings = found.crossings
             camerasTick++
+            // Spain's official cameras, with Waze on or off (with it on, Waze's list below holds them too).
+            if (speed && !WazeCameras.enabled) {
+                val official = withContext(Dispatchers.IO) { OfficialCameras.along(line) }
+                if (official.isNotEmpty() && route.id == id) {
+                    routeCameras = onOurSide(withContext(Dispatchers.Default) {
+                        CameraAlerts.project(WazeCameras.merge(found.cameras, official).filter(::wanted), line)
+                    })
+                    camerasTick++
+                }
+            }
             // A long drive: Waze's cameras past the first couple of hundred miles come in as you go.
             WazeCameras.loadRest(line, going = { route.id == id }) {
                 val all = withContext(Dispatchers.Default) {
