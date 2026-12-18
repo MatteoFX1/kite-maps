@@ -27,6 +27,8 @@ Kite works abroad now, not just in the UK.
   Italy's limited traffic zones (big fines for driving in).
 - **US traffic cameras:** live road cameras from Caltrans (California) and New York City.
 - The police heat map already covered other countries; its wording no longer says UK only.
+- **Copyright notice:** Kite now carries "Kite Maps © 2026 MatteoFX1" in Settings › About ›
+  Credits and licences, the README and a new NOTICE file. Copies must keep it and stay open source.
 
 ## 0.8.14 (iPhone and Android)
 

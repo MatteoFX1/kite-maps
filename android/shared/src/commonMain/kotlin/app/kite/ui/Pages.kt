@@ -634,6 +634,9 @@ private fun CreditsSettings() {
     fun link(text: String, url: String) {
         Text(text, fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.fillMaxWidth().tap { Phone.open(url) }.padding(horizontal = 14.dp, vertical = 14.dp))
     }
+    SettingsGroup(footer = "Free software under the GPL-3.0. Copies must stay open source and keep this notice.") {
+        link("Kite Maps \u00A9 2026 MatteoFX1, GPL-3.0", "https://github.com/MatteoFX1/kite-maps")
+    }
     SettingsGroup("Maps and data") {
         Text("Map \u00A9 OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Routing \u00A9 FOSSGIS OSRM. Imagery \u00A9 Esri.",
             fontSize = KType.subheadline, color = primaryText, modifier = Modifier.padding(14.dp))

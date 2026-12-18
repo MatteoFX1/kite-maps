@@ -159,6 +159,6 @@ Every change merged into `main` builds a new release for both phones, with a "Wh
 <sub>
 Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · tiles <a href="https://openfreemap.org">OpenFreeMap</a> · routing <a href="https://routing.openstreetmap.de">FOSSGIS OSRM</a> · transit <a href="https://transitous.org">Transitous</a> · search fallback Photon · postcodes.io · cameras OSM, DeFlock and Waze · imagery © Esri<br>
 Kite started from <a href="https://github.com/PimpinPumpkin/Vela">Vela</a> (GPLv3). Not affiliated with Google, Waze or Apple.<br>
-<a href="LICENSE">GPL-3.0</a>
+Kite Maps © 2026 MatteoFX1 · free software under the <a href="LICENSE">GPL-3.0</a> (see <a href="NOTICE">NOTICE</a>)
 </sub>
 </div>
