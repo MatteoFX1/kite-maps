@@ -182,7 +182,7 @@ private fun DrivesPage(model: AppModel) {
                                 Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else " · ended early"), fontSize = KType.subheadline, color = Vela.muted(dark))
                             }
-                            Text("${Fmt.duration(d.seconds.toDouble())} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
+                            Text("${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                         }
                         if (open == d) {
                             DriveSummary(d)

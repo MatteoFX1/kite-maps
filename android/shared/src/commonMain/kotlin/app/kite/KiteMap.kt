@@ -1363,7 +1363,7 @@ class KiteMap(private val model: AppModel) {
                 ?: spots.maxByOrNull { clear(it) } ?: spots.first()
         }
         val bubbles = d.current.mapIndexed { i, route ->
-            point(placed.getValue(i), mapOf("label" to Fmt.duration(route.durationSeconds), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
+            point(placed.getValue(i), mapOf("label" to app.kite.core.tr(Fmt.duration(route.durationSeconds)), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
         }
         setShape(style, "vela-route-bubbles", bubbles)
     }

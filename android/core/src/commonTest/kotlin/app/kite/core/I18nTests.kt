@@ -19,6 +19,16 @@ class I18nTests {
         assertEquals("en", I18n.pick("nl"))
     }
 
+    @Test fun tripTimes() {
+        // Fmt.duration's English ("5 h 57 min", "6 h") translated, as in "Other routes" and the map's bubbles.
+        I18n.lang = "de"
+        assertEquals("5 Std. 57 Min.", tr("5 h 57 min"))
+        assertEquals("6 Std.", tr("6 h"))
+        assertEquals("12 Min.", tr("12 min"))
+        I18n.lang = "fr"
+        assertEquals("6 h", tr("6 h"))
+    }
+
     @Test fun exactAndPatterns() {
         I18n.lang = "fr"
         assertEquals("Réglages", tr("Settings"))

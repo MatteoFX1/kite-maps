@@ -523,7 +523,7 @@ fun TripBody(model: AppModel) {
                                     Icon(Icons.AutoMirrored.Filled.CallSplit, null, tint = secondaryText, modifier = Modifier.width(22.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text("${Fmt.duration(alt.durationSeconds)} · ${Fmt.distance(alt.distanceMeters)}", fontSize = KType.subheadline,
+                                        Text("${tr(Fmt.duration(alt.durationSeconds))} · ${Fmt.distance(alt.distanceMeters)}", fontSize = KType.subheadline,
                                             fontWeight = FontWeight.Medium, color = primaryText)
                                         alt.summary?.let { Text(tr("via %s", viaText(it)), fontSize = KType.caption, color = secondaryText) }
                                     }
@@ -818,7 +818,7 @@ fun TransitSteps(trip: TransitTrip) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (leg.isWalk) {
                         Text(if (leg.toName.isEmpty() || leg.toName == "END") "Walk to the destination" else "Walk to ${leg.toName}", fontSize = KType.subheadline, color = primaryText)
-                        Text("${Fmt.duration(leg.durationSeconds)} · ${Fmt.distance(leg.distanceMeters)}", fontSize = KType.caption, color = secondaryText)
+                        Text("${tr(Fmt.duration(leg.durationSeconds))} · ${Fmt.distance(leg.distanceMeters)}", fontSize = KType.caption, color = secondaryText)
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             LineChip(leg)
