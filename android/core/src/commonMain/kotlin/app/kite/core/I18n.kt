@@ -80,6 +80,8 @@ object I18n {
         if (trimmed != s && trimmed.isNotEmpty()) {
             find(trimmed, depth)?.let { return s.substring(0, s.indexOf(trimmed)) + it + s.substring(s.indexOf(trimmed) + trimmed.length) }
         }
+        // "Slight right." at the end of a spoken line: the table holds "Slight right".
+        if (s.length > 1 && s.endsWith('.') && !s.endsWith("..")) t[s.dropLast(1)]?.let { return if (it.endsWith('.')) it else "$it." }
         // "turn left" inside "In 300 m, turn left": the table holds "Turn left".
         val first = s.firstOrNull()
         if (first != null && first.isLowerCase()) {

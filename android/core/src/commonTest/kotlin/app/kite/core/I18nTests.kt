@@ -58,6 +58,11 @@ class I18nTests {
         assertEquals(false, I18n.spoken("Keep right at the fork toward Barcelona and Ronda de Dalt").contains(" and "))
     }
 
+    @Test fun bareStepWithFullStop() {
+        I18n.lang = "pt"
+        assertEquals(false, tr("Starting route to Torre de Belém. Slight right.").contains("Slight right"))
+    }
+
     @Test fun carParkNames() {
         I18n.lang = "es"
         assertEquals("Autopark Doge", ArrivalHelp.localName(mapOf("name" to "Autopark Doge")))
