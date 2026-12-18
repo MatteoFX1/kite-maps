@@ -42,7 +42,7 @@ want() { [ -z "$ONLY" ] || [[ "$ONLY" == *",$1,"* ]]; }
 ENGLISH='Turn left|Turn right|Keep left|Keep right|Continue|Head|toward|Then|In [0-9]+ (meters|metres|yards)|Speed camera ahead|You have arrived|Reopens'
 
 check() { # dir name lang expect
-  local d=$1 n=$2 l=$3 e=$4 t="$1/$2.trace"
+  local d=$1 n=$2 l=$3 e=$4 t="$OUT/$1/$2.trace"
   [ -s "$t" ] || { flag "$d $n: no trace at all"; return; }
   grep -q "no route" "$t" && flag "$d $n: no route ($(grep -m1 'no route' "$t" | cut -c1-160))"
   grep -q "no test drive called" "$t" && flag "$d $n: demo drive missing in this build"
@@ -81,7 +81,7 @@ ios_run() {
   xcrun simctl privacy "$DEV" grant location $IOS_APP_ID 2>/dev/null; xcrun simctl ui "$DEV" appearance light
   log "ios: $SIM_NAME $DEV, Kite $SHA installed"
   local D=$OUT/ios
-  echo "$SET" | while IFS='|' read -r n step l loc cap expect; do
+  while IFS='|' read -r n step l loc cap expect <&3; do
     want "$n" || continue
     xcrun simctl location "$DEV" set 38.5449,-121.7405
     xcrun simctl launch --terminate-running-process --stderr="$D/$n.err.txt" "$DEV" $IOS_APP_ID \
@@ -99,7 +99,7 @@ ios_run() {
     xcrun simctl terminate "$DEV" $IOS_APP_ID 2>/dev/null
     grep -h "KiteTrace\|KiteVoice" "$D/$n.err.txt" 2>/dev/null | sed -E 's/.*Kite(Trace|Voice): //' > "$D/$n.trace"
     log "ios $n: $end after $t s"; check ios "$n" "$l" "$expect"
-  done
+  done 3<<< "$SET"
   local crash1; crash1=$(ls ~/Library/Logs/DiagnosticReports/Kite*.ips 2>/dev/null | wc -l | tr -d ' ')
   [ "$crash1" -gt "$crash0" ] && flag "ios: $((crash1 - crash0)) new crash report(s) in ~/Library/Logs/DiagnosticReports"
 }
@@ -120,7 +120,7 @@ android_run() {
   $ADB shell cmd uimode night no > /dev/null
   log "android: $AVD, Kite $SHA installed"
   local D=$OUT/android
-  echo "$SET" | while IFS='|' read -r n step l loc cap expect; do
+  while IFS='|' read -r n step l loc cap expect <&3; do
     want "$n" || continue
     $ADB shell cmd locale set-app-locales $PKG --locales "$l" > /dev/null 2>&1
     $ADB shell am force-stop $PKG; $ADB logcat -c
@@ -139,7 +139,7 @@ android_run() {
     $ADB logcat -d -s AndroidRuntime:E > "$D/$n-crash.txt"; [ -s "$D/$n-crash.txt" ] && flag "android $n: crash, see $n-crash.txt" || rm -f "$D/$n-crash.txt"
     $ADB shell am force-stop $PKG
     log "android $n: $end after $t s"; check android "$n" "$l" "$expect"
-  done
+  done 3<<< "$SET"
   $ADB shell cmd locale set-app-locales $PKG --locales en > /dev/null 2>&1
 }
 
