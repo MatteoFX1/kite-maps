@@ -30,6 +30,17 @@ object ArrivalHelp {
     fun entranceQuery(near: LatLng, radius: Int = 350) =
         "[out:json][timeout:25];node[\"entrance\"=\"main\"](around:$radius,${near.lat},${near.lng});out 30;"
 
+    /**
+     * A name to show: the one in Kite's language if the map has it, else the plain name, unless that's in
+     * another alphabet (a Venice car park once came back as "Венеция"), then the English one, else none.
+     */
+    fun localName(tags: Map<String, String?>): String? {
+        tags["name:${I18n.lang}"]?.let { return it }
+        val name = tags["name"] ?: return tags["name:en"]
+        if (name.all { !it.isLetter() || it.code < 0x250 || it.code in 0x1E00..0x1EFF }) return name
+        return tags["name:en"]
+    }
+
     /** The car parks anyone can use, nearest first: not private, not just a few spaces along a street. */
     fun parseParking(data: ByteArray, near: LatLng, limit: Int = 8): List<CarPark>? {
         val elements = Json.obj(data)?.get("elements").asMaps() ?: return null
@@ -46,7 +57,7 @@ object ArrivalHelp {
             val at = LatLng(lat, lng)
             val fee = when (tags["fee"]?.lowercase()) { "yes", "true" -> true; "no", "false" -> false; else -> null }
             val id = "${e["type"] ?: "x"}${e["id"].num()?.toLong() ?: 0}"
-            out.add(CarPark(id, tags["name"], at, at.distanceTo(near), fee, tags["capacity"]?.toIntOrNull(),
+            out.add(CarPark(id, localName(tags), at, at.distanceTo(near), fee, tags["capacity"]?.toIntOrNull(),
                 when (kind) { "underground" -> "Underground"; "multi-storey" -> "Multi-storey"; else -> null }))
         }
         // Small unnamed ones (a few spaces behind a shop) last: a named or big car park is the useful answer.

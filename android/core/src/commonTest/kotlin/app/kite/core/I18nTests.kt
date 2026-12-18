@@ -52,6 +52,15 @@ class I18nTests {
         assertEquals("£3.50", I18n.price("£3.50"))
     }
 
+    @Test fun carParkNames() {
+        I18n.lang = "es"
+        assertEquals("Autopark Doge", ArrivalHelp.localName(mapOf("name" to "Autopark Doge")))
+        assertEquals("Parking Plaza", ArrivalHelp.localName(mapOf("name" to "Венеция", "name:en" to "Parking Plaza")))
+        assertEquals(null, ArrivalHelp.localName(mapOf("name" to "Венеция")))
+        assertEquals("Aparcamiento", ArrivalHelp.localName(mapOf("name" to "Parkhaus", "name:es" to "Aparcamiento")))
+        assertEquals("Garage Saint-Éloi", ArrivalHelp.localName(mapOf("name" to "Garage Saint-Éloi")))
+    }
+
     @Test fun namesStayAsTheyAre() {
         I18n.lang = "es"
         // A short pattern ("%s in %s") must not touch a name or a review.
