@@ -618,6 +618,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i]))?.takeIf { it < Overpass.NO_LIMIT_FROM } else null
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
+        // Test drives: which camera (Spain's official ones have ids from OfficialCameras.ID_BASE down).
+        if (DemoScript.active) klog("KiteTrace", "camera due id=${cam.id} ${cam.kind} limit=$limit")
         // The same posted limit, not the same figure (a camera's own 70 mph and the road's mapped 70 can differ
         // by a fraction of a km/h), so a row of M3 cameras was said 10 times in 9 minutes.
         val repeatRun = since(cameraSpokenAt) < 150 && limit?.let { Fmt.spokenSpeed(it) } == cameraSpokenLimit?.let { Fmt.spokenSpeed(it) }
