@@ -215,6 +215,9 @@ class KiteMap(private val model: AppModel) {
         st.goLive(m.state)
         m.style = st
         styleReady = true
+        // Light and dark switched while the map was loading (the phone's theme changed just as Kite
+        // started): the map was drawn in the old colours under the new controls. Paint it again.
+        if (paintedDark != dark) repaint()
         styledDriving = null; styledNavigating = null
         trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
         LocationService.last?.let { pushFix(it) }
@@ -308,6 +311,9 @@ class KiteMap(private val model: AppModel) {
         m.moveCamera(CameraUpdateFactory.newLatLngZoom(f.coord, 15.0))
     }
 
+    /** Night or day as last painted: a switch while the map was still loading is caught up once it's ready. */
+    private var paintedDark: Boolean? = null
+
     fun applyDark(d: Boolean) {
         if (dark == d) return
         dark = d
@@ -317,6 +323,7 @@ class KiteMap(private val model: AppModel) {
     private fun repaint(force: Boolean = false) {
         val style = style ?: return
         if (!styleReady && !force) return
+        paintedDark = dark
         if (!dark) {
             for (l in style.layers) if (l.isSymbol) originalLabels[l.id]?.let { l.setProperties(it.first, it.second, it.third) }
         }
