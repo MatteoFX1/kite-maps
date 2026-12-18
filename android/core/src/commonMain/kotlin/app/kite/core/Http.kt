@@ -29,10 +29,10 @@ internal expect fun httpEngine(): HttpClientEngineFactory<*>
 /** A cookie to start a session with. */
 data class SeedCookie(val domain: String, val path: String, val name: String, val value: String, val secure: Boolean, val expiresAtMillis: Long)
 
-/** The app's network: one client per purpose, all coroutine-friendly. */
 /** What a request throws in a no-signal screenshot run; the message reads like the phone's own. */
 class OfflineForDemo : Exception("The Internet connection appears to be offline (not connected)")
 
+/** The app's network: one client per purpose, all coroutine-friendly. */
 object Http {
     /** Plain client with no cookies, like an ephemeral URLSession. */
     val plain: HttpClient by lazy { make(30, 15, null, true) }
