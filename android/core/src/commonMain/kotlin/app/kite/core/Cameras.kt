@@ -79,7 +79,9 @@ object Overpass {
 
     data class AlongRoute(val cameras: List<RoadCamera>, val ways: List<LimitWay>, val zones: List<AverageSpeedZone>, val signals: List<LatLng>,
         /** Where the route crosses a railway on the level. */
-        val crossings: List<LatLng> = emptyList())
+        val crossings: List<LatLng> = emptyList(),
+        /** Stretches no map server answered for (no limits or cameras known there yet). */
+        val missed: Int = 0)
 
     /** Cameras in a box. Null when every mirror failed, so the caller can retry later. */
     suspend fun cameras(south: Double, west: Double, north: Double, east: Double, speed: Boolean, plate: Boolean): List<RoadCamera>? {
@@ -109,11 +111,19 @@ object Overpass {
         var answered = false
         // A 40 km stretch a busy server gives up on ("timed out") is asked again as two halves.
         val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
+        val failed = mutableListOf<List<LatLng>>()
         for (big in pieces(line, 40_000.0)) {
             val whole = alongQuery(big, speed, plate, limits)
             if (whole != null) { stretches.add(big to whole); continue }
-            if (Geo.cumulative(big).last() < 15_000) continue
-            for (half in pieces(big, 20_000.0)) alongQuery(half, speed, plate, limits)?.let { stretches.add(half to it) }
+            if (Geo.cumulative(big).last() < 15_000) { failed += big; continue }
+            for (half in pieces(big, 20_000.0)) alongQuery(half, speed, plate, limits)?.let { stretches.add(half to it) } ?: failed.add(half)
+        }
+        // A busy server (504s) often answers a moment later: the stretches it missed are asked once more,
+        // so a stretch of motorway isn't left with no speed limit at all.
+        if (failed.isNotEmpty() && stretches.isNotEmpty()) {
+            delay(10_000)
+            val still = failed.toList(); failed.clear()
+            for (piece in still) alongQuery(piece, speed, plate, limits)?.let { stretches.add(piece to it) } ?: failed.add(piece)
         }
         for ((piece, data) in stretches) {
             answered = true
@@ -130,7 +140,7 @@ object Overpass {
             RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
         }
         if (!answered) return null
-        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line))
+        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line), failed.size)
     }
 
     /** [line] cut into runs of about [meters], each sharing its first point with the last run's end. */

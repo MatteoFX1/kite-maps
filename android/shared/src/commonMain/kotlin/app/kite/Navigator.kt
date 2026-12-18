@@ -573,6 +573,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                 return@launch
             }
             if (route.id != id) return@launch
+            klog("KiteTrace", "road data along route: ${found.ways.size} roads, ${found.ways.count { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }} with no limit, " +
+                "${found.cameras.size} cameras, ${found.missed} stretches unanswered")
             fullRoadData = true
             routeCameras = onOurSide(CameraAlerts.project(found.cameras.filter(::wanted), line))
             if (!matchedLimits) setLimits(Overpass.speedLimits(found.ways, line))

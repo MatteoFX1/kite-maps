@@ -340,6 +340,8 @@ object OSRM {
                 if (seg >= cum.size) break@outer
                 var kmh: Double? = null
                 sp["speed"].num()?.let { v -> kmh = if (sp["unit"] == "mph") v * 1.609344 else v }
+                // An Autobahn with no limit comes as {"none": true}: the no-limit sign, not a blank.
+                if (sp["none"] == true) kmh = Overpass.NO_LIMIT
                 if (out.lastOrNull()?.let { it.kmh != kmh } != false) out.add(SpeedLimit(cum[seg], kmh))
                 seg++
             }
