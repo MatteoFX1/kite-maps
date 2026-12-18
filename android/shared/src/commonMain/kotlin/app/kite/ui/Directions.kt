@@ -209,6 +209,9 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
     }
 }
 
+/** Google's "A8 and A10" with the "and" in Kite's language. */
+fun viaText(s: String): String = if (I18n.lang == "en") s else s.replace(" and ", tr(" and "))
+
 fun avoidNames(list: List<String>): String {
     val seen = list.distinct()
     return if (seen.size <= 2) seen.joinToString(" and ") else "${seen[0]} and ${seen.size - 1} more"
@@ -306,7 +309,7 @@ private fun PickedRoute(r: Route) {
         Column(Modifier.weight(1f)) {
             Text(Fmt.duration(r.durationSeconds), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                 maxLines = 1, lineHeight = 44.sp)
-            Text(r.summary?.let { "via $it" } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
+            Text(r.summary?.let { tr("via %s", viaText(it)) } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (slowNow(r)) Text("+${Fmt.duration(r.durationSeconds - r.typicalSeconds)} traffic", fontSize = 16.sp,
                 fontWeight = FontWeight.Bold, color = delayColor(r, dark), maxLines = 1)
@@ -508,7 +511,7 @@ fun TripBody(model: AppModel) {
                                     Column(Modifier.weight(1f)) {
                                         Text("${Fmt.duration(alt.durationSeconds)} · ${Fmt.distance(alt.distanceMeters)}", fontSize = KType.subheadline,
                                             fontWeight = FontWeight.Medium, color = primaryText)
-                                        alt.summary?.let { Text("via $it", fontSize = KType.caption, color = secondaryText) }
+                                        alt.summary?.let { Text(tr("via %s", viaText(it)), fontSize = KType.caption, color = secondaryText) }
                                     }
                                     val diff = alt.durationSeconds - r.durationSeconds
                                     // Under half a minute apart would round to "+1 min": call it the same.
@@ -880,7 +883,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                     val near = parks.first()
                     Icon(Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(20.dp))
                     Column(Modifier.weight(1f, fill = false)) {
-                        Text(listOfNotNull(near.name ?: "Car park", "${Fmt.walkMinutes(near.meters)} walk", near.fee?.let { if (it) "Paid" else "Free" })
+                        Text(listOfNotNull(near.name ?: tr("Car park"), tr("%s walk", Fmt.walkMinutes(near.meters)), near.fee?.let { tr(if (it) "Paid" else "Free") })
                             .joinToString(" · "), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (parks.size > 1) Text("Nearest of ${parks.size} near there", fontSize = 14.sp, color = secondaryText, maxLines = 1)
                     }
@@ -904,7 +907,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                             Icon(Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(28.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(c.name ?: "Car park", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(listOfNotNull(c.kind, c.spaces?.let { "$it spaces" }, c.fee?.let { if (it) "Paid" else "Free" }).joinToString(" · "),
+                                Text(listOfNotNull(c.kind?.let { tr(it) }, c.spaces?.let { tr("%s spaces", it) }, c.fee?.let { tr(if (it) "Paid" else "Free") }).joinToString(" · "),
                                     fontSize = KType.caption, color = secondaryText)
                             }
                             Column(horizontalAlignment = Alignment.End) {

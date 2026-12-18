@@ -568,7 +568,7 @@ fun FasterRouteCard(offer: FasterOffer, onKeep: () -> Unit, onTake: () -> Unit) 
             // A countdown, so it's clear how long there is to keep yours.
             var secs by remember(offer) { mutableStateOf(max(0L, (offer.untilMillis - nowMillis() + 999) / 1000)) }
             LaunchedEffect(offer) { while (secs > 0) { delay(1000); secs = max(0L, (offer.untilMillis - nowMillis() + 999) / 1000) } }
-            Text((offer.via?.let { "via $it · " } ?: "") + (if (secs > 0) "switching in $secs s" else "switching now"), fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            Text((offer.via?.let { tr("via %s", viaText(it)) + " · " } ?: "") + (if (secs > 0) "switching in $secs s" else "switching now"), fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 color = Vela.accentText(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // What else changes: only shown when something does, so a plain faster way looks as before.
@@ -650,7 +650,7 @@ fun TripBar(nav: Navigator, onEnd: () -> Unit, onSteps: () -> Unit) {
             fun line(size: Int, ampm: Boolean) = buildAnnotatedString {
                 withStyle(SpanStyle(color = late, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)) { append(arrive.first) }
                 if (ampm && arrive.second.isNotEmpty()) withStyle(SpanStyle(color = late, fontSize = (size * 0.58f).sp, fontWeight = FontWeight.Bold)) { append(arrive.second) }
-                withStyle(SpanStyle(fontSize = (size * 0.73f).sp, fontWeight = FontWeight.SemiBold)) { append("   ${left.first} ${left.second} · ${dist.first} ${dist.second}") }
+                withStyle(SpanStyle(fontSize = (size * 0.73f).sp, fontWeight = FontWeight.SemiBold)) { append("   ${"${left.first} ${left.second}".trim()} · ${dist.first} ${dist.second}") }
             }
             val candidates = listOf(26 to true, 24 to true, 22 to true, 22 to false, 20 to false, 18 to false)
             val (size, ampm) = candidates.firstOrNull { (s, a) ->
@@ -677,7 +677,10 @@ internal fun arrivalParts(s: Double): Pair<String, String> {
 /** "8" min, or "1:20" hr once it's an hour or more. */
 internal fun timeParts(s: Double): Pair<String, String> {
     val mins = maxOf(1, kotlin.math.round(s / 60).toLong().toInt())
-    return if (mins < 60) "$mins" to "min" else fmt("%d:%02d", mins / 60, mins % 60) to "hr"
+    if (mins < 60) return "$mins" to "min"
+    // Other languages: "7 h 56" (no English "hr").
+    if (app.kite.core.I18n.lang != "en") return "${mins / 60} h ${fmt("%02d", mins % 60)}" to ""
+    return fmt("%d:%02d", mins / 60, mins % 60) to "hr"
 }
 
 /** "2.1" and "mi" from "2.1 mi". */
