@@ -22,6 +22,15 @@ class MatcherTests {
         assertNull(Valhalla.parseHere("""{"edges":[]}""".toByteArray(), LatLng(50.9, -1.0)))
     }
 
+    @Test fun valhallaUnlimitedIsNoLimit() {
+        // Valhalla answers "unlimited" (not a number) for maxspeed=none, e.g. the A9 north of Munich.
+        val json = """{"edges":[{"names":["A 9","E 45"],"speed_limit":"unlimited","length":2.0,"way_id":1367179962,"begin_shape_index":0,"end_shape_index":1},{"names":["A 9"],"speed_limit":120,"length":1.0}]}"""
+        val limits = Valhalla.parse(json.toByteArray())!!.first
+        assertEquals(Overpass.NO_LIMIT, limits.first().kmh)
+        assertEquals(120.0, limits.last().kmh)
+        assertEquals(Overpass.NO_LIMIT, Valhalla.parseHere("""{"edges":[{"names":["A 9"],"speed_limit":"unlimited"}]}""".toByteArray(), LatLng(48.38, 11.6))!!.kmh)
+    }
+
     @Test fun cruiseCameras() {
         val here = LatLng(50.9000, -1.4000)
         // Driving north at 30 mph (13.4 m/s): warn from 250 m.

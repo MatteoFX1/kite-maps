@@ -549,9 +549,17 @@ object Valhalla {
     fun parseHere(data: ByteArray, at: LatLng): Here? {
         val e = Json.obj(data)?.get("edges").asMaps()?.lastOrNull() ?: return null
         val names = e["names"].asList()?.mapNotNull { it as? String }?.filter { it.isNotEmpty() } ?: emptyList()
-        val raw = e["speed_limit"].num()
-        val kmh = Overpass.britishLimit(raw?.takeIf { it in 1.0..200.0 }, at)
+        val kmh = limitOf(e["speed_limit"], at)
         return Here(names.firstOrNull { !refPattern.matches(it) }, names.firstOrNull { refPattern.matches(it) }, kmh)
+    }
+
+    /**
+     * An edge's `speed_limit` in km/h: a number, or "unlimited" for a road with no limit (Valhalla's
+     * word for OSM's maxspeed=none, a German Autobahn), which becomes [Overpass.NO_LIMIT].
+     */
+    fun limitOf(v: Any?, at: LatLng): Double? {
+        if (v == "unlimited") return Overpass.NO_LIMIT
+        return Overpass.britishLimit(v.num()?.takeIf { it in 1.0..200.0 }, at)
     }
 
     /** Limit changes along the matched roads, the roads themselves, and their length. */
@@ -564,8 +572,7 @@ object Valhalla {
         var along = 0.0
         var carried: Pair<Double, Set<String>>? = null
         for (e in edges) {
-            val raw = e["speed_limit"].num()
-            val mapped = Overpass.britishLimit(raw?.takeIf { it in 1.0..200.0 }, shape.firstOrNull() ?: LatLng(0.0, 0.0))
+            val mapped = limitOf(e["speed_limit"], shape.firstOrNull() ?: LatLng(0.0, 0.0))
             val names = (e["names"].asList()?.mapNotNull { it as? String } ?: emptyList()).toSet()
             val c = carried
             if (mapped != null && names.isNotEmpty()) carried = mapped to names
