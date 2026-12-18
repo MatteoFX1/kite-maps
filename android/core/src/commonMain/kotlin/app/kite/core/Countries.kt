@@ -22,8 +22,42 @@ object Countries {
         CountryShapes.all.map { (code, s) -> Shape(code, s.split(' ').map(::decode).filter { it.size >= 6 }) }
     }
 
-    /** "GB", "FR", "US"…; null at sea or outside Europe and North America. */
-    fun at(p: LatLng): String? = shapes.firstOrNull { it.contains(p.lat, p.lng) }?.code
+    /**
+     * "GB", "FR", "US"…; null at sea or outside Europe and North America. The outlines are simplified,
+     * so city centres right on the water (Midtown Manhattan, Lisbon's Baixa, Venice, Monaco) can fall
+     * just outside them: a spot within [NEAR_KM] of a coast counts as that country.
+     */
+    fun at(p: LatLng): String? = shapes.firstOrNull { it.contains(p.lat, p.lng) }?.code ?: nearest(p.lat, p.lng)
+
+    const val NEAR_KM = 8.0
+
+    /** The country whose outline passes closest to a spot, if within [NEAR_KM]. */
+    private fun nearest(lat: Double, lng: Double): String? {
+        val kx = 111.32 * kotlin.math.cos(lat * kotlin.math.PI / 180)   // km per degree of longitude here
+        val ky = 110.57
+        val padLat = NEAR_KM / ky; val padLng = NEAR_KM / kx.coerceAtLeast(1.0)
+        var best: String? = null
+        var bestKm = NEAR_KM
+        for (sh in shapes) {
+            if (lat < sh.minLat - padLat || lat > sh.maxLat + padLat || lng < sh.minLng - padLng || lng > sh.maxLng + padLng) continue
+            for (r in sh.rings) {
+                val n = r.size / 2
+                for (i in 0 until n) {
+                    val j = if (i == 0) n - 1 else i - 1
+                    // Distance to the edge, on a flat map around the spot (fine over a few km).
+                    val ax = (r[j * 2 + 1] - lng) * kx; val ay = (r[j * 2] - lat) * ky
+                    val bx = (r[i * 2 + 1] - lng) * kx; val by = (r[i * 2] - lat) * ky
+                    val dx = bx - ax; val dy = by - ay
+                    val len = dx * dx + dy * dy
+                    val t = if (len == 0.0) 0.0 else (-(ax * dx + ay * dy) / len).coerceIn(0.0, 1.0)
+                    val cx = ax + t * dx; val cy = ay + t * dy
+                    val d = kotlin.math.sqrt(cx * cx + cy * cy)
+                    if (d < bestKm) { bestKm = d; best = sh.code }
+                }
+            }
+        }
+        return best
+    }
 
     /** The countries a line passes through, in the order it reaches them (checked about every [stepMeters]). */
     fun along(line: List<LatLng>, stepMeters: Double = 2_000.0): List<String> {

@@ -29,7 +29,7 @@ object I18n {
         else -> emptyMap()
     }
 
-    private class Pattern(val regex: Regex, val out: String, val literal: Int)
+    private class Pattern(val regex: Regex, val out: String, val literal: Int, val startsBlank: Boolean)
 
     private var compiled: List<Pattern>? = null
     private val cache = HashMap<String, String>()
@@ -37,7 +37,7 @@ object I18n {
     private fun patterns(): List<Pattern> = compiled ?: table().entries.filter { it.key.contains("%s") }.map { (k, v) ->
         val parts = k.split("%s")
         val re = parts.joinToString("(.+?)") { Regex.escape(it) }
-        Pattern(Regex("^$re$", RegexOption.DOT_MATCHES_ALL), v, parts.sumOf { it.length })
+        Pattern(Regex("^$re$", RegexOption.DOT_MATCHES_ALL), v, parts.sumOf { it.length }, k.startsWith("%s"))
     }.sortedByDescending { it.literal }.also { compiled = it }
 
     /** [s] in the phone's language; [s] itself when Kite doesn't know it, or the phone is in English. */
@@ -118,17 +118,45 @@ object I18n {
         }
         match(s, depth)?.let { return it }
         if (first != null && first.isLowerCase()) match(first.uppercase() + s.substring(1), depth)?.let { return lowerFirst(it) }
+        // "At the roundabout, take the 2nd exit." (a pattern, with the line's full stop), and
+        // "Police reported ahead" (the table holds it with one).
+        if (s.length > 1 && s.endsWith('.') && !s.endsWith("..")) match(s.dropLast(1), depth)?.let { return if (it.endsWith('.')) it else "$it." }
+        if (!s.endsWith('.')) (t["$s."] ?: match("$s.", depth))?.let { return it.removeSuffix(".") }
         return null
+    }
+
+    /**
+     * [s] translated with confidence: a sentence the table holds (give or take a capital or a full stop),
+     * or a pattern with plenty of fixed words. Never a short pattern guessing at a phrase.
+     */
+    private fun strong(s: String, depth: Int): String? {
+        val t = table()
+        t[s]?.let { return it }
+        t[s.trim()]?.let { return it }
+        val first = s.firstOrNull() ?: return null
+        if (first.isLowerCase()) t[first.uppercase() + s.substring(1)]?.let { return lowerFirst(it) }
+        if (s.endsWith('.')) t[s.dropLast(1)]?.let { return if (it.endsWith('.')) it else "$it." }
+        else t["$s."]?.let { return it.removeSuffix(".") }
+        if (depth > 3) return null
+        return match(s, depth + 1, minLiteral = 8) ?: (if (!s.endsWith('.')) match("$s.", depth + 1, minLiteral = 8)?.removeSuffix(".") else null)
     }
 
     /**
      * The first pattern that fits. A short pattern ("%s in %s") only counts when each blank is
      * something Kite knows or holds a number, so a place's name or a review is never half-translated.
      */
-    private fun match(s: String, depth: Int): String? {
+    private fun match(s: String, depth: Int, minLiteral: Int = 0): String? {
         for (p in patterns()) {
+            if (p.literal < minLiteral) break
             val m = p.regex.matchEntire(s) ?: continue
             val caps = m.groupValues.drop(1)
+            // A short pattern that starts with its blank ("%s left") takes only a blank Kite is sure of:
+            // "In 300 meters, keep" is not the blank of "%s left" in "In 300 meters, keep left".
+            if (p.literal < 8 && p.startsBlank) {
+                val sure = caps.map { if (figure(it)) find(it, depth + 1) ?: it else strong(it, depth) }
+                if (sure.any { it == null }) continue
+                return fill(p.out, sure.map { it!! })
+            }
             val done = caps.map { find(it, depth + 1) }
             // A number counts only as a short figure ("12 min", "3.5 km"), not a whole phrase that happens to
             // hold one: "In 850 meters, turn" isn't the blank of "%s left" ("850 m left").
@@ -138,7 +166,7 @@ object I18n {
         return null
     }
 
-    private fun figure(s: String) = s.any(Char::isDigit) && s.length <= 20 && ',' !in s && s.count { it == ' ' } <= 3
+    private fun figure(s: String) = s.any(Char::isDigit) && s.length <= 20 && ',' !in s && '·' !in s && s.count { it == ' ' } <= 3
 
     // German nouns keep their capital, so only words that start a sentence are lowered.
     private fun lowerFirst(s: String): String =

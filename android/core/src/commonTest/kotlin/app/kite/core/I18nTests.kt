@@ -3,6 +3,7 @@ package app.kite.core
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class I18nTests {
     @AfterTest fun back() { I18n.lang = "en" }
@@ -143,5 +144,25 @@ class I18nTests {
             I18n.lang = l
             check(tr("Settings") != "Settings") { "$l has no Settings" }
         }
+    }
+
+    @Test fun shortPatternsDoNotSwallowWholeSentences() {
+        I18n.lang = "es"
+        val a = tr("In 300 meters, keep left")
+        assertTrue(a.startsWith("En 300 metros, "), a)
+        assertTrue("izquierda" in a && "quedan" !in a && "keep" !in a, a)
+        val b = tr("Speed camera ahead, in 800 meters.")
+        assertTrue("Radar" in b && "en 800 metros" in b && "ahead" !in b, b)
+        I18n.lang = "de"
+        val c = tr("At the roundabout, take the 2nd exit.")
+        assertTrue("Kreisverkehr" in c && c.endsWith(".") && "exit" !in c, c)
+    }
+
+    @Test fun takeTheFirstLeftAndOpeningDay() {
+        I18n.lang = "es"
+        assertEquals("Toma la 1.ª a la izquierda hacia Calle Mayor", tr("Take the 1st left onto Calle Mayor"))
+        assertEquals("Abre mar a las 10:30", tr("Opens 10:30 Tue"))
+        I18n.lang = "de"
+        assertEquals("3. Ausfahrt", tr("%s exit", tr("3rd")))
     }
 }

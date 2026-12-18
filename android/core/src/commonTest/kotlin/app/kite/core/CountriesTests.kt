@@ -35,3 +35,20 @@ class CountriesTests {
         assertEquals(emptyList(), Abroad.tollCountriesOn(listOf("IE", "US")))
     }
 }
+
+class CountriesCoastTests {
+    // City centres on the water fall just outside the simplified outlines: they still count.
+    @Test fun coastalCityCentres() {
+        kotlin.test.assertEquals("US", Countries.at(LatLng(40.758, -73.9855)))   // Midtown Manhattan
+        kotlin.test.assertEquals("PT", Countries.at(LatLng(38.7107, -9.1366)))   // Lisbon, Baixa
+        kotlin.test.assertEquals("IT", Countries.at(LatLng(45.4375, 12.3358)))   // Venice
+        kotlin.test.assertEquals("DK", Countries.at(LatLng(55.6761, 12.5683)))   // Copenhagen
+        kotlin.test.assertEquals("US", Countries.at(LatLng(25.7617, -80.1918)))  // Miami
+        kotlin.test.assertEquals("GB", Countries.at(LatLng(51.1279, 1.3134)))    // Dover
+    }
+
+    @Test fun openSeaIsStillNowhere() {
+        kotlin.test.assertNull(Countries.at(LatLng(45.0, -30.0)))
+        kotlin.test.assertNull(Countries.at(LatLng(50.2, -1.0)))   // mid Channel
+    }
+}

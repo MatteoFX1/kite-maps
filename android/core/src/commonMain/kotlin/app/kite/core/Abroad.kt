@@ -31,7 +31,7 @@ object Abroad {
     )
 
     /** Countries whose tolls have no booths: number plate cameras, paid online or with a tag. */
-    val plateTollCountries = mapOf("IE" to "Ireland", "NO" to "Norway", "US" to "the US")
+    val plateTollCountries = mapOf("IE" to "Ireland", "NO" to "Norway", "PT" to "Portugal", "US" to "the US")
 
     /** Vignette notes for a route, in the order it reaches each country. */
     fun vignettes(countries: List<String>): List<RoadCharge> = countries.mapNotNull { c ->

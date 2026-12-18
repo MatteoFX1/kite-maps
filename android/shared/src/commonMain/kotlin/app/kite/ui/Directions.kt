@@ -588,7 +588,7 @@ fun RouteCharges(route: Route) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
                 Text(buildAnnotatedString {
-                    append(tr(when { c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
+                    append(tr(when { c.ztl -> "Limited traffic zone on this route: %s"; c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
                     if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", I18n.price(it))) } }
                 }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
                 Text(Fmt.clock(c.note), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
@@ -669,6 +669,11 @@ fun andList(items: List<String>): String =
 
 /** "the M6 Toll", "the M6 Toll and the Dartford Crossing". */
 fun tollList(names: List<String>): String {
+    // Other languages: no English "the", and their own "and" ("la AP-7 y la AP-2" reads oddly, "AP-7 y AP-2" doesn't).
+    if (I18n.lang != "en") {
+        val n = names.take(3).map { if (it == "A toll road") tr("a toll road") else it }
+        return if (n.size <= 1) n.firstOrNull() ?: tr("a toll road") else andList(n)
+    }
     val n = names.take(3).map { if (it == "A toll road") "a toll road" else "the $it" }
     return if (n.size <= 1) n.firstOrNull() ?: "a toll road" else n.dropLast(1).joinToString(", ") + " and " + n.last()
 }

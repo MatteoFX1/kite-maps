@@ -111,10 +111,15 @@ class Cruise(private val scope: CoroutineScope) {
         WazeCameras.enabled = s.wazeCamerasOn
         scope.launch {
             val found = runCatching { Overpass.cameras(f.lat - dLat, f.lng - dLng, f.lat + dLat, f.lng + dLng, speed = true, plate = false) }.getOrNull()
-            val fromWaze = if (s.wazeCamerasOn) runCatching { WazeCameras.along(listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))) }.getOrNull() else null
+            val line = listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))
+            val fromWaze = if (s.wazeCamerasOn) runCatching { WazeCameras.along(line) }.getOrNull() else null
+            // Spain's official cameras with Waze off too, as on a route (Waze's list holds them when it's on).
+            val box = listOf(LatLng(f.lat - dLat, f.lng - dLng), LatLng(f.lat + dLat, f.lng - dLng), LatLng(f.lat + dLat, f.lng + dLng),
+                LatLng(f.lat - dLat, f.lng + dLng), LatLng(f.lat - dLat, f.lng - dLng))
+            val official = if (!s.wazeCamerasOn) runCatching { OfficialCameras.along(box, meters = 5_100.0) }.getOrNull() else null
             camerasLoading = false
-            if (found == null) { camerasFrom = f.coord; return@launch }
-            for (c in WazeCameras.merge(found, fromWaze ?: emptyList())) cameras[c.id] = c
+            if (found == null && official.isNullOrEmpty()) { camerasFrom = f.coord; return@launch }
+            for (c in WazeCameras.merge(found ?: emptyList(), (fromWaze ?: emptyList()) + (official ?: emptyList()))) cameras[c.id] = c
         }
     }
 

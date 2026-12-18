@@ -161,7 +161,7 @@ object EuroZones {
             z.country == "AT" -> "Low emission zone: check the rules for your car before you drive in."
             else -> "Low emission zone: older cars can be banned or charged. Check the rules for your car before you drive in."
         }
-        return RoadCharge(z.localName(), note, zone = true)
+        return RoadCharge(z.localName(), note, zone = true, ztl = z.ztl)
     }
 
     /** Forgets every zone (Settings > clear data). */

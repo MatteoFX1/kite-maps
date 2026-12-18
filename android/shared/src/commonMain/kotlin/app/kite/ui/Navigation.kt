@@ -337,7 +337,7 @@ object Banner {
     fun headline(m: Maneuver?): String {
         m ?: return "Follow the route"
         val n = m.exit
-        if (m.type == ManeuverType.ROUNDABOUT && n != null) return if (app.kite.core.I18n.lang == "en") "${ordinal(n)} exit" else app.kite.core.tr("Exit %s", n)
+        if (m.type == ManeuverType.ROUNDABOUT && n != null) return if (app.kite.core.I18n.lang == "en") "${ordinal(n)} exit" else app.kite.core.tr("%s exit", app.kite.core.tr(ordinal(n)))
         val text = SpokenText.forScreen(m.instruction)
         // A bare "Turn right" when the street is known: name it, like driving does.
         val road = m.road
@@ -570,7 +570,7 @@ fun FasterRouteCard(offer: FasterOffer, onKeep: () -> Unit, onTake: () -> Unit) 
             // A countdown, so it's clear how long there is to keep yours.
             var secs by remember(offer) { mutableStateOf(max(0L, (offer.untilMillis - nowMillis() + 999) / 1000)) }
             LaunchedEffect(offer) { while (secs > 0) { delay(1000); secs = max(0L, (offer.untilMillis - nowMillis() + 999) / 1000) } }
-            Text((offer.via?.let { tr("via %s", viaText(it)) + " · " } ?: "") + (if (secs > 0) "switching in $secs s" else "switching now"), fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            Text((offer.via?.let { tr("via %s", viaText(it)) + " · " } ?: "") + (if (secs > 0) tr("switching in %s s", secs.toString()) else tr("switching now")), fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 color = Vela.accentText(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // What else changes: only shown when something does, so a plain faster way looks as before.

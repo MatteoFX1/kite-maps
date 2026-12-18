@@ -422,7 +422,7 @@ fun ReviewsList(place: Place) {
                         Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                         Column {
                             Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { tr(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
+                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { reviewWhen(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
                         }
                     }
                     Text(r.text, fontSize = KType.subheadline, color = primaryText, maxLines = 8, overflow = TextOverflow.Ellipsis)
@@ -478,3 +478,7 @@ fun siteName(url: String): String {
     val host = url.trim().substringAfter("://").substringBefore("/").substringBefore("?").substringBefore("#").substringAfter("@").substringBefore(":")
     return host.lowercase().removePrefix("www.").ifEmpty { url }
 }
+
+/** "Edited 3 months ago": the "Edited" goes round the translated time, never inside it. */
+fun reviewWhen(s: String): String =
+    if (s.startsWith("Edited ")) tr("Edited %s", tr(s.removePrefix("Edited "))) else tr(s)
