@@ -142,6 +142,8 @@ object DemoScript {
         "monza" to TestDrive(LatLng(45.5845, 9.2744), Place("demo-duomo", "Duomo di Milano", LatLng(45.4642, 9.1900), "demo")),
         "potsdam" to TestDrive(LatLng(52.3906, 13.0645), Place("demo-alex", "Alexanderplatz", LatLng(52.5219, 13.4132), "demo")),
         "munichnuremberg" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-nbghbf", "Nürnberg Hbf", LatLng(49.4456, 11.0827), "demo")),
+        // Starts on the A9 north of Munich, on a stretch mapped maxspeed=none.
+        "a9" to TestDrive(LatLng(48.3600, 11.6000), Place("demo-ingolstadt", "Ingolstadt", LatLng(48.7665, 11.4258), "demo")),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
     )
 
