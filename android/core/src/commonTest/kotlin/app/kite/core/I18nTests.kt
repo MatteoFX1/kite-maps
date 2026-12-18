@@ -29,6 +29,18 @@ class I18nTests {
         assertEquals("6 h", tr("6 h"))
     }
 
+    @Test fun homeAndWorkTiles() {
+        // The Home and Work tiles have room for one short word under the title, and the long-press menu
+        // says "Change home", which the "Change %s" pattern would leave half English.
+        for (l in listOf("es", "fr", "de", "it", "pt")) {
+            I18n.lang = l
+            for (s in listOf("Tap to set", "Tap to go")) assertTrue(tr(s) != s && tr(s).length <= 10, "$l: $s -> ${tr(s)}")
+            for (s in listOf("Change home", "Change work")) assertTrue(!tr(s).contains("home") && !tr(s).contains("work"), "$l: $s -> ${tr(s)}")
+        }
+        I18n.lang = "de"
+        assertEquals("Zuhause ändern", tr("Change home"))
+    }
+
     @Test fun exactAndPatterns() {
         I18n.lang = "fr"
         assertEquals("Réglages", tr("Settings"))
