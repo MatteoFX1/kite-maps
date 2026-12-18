@@ -41,4 +41,13 @@ class EuroZonesTests {
         val q = EuroZones.query(listOf(LatLng(48.80, 2.12), LatLng(48.86, 2.34)), LatLng(48.80, 2.12), LatLng(48.86, 2.34))
         kotlin.test.assertTrue(q.endsWith("out body geom;"), q)
     }
+
+    /** The route note's heading: Area C is a ZTL with a charge, Area B a plain low emission zone. */
+    @Test fun routeNoteKnowsAZtlFromACleanAirZone() {
+        val c = EuroZones.parse(way(""""boundary":"low_emission_zone","name":"Area C","alt_name:en":"Limited Traffic Zone Milan - Area C","toll:motorcar:conditional":"yes @ (Mo-Fr 07:30-19:30)""""))[0]
+        val b = EuroZones.parse(way(""""boundary":"low_emission_zone","name":"Area B","official_name":"ZTL Area B""""))[0]
+        assertTrue(EuroZones.charge(c).ztl)
+        assertTrue(EuroZones.charge(c).zone)
+        assertEquals(false, EuroZones.charge(b).ztl)
+    }
 }

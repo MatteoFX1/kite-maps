@@ -150,7 +150,7 @@ object EuroZones {
         return inside
     }
 
-    private fun charge(z: Zone): RoadCharge {
+    internal fun charge(z: Zone): RoadCharge {
         val note = when {
             z.ztl && z.charged -> "Limited traffic zone with a charge on set days and hours: pay online before you drive in, or cameras fine you."
             z.ztl -> "Limited traffic zone: cameras fine cars without a permit at set hours. Don't drive in unless your hotel or the council has registered your number plate."
