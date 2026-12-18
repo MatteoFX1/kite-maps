@@ -16,6 +16,15 @@ class EuroZonesTests {
         assertTrue(z[0].contains(LatLng(45.465, 9.19)))
     }
 
+    @Test fun zoneNameInThePhonesLanguage() {
+        val z = EuroZones.parse(way(""""boundary":"low_emission_zone","name":"Umweltzone Berlin","name:en":"Berlin Environmental Zone""""))[0]
+        try {
+            I18n.lang = "de"; assertEquals("Umweltzone Berlin", z.localName())
+            I18n.lang = "fr"; assertEquals("Umweltzone Berlin", z.localName())
+            I18n.lang = "en"; assertEquals("Berlin Environmental Zone", z.localName())
+        } finally { I18n.lang = "en" }
+    }
+
     @Test fun milanAreaBIsALowEmissionZone() {
         val z = EuroZones.parse(way(""""boundary":"low_emission_zone","name":"Area B","official_name":"ZTL Area B""""))
         assertEquals(false, z[0].ztl)

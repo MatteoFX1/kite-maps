@@ -9,7 +9,12 @@ package app.kite.core
  * reroute mid-drive can be checked against them without asking again ([on]).
  */
 object EuroZones {
-    class Zone(val id: Long, val name: String, val country: String?, val ztl: Boolean, val rings: List<List<LatLng>>, val charged: Boolean = false) {
+    class Zone(val id: Long, val name: String, val country: String?, val ztl: Boolean, val rings: List<List<LatLng>>, val charged: Boolean = false,
+        /** Its names by language ("name", "name:de", "name:en"), so the note can use the phone's language. */
+        val names: Map<String, String> = emptyMap()) {
+        /** "Umweltzone Berlin" on a German phone, "Berlin Environmental Zone" on an English one. */
+        fun localName(): String = names["name:${I18n.lang}"]
+            ?: (if (I18n.lang == "en") names["name:en"] else names["name"]) ?: name
         private val all = rings.flatten()
         private val minLat = all.minOfOrNull { it.lat } ?: 0.0
         private val maxLat = all.maxOfOrNull { it.lat } ?: 0.0
@@ -101,7 +106,8 @@ object EuroZones {
             // A low emission zone named "ZTL" with no charge (Milan's Area B) works like any low emission
             // zone: older cars are banned, other cars drive in freely. Only the charged one is a ZTL to warn about.
             val ztl = kind == "limited_traffic_zone" || (charged && ("ztl" in words || "traffico limitato" in words || "limited traffic" in words))
-            Zone(id, name, Countries.at(rings[0][0]), ztl, rings, charged)
+            val names = tags.entries.mapNotNull { (k, v) -> (k as? String)?.takeIf { it == "name" || it.startsWith("name:") }?.let { kk -> (v as? String)?.let { kk to it } } }.toMap()
+            Zone(id, name, Countries.at(rings[0][0]), ztl, rings, charged, names)
         }
     }
 
@@ -155,7 +161,7 @@ object EuroZones {
             z.country == "AT" -> "Low emission zone: check the rules for your car before you drive in."
             else -> "Low emission zone: older cars can be banned or charged. Check the rules for your car before you drive in."
         }
-        return RoadCharge(z.name, note, zone = true)
+        return RoadCharge(z.localName(), note, zone = true)
     }
 
     /** Forgets every zone (Settings > clear data). */
