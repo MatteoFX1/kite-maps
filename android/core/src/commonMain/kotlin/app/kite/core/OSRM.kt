@@ -519,6 +519,11 @@ object Directions {
                     lap("plain ${plain.size}")
                     val spare = plain.toMutableList()
                     for (i in g.indices) {
+                        // A time budget: on a very long trip (London to Rome) fitting every route took over
+                        // 35 s and the answer came too late to be used. Past 15 s the rest keep Google's own
+                        // steps when they cover the whole line, so the routes always come back in time.
+                        if (nowMillis() - t0 > 15_000 && g[i].stepsComplete) continue
+                        ensureActive()
                         val candidates = vias[i]?.let { listOf(it) + plain } ?: plain
                         // Google's step positions are only trustworthy when its steps cover the whole line.
                         val complete = g[i].stepsComplete

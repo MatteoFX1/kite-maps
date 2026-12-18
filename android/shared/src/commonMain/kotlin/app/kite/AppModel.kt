@@ -834,7 +834,9 @@ class AppModel {
                 // A cap, so a weak or dropped connection can't leave it loading for ever: 30 s for the
                 // way of travel on screen (a long UK trip answers in well under 15 s), 60 s for the others.
                 var timedOut = false
-                val r = kotlinx.coroutines.withTimeoutOrNull(if (m == d.mode) 30_000L else 60_000L) {
+                // A trip across countries (London to Rome) takes longer to work out: 60 s for that.
+                val long = from.distanceTo(to) > 400_000
+                val r = kotlinx.coroutines.withTimeoutOrNull(if (m == d.mode && !long) 30_000L else 60_000L) {
                     runCatching {
                         Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                     }.getOrElse { Directions.Result(emptyList(), it.message) }
