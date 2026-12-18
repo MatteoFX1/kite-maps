@@ -96,7 +96,8 @@ object OfficialCameras {
                 // DATEX lists "to" before "from"; the order doesn't matter for a pair.
                 out.add(RoadCamera(ID_BASE - n++, RoadCamera.Kind.SPEED, pts[0], average = true))
                 out.add(RoadCamera(ID_BASE - n++, RoadCamera.Kind.SPEED, pts[1], average = true))
-            } else {
+            } else if (out.none { !it.average && it.location.distanceTo(pts[0]) < 5 }) {
+                // One camera per lane or direction can share a point (three on the A-2 at km 15): show it once.
                 out.add(RoadCamera(ID_BASE - n++, RoadCamera.Kind.SPEED, pts[0]))
             }
         }

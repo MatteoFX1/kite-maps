@@ -9,7 +9,7 @@ package app.kite.core
  * reroute mid-drive can be checked against them without asking again ([on]).
  */
 object EuroZones {
-    class Zone(val id: Long, val name: String, val country: String?, val ztl: Boolean, val rings: List<List<LatLng>>) {
+    class Zone(val id: Long, val name: String, val country: String?, val ztl: Boolean, val rings: List<List<LatLng>>, val charged: Boolean = false) {
         private val all = rings.flatten()
         private val minLat = all.minOfOrNull { it.lat } ?: 0.0
         private val maxLat = all.maxOfOrNull { it.lat } ?: 0.0
@@ -93,7 +93,13 @@ object EuroZones {
             if (rings.isEmpty()) return@mapNotNull null
             val name = (tags["name:en"] as? String) ?: (tags["name"] as? String)
                 ?: if (kind == "limited_traffic_zone") "Limited traffic zone (ZTL)" else "Low emission zone"
-            Zone(id, name, Countries.at(rings[0][0]), kind == "limited_traffic_zone", rings)
+            // Milan's Area C is mapped as a low emission zone, but it's a ZTL by name (alt_name:en
+            // "Limited Traffic Zone Milan - Area C"), and it charges cars on set days and hours.
+            val words = listOf("name", "name:en", "alt_name", "alt_name:en", "official_name", "description")
+                .mapNotNull { tags[it] as? String }.joinToString(" ").lowercase()
+            val ztl = kind == "limited_traffic_zone" || "ztl" in words || "traffico limitato" in words || "limited traffic" in words
+            val charged = tags.keys.any { (it as? String)?.let { k -> k.startsWith("toll") || k.startsWith("charge") } == true }
+            Zone(id, name, Countries.at(rings[0][0]), ztl, rings, charged)
         }
     }
 
@@ -138,6 +144,7 @@ object EuroZones {
 
     private fun charge(z: Zone): RoadCharge {
         val note = when {
+            z.ztl && z.charged -> "Limited traffic zone with a charge on set days and hours: pay online before you drive in, or cameras fine you."
             z.ztl -> "Limited traffic zone: cameras fine cars without a permit at set hours. Don't drive in unless your hotel or the council has registered your number plate."
             z.country == "DE" -> "Low emission zone: cars need the green environmental sticker (Umweltplakette) on the windscreen, bought before you go."
             z.country == "FR" -> "Low emission zone: cars may need a Crit'Air sticker, ordered online before you go (certificat-air.gouv.fr). Older cars can be banned."
