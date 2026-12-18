@@ -110,11 +110,15 @@ object I18n {
             val m = p.regex.matchEntire(s) ?: continue
             val caps = m.groupValues.drop(1)
             val done = caps.map { find(it, depth + 1) }
-            if (p.literal < 8 && caps.indices.any { done[it] == null && caps[it].none(Char::isDigit) }) continue
+            // A number counts only as a short figure ("12 min", "3.5 km"), not a whole phrase that happens to
+            // hold one: "In 850 meters, turn" isn't the blank of "%s left" ("850 m left").
+            if (p.literal < 8 && caps.indices.any { done[it] == null && !figure(caps[it]) }) continue
             return fill(p.out, caps.indices.map { done[it] ?: caps[it] })
         }
         return null
     }
+
+    private fun figure(s: String) = s.any(Char::isDigit) && s.length <= 20 && ',' !in s && s.count { it == ' ' } <= 3
 
     // German nouns keep their capital, so only words that start a sentence are lowered.
     private fun lowerFirst(s: String): String =

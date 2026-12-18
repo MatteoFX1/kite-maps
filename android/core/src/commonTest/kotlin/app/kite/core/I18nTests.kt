@@ -78,6 +78,17 @@ class I18nTests {
         assertEquals(true, de.contains(" nimm "), de)
     }
 
+    @Test fun bareTurnIsNotTimeLeft() {
+        for (l in listOf("it", "de", "es", "fr", "pt")) {
+            I18n.lang = l
+            val out = tr("In 850 meters, turn left")
+            assertEquals(false, out.contains("turn") || out.contains("meters"), "$l: $out")
+        }
+        I18n.lang = "it"
+        assertEquals("Tra 850 metri, svolta a sinistra", tr("In 850 meters, turn left"))
+        assertEquals("mancano 12 min", tr("12 min left"))
+    }
+
     @Test fun carParkNames() {
         I18n.lang = "es"
         assertEquals("Autopark Doge", ArrivalHelp.localName(mapOf("name" to "Autopark Doge")))
