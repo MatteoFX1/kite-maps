@@ -50,6 +50,13 @@ class I18nTests {
         assertEquals("Vuelve a abrir a las 17:00", tr("Reopens 17:00"))
     }
 
+    @Test fun headTowardIsTranslated() {
+        I18n.lang = "fr"
+        assertEquals("Allez en direction de Pl. Léon Gambetta", tr("Head toward Pl. Léon Gambetta"))
+        I18n.lang = "de"
+        assertEquals("Fahre Richtung Heinrich-Mann-Allee", tr("Head toward Heinrich-Mann-Allee"))
+    }
+
     @Test fun spokenWithDistance() {
         I18n.lang = "es"
         assertEquals("En 300 metros, gira a la derecha hacia Calle Mayor.", tr("In 300 meters, turn right onto Calle Mayor."))

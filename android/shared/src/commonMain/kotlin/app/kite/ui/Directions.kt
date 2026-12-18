@@ -301,13 +301,21 @@ private fun ClosingLine(d: DirectionsState) {
 /** Traffic is worth a mention only when it's slowing this route down. */
 fun slowNow(r: Route): Boolean = r.mode == TravelMode.DRIVE && r.trafficSeconds != null && r.delayLevel > 0
 
+/** A trip time in big type, smaller when the words are long ("1 Std. 9 Min." in German), so it's never cut off. */
+internal fun bigTimeSize(text: String, base: Int) = when {
+    text.length <= 9 -> base.sp
+    text.length <= 12 -> (base * 0.72).sp
+    else -> (base * 0.62).sp
+}
+
 /** The picked route, small: its time big, the road it takes, when you'd arrive and how far. */
 @Composable
 private fun PickedRoute(r: Route) {
     val dark = LocalDark.current
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(Fmt.duration(r.durationSeconds), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+            val time = tr(Fmt.duration(r.durationSeconds))
+            Text(time, fontSize = bigTimeSize(time, 40), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                 maxLines = 1, lineHeight = 44.sp)
             Text(r.summary?.let { tr("via %s", viaText(it)) } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -397,7 +405,8 @@ fun TripHeader(model: AppModel) {
                         Text("By public transport", fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
                     }
                     r != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(Fmt.duration(r.durationSeconds), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+                        val time = tr(Fmt.duration(r.durationSeconds))
+                        Text(time, fontSize = bigTimeSize(time, 44), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                             maxLines = 1, lineHeight = 48.sp)
                         Text("${Fmt.distance(r.distanceMeters)} · arrive ${Fmt.arrival(r.durationSeconds)}", fontSize = 17.sp,
                             fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -553,7 +562,17 @@ fun RouteCharges(route: Route) {
         }
         if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
         // Zones abroad come from the road map: asked once for this route, added when they arrive.
-        val abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) } ?: return@LaunchedEffect
+        // The map servers are often busy: no answer is asked again twice, a little later.
+        var abroad: List<RoadCharge>? = null
+        for (attempt in 0 until 3) {
+            if (attempt > 0) kotlinx.coroutines.delay(20_000L * attempt)
+            val t0 = nowMillis()
+            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) }
+            klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
+                (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers"))
+            if (abroad != null) break
+        }
+        if (abroad == null) return@LaunchedEffect
         val more = abroad.filter { a -> home.none { it.name == a.name } }
         if (more.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + more
     }
