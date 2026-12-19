@@ -74,8 +74,8 @@ actual object Speech {
     }
 
     private fun qual(v: AVSpeechSynthesisVoice) = when (v.quality) {
-        AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityPremium -> 2
-        AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityEnhanced -> 1
+        AVSpeechSynthesisVoiceQualityPremium -> 2
+        AVSpeechSynthesisVoiceQualityEnhanced -> 1
         else -> 0
     }
 
