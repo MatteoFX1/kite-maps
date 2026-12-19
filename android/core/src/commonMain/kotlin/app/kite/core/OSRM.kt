@@ -463,8 +463,9 @@ object Directions {
      * A drive that keeps off the roads tapped away ([avoid], a point on each): the open router's line
      * round them, with turn-by-turn that follows it. Null when there's no way round.
      */
-    suspend fun avoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>): Route? {
-        val line = Valhalla.lineAvoiding(from, to, via, avoid) ?: return null
+    suspend fun avoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>,
+                         avoidHighways: Boolean = false, avoidTolls: Boolean = false): Route? {
+        val line = Valhalla.lineAvoiding(from, to, via, avoid, avoidHighways, avoidTolls) ?: return null
         val found = runCatching { OSRM.match(line, TravelMode.DRIVE) }.getOrNull()
             ?: runCatching { OSRM.routeVia(line, TravelMode.DRIVE, spacing = 500.0, maxVias = 40) }.getOrNull()
             ?: return null

@@ -466,18 +466,29 @@ object Valhalla {
      * tapped on the route to avoid). Just the line: Kite turns it into turn-by-turn with the open
      * router, as for Google's routes. Null when there's no other way or the server didn't answer.
      */
-    suspend fun lineAvoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>): List<LatLng>? {
-        val body = mapOf(
-            "locations" to (listOf(from) + via + listOf(to)).map { mapOf("lat" to it.lat, "lon" to it.lng) },
-            "costing" to "auto",
-            "exclude_locations" to avoid.map { mapOf("lat" to it.lat, "lon" to it.lng) },
-            "directions_options" to mapOf("units" to "kilometers", "narrative" to false),
-        )
+    suspend fun lineAvoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>,
+                             avoidHighways: Boolean = false, avoidTolls: Boolean = false): List<LatLng>? {
+        val body = avoidBody(from, to, via, avoid, avoidHighways, avoidTolls)
         return try {
             val r = Http.post("https://valhalla1.openstreetmap.de/route", Json.write(body).encodeToByteArray(), "application/json",
                 mapOf("User-Agent" to OSRM.userAgent), client)
             if (r.code == 200) parseLine(r.body) else null
         } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+    }
+
+    /** The request for [lineAvoiding]; the Avoid tolls and Avoid motorways settings hold on the way round too. */
+    fun avoidBody(from: LatLng, to: LatLng, via: List<LatLng>, avoid: List<LatLng>, avoidHighways: Boolean, avoidTolls: Boolean): Map<String, Any?> {
+        val auto = buildMap<String, Any?> {
+            if (avoidTolls) put("use_tolls", 0.0)
+            if (avoidHighways) put("use_highways", 0.0)
+        }
+        return buildMap {
+            put("locations", (listOf(from) + via + listOf(to)).map { mapOf("lat" to it.lat, "lon" to it.lng) })
+            put("costing", "auto")
+            if (auto.isNotEmpty()) put("costing_options", mapOf("auto" to auto))
+            put("exclude_locations", avoid.map { mapOf("lat" to it.lat, "lon" to it.lng) })
+            put("directions_options", mapOf("units" to "kilometers", "narrative" to false))
+        }
     }
 
     fun parseLine(data: ByteArray): List<LatLng>? {

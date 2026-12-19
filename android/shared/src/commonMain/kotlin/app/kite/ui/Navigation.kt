@@ -1114,6 +1114,8 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
         val span = max(end - here, 3_000.0)
         scope.launch {
             val r = withContext(Dispatchers.IO) { PlaceSearch.search(query, mid, span, !s.noGoogle) }
+            // Another chip tapped while this one was searching: its answer isn't shown under the new one.
+            if (picked != label) return@launch
             found = r.places.mapNotNull { p ->
                 val at = Geo.project(p.location, line, cum)
                 // Close to the road (a short detour) and still ahead of you.

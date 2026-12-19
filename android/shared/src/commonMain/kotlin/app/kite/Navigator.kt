@@ -1107,7 +1107,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             // when there is one (otherwise the usual route, rather than none at all).
             val first = r?.routes?.firstOrNull()
             if (avoid.isNotEmpty() && first != null && Directions.touches(first.polyline, avoid) && req == rerouteRequest) {
-                runCatching { Directions.avoiding(from, to, stops.map { it.location }, avoid) }.getOrNull()?.let { r = r?.copy(routes = listOf(it)) }
+                runCatching { Directions.avoiding(from, to, stops.map { it.location }, avoid, avoidHighways, avoidTolls) }.getOrNull()?.let { r = r?.copy(routes = listOf(it)) }
             }
             if (stopped || req != rerouteRequest) return@launch
             rerouting = false

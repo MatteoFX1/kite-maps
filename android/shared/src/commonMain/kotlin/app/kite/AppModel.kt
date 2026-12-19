@@ -760,7 +760,7 @@ class AppModel {
         val asked = routesRequest
         avoidBusy = true
         scope.launch {
-            val found = Directions.avoiding(from, to, via, points)
+            val found = Directions.avoiding(from, to, via, points, settings.avoidHighways, settings.avoidTolls)
             avoidBusy = false
             if (directions?.destination?.id != destId || routesRequest != asked) return@launch
             if (found == null) {
