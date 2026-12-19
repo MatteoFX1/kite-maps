@@ -1,5 +1,7 @@
 package app.kite
 
+import android.app.ActivityManager
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -9,6 +11,8 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.Callable
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
@@ -23,8 +27,11 @@ import java.util.zip.GZIPInputStream
  */
 object FirefoxTranslate : TranslateBridge {
     private const val TAG = "KiteTrace"
-    private val ready: Boolean = runCatching { System.loadLibrary("kitetranslate"); true }
-        .onFailure { Log.i(TAG, "translator: engine not in this build ($it)") }.getOrDefault(false)
+    /** The engine is loaded on the first translation, not at launch: most launches never need it. */
+    private val ready: Boolean by lazy {
+        runCatching { System.loadLibrary("kitetranslate"); true }
+            .onFailure { Log.i(TAG, "translator: engine not in this build ($it)") }.getOrDefault(false)
+    }
     private val worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "kite-translate").apply { priority = Thread.MIN_PRIORITY + 1 } }
     private var release: ScheduledFuture<*>? = null
     private val main = Handler(Looper.getMainLooper())
@@ -32,28 +39,57 @@ object FirefoxTranslate : TranslateBridge {
     private var index: Map<String, FirefoxModels.Model>? = null
     private var indexTriedAt = 0L
 
-    /** Two models at most stay loaded (a pair through English needs both): about 70 MB of memory. */
+    /**
+     * A small phone (Android's low-RAM flag, or under 3 GB): one model in memory at a time, a pair
+     * through English done in two steps, and models let go as soon as the reviews are done.
+     */
+    private var small = false
+
+    /** Two models at most stay loaded (a pair through English needs both), one on a small phone. */
     private val loaded = object : LinkedHashMap<String, Long>(4, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>): Boolean =
-            (size > 2).also { if (it) free(eldest.value) }
+            (size > (if (small) 1 else 2)).also { if (it) drop(eldest.value) }
     }
 
-    /** Sets the translator up; false where the engine isn't built in (then reviews show as written). */
-    fun start(filesDir: File): Boolean {
-        if (!ready) return false
-        dir = File(filesDir, "translate").apply { mkdirs() }
+    /** Sets the translator up; false where the engine isn't in this build (then reviews show as written). */
+    fun start(context: Context, built: Boolean): Boolean {
+        if (!built) return false
+        dir = File(context.filesDir, "translate").apply { mkdirs() }
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val info = ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+        small = am?.isLowRamDevice == true || info.totalMem in 1 until 3_000_000_000L
+        if (small) Log.i(TAG, "translator: small phone (${info.totalMem / 1_000_000} MB), one model at a time")
         return true
+    }
+
+    private fun releaseAll() { loaded.values.forEach { drop(it) }; loaded.clear() }
+
+    /**
+     * The engine's matrix library keeps, per thread, a cache of each model's weights keyed by
+     * their memory address, and never clears it. Once a model is let go, a newly loaded one can sit
+     * at the same address and get the old model's weights (gibberish out). So the engine runs on
+     * its own thread, and every time a model is let go that thread is replaced: its cache goes
+     * with it.
+     */
+    private var native: ExecutorService = newNative()
+    private fun newNative(): ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "kite-translate-engine").apply { priority = Thread.MIN_PRIORITY + 1 } }
+    private fun <T> onNative(f: () -> T): T = native.submit(Callable(f)).get()
+    private fun drop(handle: Long) {
+        free(handle)
+        native.shutdown()
+        native = newNative()
     }
 
     override fun translate(texts: List<String>, target: String, done: (List<String>) -> Unit) {
         worker.execute {
-            val out = runCatching { work(texts, target) }
+            val out = runCatching { if (ready) work(texts, target) else texts.map { "" } }
                 .onFailure { Log.w(TAG, "translator: $it") }
                 .getOrElse { texts.map { "" } }
             main.post { done(out) }
-            // Models take memory: let them go once reviews haven't been translated for two minutes.
+            // Models take memory: let them go once reviews haven't been translated for two minutes
+            // (right away on a small phone).
             release?.cancel(false)
-            release = worker.schedule({ loaded.values.forEach { free(it) }; loaded.clear() }, 2, TimeUnit.MINUTES)
+            if (small) releaseAll() else release = worker.schedule({ releaseAll() }, 2, TimeUnit.MINUTES)
         }
     }
 
@@ -64,10 +100,24 @@ object FirefoxTranslate : TranslateBridge {
             val route = FirefoxModels.route(from, target)
             if (route.isEmpty()) continue
             // One language that can't be had (no signal for its model) doesn't hold the others back.
-            val handles = route.mapNotNull { pair -> runCatching { model(pair) }.onFailure { Log.i(TAG, "translator: $pair not available ($it)") }.getOrNull() }
-            if (handles.size != route.size) continue
+            fun get(pair: String) = runCatching { model(pair) }.onFailure { Log.i(TAG, "translator: $pair not available ($it)") }.getOrNull()
             val src = Array(which.size) { texts[which[it]].encodeToByteArray() }
-            val got = if (handles.size == 1) translate(handles[0], src) else pivot(handles[0], handles[1], src)
+            val got: Array<ByteArray>? = if (small) {
+                // One model at a time: into English, let that model go, then out of English.
+                var step: Array<ByteArray>? = src
+                for (pair in route) {
+                    val h = get(pair)
+                    if (h == null) { step = null; break }
+                    step = step?.let { onNative { translate(h, it) } }
+                    if (route.size > 1) releaseAll()
+                }
+                step
+            } else {
+                val handles = route.mapNotNull { get(it) }
+                if (handles.size != route.size) null
+                else if (handles.size == 1) onNative { translate(handles[0], src) } else onNative { pivot(handles[0], handles[1], src) }
+            }
+            if (got == null) continue
             got?.forEachIndexed { i, b -> out[which[i]] = b.decodeToString() }
             Log.i(TAG, "translator: ${which.size} from $from to $target through ${route.joinToString(" + ")}")
         }
@@ -81,7 +131,7 @@ object FirefoxTranslate : TranslateBridge {
         val head = files.model.inputStream().use { s -> ByteArray(256 * 1024).let { it.copyOf(s.read(it).coerceAtLeast(0)) } }
         val (enc, dec) = FirefoxModels.layers(head) ?: (6 to 2)
         val handle = runCatching {
-            load(files.model.path, files.vocab.path, files.targetVocab?.path ?: "", files.shortlist.path, enc, dec)
+            onNative { load(files.model.path, files.vocab.path, files.targetVocab?.path ?: "", files.shortlist.path, enc, dec) }
         }.getOrNull()?.takeIf { it != 0L } ?: return null
         loaded[pair] = handle
         return handle

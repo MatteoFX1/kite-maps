@@ -31,12 +31,15 @@ android {
         defaultConfig.ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // Only Kite's own library: slimt's other targets (its command-line tool, shared builds) aren't needed.
         defaultConfig.externalNativeBuild.cmake { targets += "kitetranslate" }
+        defaultConfig.buildConfigField("boolean", "TRANSLATOR", "true")
         externalNativeBuild {
             cmake {
                 path = file("src/main/cpp/CMakeLists.txt")
                 version = "3.31.6"
             }
         }
+    } else {
+        defaultConfig.buildConfigField("boolean", "TRANSLATOR", "false")
     }
 
     // Release signing comes from CI (KITE_KEYSTORE_PATH / KITE_KEYSTORE_PASSWORD). Without it the
