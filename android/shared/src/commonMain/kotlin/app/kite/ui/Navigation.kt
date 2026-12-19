@@ -279,7 +279,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         TripSheet("Your trip", "Done", { showSteps = false }) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // The things that used to be buttons on the map, out of the way until wanted.
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TripAction(Icons.Filled.Search, "Find on route") { showSteps = false; showAlong = true }
                     TripAction(Icons.Filled.Share, "Share ETA") { ctx.share(etaText()) }
                     TripAction(Icons.Filled.ZoomOutMap, "Overview") { showSteps = false; model.overviewNav() }
@@ -313,10 +313,12 @@ fun TripSheet(title: String, button: String, close: () -> Unit, content: @Compos
 @Composable
 private fun RowScope.TripAction(icon: ImageVector, title: String, onClick: () -> Unit) {
     val dark = LocalDark.current
-    Column(Modifier.weight(1f).heightIn(min = 78.dp).clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).tap(onClick),
+    Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 78.dp).clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).tap(onClick)
+        .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         Icon(icon, null, tint = primaryText, modifier = Modifier.size(26.dp))
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1)
+        // Two lines, all three the same height: "Chercher sur le trajet" was cut to "Chercher sur le".
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
