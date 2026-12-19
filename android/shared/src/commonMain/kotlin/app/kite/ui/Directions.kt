@@ -767,8 +767,9 @@ private fun clock(t: Long) = Fmt.time(t)
 /** The Transit tab: each trip as a row of line chips with its times, the picked one's legs below. */
 @Composable
 fun TransitBody(model: AppModel, state: DirectionsState) {
-    var kind by remember { mutableIntStateOf(if (state.transitTime == null) 0 else if (state.arriveBy) 2 else 1) }
-    var whenAt by remember { mutableLongStateOf(state.transitTime ?: nowMillis()) }
+    // Follows the trip's own setting, so a time set elsewhere (or kept from before) shows picked here.
+    var kind by remember(state.transitTime == null, state.arriveBy) { mutableIntStateOf(if (state.transitTime == null) 0 else if (state.arriveBy) 2 else 1) }
+    var whenAt by remember(state.transitTime) { mutableLongStateOf(state.transitTime ?: nowMillis()) }
     var picking by remember { mutableStateOf(false) }
     if (picking) DateTimePicker(whenAt, { picking = false }) { t ->
         picking = false

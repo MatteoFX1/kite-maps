@@ -24,7 +24,10 @@ object DemoScript {
         // "settings@fr": the step in French (any of Kite's languages), as if the phone were set to it.
         // "map+offline": the step with no signal (requests fail at once and Kite shows itself offline).
         // "long:berlin+gap": the signal drops 90 s in and comes back 2 minutes later (a tunnel or a dead spot).
-        val base = full.substringBefore('@')
+        val whole = full.substringBefore('@')
+        // "+dark" / "+light" can follow any of the others ("map+offline+dark").
+        val theme = when { whole.endsWith("+dark") -> ThemeMode.DARK; whole.endsWith("+light") -> ThemeMode.LIGHT; else -> null }
+        val base = whole.removeSuffix("+dark").removeSuffix("+light")
         val offline = base.endsWith("+offline")
         val gap = base.endsWith("+gap")
         // "reviews+faketr": a stand-in translator that marks each review "[es] …", to see the translated look and
@@ -33,8 +36,8 @@ object DemoScript {
             override fun translate(texts: List<String>, target: String, done: (List<String>) -> Unit) = done(texts.map { "[$target] $it" })
         }
         // "browse+dark": Kite's dark look (the README pictures), Waze off.
-        if (base.endsWith("+dark")) { AppSettings.theme = ThemeMode.DARK; AppSettings.waze = false }
-        val s = base.removeSuffix("+dark").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
+        theme?.let { AppSettings.theme = it; AppSettings.waze = false }
+        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
@@ -412,6 +415,51 @@ object DemoScript {
             "searchfocus" -> {
                 // The search box open with home set and the police heat map on: the legend must hide.
                 st.waze = true; st.wazeHeatmap = true; st.home = home; return
+            }
+            "routestop", "routeavoid" -> {
+                // Reading to Heathrow by way of Windsor (a stop added), or with tolls and motorways avoided.
+                st.avoidTolls = step == "routeavoid"; st.avoidHighways = step == "routeavoid"
+                val to = Place("demo-heathrow", "Heathrow Airport", LatLng(51.4700, -0.4543), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                if (step == "routestop") { delay(4000); model.addStop(Place("demo-windsor", "Windsor Castle", LatLng(51.4839, -0.6044), "demo")) }
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                if (step == "routeavoid") { delay(15000); st.avoidTolls = false; st.avoidHighways = false }
+                return
+            }
+            "transitdepart", "transitarrive" -> {
+                // Trains to London Paddington leaving at, or arriving by, 9:00 tomorrow.
+                val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                model.showTransit(); delay(3000)
+                val day = 86_400_000L
+                val nine = (nowMillis() / day + 1) * day + 9 * 3_600_000L
+                model.setTransitTime(if (step == "transitarrive") 2 else 1, nine)
+                return
+            }
+            "tripsheet", "endtrip", "arrive", "notify" -> {
+                // The Reading test drive with the trip sheet open (Share ETA, Other routes), the end-trip
+                // question, the arrival card at the stadium, or just driving (to look at the notification).
+                val to = Place("demo-stadium", "Select Car Leasing Stadium", LatLng(51.4222, -0.9827), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to); delay(10000)
+                model.startNavigation(); delay(3000)
+                when (step) {
+                    "tripsheet" -> { model.demoSheet = "trip"; drive(model, null, maxSeconds = 40) }
+                    "endtrip" -> { drive(model, null, maxSeconds = 20); model.demoSheet = "end" }
+                    "arrive" -> { drive(model, null, speed0 = 30.0); klog("KiteTrace", "demo: arrived") }
+                    else -> drive(model, null)
+                }
+                return
+            }
+            "parked" -> {
+                // Where you parked: saved here, then opened like a tap on the P button.
+                st.parking = null
+                for (i in 0 until 20) { if (model.userLatLng != null) break; delay(1000) }
+                model.saveParking(); delay(4000)
+                st.parking?.let { model.select(it) }
+                return
             }
             "routechoice", "routepick" -> {
                 // Reading to Heathrow: several ways to go (M4, A4...), to check the route screen shows the

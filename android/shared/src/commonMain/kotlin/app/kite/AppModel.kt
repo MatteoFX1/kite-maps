@@ -151,6 +151,8 @@ class AppModel {
     /** The "My drives" list is open on the Saved page. */
     var showDrives by mutableStateOf(false)
     var showSteps by mutableStateOf(false)
+    /** Test runs only ("-demo tripsheet" / "endtrip"): opens that sheet of the driving screen as if tapped. */
+    var demoSheet by mutableStateOf<String?>(null)
     /** "Start" on a place: begin the drive as soon as its route arrives. */
     var autoStart by mutableStateOf(false)
     /** A drive that was under way when the app last closed, offered again on the home map. */

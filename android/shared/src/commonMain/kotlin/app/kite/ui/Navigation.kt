@@ -86,6 +86,10 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
     var showSteps by remember { mutableStateOf(false) }
     var showAlong by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+    LaunchedEffect(model.demoSheet) {
+        when (model.demoSheet) { "trip" -> showSteps = true; "end" -> confirmEnd = true }
+        model.demoSheet = null
+    }
     // Screenshot run: the end trip question.
     if (DemoScript.step == "endtrip") LaunchedEffect(Unit) { kotlinx.coroutines.delay(4000); confirmEnd = true }
 
