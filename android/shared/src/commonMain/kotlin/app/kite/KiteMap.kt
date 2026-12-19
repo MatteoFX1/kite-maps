@@ -54,6 +54,7 @@ class KiteMap(private val model: AppModel) {
     private var building: Job? = null
     private val scope get() = model.scope
     private var styleReady = false
+    private var attachedBefore = false
     /** Kite's map has drawn once since launch: until then a calm cover shows instead of a black screen. */
     var drawn by mutableStateOf(false); private set
     private var movedToUser = false
@@ -183,6 +184,11 @@ class KiteMap(private val model: AppModel) {
 
     /** The map on screen has started (or come back): keep a handle to it for the camera and the style. */
     fun attach(state: MapState, mapScope: CoroutineScope) {
+        // A new map on screen after another (Android made the screen again when the phone's language
+        // changed mid-drive): it loads the style as it is now, with the route and everything drawn since,
+        // not the copy from launch. Otherwise the route line was missing and the map stood still.
+        style?.let { st -> if (attachedBefore) baseStyle = BaseStyle.Json(st.json()) }
+        attachedBefore = true
         val m = MapHandle(state, mapScope)
         frames = mapScope
         map = m
