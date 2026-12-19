@@ -18,7 +18,9 @@ if [ "${1:-release}" = "sim" ]; then
 else
   # Only the real iPhone's half is built. Before, the simulator's half was built too (optimised,
   # about 20 minutes) and then never used: Kite.ipa and TestFlight only ever hold the iPhone half.
-  ./gradlew --no-daemon -PnoAndroid :shared:linkReleaseFrameworkIosArm64
+  # The optimised link is the build's biggest job: at the usual 4 GB it ran out of memory on GitHub's
+  # Mac runners (29354e7). 5 GB leaves the runner about 2 GB for everything else.
+  ./gradlew --no-daemon -PnoAndroid "-Dorg.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8" :shared:linkReleaseFrameworkIosArm64
   OUT=$PWD/shared/build/bin/iosArm64/releaseFramework
   # The crash-report symbols go along when the build made them (TestFlight shows readable crashes).
   SYMS=(); [ -d "$OUT/KiteShared.framework.dSYM" ] && SYMS=(-debug-symbols "$OUT/KiteShared.framework.dSYM")

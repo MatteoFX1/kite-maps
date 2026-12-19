@@ -19,6 +19,9 @@ import kotlin.math.ceil
 object WazeCameras {
     /** Set by the app: Waze's cameras are only asked for while Waze is switched on in Settings. */
     @Volatile var enabled = false
+    /** The app's own say, asked before every request: "Use Kite without Google" switched on mid-download stops it. */
+    @Volatile var allowed: () -> Boolean = { true }
+    private val on: Boolean get() = enabled && allowed()
 
     private var store: WazeCameraStore? = null
     private val storeLock = KLock()
@@ -168,8 +171,10 @@ object WazeCameras {
      * Null when Waze couldn't be asked and nothing is known; empty when it's switched off.
      */
     suspend fun along(line: List<LatLng>): List<RoadCamera>? {
-        if (!enabled || line.size < 2) return emptyList()
+        if (!on || line.size < 2) return emptyList()
         return withContext(Dispatchers.IO) {
+            // Spain's own camera list joins Waze's (see OfficialCameras): read it first when the route is there.
+            runCatching { OfficialCameras.ensure(line) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             val ok = load(tileIds(line).take(maxRouteTiles), line[0])
             val found = shared.known(line)
             if (ok || found.isNotEmpty()) found else null
@@ -184,7 +189,7 @@ object WazeCameras {
      * Stops when [going] says the route is no longer the one being driven.
      */
     suspend fun loadRest(line: List<LatLng>, step: Int = 300, going: () -> Boolean = { true }, each: suspend () -> Unit) {
-        if (!enabled || line.size < 2) return
+        if (!on || line.size < 2) return
         var lots = withContext(Dispatchers.Default) { tileIds(line) }.drop(maxRouteTiles).chunked(step)
         var round = 0
         while (lots.isNotEmpty() && round < 5) {
@@ -192,24 +197,28 @@ object WazeCameras {
             for (lot in lots) {
                 var ok = false
                 var tries = 0
-                while (going()) {
+                while (going() && on) {
                     ok = withContext(Dispatchers.IO) { load(lot, line[0]) }
                     if (ok || ++tries > (if (round == 0) 3 else 0)) break
                     kotlinx.coroutines.delay(30_000)
                 }
-                if (!going()) return
+                if (!going() || !on) return
                 if (ok) each() else missed.add(lot)
             }
             lots = missed
             round++
             if (lots.isNotEmpty()) kotlinx.coroutines.delay(60_000)
+            if (!going() || !on) return
         }
     }
 
     /** Asks for the pieces covering what the map shows, when zoomed in enough. True when new ones came. */
     suspend fun load(south: Double, west: Double, north: Double, east: Double): Boolean {
-        if (!enabled) return false
+        if (!on) return false
         return withContext(Dispatchers.IO) {
+            val before = OfficialCameras.known().size
+            runCatching { OfficialCameras.ensure(south, west, north, east) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            if (OfficialCameras.known().size != before) shared.bump()
             val ids = shared.stale(tileIds(south, west, north, east))
             if (ids.isEmpty()) false else load(ids, LatLng((south + north) / 2, (west + east) / 2))
         }
@@ -217,6 +226,7 @@ object WazeCameras {
 
     /** True when every piece asked for is now known (or already was). */
     suspend fun load(ids: List<Int>, near: LatLng): Boolean {
+        if (!on) return false
         val want = shared.stale(ids)
         if (want.isEmpty()) return true
         val got = try {
@@ -321,8 +331,12 @@ class WazeCameraStore(private val file: String? = defaultFile) {
         Disk.write(f, text.encodeToByteArray())
     }
 
-    /** Every Waze camera on the phone. */
-    fun known(): List<RoadCamera> = lock.locked { loaded().values.flatMap { it.cameras } }
+    /** Every Waze camera on the phone, with the official lists' (Spain's) for the phone's own store. */
+    fun known(): List<RoadCamera> = lock.locked { loaded().values.flatMap { it.cameras } } +
+        (if (file != null && file == defaultFile) OfficialCameras.known() else emptyList())
+
+    /** The map draws again (an official list just came in). */
+    fun bump() { lock.locked { changes++ } }
 
     /** Those within [meters] of a route. */
     fun known(line: List<LatLng>, meters: Double = 150.0): List<RoadCamera> {

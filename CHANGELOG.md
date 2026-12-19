@@ -3,6 +3,33 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.9.0 (iPhone and Android)
+
+Kite works abroad now, not just in the UK.
+
+- **Five new languages:** Spanish, French, German, Italian and Portuguese. Kite follows your
+  phone's language (or the language you pick for Kite in your phone's settings), for the
+  screens and for the voice. English stays the default.
+- **Cameras and police everywhere:** warnings work the same in every country, including
+  Germany, France and Switzerland. Spain's official fixed cameras (from the DGT) are added.
+- **Google treats you as a local:** searches, places and routes ask Google for the country
+  you're in, not the UK.
+- **Google reviews are back:** a place shows its star bars and top reviews in Kite's own look.
+  "See all reviews on Google" opens Google's page inside Kite.
+- **Speed limits abroad:** where the map says a road has its country's legal limit (like the
+  UK's national speed limit), Kite shows the number. German autobahns with no limit show the
+  real no-limit sign. Kite still never guesses a limit the map doesn't give.
+- **Tolls and vignettes:** routes in France, Italy, Spain and other toll countries say which
+  toll roads they use. Countries with no booths (Ireland, Norway, parts of the US) get a note
+  to pay online. Austria, Switzerland, Czechia, Slovakia, Hungary, Slovenia and others say a
+  vignette is needed, with the official place to buy it.
+- **Clean air zones and Italy's ZTL:** routes warn about low emission zones across Europe and
+  Italy's limited traffic zones (big fines for driving in).
+- **US traffic cameras:** live road cameras from Caltrans (California) and New York City.
+- The police heat map already covered other countries; its wording no longer says UK only.
+- **Copyright notice:** Kite now carries "Kite Maps © 2026 MatteoFX1" in Settings › About ›
+  Credits and licences, the README and a new NOTICE file. Copies must keep it and stay open source.
+
 ## 0.8.14 (iPhone and Android)
 
 - **Camera and police warnings you can see from the corner of your eye:** when a speed

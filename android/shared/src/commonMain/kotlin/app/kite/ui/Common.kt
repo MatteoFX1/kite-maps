@@ -236,7 +236,8 @@ fun KiteDock(model: AppModel, modifier: Modifier = Modifier, showing: Boolean = 
                 // Tabs you're not on in a softer grey, so the one you're on stands out.
                 val c = if (on) Vela.accentText(dark) else if (dark) Color(0xFF7B8798) else Color(0xFF9AA5B4)
                 Column(
-                    Modifier.size(72.dp, 60.dp).clip(CircleShape).clickable {
+                    // At least 72 wide, wider for a long word ("Einstellungen") so it isn't cut off.
+                    Modifier.height(60.dp).widthIn(min = 72.dp).clip(CircleShape).clickable {
                         if (tab != model.tab && model.tab == AppTab.SETTINGS) model.reloadRoutes()
                         // Settings tapped again from inside a settings page: back to the main list.
                         if (tab == model.tab && tab == AppTab.SETTINGS) model.settingsHome++
@@ -246,7 +247,7 @@ fun KiteDock(model: AppModel, modifier: Modifier = Modifier, showing: Boolean = 
                 ) {
                     Icon(icon, null, tint = c, modifier = Modifier.size(24.dp))
                     Text(title, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, color = c,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.padding(horizontal = 8.dp))
                 }
             }
             item(AppTab.MAP, Icons.Filled.Map, "Map")
@@ -292,7 +293,7 @@ fun PoliceRiskChip(score: Int, label: String = "Police risk") {
     Row(Modifier.height(36.dp).clip(CircleShape).background(PoliceRiskColors.color(level)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Shield, null, tint = fg, modifier = Modifier.size(17.dp))
-        Text("$label: ${level.word()}", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(app.kite.core.tr(label) + ": " + app.kite.core.tr(level.word()), color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -330,11 +331,11 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Carry on to", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark))
                 Text(trip.destination.name + "?", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, lineHeight = 26.sp)
+                    overflow = TextOverflow.Ellipsis, lineHeight = 26.sp, name = true)
                 if (trip.stops.isNotEmpty()) Text("via ${trip.stops.joinToString(", ") { it.name }}", fontSize = 15.sp, color = Vela.muted(dark),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = "Not now" }, onClick = onClose)
+            CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = app.kite.core.tr("Not now") }, onClick = onClose)
         }
         Row(Modifier.fillMaxWidth().height(60.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = onGo),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
@@ -417,7 +418,7 @@ fun CompassNeedle(heading: Double, onClick: () -> Unit) {
 fun MapLookButton(look: MapLook, heading: Double = 0.0, size: Dp = 52.dp, onClick: () -> Unit) {
     val gray = secondaryText
     Box(Modifier.size(size).glass(CircleShape).clickable(onClick = onClick)
-        .semantics { contentDescription = "Map view: ${look.title}" }, contentAlignment = Alignment.Center) {
+        .semantics { contentDescription = app.kite.core.tr("Map view: ${look.title}") }, contentAlignment = Alignment.Center) {
         when (look) {
             MapLook.TILTED, MapLook.FLAT -> Text(if (look == MapLook.TILTED) "3D" else "2D", fontSize = (size.value * 0.34f).sp,
                 fontWeight = FontWeight.Black, color = primaryText)
@@ -479,13 +480,14 @@ fun Shortcuts(model: AppModel, done: () -> Unit) {
 /** A simple row with an icon and text, for lists in panels. */
 @Composable
 fun IconRow(icon: ImageVector, text: String, sub: String? = null, trailing: String? = null, height: Dp = 52.dp,
-            onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+            name: Boolean = false, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = height).combinedClickable(onClick = onClick, onLongClick = onLongClick)
         .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Icon(icon, null, tint = secondaryText, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(text, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, fontSize = KType.caption, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A place's name and address, or what you typed, stay as they are ("Next" the shop isn't "Siguiente").
+            Text(text, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = name)
+            if (sub != null) Text(sub, fontSize = KType.caption, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = name)
         }
         if (trailing != null) Text(trailing, fontSize = KType.caption, color = secondaryText)
     }

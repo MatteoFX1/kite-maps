@@ -173,6 +173,30 @@ class StepFillTests {
             out?.map { it.instruction })
     }
 
+    @Test fun aStepOntoARoadThatOnlyTouchesTheLineIsLeftOut() {
+        // Munich to Venice avoiding tolls: Google's line stays on the SS12 over the Brenner, while the open router
+        // merges onto the A22 where it runs beside it for a few hundred metres, then goes its own way.
+        val total = Geo.length(line)
+        // Beside it for 1.5 km past the merge, then off on its own.
+        val a = Geo.point(line, 3500.0)
+        val b = Geo.point(line, 5000.0)
+        val off = LatLng((a.lat + b.lat) / 2, a.lng + 0.01)
+        val own = Route(mode = TravelMode.DRIVE, polyline = listOf(line[0], a, off, b, line[1]), distanceMeters = total, typicalSeconds = 300.0,
+            trafficSeconds = null, summary = null, maneuvers = mutableListOf(
+                step(ManeuverType.DEPART, "Drive along Brennerstraße", 0.0, road = "Brennerstraße"),
+                step(ManeuverType.TURN_LEFT, "Turn left onto Via Brennero", 1000.0, road = "Via Brennero"),
+                step(ManeuverType.RAMP_LEFT, "Take the slip road", 1840.0),
+                step(ManeuverType.MERGE, "Merge onto Brennerautobahn - Autostrada del Brennero", 2000.0, road = "Brennerautobahn - Autostrada del Brennero"),
+                step(ManeuverType.TURN_LEFT, "Turn left onto Station Road", 5400.0, road = "Station Road"),
+                step(ManeuverType.ARRIVE, "You have arrived", total)), source = "osm")
+        val google = listOf(step(ManeuverType.STRAIGHT, "Head south on Brennerstraße", 0.0), step(ManeuverType.TURN_LEFT, "Turn left onto Via Brennero", 1005.0),
+            step(ManeuverType.ROUNDABOUT, "At the roundabout, take the 2nd exit", 4200.0, exit = 2),
+            step(ManeuverType.TURN_LEFT, "Turn left onto Station Rd", 5390.0), step(ManeuverType.ARRIVE, "You have arrived", total))
+        val out = StepMerge.adoptPiecewise(listOf(own), google, line)
+        assertEquals(listOf("Drive along Brennerstraße", "Turn left onto Via Brennero", "At the roundabout, take the 2nd exit", "Turn left onto Station Road", "You have arrived"),
+            out?.map { it.instruction })
+    }
+
     /** A wiggly line about [km] long heading north-east from Southampton, a point every [step] metres or so. */
     private fun longLine(km: Double, step: Double = 25.0): List<LatLng> {
         val n = (km * 1000 / step).toInt()

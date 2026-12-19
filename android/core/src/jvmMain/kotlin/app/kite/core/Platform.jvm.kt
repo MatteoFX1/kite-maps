@@ -44,3 +44,6 @@ actual fun zlibInflate(data: ByteArray, offset: Int, length: Int, size: Int): By
 actual fun foldAccents(s: String): String = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
 actual fun systemLanguage(): String = Locale.getDefault().language
+
+// Android sets the default locale to the per-app language (Settings > Apps > Kite > Language) when Kite starts.
+actual fun appLanguage(): String = Locale.getDefault().language

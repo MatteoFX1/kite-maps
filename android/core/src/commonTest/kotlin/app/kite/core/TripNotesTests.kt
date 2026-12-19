@@ -34,4 +34,19 @@ class TripNotesTests {
         assertEquals(listOf("Blackwall Tunnel"),
             RoadCharges.on(listOf(LatLng(51.5100, -0.0040), LatLng(51.5045, -0.0019), LatLng(51.4990, 0.0010))).map { it.name })
     }
+
+    @Test fun manhattanCongestionPricing() {
+        // JFK to Times Square ends inside the zone; a drive up the West Side Highway past it doesn't.
+        val toTimesSquare = listOf(LatLng(40.7440, -73.9600), LatLng(40.7470, -73.9750), LatLng(40.7580, -73.9855))
+        kotlin.test.assertTrue(RoadCharges.on(toTimesSquare).any { it.name == "Manhattan congestion pricing" })
+        val westSide = listOf(LatLng(40.7200, -74.0135), LatLng(40.7500, -74.0080), LatLng(40.7700, -73.9950))
+        kotlin.test.assertTrue(RoadCharges.on(westSide).none { it.name == "Manhattan congestion pricing" })
+    }
+
+    @Test fun channelTunnelNotTheFerry() {
+        val tunnel = listOf(LatLng(51.0940, 1.1520), LatLng(50.9220, 1.7800))
+        kotlin.test.assertTrue(RoadCharges.on(tunnel).any { it.name == "Channel Tunnel" })
+        val ferry = listOf(LatLng(51.1250, 1.3300), LatLng(50.9650, 1.8600))
+        kotlin.test.assertTrue(RoadCharges.on(ferry).none { it.name == "Channel Tunnel" })
+    }
 }

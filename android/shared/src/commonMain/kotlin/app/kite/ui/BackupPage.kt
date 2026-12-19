@@ -71,7 +71,9 @@ object PlaceImporter {
                 ?: hits.firstOrNull()?.takeIf { id == null && Place.fold(it.name) == Place.fold(row.name) }
             if (hit != null) return hit.copy(distanceMeters = null)
         }
-        val spot = row.url?.let { MapLinks.resolve(it) } as? MapLinks.Target.Spot ?: return null
+        // With "Use Kite without Google" on, a Takeout link (google.com/maps?cid=…) isn't followed to Google:
+        // only a link that holds its own coordinates counts.
+        val spot = row.url?.let { MapLinks.resolve(it, offline = AppSettings.noGoogle) } as? MapLinks.Target.Spot ?: return null
         return row.place(spot.at)
     }
 

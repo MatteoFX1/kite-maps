@@ -153,10 +153,13 @@ object SpokenText {
         "Gr" to "Grove", "Tce" to "Terrace", "Terr" to "Terrace", "Rdbt" to "roundabout", "Rbt" to "roundabout",
         "Jct" to "junction", "Brg" to "Bridge", "Hl" to "Hill", "Nr" to "near", "Ctr" to "Centre", "Ind Est" to "Industrial Estate",
         "So'ton" to "Southampton", "Soton" to "Southampton", "Pompey" to "Portsmouth",
-    ).map { (short, long) -> Regex("(?<![\\p{L}'])" + Regex.escape(short) + "(?![\\p{L}'])") to long }
+    ).map { (short, long) -> Regex("(?<![\\p{L}'])" + Regex.escape(short) + "(?![\\p{L}'])(?:\\.(?= \\p{L}))?") to long }
 
     fun forVoice(text: String): String {
         var s = text
+        // English road words only for the English voice: in Spain "Av." is "Avenida", and a French or
+        // Spanish voice already knows its own short forms.
+        if (I18n.lang != "en") return s
         for ((re, long) in words) s = s.replace(re, Regex.escapeReplacement(long))
         s = s.replace(Regex("(?<=\\p{Lu}[\\p{L}']{1,30} )St(?![\\p{L}'])(?! \\p{Lu})"), "Street")
         s = s.replace(Regex("(?<![\\p{L}'])St\\.?(?= \\p{Lu})"), "Saint")
@@ -283,7 +286,7 @@ class RouteTracker(val route: Route) {
         val along = cum[best.seg] + best.t * (cum[best.seg + 1] - cum[best.seg])
         val a0 = line[best.seg]
         val b0 = line[best.seg + 1]
-        val snapped = LatLng(a0.lat + (b0.lat - a0.lat) * best.t, a0.lng + (b0.lng - a0.lng) * best.t)
+        val snapped = LatLng(a0.lat + (b0.lat - a0.lat) * best.t, Geo.wrapLng(a0.lng + Geo.dLng(b0.lng, a0.lng) * best.t))
         val limit = max(40.0, min(accuracy, 60.0) + 25)
         offCount = if (best.dist > limit * 2) offCount + 2 else if (best.dist > limit) offCount + 1 else 0
         val routeBearing = Geo.bearing(a0, b0)
@@ -309,9 +312,9 @@ class RouteTracker(val route: Route) {
         for (i in from..to) {
             val a = line[i]
             val b = line[i + 1]
-            val ax = (a.lng - p.lng) * k
+            val ax = Geo.dLng(a.lng, p.lng) * k
             val ay = (a.lat - p.lat) * 110_540
-            val bx = (b.lng - p.lng) * k
+            val bx = Geo.dLng(b.lng, p.lng) * k
             val by = (b.lat - p.lat) * 110_540
             val dx = bx - ax
             val dy = by - ay
@@ -463,18 +466,29 @@ object Valhalla {
      * tapped on the route to avoid). Just the line: Kite turns it into turn-by-turn with the open
      * router, as for Google's routes. Null when there's no other way or the server didn't answer.
      */
-    suspend fun lineAvoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>): List<LatLng>? {
-        val body = mapOf(
-            "locations" to (listOf(from) + via + listOf(to)).map { mapOf("lat" to it.lat, "lon" to it.lng) },
-            "costing" to "auto",
-            "exclude_locations" to avoid.map { mapOf("lat" to it.lat, "lon" to it.lng) },
-            "directions_options" to mapOf("units" to "kilometers", "narrative" to false),
-        )
+    suspend fun lineAvoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>,
+                             avoidHighways: Boolean = false, avoidTolls: Boolean = false): List<LatLng>? {
+        val body = avoidBody(from, to, via, avoid, avoidHighways, avoidTolls)
         return try {
             val r = Http.post("https://valhalla1.openstreetmap.de/route", Json.write(body).encodeToByteArray(), "application/json",
                 mapOf("User-Agent" to OSRM.userAgent), client)
             if (r.code == 200) parseLine(r.body) else null
         } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+    }
+
+    /** The request for [lineAvoiding]; the Avoid tolls and Avoid motorways settings hold on the way round too. */
+    fun avoidBody(from: LatLng, to: LatLng, via: List<LatLng>, avoid: List<LatLng>, avoidHighways: Boolean, avoidTolls: Boolean): Map<String, Any?> {
+        val auto = buildMap<String, Any?> {
+            if (avoidTolls) put("use_tolls", 0.0)
+            if (avoidHighways) put("use_highways", 0.0)
+        }
+        return buildMap {
+            put("locations", (listOf(from) + via + listOf(to)).map { mapOf("lat" to it.lat, "lon" to it.lng) })
+            put("costing", "auto")
+            if (auto.isNotEmpty()) put("costing_options", mapOf("auto" to auto))
+            put("exclude_locations", avoid.map { mapOf("lat" to it.lat, "lon" to it.lng) })
+            put("directions_options", mapOf("units" to "kilometers", "narrative" to false))
+        }
     }
 
     fun parseLine(data: ByteArray): List<LatLng>? {
@@ -507,6 +521,29 @@ object Valhalla {
         }
         return names
     }
+
+    /**
+     * Whether [line] drives a motorway or a toll road anywhere (at least 200 m of it), the roads a
+     * motorway vignette is for. Null when the server didn't answer.
+     */
+    suspend fun usesMotorwayOrToll(line: List<LatLng>): Boolean? {
+        if (line.size < 2) return false
+        val cum = Geo.cumulative(line)
+        val total = cum.last()
+        var start = 0.0
+        while (start < total) {
+            val end = min(total, start + 25_000)
+            val data = fetch(thin(Geo.slice(line, start, end, cum)), listOf("edge.toll", "edge.road_class", "edge.length")) ?: return null
+            if (motorwayOrTollMeters(data) >= 200) return true
+            start = end
+        }
+        return false
+    }
+
+    fun motorwayOrTollMeters(data: ByteArray): Double =
+        (Json.obj(data)?.get("edges").asMaps() ?: emptyList())
+            .filter { it["toll"] == true || it["road_class"] == "motorway" }
+            .sumOf { (it["length"].num() ?: 0.0) * 1000 }
 
     /** Each run of toll roads in a matcher answer, by its first name (or "A toll road"). */
     fun parseTolls(data: ByteArray): List<String> {
@@ -546,9 +583,17 @@ object Valhalla {
     fun parseHere(data: ByteArray, at: LatLng): Here? {
         val e = Json.obj(data)?.get("edges").asMaps()?.lastOrNull() ?: return null
         val names = e["names"].asList()?.mapNotNull { it as? String }?.filter { it.isNotEmpty() } ?: emptyList()
-        val raw = e["speed_limit"].num()
-        val kmh = Overpass.britishLimit(raw?.takeIf { it in 1.0..200.0 }, at)
+        val kmh = limitOf(e["speed_limit"], at)
         return Here(names.firstOrNull { !refPattern.matches(it) }, names.firstOrNull { refPattern.matches(it) }, kmh)
+    }
+
+    /**
+     * An edge's `speed_limit` in km/h: a number, or "unlimited" for a road with no limit (Valhalla's
+     * word for OSM's maxspeed=none, a German Autobahn), which becomes [Overpass.NO_LIMIT].
+     */
+    fun limitOf(v: Any?, at: LatLng): Double? {
+        if (v == "unlimited") return Overpass.NO_LIMIT
+        return Overpass.britishLimit(v.num()?.takeIf { it in 1.0..200.0 }, at)
     }
 
     /** Limit changes along the matched roads, the roads themselves, and their length. */
@@ -561,8 +606,7 @@ object Valhalla {
         var along = 0.0
         var carried: Pair<Double, Set<String>>? = null
         for (e in edges) {
-            val raw = e["speed_limit"].num()
-            val mapped = Overpass.britishLimit(raw?.takeIf { it in 1.0..200.0 }, shape.firstOrNull() ?: LatLng(0.0, 0.0))
+            val mapped = limitOf(e["speed_limit"], shape.firstOrNull() ?: LatLng(0.0, 0.0))
             val names = (e["names"].asList()?.mapNotNull { it as? String } ?: emptyList()).toSet()
             val c = carried
             if (mapped != null && names.isNotEmpty()) carried = mapped to names

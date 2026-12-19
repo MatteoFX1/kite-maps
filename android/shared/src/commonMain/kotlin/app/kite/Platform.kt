@@ -61,7 +61,7 @@ expect fun haptic(long: Boolean = false)
 expect fun keepScreenOn(on: Boolean)
 
 /** The phone's own parts (the iPhone keyboard, the clock at the top) in Kite's light or dark look. */
-expect fun matchSystemLook(dark: Boolean)
+expect fun matchSystemLook(dark: Boolean?)
 
 /**
  * Whether [url] is a kind of link Kite hands on: a web page, a phone number, an email or a map
@@ -78,6 +78,8 @@ const val MAX_PICKED_FILE_BYTES = 25_000_000
 expect object Phone {
     /** Opens a link in whatever app handles it (browser, dialer, another maps app). */
     fun open(url: String)
+    /** Opens a web page in a browser window on top of Kite (Safari's on iPhone, a Custom Tab on Android), so Kite stays a swipe away. */
+    fun openInApp(url: String)
     fun share(text: String)
     /** Shares a file Kite made (the diagnostics report). */
     fun shareFile(path: String, mime: String, title: String)

@@ -42,6 +42,29 @@ actual object Phone {
         }
     }
 
+    actual fun openInApp(url: String) {
+        if (!url.startsWith("https://")) return open(url)
+        runCatching {
+            // A Custom Tab: the browser's page slides up over Kite. Asking for one takes just this
+            // extra (no library needed); a browser that doesn't do them opens the page normally.
+            val extras = android.os.Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).putExtras(extras)
+            // Sent to the browser itself: a link like google.com/maps would otherwise be taken by the
+            // Google Maps app, which leaves Kite (and asks to sign in) instead of showing the page.
+            browserPackage()?.let { i.setPackage(it) }
+            if (AndroidHost.activity == null) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
+        }.onFailure { open(url) }
+    }
+
+    /** The phone's default browser, or the first one, or null to let Android choose. */
+    private fun browserPackage(): String? = runCatching {
+        val probe = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val pm = ctx.packageManager
+        pm.resolveActivity(probe, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.takeIf { it != "android" }
+            ?: pm.queryIntentActivities(probe, 0).firstOrNull()?.activityInfo?.packageName
+    }.getOrNull()
+
     actual fun share(text: String) {
         runCatching {
             ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)
@@ -126,7 +149,9 @@ actual object LocalFormat {
     actual fun time(epochMillis: Long): String = android.text.format.DateFormat.getTimeFormat(AndroidHost.app).format(Date(epochMillis))
     actual fun dateTime(epochMillis: Long): String =
         java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(Date(epochMillis))
-    actual fun count(n: Int): String = java.text.NumberFormat.getIntegerInstance().format(n)
+    // The phone's grouping but always 0-9 digits, even on a phone set to Arabic (Kite's text is never Arabic).
+    actual fun count(n: Int): String = java.text.NumberFormat.getIntegerInstance(
+        java.util.Locale.Builder().setLocale(java.util.Locale.getDefault()).setUnicodeLocaleKeyword("nu", "latn").build()).format(n)
     actual val amPm: List<String> get() = java.text.DateFormatSymbols.getInstance().amPmStrings.toList()
     actual val is24Hour: Boolean get() = android.text.format.DateFormat.is24HourFormat(AndroidHost.app)
 }

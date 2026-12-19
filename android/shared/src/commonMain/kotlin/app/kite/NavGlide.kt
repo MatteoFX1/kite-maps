@@ -22,6 +22,14 @@ class NavGlide {
     var map: MapHandle? = null
     /** The map screen's own scope, whose frame clock paces the glide (one step per screen frame). */
     var frames: CoroutineScope? = null
+        set(v) {
+            if (v === field) return
+            field = v
+            // A new map screen (Android made the screen again, e.g. the phone's language changed mid-drive):
+            // the loop ran in the old screen's scope, which has ended. Start it again in this one, or the
+            // camera stood still and the route line went with the old screen.
+            if (running) { loop?.cancel(); running = false; start() }
+        }
     private var loop: Job? = null
     /** The map's height in dp. */
     var heightDp = 800f

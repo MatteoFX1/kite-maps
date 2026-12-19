@@ -369,7 +369,9 @@ class Style(base: Map<String, Any?>) {
         val m = map ?: return false
         val h = m.style.sources[s.id] as? GeoJsonSourceHandle ?: return false
         val w = h.asMutable ?: return false
-        return runCatching { w.setData(GeoJsonData.JsonString(Json.write(s.json["data"]))); true }.getOrDefault(false)
+        val text = Json.write(s.json["data"])
+        if (text.length > 500_000) app.kite.klog("KiteTrace", "map data: ${s.id} ${text.length / 1000} KB")
+        return runCatching { w.setData(GeoJsonData.JsonString(text)); true }.getOrDefault(false)
     }
 
     internal fun liveProperty(l: Layer, p: PropertyValue<*>) {

@@ -388,8 +388,11 @@ object OfflineMaps {
         if (found.isNotEmpty()) { withContext(Dispatchers.Default) { Disk.write(cameraFile(a.id), encodeCameras(found.values.toList())) }; loadCameras() }
         if (!AppSettings.wazeCamerasOn) return
         WazeCameras.enabled = true
+        WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         val ids = WazeCameras.tileIds(a.south, a.west, a.north, a.east, most = 3_000)
         for (part in ids.chunked(300)) {
+            // "Use Kite without Google" switched on during the download: Waze (Google's) isn't asked again.
+            if (!AppSettings.wazeCamerasOn) break
             val want = WazeCameras.shared.stale(part)
             if (want.isEmpty()) continue
             runCatching { withContext(Dispatchers.Default) { WazeCameras.load(part, a.center) } }

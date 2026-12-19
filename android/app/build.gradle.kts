@@ -6,7 +6,7 @@ plugins {
 }
 
 // The same version numbers as the iPhone app. CI can pass -PappVersionName=0.7.6.
-val kiteVersion = (project.findProperty("appVersionName") as String?) ?: "0.8.14"
+val kiteVersion = (project.findProperty("appVersionName") as String?) ?: "0.9.0"
 // 0.7.6 -> 706: always goes up with the version, so F-Droid sees every release as an update.
 val kiteCode = kiteVersion.split(".").map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 } * 10000) + (it.getOrElse(1) { 0 } * 100) + it.getOrElse(2) { 0 } }
 
@@ -21,6 +21,25 @@ android {
         versionCode = kiteCode
         versionName = kiteVersion
         vectorDrawables { useSupportLibrary = true }
+    }
+
+    // The review translator's engine (slimt + CLD2, git submodules under android/third_party).
+    // A checkout without the submodules still builds: the app then shows reviews as written.
+    if (rootProject.file("third_party/slimt/CMakeLists.txt").exists() && rootProject.file("third_party/cld2/public").exists()) {
+        ndkVersion = "28.0.13004108"
+        // The ABIs the map's own engine ships for; 32-bit x86 has no map, so no translator either.
+        defaultConfig.ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // Only Kite's own library: slimt's other targets (its command-line tool, shared builds) aren't needed.
+        defaultConfig.externalNativeBuild.cmake { targets += "kitetranslate" }
+        defaultConfig.buildConfigField("boolean", "TRANSLATOR", "true")
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.31.6"
+            }
+        }
+    } else {
+        defaultConfig.buildConfigField("boolean", "TRANSLATOR", "false")
     }
 
     // Release signing comes from CI (KITE_KEYSTORE_PATH / KITE_KEYSTORE_PASSWORD). Without it the

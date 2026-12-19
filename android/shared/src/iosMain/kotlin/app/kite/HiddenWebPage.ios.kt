@@ -10,7 +10,7 @@ import platform.WebKit.*
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
 
-actual class HiddenWebPage actual constructor(url: String, startScript: String, onLoaded: () -> Unit, onFailed: () -> Unit) {
+actual class HiddenWebPage actual constructor(url: String, startScript: String, onLoaded: () -> Unit, onFailed: () -> Unit, desktop: Boolean) {
     private var web: WKWebView? = null
     private var loaded = false
 
@@ -30,9 +30,11 @@ actual class HiddenWebPage actual constructor(url: String, startScript: String, 
 
     init {
         val config = WKWebViewConfiguration()
-        config.userContentController.addUserScript(
+        if (startScript.isNotEmpty()) config.userContentController.addUserScript(
             WKUserScript(startScript, WKUserScriptInjectionTime.WKUserScriptInjectionTimeAtDocumentStart, true))
-        val w = WKWebView(CGRectMake(0.0, 0.0, 400.0, 800.0), config)
+        // A desktop page needs a desktop-wide view: the page sizes itself to the view, not the name it's given.
+        val w = if (desktop) WKWebView(CGRectMake(0.0, 0.0, 1200.0, 1000.0), config) else WKWebView(CGRectMake(0.0, 0.0, 400.0, 800.0), config)
+        if (desktop) w.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
         w.navigationDelegate = nav
         // Behind everything, so the page runs like a real one (reCAPTCHA's check needs its scripts
         // to keep running) without ever being seen or touched.

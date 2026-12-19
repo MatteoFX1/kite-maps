@@ -57,8 +57,18 @@ class CameraTests {
     @Test fun maxspeed() {
         assertEquals(50.0, Overpass.maxspeedKmh("50"))
         assertEquals(48.28, Overpass.maxspeedKmh("30 mph")!!, 0.01)
-        assertNull(Overpass.maxspeedKmh("DE:urban"))
-        assertNull(Overpass.maxspeedKmh("none"))
+        assertEquals(50.0, Overpass.maxspeedKmh("DE:urban"))
+        assertEquals(100.0, Overpass.maxspeedKmh("DE:rural"))
+        assertEquals(30.0, Overpass.maxspeedKmh("DE:zone30"))
+        assertEquals(30.0, Overpass.maxspeedKmh("FR:zone:30"))
+        assertEquals(130.0, Overpass.maxspeedKmh("IT:motorway"))
+        assertNull(Overpass.maxspeedKmh("FR:rural"))   // 80 or 90 by department: no single number
+        assertNull(Overpass.maxspeedKmh("ES:urban"))   // 30 or 50 by lanes
+        assertNull(Overpass.maxspeedKmh("XX:whatever"))
+        assertEquals(Overpass.NO_LIMIT, Overpass.maxspeedKmh("none"))
+        assertEquals(50.0, Overpass.wayLimitKmh(mapOf("highway" to "residential", "maxspeed:type" to "DE:urban")))
+        assertEquals(70.0, Overpass.wayLimitKmh(mapOf("maxspeed" to "70", "source:maxspeed" to "DE:rural")))
+        assertNull(Overpass.wayLimitKmh(mapOf("highway" to "residential")))
     }
 
     @Test fun speedLimitsAlongRoute() {

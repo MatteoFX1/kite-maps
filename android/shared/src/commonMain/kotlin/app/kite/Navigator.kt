@@ -357,7 +357,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         // place (or by it on the way to a stop) before looping round to its way in.
         // And only once every stop is done: a round trip starts right by its own destination.
         val nearPin = p.remainingMeters < 400 && stops.isEmpty()
-        if (loc.speedKnown && loc.speed < 1 && (p.remainingMeters < 150 || toPin < 150)) {
+        // Stopped by the pin counts only once every stop is done and the drive is under way: a round trip
+        // (Home via school) starts right by its own pin, and waiting there isn't arriving.
+        if (loc.speedKnown && loc.speed < 1 && stops.isEmpty() && (p.remainingMeters < 150 || (toPin < 150 && p.alongMeters > 300))) {
             if (stoppedNearEnd == null) stoppedNearEnd = loc.timeMillis
         } else stoppedNearEnd = null
         val offRoad = p.offsetMeters > 20 || p.remainingMeters < 40 || (toPin < 60 && nearPin)
@@ -500,7 +502,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val line = route.polyline; val id = route.id
         val speed = s.speedCameras; val plate = s.plateCameras
         // Waze's map of cameras too, whether or not live road alerts are on.
-        WazeCameras.enabled = s.wazeCamerasOn
+        WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         val red = s.redLightCameras
         fun wanted(c: RoadCamera) = c.kind != RoadCamera.Kind.RED_LIGHT || red
         fullRoadData = false
@@ -569,10 +571,12 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             // OpenStreetMap never answered: Waze's cameras, read in the meantime, still show.
             val found = result ?: run {
                 if (route.id == id) useKnown()
-                WazeCameras.loadRest(line, going = { route.id == id && !fullRoadData }) { useKnown() }
+                WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() }
                 return@launch
             }
             if (route.id != id) return@launch
+            klog("KiteTrace", "road data along route: ${found.ways.size} roads, ${found.ways.count { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }} with no limit, " +
+                "${found.cameras.size} cameras, ${found.missed} stretches unanswered")
             fullRoadData = true
             routeCameras = onOurSide(CameraAlerts.project(found.cameras.filter(::wanted), line))
             if (!matchedLimits) setLimits(Overpass.speedLimits(found.ways, line))
@@ -580,8 +584,18 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             routeSignals = found.signals
             routeCrossings = found.crossings
             camerasTick++
+            // Spain's official cameras, with Waze on or off (with it on, Waze's list below holds them too).
+            if (speed && !WazeCameras.enabled) {
+                val official = withContext(Dispatchers.IO) { OfficialCameras.along(line) }
+                if (official.isNotEmpty() && route.id == id) {
+                    routeCameras = onOurSide(withContext(Dispatchers.Default) {
+                        CameraAlerts.project(WazeCameras.merge(found.cameras, official).filter(::wanted), line)
+                    })
+                    camerasTick++
+                }
+            }
             // A long drive: Waze's cameras past the first couple of hundred miles come in as you go.
-            WazeCameras.loadRest(line, going = { route.id == id }) {
+            WazeCameras.loadRest(line, going = { !stopped && route.id == id }) {
                 val all = withContext(Dispatchers.Default) {
                     CameraAlerts.project(WazeCameras.merge(found.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
                 }
@@ -615,9 +629,11 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             if (m >= meters[i] && m - meters[i] < 200 && routeCameras[j].camera.kind == cam.kind) spokenCameras.add(routeCameras[j].camera.id)
         }
         val ahead = meters[i] - p.alongMeters
-        val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i])) else null
+        val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i]))?.takeIf { it < Overpass.NO_LIMIT_FROM } else null
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
+        // Test drives: which camera (Spain's official ones have ids from OfficialCameras.ID_BASE down).
+        if (DemoScript.active) klog("KiteTrace", "camera due id=${cam.id} ${cam.kind} limit=$limit")
         // The same posted limit, not the same figure (a camera's own 70 mph and the road's mapped 70 can differ
         // by a fraction of a km/h), so a row of M3 cameras was said 10 times in 9 minutes.
         val repeatRun = since(cameraSpokenAt) < 150 && limit?.let { Fmt.spokenSpeed(it) } == cameraSpokenLimit?.let { Fmt.spokenSpeed(it) }
@@ -772,7 +788,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         }
         val i = inside ?: return
         val z = zones[i]
-        val limit = z.kmh ?: route.speedLimit(at)
+        val limit = (z.kmh ?: route.speedLimit(at))?.takeIf { it < Overpass.NO_LIMIT_FROM }
         if (zoneEntry == null) {
             // Rerouted inside a check and still on its road: the same check, carried on quietly
             // with the average so far (every metre driven in it, the reroute included).
@@ -933,9 +949,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val minutes = max(1, (saving / 60).roundToInt())
         // What else changes, so it's an easy call: longer or shorter, and any pay-later charge it adds.
         val clean = AppSettings.cleanCar
-        val had = (RoadCharges.on(remainingLine) + CleanAirZones.on(remainingLine, clean)).map { it.name }.toSet()
+        val had = (RoadCharges.on(remainingLine) + CleanAirZones.on(remainingLine, clean) + EuroZones.on(remainingLine)).map { it.name }.toSet()
         // Named with the price where Kite knows it: "Dartford Crossing £3.50".
-        val charges = (RoadCharges.on(fresh.polyline) + CleanAirZones.on(fresh.polyline, clean)).filter { it.name !in had }
+        val charges = (RoadCharges.on(fresh.polyline) + CleanAirZones.on(fresh.polyline, clean) + EuroZones.on(fresh.polyline)).filter { it.name !in had }
         fun label(c: RoadCharge) = c.name + (c.price?.let { " $it" } ?: "")
         val offer = FasterOffer(minutes, fresh.summary, now() + FASTER_WAIT_MS, fresh.distanceMeters - remainingMeters,
             charges.map(::label), charges.filter { it.zone }.map(::label).toSet())
@@ -1091,7 +1107,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             // when there is one (otherwise the usual route, rather than none at all).
             val first = r?.routes?.firstOrNull()
             if (avoid.isNotEmpty() && first != null && Directions.touches(first.polyline, avoid) && req == rerouteRequest) {
-                runCatching { Directions.avoiding(from, to, stops.map { it.location }, avoid) }.getOrNull()?.let { r = r?.copy(routes = listOf(it)) }
+                runCatching { Directions.avoiding(from, to, stops.map { it.location }, avoid, avoidHighways, avoidTolls) }.getOrNull()?.let { r = r?.copy(routes = listOf(it)) }
             }
             if (stopped || req != rerouteRequest) return@launch
             rerouting = false

@@ -20,7 +20,31 @@ object DemoScript {
     var kite: KiteMap? = null
     val active get() = step != null
 
-    fun start(model: AppModel, s: String) {
+    fun start(model: AppModel, full: String) {
+        // "settings@fr": the step in French (any of Kite's languages), as if the phone were set to it.
+        // "map+offline": the step with no signal (requests fail at once and Kite shows itself offline).
+        // "long:berlin+gap": the signal drops 90 s in and comes back 2 minutes later (a tunnel or a dead spot).
+        val whole = full.substringBefore('@')
+        // "+dark" / "+light" can follow any of the others ("map+offline+dark").
+        val theme = when { whole.endsWith("+dark") -> ThemeMode.DARK; whole.endsWith("+light") -> ThemeMode.LIGHT; else -> null }
+        val base = whole.removeSuffix("+dark").removeSuffix("+light")
+        val offline = base.endsWith("+offline")
+        val gap = base.endsWith("+gap")
+        // "reviews+faketr": a stand-in translator that marks each review "[es] …", to see the translated look and
+        // "Show original" where the phone's own translator can't run (the iPhone simulator has none).
+        if (base.endsWith("+faketr")) PhoneTranslate.bridge = object : TranslateBridge {
+            override fun translate(texts: List<String>, target: String, done: (List<String>) -> Unit) = done(texts.map { "[$target] $it" })
+        }
+        // "browse+dark": Kite's dark look (the README pictures), Waze off.
+        theme?.let { AppSettings.theme = it; AppSettings.waze = false }
+        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
+        app.kite.core.Http.demoOffline = offline
+        if (offline) Connectivity.online = false
+        if (gap) model.scope.launch {
+            delay(90_000); app.kite.core.Http.demoOffline = true; Connectivity.online = false; klog("KiteTrace", "demo: signal gone")
+            delay(120_000); app.kite.core.Http.demoOffline = false; Connectivity.online = true; klog("KiteTrace", "demo: signal back")
+        }
+        full.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let { I18n.lang = it }
         step = s
         Voice.silent = true
         // A drive left over from the last screenshot run isn't one to offer again.
@@ -92,7 +116,8 @@ object DemoScript {
      * alerts on, ":dark" dark theme, ":sat" satellite map, ":flat" the same speed the whole way,
      * ":fast" about 15% over the limit (to see the camera warnings turn red).
      */
-    private class TestDrive(val start: LatLng, val to: Place, val mode: TravelMode = TravelMode.DRIVE)
+    /** [heading]: start already moving that way (degrees), so a motorway start isn't matched to the other side. */
+    private class TestDrive(val start: LatLng, val to: Place, val mode: TravelMode = TravelMode.DRIVE, val heading: Double? = null)
 
     private val longDrives = mapOf(
         // Southampton (St Denys) to Heathrow: town, M27/M3/M25 junctions, motorway merges.
@@ -119,6 +144,33 @@ object DemoScript {
         "walk" to TestDrive(LatLng(50.9077, -1.4134), Place("demo-bargate", "Bargate", LatLng(50.9030, -1.4043), "demo"), TravelMode.WALK),
         // By bike: Southampton Common to Woolston over the Itchen Bridge.
         "bike" to TestDrive(LatLng(50.9300, -1.4100), Place("demo-woolston", "Woolston", LatLng(50.8990, -1.3780), "demo"), TravelMode.BIKE),
+        // Abroad (0.9.0): a drive across each big city, from the edge into the middle.
+        "paris" to TestDrive(LatLng(48.8205, 2.3601), Place("demo-louvre", "Musée du Louvre", LatLng(48.8606, 2.3376), "demo")),
+        "berlin" to TestDrive(LatLng(52.5096, 13.2760), Place("demo-alex", "Alexanderplatz", LatLng(52.5219, 13.4132), "demo")),
+        "madrid" to TestDrive(LatLng(40.4722, -3.5786), Place("demo-sol", "Puerta del Sol", LatLng(40.4169, -3.7035), "demo")),
+        "rome" to TestDrive(LatLng(41.8007, 12.2462), Place("demo-colosseo", "Colosseo", LatLng(41.8902, 12.4922), "demo")),
+        "vienna" to TestDrive(LatLng(48.1206, 16.5623), Place("demo-stephansdom", "Stephansdom", LatLng(48.2085, 16.3721), "demo")),
+        // Through the Tauern tunnel on the A10: the vignette and the tunnel's own toll on top.
+        "tauern" to TestDrive(LatLng(47.7700, 13.0700), Place("demo-villach", "Villach", LatLng(46.6140, 13.8460), "demo")),
+        "la" to TestDrive(LatLng(33.9416, -118.4085), Place("demo-griffith", "Griffith Observatory", LatLng(34.1184, -118.3004), "demo")),
+        // Out of Madrid on the A-6, past Spain's official camera at km 16.7.
+        "madrida6" to TestDrive(LatLng(40.4351, -3.7190), Place("demo-lasrozas", "Las Rozas", LatLng(40.4930, -3.8740), "demo")),
+        "barcelona" to TestDrive(LatLng(41.2974, 2.0833), Place("demo-sagrada", "Sagrada Família", LatLng(41.4036, 2.1744), "demo")),
+        "lisbon" to TestDrive(LatLng(38.7742, -9.1342), Place("demo-belem", "Torre de Belém", LatLng(38.6916, -9.2160), "demo")),
+        "zurich" to TestDrive(LatLng(47.4502, 8.5618), Place("demo-zhbf", "Zürich HB", LatLng(47.3779, 8.5403), "demo")),
+        "nyc" to TestDrive(LatLng(40.6413, -73.7781), Place("demo-timessq", "Times Square", LatLng(40.7580, -73.9855), "demo")),
+        // Across borders: Munich to Venice (Austria's vignette, Italy's tolls), and London to Rome.
+        "munichvenice" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo")),
+        // Clean air and ZTL zones on the route sheet (start outside, end inside), and a no-limit Autobahn.
+        "versailles" to TestDrive(LatLng(48.8049, 2.1204), Place("demo-louvre", "Musée du Louvre", LatLng(48.8606, 2.3376), "demo")),
+        "monza" to TestDrive(LatLng(45.5845, 9.2744), Place("demo-duomo", "Duomo di Milano", LatLng(45.4642, 9.1900), "demo")),
+        "potsdam" to TestDrive(LatLng(52.3906, 13.0645), Place("demo-alex", "Alexanderplatz", LatLng(52.5219, 13.4132), "demo")),
+        "munichnuremberg" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-nbghbf", "Nürnberg Hbf", LatLng(49.4456, 11.0827), "demo")),
+        // Starts on the A9 north of Munich, on a stretch mapped maxspeed=none.
+        "a9" to TestDrive(LatLng(48.38300, 11.59718), Place("demo-ingolstadtnord", "Ingolstadt-Nord", LatLng(48.8044, 11.4295), "demo"), heading = 0.0),
+        // On the SS12 just south of the Brenner Pass, on to Venice avoiding tolls (the open router's A22 runs close by).
+        "brenner" to TestDrive(LatLng(46.99987, 11.50311), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo"), heading = 210.0),
+        "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
     )
 
     private suspend fun longDrive(model: AppModel, what: String) {
@@ -126,13 +178,14 @@ object DemoScript {
         val flags = what.split(":").drop(1).toSet()
         val d = longDrives[name] ?: run { klog("KiteTrace", "no test drive called $name"); return }
         val st = AppSettings
-        st.units = if ("km" in flags) UnitsMode.METRIC else UnitsMode.YARDS
+        st.units = if ("km" in flags) UnitsMode.METRIC else if ("auto" in flags) UnitsMode.AUTO else UnitsMode.YARDS
         st.theme = if ("dark" in flags) ThemeMode.DARK else ThemeMode.LIGHT
         st.satellite = "sat" in flags
         st.waze = "waze" in flags
+        st.avoidTolls = "notolls" in flags
         limitShare = if ("fast" in flags) 1.15 else 0.95
         LocationService.simulating = true
-        LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+        LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, if (d.heading != null) 25.0 else 0.0, d.heading ?: 0.0, 0.0, nowMillis()))
         center(model, d.start.lat, d.start.lng, 15.0)
         delay(3000)
         model.select(d.to); delay(2000)
@@ -143,6 +196,8 @@ object DemoScript {
         val r = model.directions?.route
         klog("KiteTrace", "test drive $what (${d.mode}): ${r?.let { "${(it.distanceMeters / 1000).toInt()} km, ${(it.durationSeconds / 60).toInt()} min, ${it.maneuvers.size} steps" } ?: "no route: ${model.directions?.errors}"}")
         if (r == null) return
+        // "card": stay on the route sheet, opened full, for a picture of its notes (zones, tolls).
+        if ("card" in flags) { model.detent = SheetDetent.FULL; return }
         delay(2000)
         model.startNavigation(); delay(3000)
         val t0 = nowMillis()
@@ -151,6 +206,60 @@ object DemoScript {
         drive(model, if ("off" in flags) 0.5 else null, speed0 = flat, maxSeconds = 5 * 3600,
             realistic = d.mode == TravelMode.DRIVE && "flat" !in flags)
         klog("KiteTrace", "test drive $what took ${(nowMillis() - t0) / 60_000} min")
+    }
+
+    /**
+     * Driving with no route along a test drive's roads: "cruisedrive:paris:km:60" finds the route as a
+     * test drive does, closes the sheet, then moves the car along that line (there and back) for 60
+     * minutes at about the limit, so the driving view, camera warnings and limits run without a route.
+     */
+    private suspend fun cruiseDrive(model: AppModel, what: String) {
+        val parts = what.split(":")
+        val name = parts[0]
+        val minutes = parts.drop(1).firstNotNullOfOrNull { it.toIntOrNull() } ?: 60
+        val d = longDrives[name] ?: run { klog("KiteTrace", "no test drive called $name"); return }
+        val st = AppSettings
+        st.units = if ("km" in parts) UnitsMode.METRIC else UnitsMode.AUTO
+        st.waze = false
+        st.autoDrive = true
+        LocationService.simulating = true
+        LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+        center(model, d.start.lat, d.start.lng, 15.0)
+        delay(3000)
+        model.select(d.to); delay(2000)
+        model.openDirections(d.to)
+        for (i in 0 until 60) { if (model.directions?.route != null) break; delay(1000) }
+        val r = model.directions?.route ?: run { klog("KiteTrace", "cruise drive $name: no route"); return }
+        // Limits along the line, as navigation would load them (the route sheet doesn't).
+        val limits = Valhalla.speedLimits(r.polyline)?.limits ?: emptyList()
+        klog("KiteTrace", "cruise drive $name: ${(r.distanceMeters / 1000).toInt()} km, ${limits.size} limits, for $minutes min")
+        model.closeDirections(); model.closePlace(); delay(1000)
+        val line = r.polyline
+        val cum = Geo.cumulative(line)
+        val back = line.reversed(); val cumBack = Geo.cumulative(back)
+        fun limitAt(m: Double, forward: Boolean): Double? {
+            val at = if (forward) m else cum.last() - m
+            return limits.lastOrNull { it.startMeters <= at }?.kmh
+        }
+        val t0 = nowMillis()
+        var forward = true
+        var laps = 0
+        while (nowMillis() - t0 < minutes * 60_000L) {
+            val l = if (forward) line else back
+            val k = if (forward) cum else cumBack
+            var along = 0.0
+            while (along < k.last() - 10 && nowMillis() - t0 < minutes * 60_000L) {
+                val speed = ((limitAt(along, forward) ?: 50.0) / 3.6 * 0.95).coerceIn(5.0, 33.0)
+                val here = Geo.point(l, along, k)
+                val course = Geo.bearing(here, Geo.point(l, along + 15, k))
+                LocationService.inject(Fix(here.lat, here.lng, 5.0, speed, course, 0.0, nowMillis()))
+                along += speed
+                delay(1000)
+            }
+            forward = !forward; laps++
+            klog("KiteTrace", "cruise drive $name: lap $laps done at ${(nowMillis() - t0) / 60_000} min, cruising ${model.cruise != null}")
+        }
+        klog("KiteTrace", "cruise drive $name finished after ${(nowMillis() - t0) / 60_000} min")
     }
 
     /** How fast a careful driver goes here: the limit (or the route's average), slower into turns and roundabouts. */
@@ -194,6 +303,8 @@ object DemoScript {
         val st = AppSettings
         delay(6000)
         if (step.startsWith("long:")) { longDrive(model, step.removePrefix("long:")); return }
+        if (step.startsWith("card:")) { longDrive(model, step.removePrefix("card:") + ":card"); return }
+        if (step.startsWith("cruisedrive:")) { cruiseDrive(model, step.removePrefix("cruisedrive:")); return }
         when (step) {
             "browse", "icons" -> return
             "browse3d", "browse2d" -> {
@@ -238,7 +349,7 @@ object DemoScript {
                 }
                 model.tab = AppTab.SAVED; model.showDrives = true; return
             }
-            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
+            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "transit" -> {
                 // Reading to London Paddington: trains.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")
@@ -305,6 +416,51 @@ object DemoScript {
                 // The search box open with home set and the police heat map on: the legend must hide.
                 st.waze = true; st.wazeHeatmap = true; st.home = home; return
             }
+            "routestop", "routeavoid" -> {
+                // Reading to Heathrow by way of Windsor (a stop added), or with tolls and motorways avoided.
+                st.avoidTolls = step == "routeavoid"; st.avoidHighways = step == "routeavoid"
+                val to = Place("demo-heathrow", "Heathrow Airport", LatLng(51.4700, -0.4543), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                if (step == "routestop") { delay(4000); model.addStop(Place("demo-windsor", "Windsor Castle", LatLng(51.4839, -0.6044), "demo")) }
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                if (step == "routeavoid") { delay(15000); st.avoidTolls = false; st.avoidHighways = false }
+                return
+            }
+            "transitdepart", "transitarrive" -> {
+                // Trains to London Paddington leaving at, or arriving by, 9:00 tomorrow.
+                val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                model.showTransit(); delay(3000)
+                val day = 86_400_000L
+                val nine = (nowMillis() / day + 1) * day + 9 * 3_600_000L
+                model.setTransitTime(if (step == "transitarrive") 2 else 1, nine)
+                return
+            }
+            "tripsheet", "endtrip", "arrive", "notify" -> {
+                // The Reading test drive with the trip sheet open (Share ETA, Other routes), the end-trip
+                // question, the arrival card at the stadium, or just driving (to look at the notification).
+                val to = Place("demo-stadium", "Select Car Leasing Stadium", LatLng(51.4222, -0.9827), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to); delay(10000)
+                model.startNavigation(); delay(3000)
+                when (step) {
+                    "tripsheet" -> { model.demoSheet = "trip"; drive(model, null, maxSeconds = 40) }
+                    "endtrip" -> { drive(model, null, maxSeconds = 20); model.demoSheet = "end" }
+                    "arrive" -> { drive(model, null, speed0 = 30.0); klog("KiteTrace", "demo: arrived") }
+                    else -> drive(model, null)
+                }
+                return
+            }
+            "parked" -> {
+                // Where you parked: saved here, then opened like a tap on the P button.
+                st.parking = null
+                for (i in 0 until 20) { if (model.userLatLng != null) break; delay(1000) }
+                model.saveParking(); delay(4000)
+                st.parking?.let { model.select(it) }
+                return
+            }
             "routechoice", "routepick" -> {
                 // Reading to Heathrow: several ways to go (M4, A4...), to check the route screen shows the
                 // picked one in teal and the others grey; "routepick" then picks the second one.
@@ -316,6 +472,74 @@ object DemoScript {
                 return
             }
             "locationoff" -> return
+            "nextshop" -> {
+                // A shop whose name is also a word Kite translates ("Next"): its card keeps the name (0.9.0).
+                val at = LatLng(51.4553, -0.9718)
+                LocationService.simulating = true
+                LocationService.inject(Fix(at.lat, at.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, at.lat, at.lng, 16.0)
+                delay(2000)
+                model.search("Next clothing store Reading")
+                for (i in 0 until 20) { if (model.visibleResults.isNotEmpty()) break; delay(1000) }
+                klog("KiteTrace", "nextshop: results ${model.visibleResults.take(5).joinToString { it.name }}")
+                val p = model.visibleResults.firstOrNull { it.name.startsWith("Next") } ?: model.visibleResults.firstOrNull()
+                    ?: run { klog("KiteTrace", "nextshop: no place found"); return }
+                klog("KiteTrace", "nextshop: ${p.name}")
+                model.select(p)
+                return
+            }
+            "reviews", "reviewslondon", "reviewsmadrid", "reviewsberlin" -> {
+                // A real, busy place (0.9.0): its reviews tab, read off Google's page. The others are for reviews
+                // in other languages (translated on the phone).
+                val (at, query) = when (step) {
+                    "reviewslondon" -> LatLng(51.5136, -0.1365) to "Dishoom Carnaby London"
+                    "reviewsmadrid" -> LatLng(40.4153, -3.7074) to "Mercado de San Miguel Madrid"
+                    "reviewsberlin" -> LatLng(52.5096, 13.3759) to "Curry 36 Berlin"
+                    else -> LatLng(48.8606, 2.3376) to "Angelina Paris rue de Rivoli"
+                }
+                LocationService.simulating = true
+                LocationService.inject(Fix(at.lat, at.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, at.lat, at.lng, 15.0)
+                delay(2000)
+                model.search(query)
+                for (i in 0 until 20) { if (model.visibleResults.isNotEmpty()) break; delay(1000) }
+                val p = model.visibleResults.firstOrNull() ?: run { klog("KiteTrace", "reviews: no place found"); return }
+                model.select(p)
+                model.showReviews = p.id
+                model.detent = SheetDetent.FULL
+                for (i in 0 until 30) { if (ReviewsWeb.cached(p.featureId ?: "") != null) break; delay(1000) }
+                val r = ReviewsWeb.cached(p.featureId ?: "")
+                klog("KiteTrace", "reviews: ${p.name}: ${r?.reviews?.size ?: 0} reviews, stars ${r?.stars}")
+                r?.reviews?.take(10)?.forEach { klog("KiteTrace", "review: ${it.text.take(90).replace('\n', ' ')}") }
+                return
+            }
+            "trtest" -> {
+                // The phone's translator on reviews in four languages: English goes straight to Kite's language,
+                // the others through English. Each line in the log is "from > to".
+                val samples = listOf(
+                    "The food was delicious and the staff were very friendly. We will definitely come back.",
+                    "La comida estaba buenísima y el personal fue muy amable. Volveremos sin duda.",
+                    "Le service était un peu lent, mais les desserts étaient incroyables. Je recommande la tarte au citron.",
+                    "Das Essen war lecker, aber es war sehr laut und wir mussten lange auf einen Tisch warten.",
+                    "Ottima pizza e prezzi onesti. Il personale è stato gentilissimo 😊",
+                )
+                val got = PhoneTranslate.translate(samples)
+                samples.forEachIndexed { i, t -> klog("KiteTrace", "trtest: ${t.take(40)} > ${got[i] ?: "(as written)"}") }
+                return
+            }
+            "abroadroute" -> {
+                // Munich to Venice before pressing Go: Austria's vignette and Italy's tolls on the route sheet.
+                LocationService.simulating = true
+                LocationService.inject(Fix(48.1374, 11.5755, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, 48.1374, 11.5755, 12.0)
+                delay(2000)
+                val to = Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                model.detent = SheetDetent.FULL
+                return
+            }
             "cruise" -> {
                 // Driving with no route: along the A33 (Mountbatten Way, Southampton) at about 38 mph,
                 // so the driving view starts by itself and the car glides low on the screen.

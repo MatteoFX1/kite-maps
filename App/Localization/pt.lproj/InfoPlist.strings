@@ -1,0 +1,4 @@
+"NSLocationWhenInUseUsageDescription" = "O Kite mostra onde está no mapa, encontra locais perto de si e guia-o curva a curva.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "O Kite continua a guiá-lo com o ecrã desligado durante a navegação.";
+"NSMicrophoneUsageDescription" = "O Kite ouve quando toca no microfone para pesquisar por voz.";
+"NSSpeechRecognitionUsageDescription" = "O Kite transforma o que diz numa pesquisa.";

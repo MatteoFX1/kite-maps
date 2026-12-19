@@ -21,7 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import app.kite.ui.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,7 +104,7 @@ fun LiveCamPhoto(state: LiveCamPhotoState, modifier: Modifier = Modifier, corner
                 if (showsAge) Box(Modifier.align(Alignment.TopStart).padding(8.dp)) { PhotoAgePill(state.taken) }
             }
             // The small route tile: its "In 10 mi" badge sits at the bottom, so just the icon, up out of its way.
-            state.failed && !showsAge -> Icon(Icons.Filled.VideocamOff, "No photo right now", tint = Color.White.copy(alpha = 0.7f),
+            state.failed && !showsAge -> Icon(Icons.Filled.VideocamOff, app.kite.core.tr("No photo right now"), tint = Color.White.copy(alpha = 0.7f),
                 modifier = Modifier.size(24.dp).offset(y = (-10).dp))
             state.failed -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.VideocamOff, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(26.dp))
@@ -146,16 +146,16 @@ fun LiveCamCard(model: AppModel, cam: LiveCam) {
                     Icon(if (cam.source.isRoad) Icons.Filled.Videocam else Icons.Filled.Landscape, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(cam.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(cam.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, name = true)
                     if (cam.detail.isNotEmpty()) Text(cam.detail, fontSize = KType.footnote, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Icon(Icons.Filled.Close, "Close", tint = secondaryText,
+                Icon(Icons.Filled.Close, app.kite.core.tr("Close"), tint = secondaryText,
                     modifier = Modifier.size(30.dp).clip(CircleShape).background(Vela.chip(dark)).tap { model.liveCam = null }.padding(6.dp))
             }
             Box {
                 LiveCamPhoto(state, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).tap { if (state.bitmap != null) fullScreen = true },
                     retry = { scope.launch { state.load(cam, force = true) } })
-                if (state.bitmap != null) Icon(Icons.Filled.OpenInFull, "Full screen", tint = Color.White,
+                if (state.bitmap != null) Icon(Icons.Filled.OpenInFull, app.kite.core.tr("Full screen"), tint = Color.White,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(7.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -170,7 +170,7 @@ fun LiveCamCard(model: AppModel, cam: LiveCam) {
                 }
                 val spin = rememberInfiniteTransition(label = "spin").animateFloat(0f, 360f,
                     infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Restart), label = "spin")
-                Icon(Icons.Filled.Refresh, "Refresh photo", tint = primaryText,
+                Icon(Icons.Filled.Refresh, app.kite.core.tr("Refresh photo"), tint = primaryText,
                     modifier = Modifier.size(34.dp).clip(CircleShape).background(Vela.chip(dark))
                         .tap { scope.launch { state.load(cam, force = true) } }.padding(8.dp).rotate(if (state.refreshing) spin.value else 0f))
             }
@@ -219,13 +219,13 @@ fun LiveCamFullScreen(cam: LiveCam, state: LiveCamPhotoState, close: () -> Unit)
             }
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(cam.name, color = Color.White, fontSize = KType.headline, fontWeight = FontWeight.SemiBold)
+                    Text(cam.name, color = Color.White, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, name = true)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PhotoAgePill(state.taken)
                         Text(cam.source.credit, color = Color.White.copy(alpha = 0.7f), fontSize = KType.caption2)
                     }
                 }
-                Icon(Icons.Filled.Close, "Close", tint = Color.White,
+                Icon(Icons.Filled.Close, app.kite.core.tr("Close"), tint = Color.White,
                     modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)).tap(close).padding(9.dp))
             }
         }
@@ -243,6 +243,7 @@ fun RouteLiveCams(model: AppModel, route: Route) {
     val webcams = s.showsWebcams
     LaunchedEffect(route.id, webcams) {
         LiveCamStore.ensureLoaded()
+        LiveCamStore.ensureUs(route.polyline.lastOrNull())
         if (webcams) LiveCamStore.loadWindyRoute(route.id, route.polyline)
     }
     val version = LiveCamStore.version
@@ -286,6 +287,6 @@ private fun RouteCamThumb(item: LiveCams.OnRoute, open: () -> Unit) {
                 modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
                     .padding(horizontal = 7.dp, vertical = 3.dp))
         }
-        Text(item.cam.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.cam.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
     }
 }

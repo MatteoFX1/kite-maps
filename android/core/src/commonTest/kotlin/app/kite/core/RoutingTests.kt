@@ -251,6 +251,7 @@ class RoutingTests {
         assertEquals("Take the exit toward Stoneham Way.", v("Take the exit toward Stoneham Wy."))
         assertEquals("Slight left onto the ramp to Southampton", v("Slight left onto the ramp to So'ton"))
         assertEquals("Turn right onto Burgess Road", v("Turn right onto Burgess Rd"))
+        assertEquals("Turn right onto Avenue d'Italie", v("Turn right onto Av. d'Italie"))
         assertEquals("Turn left onto Princes Street.", v("Turn left onto Princes St."))
         assertEquals("Turn left onto Saint Mary's Road", v("Turn left onto St Mary's Rd"))
         assertEquals("At Saint Mary's Roundabout, take the 2nd exit", v("At St Mary's Roundabout, take the 2nd exit"))
@@ -323,5 +324,13 @@ class RoutingTests {
         val steps = OSRM.parse(json.toByteArray(), TravelMode.DRIVE).first().maneuvers
         assertTrue(steps.any { it.instruction == "At the roundabout, take the 1st exit onto M27" })
         assertTrue(steps.any { it.instruction == "Exit the roundabout onto M27" })
+    }
+
+    /** OSRM marks an unrestricted Autobahn {"none": true}: that's the no-limit sign, not a blank. */
+    @Test fun osrmNoLimitIsNoLimit() {
+        val legs = listOf(mapOf("annotation" to mapOf("maxspeed" to listOf(
+            mapOf("speed" to 120, "unit" to "km/h"), mapOf("none" to true), mapOf("unknown" to true)))))
+        val l = OSRM.speedLimits(legs, doubleArrayOf(0.0, 100.0, 200.0))
+        kotlin.test.assertEquals(listOf(120.0, Overpass.NO_LIMIT, null), l.map { it.kmh })
     }
 }

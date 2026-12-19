@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import app.kite.ui.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,7 +115,9 @@ private suspend fun runDiagnostics(model: AppModel, includeMap: Boolean, progres
         progress(name, result != null)
         lines += "$name: " + (result?.let(describe) ?: "FAILED") + ", $ms ms"
     }
-    timed("Waze live map", { Waze.alerts(51.49, -0.15, 51.53, -0.08) }) { "${it.size} reports" }
+    // Waze belongs to Google: with "Use Kite without Google" on, it isn't asked here either.
+    if (s.noGoogle) lines += "Waze live map: skipped (Kite without Google)"
+    else timed("Waze live map", { Waze.alerts(51.49, -0.15, 51.53, -0.08) }) { "${it.size} reports" }
     timed("Speed cameras (OpenStreetMap)", { Overpass.cameras(51.49, -0.15, 51.53, -0.08, speed = true, plate = true) }) { "${it.size} cameras" }
 
     return withContext(Dispatchers.IO) {

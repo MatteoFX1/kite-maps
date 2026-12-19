@@ -46,7 +46,11 @@ object ClosingCheck {
 }
 
 /** A charge on the way that has no barrier to remind you: you pay online afterwards, or get a fine. */
-data class RoadCharge(val name: String, val note: String, val zone: Boolean = false, val price: String? = null)
+data class RoadCharge(val name: String, val note: String, val zone: Boolean = false, val price: String? = null,
+    /** A pass to buy for a country's motorways ([name] is the country), not a charge for one road. */
+    val vignette: Boolean = false,
+    /** An Italian-style limited traffic zone (ZTL): cameras fine cars without a permit. */
+    val ztl: Boolean = false)
 
 /**
  * Britain's pay-later road charges. A short fixed list, not looked up live: each is a spot in the
@@ -55,6 +59,8 @@ data class RoadCharge(val name: String, val note: String, val zone: Boolean = fa
  * Prices only where they're set by law and rarely change (the Dart Charge went up once in 11 years);
  * the others move every year, so for those the point is only that you know to pay.
  */
+const val AUSTRIA_SECTION_TOLL = "Extra toll on top of the vignette: pay at the booth."
+
 object RoadCharges {
     private class Crossing(val name: String, val note: String, val at: List<LatLng>, val radius: Double, val price: String? = null)
 
@@ -66,7 +72,38 @@ object RoadCharges {
         Crossing("Tyne Tunnels", "No barriers. Pay online by midnight the day after.", listOf(LatLng(54.9877, -1.4859)), 300.0),
         Crossing("Blackwall Tunnel", "No barriers. Charged 6 am to 10 pm. Pay online afterwards.", listOf(LatLng(51.5044, -0.0031)), 250.0),
         Crossing("Silvertown Tunnel", "No barriers. Charged 6 am to 10 pm. Pay online afterwards.", listOf(LatLng(51.5047, 0.0081)), 250.0),
+        // Mid-Channel on the tunnel's line (Folkestone to Coquelles), far from the Dover-Calais ferries.
+        Crossing("Channel Tunnel", "A car train (Le Shuttle): book a crossing before you go at eurotunnel.com.", listOf(LatLng(51.008, 1.466)), 4_000.0),
+        // Austria's special-toll stretches: the vignette doesn't cover them. Each spot is the toll station on
+        // the motorway (OSM barrier=toll_booth, checked on the road it stands on), small enough that only
+        // a route through the station counts. Prices change every year, so none are given.
+        Crossing("Brenner motorway (A13)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.1841, 11.4052)), 200.0),
+        Crossing("Tauern motorway (A10)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.0939, 13.6095)), 300.0),
+        Crossing("Gleinalm Tunnel (A9)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.3235, 15.0302)), 250.0),
+        Crossing("Bosruck Tunnel (A9)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.5772, 14.3181)), 250.0),
+        Crossing("Karawanken Tunnel (A11)", AUSTRIA_SECTION_TOLL, listOf(LatLng(46.5271, 14.0305)), 250.0),
+        Crossing("Arlberg Road Tunnel (S16)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.1415, 10.3155)), 250.0),
     )
+
+    /** New York's congestion pricing: Manhattan below 60th Street, drawn a little inside the riverside highways (which are free). */
+    private val manhattanZone = listOf(
+        LatLng(40.7720, -73.9900), LatLng(40.7590, -73.9615), LatLng(40.7440, -73.9725), LatLng(40.7300, -73.9790),
+        LatLng(40.7110, -73.9830), LatLng(40.7055, -74.0060), LatLng(40.7040, -74.0130), LatLng(40.7110, -74.0115),
+        LatLng(40.7300, -74.0085), LatLng(40.7500, -74.0030), LatLng(40.7650, -73.9965),
+    )
+    private val manhattan = RoadCharge("Manhattan congestion pricing", "No booths: number plate cameras charge cars entering Manhattan below 60th Street. That's the peak price with E-ZPass; it costs more by mail.", price = "\$9")
+
+    fun insideManhattanZone(p: LatLng): Boolean {
+        if (p.lat <= 40.703 || p.lat >= 40.773 || p.lng <= -74.014 || p.lng >= -73.961) return false
+        var inside = false
+        var j = manhattanZone.size - 1
+        for (i in manhattanZone.indices) {
+            val a = manhattanZone[i]; val b = manhattanZone[j]
+            if ((a.lat > p.lat) != (b.lat > p.lat) && p.lng < (b.lng - a.lng) * (p.lat - a.lat) / (b.lat - a.lat) + a.lng) inside = !inside
+            j = i
+        }
+        return inside
+    }
 
     /** The Inner Ring Road, clockwise from Edgware Road. The ring itself is free; inside it is charged. */
     private val congestionZone = listOf(
@@ -91,6 +128,7 @@ object RoadCharges {
             if (c.at.any { near(it) && Geo.project(it, line, k).offset < c.radius }) found.add(RoadCharge(c.name, c.note, price = c.price))
         }
         if (line.any { insideCongestionZone(it) }) found.add(congestion)
+        if (line.any { insideManhattanZone(it) }) found.add(manhattan)
         return found
     }
 

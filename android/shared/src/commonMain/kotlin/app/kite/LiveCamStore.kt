@@ -32,6 +32,10 @@ object LiveCamStore {
 
     /** Every road camera Kite knows of; [version] goes up when it changes. */
     var road: List<LiveCam> = emptyList(); private set
+    /** Britain's list, and the US one (loaded only once you look at or drive in the US). */
+    private var uk: List<LiveCam> = emptyList()
+    private var us: List<LiveCam> = emptyList()
+    private fun join() { road = uk + us }
     private val windy = HashMap<String, Pair<LiveCam, Long>>()
     /** The circles already asked Windy about, and when: a view inside one asks nothing. */
     /** What Windy was asked about: [minReach] > 0 when its answer hit the 50-camera limit, so only views as wide as that count as covered. */
@@ -59,21 +63,22 @@ object LiveCamStore {
     fun ensureLoaded() {
         if (loading != null) return
         val now = nowMillis()
-        if (road.isEmpty()) {
+        if (uk.isEmpty()) {
             runCatching {
                 val saved = Json.obj(Disk.read(cacheFile) ?: return@runCatching)
                 val cams = saved?.get("cams").asMaps()?.mapNotNull { LiveCam.fromMap(it) }
-                if (!cams.isNullOrEmpty()) { road = cams; listedAt = saved?.get("at").long(); bump() }
+                if (!cams.isNullOrEmpty()) { uk = cams; join(); listedAt = saved?.get("at").long(); bump() }
             }
         }
         val at = listedAt
-        if (at != null && now - at < 86_400_000L && road.isNotEmpty()) return
+        if (at != null && now - at < 86_400_000L && uk.isNotEmpty()) return
         if (now < roadRetryAt) return
         loading = scope.launch {
             val fresh = withContext(Dispatchers.IO) { fetchRoadList() }
             loading = null
             if (!fresh.isNullOrEmpty()) {
-                road = fresh
+                uk = fresh
+                join()
                 listedAt = nowMillis()
                 status = "${fresh.size} road cameras"
                 bump()
@@ -81,11 +86,51 @@ object LiveCamStore {
                     runCatching { Disk.write(cacheFile, Json.write(mapOf("at" to listedAt, "cams" to fresh.map { it.toMap() })).encodeToByteArray()) }
                 }
             } else {
-                status = if (road.isEmpty()) "Couldn't load the camera list" else "${road.size} road cameras (saved list)"
+                status = if (uk.isEmpty()) "Couldn't load the camera list" else "${uk.size} road cameras (saved list)"
                 // Try again in ten minutes rather than on every pan.
                 listedAt = nowMillis() - 86_400_000L + 600_000L
                 roadRetryAt = nowMillis() + 600_000L
             }
+        }
+    }
+
+    private val usFile get() = cacheDir() + "/livecams-us.json"
+    private var usLoading: Job? = null
+    private var usAt: Long? = null
+    private var usRetryAt = 0L
+
+    /**
+     * The US traffic cameras (California's Caltrans and New York City's DOT, both open and keyless),
+     * once a day, but only when [near] is in the US: nobody in Britain downloads them.
+     */
+    fun ensureUs(near: LatLng?) {
+        if (near == null || usLoading != null) return
+        if (us.isEmpty() && usAt == null) {
+            runCatching {
+                val saved = Json.obj(Disk.read(usFile) ?: return@runCatching)
+                val cams = saved?.get("cams").asMaps()?.mapNotNull { LiveCam.fromMap(it) }
+                if (!cams.isNullOrEmpty()) { us = cams; usAt = saved?.get("at").long(); join(); bump() }
+            }
+        }
+        val now = nowMillis()
+        if (usAt?.let { now - it < 86_400_000L } == true || now < usRetryAt) return
+        if (Countries.at(near) != "US") return
+        usLoading = scope.launch {
+            val fresh = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val ca = LiveCams.CALTRANS_URLS.map { u -> async { get(u)?.let { LiveCams.parseCaltrans(it) } } }
+                    val ny = async { get(LiveCams.NYC_URL)?.let { LiveCams.parseNyc(it) } }
+                    ca.mapNotNull { it.await() }.flatten() + (ny.await() ?: emptyList())
+                }
+            }
+            usLoading = null
+            klog(TAG, "us ${fresh.size}")
+            if (fresh.isNotEmpty()) {
+                us = fresh; usAt = nowMillis(); join(); bump()
+                withContext(Dispatchers.IO) {
+                    runCatching { Disk.write(usFile, Json.write(mapOf("at" to usAt, "cams" to fresh.map { it.toMap() })).encodeToByteArray()) }
+                }
+            } else usRetryAt = nowMillis() + 600_000L
         }
     }
 

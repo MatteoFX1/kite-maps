@@ -171,10 +171,14 @@ object OfflineMath {
         return style + ("sources" to (sources + (id to src)))
     }
 
-    /** "84 MB", "1.2 GB". */
-    fun size(bytes: Long): String = when {
-        bytes >= 1_000_000_000 -> fmt("%.1f GB", bytes / 1e9)
-        bytes >= 1_000_000 -> "${bytes / 1_000_000} MB"
-        else -> "${maxOf(1, bytes / 1000)} KB"
+    /** "84 MB", "1.2 GB"; "1,2 GB" with a decimal comma, and "84 Mo" in French. */
+    fun size(bytes: Long, lang: String = I18n.lang): String {
+        val s = when {
+            bytes >= 1_000_000_000 -> fmt("%.1f GB", bytes / 1e9)
+            bytes >= 1_000_000 -> "${bytes / 1_000_000} MB"
+            else -> "${maxOf(1, bytes / 1000)} KB"
+        }
+        val comma = if (lang == "en") s else s.replace('.', ',')
+        return if (lang == "fr") comma.replace(" GB", " Go").replace(" MB", " Mo").replace(" KB", " Ko") else comma
     }
 }

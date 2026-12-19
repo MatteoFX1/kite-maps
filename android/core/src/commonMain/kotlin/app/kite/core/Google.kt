@@ -23,9 +23,14 @@ class GoogleClient {
         val shared = GoogleClient()
         const val userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
         const val secChUa = "\"Not:A-Brand\";v=\"8\", \"Chromium\";v=\"156\", \"Google Chrome\";v=\"156\""
-        const val searchEndpoint = "https://www.google.com/search?tbm=map&authuser=0&hl=en-GB&gl=gb"
-        const val directionsEndpoint = "https://www.google.com/maps/preview/directions?authuser=0&hl=en-GB&gl=gb"
-        const val suggestEndpoint = "https://www.google.com/s?tbm=map&gs_ri=maps&suggest=p&authuser=0&hl=en-GB&gl=gb"
+        // Kite always reads Google's answers in British English (its parsers know those words; the
+        // screens are translated on the phone), but asks as a local of the country the place is in,
+        // so results, addresses and routes rank the way they do for people there.
+        fun searchEndpoint(at: LatLng) = "https://www.google.com/search?tbm=map&authuser=0&hl=en-GB&gl=${gl(at)}"
+        fun directionsEndpoint(at: LatLng) = "https://www.google.com/maps/preview/directions?authuser=0&hl=en-GB&gl=${gl(at)}"
+        fun suggestEndpoint(at: LatLng) = "https://www.google.com/s?tbm=map&gs_ri=maps&suggest=p&authuser=0&hl=en-GB&gl=${gl(at)}"
+        /** Google's country code for a spot ("gb", "fr", "us"); Britain when it can't tell (at sea, or further afield). */
+        fun gl(at: LatLng): String = (Countries.at(at) ?: "GB").lowercase()
         const val suggestPb = "!2i5!4m12!1m3!1d{SPAN}!2d{LNG}!3d{LAT}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1" +
             "!7i20!10b1!12m6!1m2!18b1!30b1!2m2!1i203!2i100!19m4!1m3!1i1!2i1!3i1!20m1!1e1"
         const val sessionWarmUrl = "https://www.google.com/maps?hl=en-GB&gl=gb"
@@ -52,7 +57,7 @@ class GoogleClient {
 
     private suspend fun page(query: String, center: LatLng, spanMeters: Double?, offset: Int): List<Place> {
         val pb = SearchPb.build(query, center, spanMeters, offset)
-        val body = get(searchEndpoint + "&q=" + enc(query) + "&pb=" + enc(pb), "https://www.google.com/", true)
+        val body = get(searchEndpoint(center) + "&q=" + enc(query) + "&pb=" + enc(pb), "https://www.google.com/", true)
         val root = GoogleJSON.parse(body) ?: throw KiteError.unexpected()
         return SearchParser.parse(root, center)
     }
@@ -63,7 +68,7 @@ class GoogleClient {
         ech += 1
         val span = spanMeters.coerceIn(2_000.0, 500_000.0)
         val pb = suggestPb.replace("{SPAN}", span.toString()).replace("{LNG}", near.lng.plain()).replace("{LAT}", near.lat.plain())
-        val body = get(suggestEndpoint + "&pb=" + enc(pb) + "&q=" + enc(query) + "&tch=1&ech=$ech", "https://www.google.com/", true)
+        val body = get(suggestEndpoint(near) + "&pb=" + enc(pb) + "&q=" + enc(query) + "&tch=1&ech=$ech", "https://www.google.com/", true)
         return SuggestParser.parse(body, near)
     }
 
@@ -83,7 +88,7 @@ class GoogleClient {
     ): String {
         warm()
         val pb = DirectionsPb.build(origin, destination, mode, avoidHighways, avoidTolls, via)
-        return get(directionsEndpoint + "&pb=" + enc(pb), "https://www.google.com/", true)
+        return get(directionsEndpoint(origin) + "&pb=" + enc(pb), "https://www.google.com/", true)
     }
 
     /** The place's Google reviews, most relevant first; null when Google didn't answer as expected. */
