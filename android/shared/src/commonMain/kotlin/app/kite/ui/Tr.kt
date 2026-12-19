@@ -51,6 +51,9 @@ fun Text(
 /** Names Kite gives places itself, which do follow the phone's language. */
 private val kiteNames = setOf("Parked car", "Dropped pin", "Home", "Work", "Your location", "Car park", "Set")
 
+/** A place's name as shown anywhere, the map too: as written, unless it's one Kite gave it itself. */
+fun placeName(name: String): String = if (name in kiteNames) I18n.tr(name) else name
+
 /**
  * Icons' spoken labels (VoiceOver, TalkBack) in the phone's language, like [Text]. Files that use
  * Material's star import pick this one up for every Icon with a vector picture.

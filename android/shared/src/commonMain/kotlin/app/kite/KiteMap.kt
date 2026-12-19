@@ -765,10 +765,10 @@ class KiteMap(private val model: AppModel) {
         val hidden = model.nav != null || model.directions != null
         val items = mutableListOf<Triple<Place, String, String>>()
         if (!hidden) {
-            s.home?.let { items.add(Triple(it, "mine-home", "Home")) }
-            s.work?.let { items.add(Triple(it, "mine-work", "Work")) }
-            s.parking?.let { items.add(Triple(it, "mine-parking", "Parked car")) }
-            for (p in s.saved.take(200)) if (items.none { it.first.id == p.id }) items.add(Triple(p, "mine-saved", p.name))
+            s.home?.let { items.add(Triple(it, "mine-home", tr("Home"))) }
+            s.work?.let { items.add(Triple(it, "mine-work", tr("Work"))) }
+            s.parking?.let { items.add(Triple(it, "mine-parking", tr("Parked car"))) }
+            for (p in s.saved.take(200)) if (items.none { it.first.id == p.id }) items.add(Triple(p, "mine-saved", app.kite.ui.placeName(p.name)))
         }
         val selected = model.selected
         // The label too, so a renamed place shows its new name.
@@ -1045,19 +1045,19 @@ class KiteMap(private val model: AppModel) {
         val list = if (showList) model.visibleResults else emptyList()
         val target = model.nav?.destination ?: model.directions?.destination ?: model.selected
         val stops = model.nav?.stops ?: model.directions?.stops ?: emptyList()
-        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}"
+        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}|${I18n.lang}"
         if (key == lastResultsKey) return
         lastResultsKey = key
         setShape(style, "vela-results", list.mapIndexedNotNull { i, p ->
             if (p.id == target?.id) return@mapIndexedNotNull null
             val rating = p.rating?.let { Fmt.rating(it) }
-            point(p.location, mapOf("id" to p.id, "icon" to MapIcons.iconName(p), "label" to listOfNotNull(p.name, rating).joinToString("\n"), "rank" to i,
+            point(p.location, mapOf("id" to p.id, "icon" to MapIcons.iconName(p), "label" to listOfNotNull(app.kite.ui.placeName(p.name), rating).joinToString("\n"), "rank" to i,
                 "op" to if (target != null) 0.28 else 1.0))
         })
         val sel = mutableListOf<Feature>()
         if (target != null) {
-            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to target.name)))
-            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to stop.name))) }
+            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to app.kite.ui.placeName(target.name))))
+            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to app.kite.ui.placeName(stop.name)))) }
             val d = model.directions
             val me = model.userLatLng
             if (d != null && !d.reversed && model.nav == null && me != null) sel.add(point(me, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to "")))
