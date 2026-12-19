@@ -70,7 +70,29 @@ object RoadCharges {
         Crossing("Tyne Tunnels", "No barriers. Pay online by midnight the day after.", listOf(LatLng(54.9877, -1.4859)), 300.0),
         Crossing("Blackwall Tunnel", "No barriers. Charged 6 am to 10 pm. Pay online afterwards.", listOf(LatLng(51.5044, -0.0031)), 250.0),
         Crossing("Silvertown Tunnel", "No barriers. Charged 6 am to 10 pm. Pay online afterwards.", listOf(LatLng(51.5047, 0.0081)), 250.0),
+        // Mid-Channel on the tunnel's line (Folkestone to Coquelles), far from the Dover-Calais ferries.
+        Crossing("Channel Tunnel", "A car train (Le Shuttle): book a crossing before you go at eurotunnel.com.", listOf(LatLng(51.008, 1.466)), 4_000.0),
     )
+
+    /** New York's congestion pricing: Manhattan below 60th Street, drawn a little inside the riverside highways (which are free). */
+    private val manhattanZone = listOf(
+        LatLng(40.7720, -73.9900), LatLng(40.7590, -73.9615), LatLng(40.7440, -73.9725), LatLng(40.7300, -73.9790),
+        LatLng(40.7110, -73.9830), LatLng(40.7055, -74.0060), LatLng(40.7040, -74.0130), LatLng(40.7110, -74.0115),
+        LatLng(40.7300, -74.0085), LatLng(40.7500, -74.0030), LatLng(40.7650, -73.9965),
+    )
+    private val manhattan = RoadCharge("Manhattan congestion pricing", "No booths: number plate cameras charge cars entering Manhattan below 60th Street. That's the peak price with E-ZPass; it costs more by mail.", price = "\$9")
+
+    fun insideManhattanZone(p: LatLng): Boolean {
+        if (p.lat <= 40.703 || p.lat >= 40.773 || p.lng <= -74.014 || p.lng >= -73.961) return false
+        var inside = false
+        var j = manhattanZone.size - 1
+        for (i in manhattanZone.indices) {
+            val a = manhattanZone[i]; val b = manhattanZone[j]
+            if ((a.lat > p.lat) != (b.lat > p.lat) && p.lng < (b.lng - a.lng) * (p.lat - a.lat) / (b.lat - a.lat) + a.lng) inside = !inside
+            j = i
+        }
+        return inside
+    }
 
     /** The Inner Ring Road, clockwise from Edgware Road. The ring itself is free; inside it is charged. */
     private val congestionZone = listOf(
@@ -95,6 +117,7 @@ object RoadCharges {
             if (c.at.any { near(it) && Geo.project(it, line, k).offset < c.radius }) found.add(RoadCharge(c.name, c.note, price = c.price))
         }
         if (line.any { insideCongestionZone(it) }) found.add(congestion)
+        if (line.any { insideManhattanZone(it) }) found.add(manhattan)
         return found
     }
 

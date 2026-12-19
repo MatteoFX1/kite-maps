@@ -578,15 +578,17 @@ fun RouteCharges(route: Route) {
             abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) { whole = it } }
             klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
                 (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers") + if (abroad != null && !whole) " (only part of the route answered)" else "")
-            // Part of a long route left unchecked: say so, so a half-done check doesn't read as "no zones".
-            if (abroad != null) { if (!whole && RouteChargesDemo.charges.isEmpty()) unchecked = true; break }
+            if (abroad != null) {
+                // Show what came in now. Part of a long route left unchecked: say so (a half-done check
+                // mustn't read as "no zones") and ask again a little later; a whole answer ends it.
+                val got = abroad.filter { a -> home.none { it.name == a.name } }
+                if (got.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + got
+                if (whole) { unchecked = false; break }
+                if (RouteChargesDemo.charges.isEmpty()) unchecked = true
+            }
         }
-        if (abroad == null) {
+        if (abroad == null && charges.size == home.size)
             unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }
-            return@LaunchedEffect
-        }
-        val more = abroad.filter { a -> home.none { it.name == a.name } }
-        if (more.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + more
     }
     // The sheet at rest grows by the height of these notes, so one is never cut in half at the bottom of the screen.
     val density = LocalDensity.current
@@ -732,7 +734,7 @@ fun StepsList(route: Route, from: Int = 0) {
             Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(maneuverIcon(m.type), null, tint = primaryText, modifier = Modifier.size(30.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(SpokenText.forScreen(m.instruction), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = primaryText)
+                    Text(I18n.places(tr(SpokenText.forScreen(m.instruction))), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = primaryText)
                     m.laneHint?.let { Text(it, fontSize = KType.subheadline, color = secondaryText) }
                     if (m.distanceMeters > 0) Text(Fmt.distance(m.distanceMeters), fontSize = KType.subheadline, color = secondaryText)
                 }

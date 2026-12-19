@@ -13,7 +13,7 @@ object Abroad {
 
     private val vignettes = listOf(
         Vignette("AT", "Austria", "Needed on motorways and expressways. Buy the digital vignette from ASFINAG (asfinag.at) or at a petrol station before the border. 1 day €9.80, 10 days €13.10 (2027 prices).", price = "€9.80"),
-        Vignette("CH", "Switzerland", "Needed on motorways, for the whole year. Buy the e-vignette at via.admin.ch before you cross.", price = "CHF 40"),
+        Vignette("CH", "Switzerland", "Needed on motorways, for the whole year. Buy the e-vignette at via.admin.ch before you drive on one.", price = "CHF 40"),
         Vignette("CZ", "Czechia", "Needed on most motorways. Buy the e-vignette at edalnice.cz before you drive on them."),
         Vignette("SK", "Slovakia", "Needed on motorways and expressways. Buy the e-vignette at eznamka.sk before you drive on them."),
         Vignette("HU", "Hungary", "Needed on motorways. Buy the e-matrica at ematrica.nemzetiutdij.hu before you drive on them."),

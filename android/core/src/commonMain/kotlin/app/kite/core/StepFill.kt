@@ -379,6 +379,8 @@ fun StepMerge.tidy(steps: MutableList<Maneuver>) {
                     s.silent = true
                     val r = s.road
                     if (r != null && !a.instruction.contains(" onto ") && !a.instruction.contains(" on ") && !a.instruction.contains(" toward") &&
+                        // Google's "A3211 turns slightly right and becomes Byward St" already names the road.
+                        !a.instruction.contains(" becomes ") &&
                         !(a.type == ManeuverType.ROUNDABOUT && !a.leavesRoundabout)) {
                         a.instruction = a.instruction + " onto $r"
                         a.road = r

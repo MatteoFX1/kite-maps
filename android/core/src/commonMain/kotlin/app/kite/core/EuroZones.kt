@@ -190,6 +190,7 @@ object EuroZones {
     internal fun charge(z: Zone): RoadCharge {
         val note = when {
             z.ztl && z.charged -> "Limited traffic zone with a charge on set days and hours: pay online before you drive in, or cameras fine you."
+            z.ztl && z.country == "FR" -> "Limited traffic zone: driving through is not allowed. You may drive in to reach a place inside it (a hotel, a car park, a shop)."
             z.ztl -> "Limited traffic zone: cameras fine cars without a permit at set hours. Don't drive in unless your hotel or the council has registered your number plate."
             z.country == "DE" -> "Low emission zone: cars need the green environmental sticker (Umweltplakette) on the windscreen, bought before you go."
             z.country == "FR" -> "Low emission zone: cars may need a Crit'Air sticker, ordered online before you go (certificat-air.gouv.fr). Older cars can be banned."
