@@ -1089,6 +1089,10 @@ class AppModel {
         c.onParked = { if (cruise === c) endCruise() }
         movingSince = null
         location.setNavigating(true)
+        // Android stops a while-in-use app's location soon after it leaves the screen unless a drive
+        // notification keeps it going: without this, camera warnings went quiet with Kite behind
+        // another app (iOS keeps going through setNavigating alone). Quiet: no turns to show.
+        DriveSession.start("", quiet = true)
         browseLook = MapLook.TILTED
         browseFollowing = true
         showLayers = false
@@ -1120,6 +1124,7 @@ class AppModel {
         if (nav == null) {
             glide.stop()
             location.setNavigating(false)
+            DriveSession.stop()
             browseLook = MapLook.NORTH
             browseFollowing = false
             if (directions == null && selected == null) resetCamera(zoomOut = true)
