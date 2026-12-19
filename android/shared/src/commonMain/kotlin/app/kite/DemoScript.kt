@@ -23,10 +23,17 @@ object DemoScript {
     fun start(model: AppModel, full: String) {
         // "settings@fr": the step in French (any of Kite's languages), as if the phone were set to it.
         // "map+offline": the step with no signal (requests fail at once and Kite shows itself offline).
-        val offline = full.substringBefore('@').endsWith("+offline")
-        val s = full.substringBefore('@').removeSuffix("+offline")
+        // "long:berlin+gap": the signal drops 90 s in and comes back 2 minutes later (a tunnel or a dead spot).
+        val base = full.substringBefore('@')
+        val offline = base.endsWith("+offline")
+        val gap = base.endsWith("+gap")
+        val s = base.removeSuffix("+offline").removeSuffix("+gap")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
+        if (gap) model.scope.launch {
+            delay(90_000); app.kite.core.Http.demoOffline = true; Connectivity.online = false; klog("KiteTrace", "demo: signal gone")
+            delay(120_000); app.kite.core.Http.demoOffline = false; Connectivity.online = true; klog("KiteTrace", "demo: signal back")
+        }
         full.substringAfter('@', "").takeIf { it.isNotEmpty() }?.let { I18n.lang = it }
         step = s
         Voice.silent = true
