@@ -23,7 +23,26 @@ expect object Speech {
     fun buzz()
     /** The phone's own page for choosing a voice. */
     fun openSettings()
+    /**
+     * The voices installed on the phone that speak the language Kite speaks in now, nicest first, for
+     * Settings › Driving › Voice. [done] comes on the main thread (Android asks its speech app off it).
+     */
+    fun voices(done: (List<VoiceOption>) -> Unit)
+    /** The picked voice ([AppSettings.voiceId]) changed: use it from now on; [then] comes once it's in place. */
+    fun voiceChanged(then: () -> Unit)
 }
+
+/** One voice on the phone, for the voice list. */
+data class VoiceOption(
+    /** What's kept in [AppSettings.voiceId]. */
+    val id: String,
+    /** "Daniel", "Serena", or "Voice 2" when the speech app gives only a code. */
+    val name: String,
+    /** The voice's language and country in the phone's language: "English (United Kingdom)". */
+    val accent: String,
+    /** 0 normal, 1 enhanced, 2 premium (Apple's words; Android doesn't say). */
+    val quality: Int = 0,
+)
 
 /** Kite's voice, in the driver's English. */
 object Voice {
@@ -52,4 +71,16 @@ object Voice {
     fun chime() { if (!silent) Speech.chime() }
     fun buzz() { if (!silent) Speech.buzz() }
     fun openSettings() = Speech.openSettings()
+
+    /** The voice list for Settings. */
+    fun voices(done: (List<VoiceOption>) -> Unit) = Speech.voices(done)
+
+    /**
+     * Picks [id] (empty = Automatic) and lets it say a short sample, so the driver hears what they chose.
+     * Screenshot runs stay silent: the sample is only logged.
+     */
+    fun pick(id: String) {
+        AppSettings.voiceId = id
+        Speech.voiceChanged { say("In ${Fmt.spokenDistance(300.0)}, turn left.", urgent = true) }
+    }
 }

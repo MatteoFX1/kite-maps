@@ -39,7 +39,7 @@ actual object Speech {
     fun languageChanged() {
         main.post {
             val t = tts ?: return@post
-            tts = null; ready = false
+            tts = null; ready = false; bestVoice = null
             runCatching { t.stop(); t.shutdown() }
             warmUp()
         }
@@ -72,11 +72,8 @@ actual object Speech {
             }.getOrDefault(false)
             if (!ok) { noVoice(); return }
             main.post { report(false) }
-            // The best-sounding voice installed for that language that works offline.
-            runCatching {
-                t.voices?.filter { it.locale == t.voice?.locale && !it.isNetworkConnectionRequired && "notinstalled" !in it.features }
-                    ?.maxByOrNull { it.quality }?.let { t.voice = it }
-            }
+            language = t.voice?.locale?.language ?: (if (translated) app.kite.core.I18n.lang else "en")
+            pickVoice(t)
             t.setSpeechRate(0.97f)
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
@@ -92,6 +89,66 @@ actual object Speech {
             pending.forEach { speak(it, false) }
             pending.clear()
         }
+    }
+
+    /** The language the speech app was set to speak ("en", "es"...), so the picked voice can be checked against it. */
+    @Volatile private var language = "en"
+    /** The voice Kite chose automatically, so picking Automatic again goes back to it. */
+    @Volatile private var bestVoice: android.speech.tts.Voice? = null
+
+    /** Voices that work with no signal and are on the phone (not ones the speech app would fetch first). */
+    private fun usable(t: TextToSpeech) = runCatching {
+        t.voices.orEmpty().filter { !it.isNetworkConnectionRequired && "notinstalled" !in it.features && it.locale.language == language }
+    }.getOrDefault(emptyList())
+
+    /** The voice picked in Settings when it's still there; otherwise the best-sounding one for the language. Off the main thread. */
+    private fun pickVoice(t: TextToSpeech) {
+        runCatching {
+            val all = usable(t)
+            val best = bestVoice?.takeIf { it in all }
+                ?: all.filter { it.locale == t.voice?.locale }.maxByOrNull { it.quality }
+                ?: all.maxByOrNull { it.quality }
+            bestVoice = best
+            val id = AppSettings.voiceId
+            val v = all.firstOrNull { id.isNotEmpty() && it.name == id } ?: best
+            if (v != null && v != t.voice) t.voice = v
+        }
+    }
+
+    actual fun voices(done: (List<VoiceOption>) -> Unit) = voices(done, 0)
+
+    /** The speech app may still be starting: wait for it a few seconds, then give up with an empty list. */
+    private fun voices(done: (List<VoiceOption>) -> Unit, tries: Int) {
+        val t = tts
+        if (t == null || !ready) {
+            if (tries >= 25) { done(emptyList()); return }
+            warmUp(); main.postDelayed({ voices(done, tries + 1) }, 400); return
+        }
+        Thread {
+            val here = Locale.getDefault()
+            val all = usable(t).sortedWith(compareBy<android.speech.tts.Voice>({ if (it.locale == bestVoice?.locale) 0 else 1 }, { it.locale.toLanguageTag() }, { it.name }))
+            // Google's voices are only codes ("en-gb-x-gba-local"): those are numbered per country instead.
+            val count = HashMap<String, Int>()
+            val list = all.map { v ->
+                val n = count.merge(v.locale.toLanguageTag(), 1, Int::plus)!!
+                val name = if (Regex("^[a-z]{2,3}[-_].*").matches(v.name) || v.name.contains("#")) app.kite.core.tr("Voice %s", n)
+                    else v.name.replaceFirstChar { it.titlecase(here) }
+                VoiceOption(v.name, name, v.locale.getDisplayName(here).replaceFirstChar { it.titlecase(here) })
+            }
+            main.post { done(list) }
+        }.start()
+    }
+
+    actual fun voiceChanged(then: () -> Unit) = voiceChanged(then, 0)
+
+    private fun voiceChanged(then: () -> Unit, tries: Int) {
+        val t = tts
+        if (t == null || !ready) {
+            // Not ready yet: setUp picks the voice itself when it is, and the sample waits in the queue.
+            if (tries >= 25) { then(); return }
+            warmUp(); main.postDelayed({ voiceChanged(then, tries + 1) }, 400); return
+        }
+        Thread { pickVoice(t); main.post(then) }.start()
     }
 
     /** Nothing to speak with: say so on screen, and try again from scratch next time (one may be installed by then). */

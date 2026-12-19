@@ -39,10 +39,45 @@ actual object Speech {
 
     private fun voice(): AVSpeechSynthesisVoice? {
         val lang = language()
+        // The one picked in Settings (0.9.1), while it's still installed and speaks the words' language
+        // (any country of it: an Australian voice reads English words fine).
+        picked(lang)?.let { return it }
         // The best-sounding voice installed for that language.
         val all = AVSpeechSynthesisVoice.speechVoices().mapNotNull { it as? AVSpeechSynthesisVoice }.filter { it.language == lang }
         return all.maxByOrNull { it.quality } ?: AVSpeechSynthesisVoice.voiceWithLanguage(lang)
     }
+
+    private fun base(lang: String) = lang.substringBefore('-').lowercase()
+
+    private fun picked(lang: String): AVSpeechSynthesisVoice? {
+        val id = AppSettings.voiceId.takeIf { it.isNotEmpty() } ?: return null
+        return AVSpeechSynthesisVoice.voiceWithIdentifier(id)?.takeIf { base(it.language) == base(lang) }
+    }
+
+    /** Apple's joke voices (Bubbles, Zarvox, Bad News...) and the old Mac ones: not for directions. */
+    private fun novelty(v: AVSpeechSynthesisVoice) = "speech.synthesis.voice." in v.identifier
+
+    actual fun voices(done: (List<VoiceOption>) -> Unit) {
+        val lang = language()
+        val here = NSLocale.currentLocale
+        val list = AVSpeechSynthesisVoice.speechVoices().mapNotNull { it as? AVSpeechSynthesisVoice }
+            .filter { base(it.language) == base(lang) && !novelty(it) }
+            // The words' own country first ("en-GB" for a UK phone), then the nicest, then by name.
+            .sortedWith(compareBy<AVSpeechSynthesisVoice>({ if (it.language == lang) 0 else 1 }, { it.language }, { -qual(it) }, { it.name }))
+            .map { v ->
+                VoiceOption(v.identifier, v.name, here.localizedStringForLocaleIdentifier(v.language) ?: v.language, qual(v))
+            }
+        done(list)
+    }
+
+    private fun qual(v: AVSpeechSynthesisVoice) = when (v.quality) {
+        AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityPremium -> 2
+        AVSpeechSynthesisVoiceQuality.AVSpeechSynthesisVoiceQualityEnhanced -> 1
+        else -> 0
+    }
+
+    /** Apple's voice is chosen afresh for each sentence, so there's nothing to set up. */
+    actual fun voiceChanged(then: () -> Unit) = then()
 
     actual fun warmUp(voiceMissing: (Boolean) -> Unit) {
         voiceMissing(AVSpeechSynthesisVoice.speechVoices().none { (it as? AVSpeechSynthesisVoice)?.language?.let { l -> l.startsWith("en") || l.startsWith(app.kite.core.I18n.lang) } == true })

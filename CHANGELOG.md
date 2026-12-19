@@ -3,6 +3,12 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.9.1 (iPhone and Android)
+
+- **Choose Kite's voice:** Settings › Driving › Voice lists every voice on your phone for the
+  language Kite speaks. Tap one to hear a short sample and use it for directions and warnings.
+  "Automatic" (the best-sounding voice, as before) stays the default. Asked for on GitHub (#103).
+
 ## 0.9.0 (iPhone and Android)
 
 Kite works abroad now, not just in the UK.

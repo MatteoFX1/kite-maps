@@ -98,6 +98,12 @@ object AppSettings {
     var voice by bool("voice", true)
     /** The voice button's middle setting, "Alerts only": remembered with `voice`, so the next drive starts the same. */
     var voiceAlertsOnly by bool("voiceAlertsOnly")
+    /**
+     * The voice picked in Settings › Driving › Voice (0.9.1): Apple's voice identifier, or the Android speech
+     * app's voice name. Empty = Automatic, the best-sounding one. A voice that is gone, or speaks another
+     * language than the one Kite speaks in now, counts as Automatic.
+     */
+    var voiceId: String by Pref("voiceId", { p -> p.getString("voiceId") ?: "" }, { e, v -> if (v.isEmpty()) e.remove("voiceId") else e.putString("voiceId", v) })
     var traffic by bool("traffic", true)
     /** The next turn on the lock screen while driving (the iPhone's Live Activity, Android's notification). */
     var notifications by bool("notifications", true)
