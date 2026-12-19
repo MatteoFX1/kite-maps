@@ -1044,7 +1044,7 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
             if (found.isNotEmpty()) {
                 item { SectionTitle("Results") }
                 items(found, key = { it.id }) { p ->
-                    IconRow(Icons.Filled.Place, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }) { pick(p) }
+                    IconRow(Icons.Filled.Place, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }, name = true) { pick(p) }
                 }
             } else if (searching) {
                 item {
@@ -1058,7 +1058,7 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
             if (mine.isNotEmpty() && found.isEmpty()) {
                 item { SectionTitle("Your places") }
                 items(mine, key = { "mine-" + it.first.id }) { (p, icon) ->
-                    IconRow(icon, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }) { pick(p) }
+                    IconRow(icon, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }, name = true) { pick(p) }
                 }
             }
             if (found.isEmpty() && !searching && !origin) {

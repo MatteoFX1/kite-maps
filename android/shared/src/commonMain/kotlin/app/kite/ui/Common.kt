@@ -480,13 +480,14 @@ fun Shortcuts(model: AppModel, done: () -> Unit) {
 /** A simple row with an icon and text, for lists in panels. */
 @Composable
 fun IconRow(icon: ImageVector, text: String, sub: String? = null, trailing: String? = null, height: Dp = 52.dp,
-            onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+            name: Boolean = false, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = height).combinedClickable(onClick = onClick, onLongClick = onLongClick)
         .padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Icon(icon, null, tint = secondaryText, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(text, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, fontSize = KType.caption, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A place's name and address, or what you typed, stay as they are ("Next" the shop isn't "Siguiente").
+            Text(text, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = name)
+            if (sub != null) Text(sub, fontSize = KType.caption, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = name)
         }
         if (trailing != null) Text(trailing, fontSize = KType.caption, color = secondaryText)
     }

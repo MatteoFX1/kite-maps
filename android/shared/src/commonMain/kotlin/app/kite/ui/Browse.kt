@@ -328,9 +328,9 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
         }
         if (model.query.isNotEmpty() && !(sug.places.isEmpty() && sug.queries.isEmpty())) {
             sug.places.take(6).forEach { p ->
-                IconRow(Icons.Filled.Place, p.name, p.address, p.distanceMeters?.let { Fmt.distance(it) }, height = 54.dp) { done(); model.openSuggestion(p) }
+                IconRow(Icons.Filled.Place, p.name, p.address, p.distanceMeters?.let { Fmt.distance(it) }, height = 54.dp, name = true) { done(); model.openSuggestion(p) }
             }
-            sug.queries.take(5).forEach { q -> IconRow(Icons.Filled.Search, q) { done(); model.search(q) } }
+            sug.queries.take(5).forEach { q -> IconRow(Icons.Filled.Search, q, name = true) { done(); model.search(q) } }
         } else {
             if (copiedLink) {
                 Row(Modifier.fillMaxWidth().height(50.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
@@ -355,7 +355,7 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
                     var menu by remember(p.id) { mutableStateOf(false) }
                     Box {
                         IconRow(Icons.Filled.Schedule, p.name, p.address ?: p.category,
-                            model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) },
+                            model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }, name = true,
                             onLongClick = { menu = true }) { done(); model.openSuggestion(p) }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(text = { Text("Remove from recents") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
@@ -366,7 +366,7 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
                 s.recents.filter { q -> shown.none { it.name == q } }.take(6).forEach { q ->
                     var menu by remember(q) { mutableStateOf(false) }
                     Box {
-                        IconRow(Icons.Filled.Search, q, onLongClick = { menu = true }) { done(); model.search(q) }
+                        IconRow(Icons.Filled.Search, q, name = true, onLongClick = { menu = true }) { done(); model.search(q) }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(text = { Text("Remove from recents") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                 onClick = { menu = false; s.recents = s.recents.filter { it != q } })
