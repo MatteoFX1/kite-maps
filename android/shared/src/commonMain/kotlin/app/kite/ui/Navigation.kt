@@ -616,7 +616,7 @@ fun EndTripCard(destination: String, onKeep: () -> Unit, onEnd: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("End this trip?", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
-            Text("to $destination", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (app.kite.core.I18n.lang == "en") "to $destination" else app.kite.core.tr("Towards %s", destination), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onKeep), contentAlignment = Alignment.Center) {
@@ -1011,7 +1011,7 @@ fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
             }
             if (label != null) Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
         }
-        if (alerts.size > shown) Text("+${alerts.size - shown}" + (if (width >= 360) " more" else ""), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
+        if (alerts.size > shown) Text(if (width >= 360) app.kite.core.tr("+%s more", alerts.size - shown) else "+${alerts.size - shown}", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
     }
 }
 

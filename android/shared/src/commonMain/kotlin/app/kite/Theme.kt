@@ -370,7 +370,8 @@ fun PlaceMetaLine(place: Place, showStars: Boolean = true, here: LatLng? = null)
             place.reviewCount?.let { Text("(${Fmt.count(it)})", color = secondaryText, fontSize = KType.subheadline) }
         }
         val meters = here?.distanceTo(place.location) ?: place.distanceMeters
-        val rest = listOfNotNull(meters?.let { Fmt.distance(it) }, place.category, place.priceText)
+        val rest = listOfNotNull(meters?.let { Fmt.distance(it) },
+            place.category?.let { if (it.startsWith("Parked at ")) app.kite.core.tr("Parked at %s", it.removePrefix("Parked at ")) else it }, place.priceText)
         if (rest.isNotEmpty()) {
             Text((if (place.rating != null) "· " else "") + rest.joinToString(" · "), color = secondaryText,
                 fontSize = KType.subheadline, maxLines = 1, overflow = TextOverflow.Ellipsis)

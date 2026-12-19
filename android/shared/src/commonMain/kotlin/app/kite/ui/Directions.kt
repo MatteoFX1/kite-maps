@@ -214,7 +214,7 @@ fun viaText(s: String): String = if (I18n.lang == "en") s else s.replace(" and "
 
 fun avoidNames(list: List<String>): String {
     val seen = list.distinct()
-    return if (seen.size <= 2) seen.joinToString(" and ") else "${seen[0]} and ${seen.size - 1} more"
+    return if (seen.size <= 2) seen.joinToString(tr(" and ")) else tr("%s and %s more", seen[0], seen.size - 1)
 }
 
 @Composable
@@ -867,7 +867,7 @@ fun TransitSteps(trip: TransitTrip) {
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             LineChip(leg)
-                            leg.headsign?.let { Text("to $it", fontSize = KType.subheadline, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            leg.headsign?.let { Text(if (I18n.lang == "en") "to $it" else tr("Towards %s", it), fontSize = KType.subheadline, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         Text(times(leg.depart, leg.fromName), fontSize = KType.subheadline, color = primaryText)
                         Text("Ride ${leg.stops} stop${if (leg.stops == 1) "" else "s"} · ${Fmt.duration(leg.durationSeconds)}", fontSize = KType.caption, color = secondaryText)

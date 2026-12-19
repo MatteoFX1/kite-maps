@@ -399,7 +399,7 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
     val picker: @Composable (Modifier) -> Unit = { m ->
         Box(m) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label(value), fontSize = KType.body, color = secondaryText)
+                Text(label(value), fontSize = KType.body, color = secondaryText, modifier = Modifier.weight(1f, fill = false), textAlign = TextAlign.End)
                 Icon(Icons.Filled.UnfoldMore, null, tint = secondaryText, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(open, { open = false }) {
@@ -419,8 +419,9 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
         }
     } else {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { open = true }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The name keeps at least half the row; a long value ("Millas y yardas (Reino Unido)") wraps instead.
             SettingLabel(title, icon, color, Modifier.weight(1f))
-            picker(Modifier)
+            picker(Modifier.weight(1f, fill = false).padding(start = 8.dp))
         }
     }
 }

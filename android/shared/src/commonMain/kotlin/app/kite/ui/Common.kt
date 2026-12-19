@@ -293,7 +293,7 @@ fun PoliceRiskChip(score: Int, label: String = "Police risk") {
     Row(Modifier.height(36.dp).clip(CircleShape).background(PoliceRiskColors.color(level)).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Shield, null, tint = fg, modifier = Modifier.size(17.dp))
-        Text("$label: ${level.word()}", color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(app.kite.core.tr(label) + ": " + app.kite.core.tr(level.word()), color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
