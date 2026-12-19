@@ -760,7 +760,10 @@ fun TransitBody(model: AppModel, state: DirectionsState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf("Leave now", "Depart at", "Arrive by").forEachIndexed { i, label ->
-                SegmentedButton(kind == i, { kind = i; model.setTransitTime(i, whenAt) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(label, maxLines = 1) }
+                SegmentedButton(kind == i, { kind = i; model.setTransitTime(i, whenAt) }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) {
+                    // No tick, and room for two lines: "Partir maintenant" and "Jetzt losfahren" don't fit on one.
+                    Text(label, maxLines = 2, fontSize = KType.footnote, lineHeight = 17.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
             }
         }
         if (kind != 0) {
@@ -820,7 +823,7 @@ fun TripRow(trip: TransitTrip, picked: Boolean) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val first = trip.rides.firstOrNull()
-            first?.depart?.let { Text("${clock(it)} from ${first.fromName}", fontSize = KType.caption, color = secondaryText, maxLines = 1,
+            first?.depart?.let { Text(tr("%s from %s", clock(it), first.fromName), fontSize = KType.caption, color = secondaryText, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
             first?.delayMinutes?.let { late ->
                 Text(if (late > 0) "$late min late" else if (late < 0) "${-late} min early" else "On time", fontSize = KType.caption,

@@ -1152,7 +1152,7 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                     Row(Modifier.fillMaxWidth().tap { nav.addStop(p); close() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(p.rating?.let { fmt("%.1f ★", it) }, p.statusText?.let { Fmt.clock(it) }).joinToString("  "), fontSize = KType.caption,
+                            Text(listOfNotNull(p.rating?.let { Fmt.rating(it) + " ★" }, p.statusText?.let { Fmt.clock(it) }).joinToString("  "), fontSize = KType.caption,
                                 color = secondaryText, maxLines = 1)
                         }
                         Column(horizontalAlignment = Alignment.End) {

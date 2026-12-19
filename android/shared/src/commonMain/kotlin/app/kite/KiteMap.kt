@@ -1040,7 +1040,7 @@ class KiteMap(private val model: AppModel) {
         lastResultsKey = key
         setShape(style, "vela-results", list.mapIndexedNotNull { i, p ->
             if (p.id == target?.id) return@mapIndexedNotNull null
-            val rating = p.rating?.let { fmt("%.1f", it) }
+            val rating = p.rating?.let { Fmt.rating(it) }
             point(p.location, mapOf("id" to p.id, "icon" to MapIcons.iconName(p), "label" to listOfNotNull(p.name, rating).joinToString("\n"), "rank" to i,
                 "op" to if (target != null) 0.28 else 1.0))
         })

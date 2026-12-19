@@ -407,7 +407,7 @@ fun ReviewsList(place: Place) {
         place.rating?.let { rating ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(fmt("%.1f", rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
+                    Text(Fmt.rating(rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
                     // The same stars as the top of the card, halves and all, so 3.4 looks the same in both places.
                     Stars(rating, 16.dp)
                     place.reviewCount?.let { Text(tr("%s reviews", LocalFormat.count(it)), fontSize = KType.caption, color = secondaryText) }

@@ -135,7 +135,9 @@ fun KiteTheme(content: @Composable () -> Unit) {
         labelMedium = base.labelMedium.copy(fontFamily = Rounded),
         labelSmall = base.labelSmall.copy(fontFamily = Rounded),
     )
-    CompositionLocalProvider(LocalDark provides dark) {
+    // Kite speaks only left-to-right languages, so a phone set to Arabic or Hebrew gets English laid out
+    // left to right, not a mirrored screen.
+    CompositionLocalProvider(LocalDark provides dark, androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = scheme, typography = type) {
             CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = Rounded, fontSize = KType.body)) {
                 content()
@@ -177,6 +179,9 @@ object Fmt {
 
     /** "1,2 km" in the languages that write a decimal comma. */
     private fun dec(s: String): String = if (I18n.lang == "en") s else s.replace('.', ',')
+
+    /** "4.3", or "4,3" in languages with a decimal comma. */
+    fun rating(r: Double): String = dec(fmt("%.1f", r))
 
     fun distance(m: Double): String {
         if (metric) {
@@ -242,6 +247,8 @@ object Fmt {
     }
 
     fun shortDuration(s: Double): String {
+        // "3h 48m" is English shorthand: other languages get the same "3 h 48 min" as the route header.
+        if (app.kite.core.I18n.lang != "en") return duration(s)
         val mins = max(1, r(s / 60))
         if (mins < 60) return "$mins min"
         val h = mins / 60; val m = mins % 60
@@ -345,7 +352,7 @@ fun Stars(rating: Double, size: Dp = 13.dp) {
 fun PlaceMetaLine(place: Place, showStars: Boolean = true, here: LatLng? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         place.rating?.let { r ->
-            Text(fmt("%.1f", r), color = primaryText, fontSize = KType.subheadline)
+            Text(Fmt.rating(r), color = primaryText, fontSize = KType.subheadline)
             if (showStars) Stars(r) else Icon(Icons.Filled.Star, null, tint = Vela.star, modifier = Modifier.size(12.dp))
             place.reviewCount?.let { Text("(${Fmt.count(it)})", color = secondaryText, fontSize = KType.subheadline) }
         }

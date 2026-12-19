@@ -41,6 +41,20 @@ class I18nTests {
         assertEquals("Zuhause ändern", tr("Change home"))
     }
 
+    @Test fun breakItTwoStrings() {
+        // Found untranslated by the second break-it run: the drives dialog, the date picker, the heat-map
+        // legend and the no-signal route message.
+        val keys = listOf("Remove all drives?", "Remove all", "Next", "often",
+            "No signal. Routes need the internet; the offline map still shows where you are. Kite will look again when the signal is back.")
+        for (l in listOf("es", "fr", "de", "it", "pt")) {
+            I18n.lang = l
+            for (k in keys) assertTrue(tr(k) != k, "$l: $k")
+        }
+        I18n.lang = "fr"; assertEquals("Retirer tous les trajets ?", tr("Remove all drives?"))
+        I18n.lang = "it"; assertEquals("Indicazioni", tr("Steps"))
+        assertTrue(!tr("Some roads in %s have tolls with no booths: cameras read your number plate. Pay online, or turn on Avoid tolls.").contains(" in %s"))
+    }
+
     @Test fun decimalCommaDistances() {
         // Distances written with a decimal comma ("1,7 km") are figures too, so "In 1,7 km" translates.
         I18n.lang = "es"; assertEquals("En 1,7 km", tr("In 1,7 km"))
