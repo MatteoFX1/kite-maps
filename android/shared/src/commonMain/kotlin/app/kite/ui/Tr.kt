@@ -39,11 +39,17 @@ fun Text(
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
+    /** Someone else's words (a place's name, an address, a review, its author): shown as written, so a
+     *  shop called "Next" doesn't read "Siguiente". Only the few names Kite makes itself are translated. */
+    name: Boolean = false,
 ) = androidx.compose.material3.Text(
-    I18n.tr(text), modifier, color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+    if (name && text !in kiteNames) text else I18n.tr(text), modifier, color, fontSize = fontSize, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
     letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
     softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style,
 )
+
+/** Names Kite gives places itself, which do follow the phone's language. */
+private val kiteNames = setOf("Parked car", "Dropped pin", "Home", "Work", "Your location", "Car park", "Set")
 
 /**
  * Icons' spoken labels (VoiceOver, TalkBack) in the phone's language, like [Text]. Files that use

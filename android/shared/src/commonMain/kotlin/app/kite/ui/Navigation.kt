@@ -1155,7 +1155,7 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                 items(found, key = { it.first.id }) { (p, ahead) ->
                     Row(Modifier.fillMaxWidth().tap { nav.addStop(p); close() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(p.name, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(p.name, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
                             Text(listOfNotNull(p.rating?.let { Fmt.rating(it) + " ★" }, p.statusText?.let { Fmt.clock(it) }).joinToString("  "), fontSize = KType.caption,
                                 color = secondaryText, maxLines = 1)
                         }

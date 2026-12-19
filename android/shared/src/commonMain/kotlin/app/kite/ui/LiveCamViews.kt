@@ -146,7 +146,7 @@ fun LiveCamCard(model: AppModel, cam: LiveCam) {
                     Icon(if (cam.source.isRoad) Icons.Filled.Videocam else Icons.Filled.Landscape, null, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(cam.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(cam.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, name = true)
                     if (cam.detail.isNotEmpty()) Text(cam.detail, fontSize = KType.footnote, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Filled.Close, app.kite.core.tr("Close"), tint = secondaryText,
@@ -219,7 +219,7 @@ fun LiveCamFullScreen(cam: LiveCam, state: LiveCamPhotoState, close: () -> Unit)
             }
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(cam.name, color = Color.White, fontSize = KType.headline, fontWeight = FontWeight.SemiBold)
+                    Text(cam.name, color = Color.White, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, name = true)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PhotoAgePill(state.taken)
                         Text(cam.source.credit, color = Color.White.copy(alpha = 0.7f), fontSize = KType.caption2)
@@ -287,6 +287,6 @@ private fun RouteCamThumb(item: LiveCams.OnRoute, open: () -> Unit) {
                 modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
                     .padding(horizontal = 7.dp, vertical = 3.dp))
         }
-        Text(item.cam.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(item.cam.name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
     }
 }

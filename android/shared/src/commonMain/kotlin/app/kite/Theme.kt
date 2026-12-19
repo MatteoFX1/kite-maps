@@ -295,7 +295,16 @@ object Fmt {
                 (if (min == "00") "$h12" else "$h12:$min") + if (h < 12) " am" else " pm"
             }
         }
-        return Regex("""\b(\d{1,2})(?::(\d{2}))?[\s\u202F\u00A0]?([AaPp])(?:\.[Mm]\.|[Mm])(?![A-Za-z])""").replace(text) { m ->
+        // Google writes a range in one half of the day with one "am"/"pm": "5–10 pm" is 17:00–22:00.
+        val ranged = Regex("""\b(\d{1,2})(?::(\d{2}))?(\s?[–-]\s?)(\d{1,2})(?::(\d{2}))?([\s\u202F\u00A0]?)([AaPp](?:\.[Mm]\.|[Mm]))(?![A-Za-z])""").replace(text) { m ->
+            val (h1, m1, dash, h2, m2, sp, ap) = m.destructured
+            val a = h1.toInt(); val b = h2.toInt()
+            if (a !in 1..12 || b !in 1..12) return@replace m.value
+            // "11–2 pm" starts in the morning: only an earlier-or-equal start shares the "pm".
+            val first = if (ap[0].lowercaseChar() == 'p' && a > b && a != 12) "am" else ap
+            "$h1${if (m1.isEmpty()) "" else ":$m1"}$sp$first$dash$h2${if (m2.isEmpty()) "" else ":$m2"}$sp$ap"
+        }
+        return Regex("""\b(\d{1,2})(?::(\d{2}))?[\s\u202F\u00A0]?([AaPp])(?:\.[Mm]\.|[Mm])(?![A-Za-z])""").replace(ranged) { m ->
             val h = m.groupValues[1].toInt()
             if (h !in 1..12) return@replace m.value
             val pm = m.groupValues[3].lowercase() == "p"

@@ -49,7 +49,7 @@ fun StreetViewScreen(req: StreetViewRequest, close: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, app.kite.core.tr("Close"), tint = Color.White, modifier = Modifier.size(22.dp))
             }
             Column(Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(req.name, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(req.name, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
                 Text("Street View", fontSize = KType.caption, color = Color.White.copy(alpha = 0.8f))
             }
         }

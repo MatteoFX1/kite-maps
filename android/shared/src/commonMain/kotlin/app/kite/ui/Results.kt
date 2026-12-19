@@ -105,7 +105,7 @@ fun ResultRow(model: AppModel, place: Place) {
     val ctx = Phone
     Column(Modifier.fillMaxWidth().tap { model.select(place) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(place.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText)
+        Text(place.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText, name = true)
         PlaceMetaLine(place, here = model.userLatLng)
         StatusText(place)
         if (place.rating == null) place.address?.let {

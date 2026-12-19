@@ -391,7 +391,9 @@ class AppModel {
         searching = true
         query = "Opening link…"
         searchTask = scope.launch {
-            val target = runCatching { MapLinks.resolve(text) }.getOrNull()
+            val target = try { MapLinks.resolve(text) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // A newer search (or X) took over while the link was loading: leave its box and spinner alone.
+            ensureActive()
             searching = false
             when (target) {
                 is MapLinks.Target.Spot -> if (target.name != null) {
@@ -448,12 +450,20 @@ class AppModel {
         searching = true
         notice = null
         var answered = false
-        ai.ask(Wish.instructions, q) { answer -> if (!answered) { answered = true; run(Wish.fromAnswer(answer, q)) } }
+        val ask = ++smartAsk
+        // An answer counts only while this is still the newest ask and the box still holds it: X or a
+        // new search in the meantime makes it stale.
+        fun current() = ask == smartAsk && query == q
+        ai.ask(Wish.instructions, q) { answer -> if (!answered && current()) { answered = true; run(Wish.fromAnswer(answer, q)) } }
         // The phone's AI is given a few seconds; past that the word rules answer instead.
-        scope.launch { delay(6_000); if (!answered) { answered = true; run(Wish.plan(q)) } }
+        searchTask = scope.launch { delay(6_000); if (!answered && current()) { answered = true; run(Wish.plan(q)) } }
     }
 
+    /** Counts Smart asks, so an answer to an older one is dropped. */
+    private var smartAsk = 0
+
     fun clearSearch() {
+        smartAsk++
         searchTask?.cancel()
         searchHere = false; searchedView = null; searchedText = null
         query = ""

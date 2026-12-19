@@ -104,7 +104,7 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
                         Text("${i + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     Text(stop.name, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
                     Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.removeStop(i) })
                 }
             }
@@ -165,7 +165,7 @@ private fun OriginRow(model: AppModel, state: DirectionsState) {
         Icon(if (state.origin == null) Icons.Filled.MyLocation else Icons.Outlined.Circle, null,
             tint = if (state.reversed) Vela.closed else Vela.tealLight, modifier = Modifier.size(18.dp))
         Text(state.origin?.name ?: "Your location", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).tap { model.pickingOrigin = true })
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).tap { model.pickingOrigin = true }, name = true)
         if (state.origin != null) {
             Icon(Icons.Filled.Close, "Start from your location", tint = secondaryText,
                 modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.setOrigin(null) })
@@ -987,7 +987,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(28.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(c.name ?: "Car park", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(c.name ?: "Car park", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
                                 Text(listOfNotNull(c.kind?.let { tr(it) }, c.spaces?.let { tr("%s spaces", it) }, c.fee?.let { tr(if (it) "Paid" else "Free") }).joinToString(" · "),
                                     fontSize = KType.caption, color = secondaryText)
                             }

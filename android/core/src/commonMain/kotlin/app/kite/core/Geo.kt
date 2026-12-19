@@ -22,22 +22,75 @@ data class Projection(val along: Double, val offset: Double)
 fun Double.rem360(): Double = this % 360.0
 
 object Geo {
-    /** Whether traffic keeps left here (Britain, Ireland, Japan, Australia and the like), roughly by area. */
+    /** Countries that keep left among the outlines [Countries] knows (Europe, North America, the Caribbean). */
+    private val leftCodes = setOf("GB", "IE", "IM", "JE", "GG", "MT", "CY",
+        "JM", "BS", "BB", "TT", "AG", "DM", "GD", "KN", "LC", "VC", "VG", "VI", "AI", "KY", "BM", "MS", "TC", "GY", "SR", "FK")
+
+    /**
+     * Whether traffic keeps left here (Britain, Ireland, Japan, Australia and the like). In Europe and
+     * North America the country outlines decide (so Boulogne and Dieppe, inside the old Britain box, keep
+     * right, and Malta and Cyprus keep left); elsewhere rough areas, with their right-hand neighbours cut
+     * out (Korea, Russia's Far East, Afghanistan, Tibet, Myanmar, Laos, Cambodia, the Philippines).
+     */
     fun drivesOnLeft(p: LatLng): Boolean {
+        Countries.at(p)?.let { return it in leftCodes }
+        val (lat, lng) = p.lat to p.lng
+        fun inBox(b: DoubleArray) = lat >= b[0] && lat <= b[2] && lng >= b[1] && lng <= b[3]
         val boxes = arrayOf(
-            doubleArrayOf(49.8, -11.0, 61.0, 1.8),     // Britain and Ireland
+            doubleArrayOf(49.8, -11.0, 61.0, 1.8),     // Britain and Ireland (their seas: the outlines decide on land)
             doubleArrayOf(24.0, 122.9, 45.6, 146.0),   // Japan
             doubleArrayOf(-44.0, 112.0, -10.0, 154.0), // Australia
             doubleArrayOf(-47.5, 166.0, -34.0, 179.0), // New Zealand
-            doubleArrayOf(6.5, 68.0, 35.5, 97.5),      // India, Sri Lanka, Bangladesh, Nepal
+            doubleArrayOf(6.5, 68.0, 35.5, 97.5),      // India, Pakistan, Sri Lanka, Bangladesh, Nepal, Bhutan
+            doubleArrayOf(24.0, 61.6, 29.8, 68.0),     // Pakistan's west (Balochistan, Karachi)
+            doubleArrayOf(29.8, 66.3, 31.0, 68.0),     // Quetta
             doubleArrayOf(-35.0, 16.0, -22.0, 33.0),   // South Africa and neighbors
-            doubleArrayOf(-11.0, 95.0, 7.5, 141.0),    // Indonesia, Malaysia, Singapore
+            doubleArrayOf(-11.0, 95.0, 7.5, 141.0),    // Indonesia, Malaysia, Singapore, Brunei, Timor-Leste
+            doubleArrayOf(-11.7, 141.0, -1.0, 156.0),  // Papua New Guinea
             doubleArrayOf(5.5, 97.3, 20.5, 105.7),     // Thailand
             doubleArrayOf(22.1, 113.8, 22.6, 114.4),   // Hong Kong
+            doubleArrayOf(22.1, 113.5, 22.22, 113.62), // Macau
             doubleArrayOf(-5.0, 33.9, 5.0, 41.9),      // Kenya
+            doubleArrayOf(17.6, -78.5, 18.6, -76.1),   // Jamaica
+            doubleArrayOf(13.0, -59.7, 13.4, -59.4),   // Barbados
+            doubleArrayOf(10.0, -62.0, 11.4, -60.5),   // Trinidad and Tobago
         )
-        return boxes.any { p.lat >= it[0] && p.lat <= it[2] && p.lng >= it[1] && p.lng <= it[3] }
+        if (boxes.none(::inBox)) return false
+        // Right-hand neighbours inside those areas.
+        if (lat in 33.0..43.0 && lng in 124.0..129.65 && !(lat < 34.8 && lng > 129.1)) return false // Korea (Tsushima stays Japan)
+        if ((lat in 39.5..43.0 && lng in 129.65..130.8) || (lat in 37.4..37.6 && lng in 130.7..131.0)) return false // North Korea's east, Ulleungdo
+        if (lat in 42.3..45.6 && lng in 130.0..139.2) return false            // Russia's Far East
+        if (lat > 31.0 && lng < 70.8) return false                            // Afghanistan
+        if (lat >= 30.5 && lng in 80.3..100.0) return false                   // Tibet, Xinjiang (China)
+        if (lat in 28.3..30.5 && lng in 85.0..91.5) return false              // southern Tibet, north of Nepal and Bhutan
+        if ((lng >= 94.2 && lat <= 26.0 && lat >= 9.5 && lng <= 101.2 && !(lng > 97.4 && lat < 20.5)) ||
+            (lng >= 92.6 && lng < 94.2 && lat in 15.5..21.2)) return false     // Myanmar
+        if (lat in 10.0..14.7 && lng >= 102.9) return false                    // Cambodia
+        if (lat < 10.9 && lng > 104.4 && lng <= 106.0 && lat > 8.0) return false // Vietnam's Mekong delta
+        if (lat in 14.2..20.5 && lng > 100.1 && (lng > 105.55 || lat > laoBorder(lng))) return false // Laos
+        if ((lat > 5.0 && lng > 121.8 && lng < 127.0) || (lat > 4.9 && lng in 119.6..121.8)) return false // Philippines
+        return true
     }
+
+    /** The Thai-Lao border, roughly (west to east): north of it is Laos. */
+    private fun laoBorder(lng: Double): Double {
+        val pts = doubleArrayOf(100.1, 20.4, 101.0, 19.6, 101.2, 17.6, 102.1, 18.2, 102.7, 17.9, 103.5, 18.4, 104.0, 17.9, 104.8, 16.9, 105.55, 15.4)
+        if (lng <= pts[0]) return pts[1]
+        for (i in 0 until pts.size / 2 - 1) {
+            val x0 = pts[i * 2]; val y0 = pts[i * 2 + 1]; val x1 = pts[i * 2 + 2]; val y1 = pts[i * 2 + 3]
+            if (lng <= x1) return y0 + (y1 - y0) * (lng - x0) / (x1 - x0)
+        }
+        return pts[pts.size - 1]
+    }
+
+    /** [a] minus [b] in longitude, the short way round: -180..180. */
+    fun dLng(a: Double, b: Double): Double {
+        var d = a - b
+        if (d > 180) d -= 360 else if (d < -180) d += 360
+        return d
+    }
+
+    private fun wrapLng(l: Double): Double = if (l > 180) l - 360 else if (l < -180) l + 360 else l
 
     /** Cumulative distance at each vertex. */
     fun cumulative(line: List<LatLng>): DoubleArray {
@@ -110,10 +163,12 @@ object Geo {
                 if (i + 1 < line.size) {
                     val b = line[i + 1]
                     // Long stretches between two points are stepped along, half a square at a time.
-                    val steps = ceil(max(abs(b.lat - a.lat) / cellLat, abs(b.lng - a.lng) / cellLng) * 2).toInt()
+                    // Across the 180° line (Fiji, the Aleutians) the short way round, not round the world.
+                    val db = dLng(b.lng, a.lng)
+                    val steps = ceil(max(abs(b.lat - a.lat) / cellLat, abs(db) / cellLng) * 2).toInt()
                     for (s in 1 until steps) {
                         val f = s.toDouble() / steps
-                        mark(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f)
+                        mark(a.lat + (b.lat - a.lat) * f, wrapLng(a.lng + db * f))
                     }
                 }
             }
@@ -123,6 +178,11 @@ object Geo {
             val x = floor(p.lng / cellLng).toLong()
             val y = floor(p.lat / cellLat).toLong()
             for (dx in -1L..1L) for (dy in -1L..1L) if (key(x + dx, y + dy) in cells) return true
+            // Right by the 180° line, the squares on the other side carry the other sign.
+            if (abs(p.lng) > 179.0) {
+                val xo = floor((p.lng - 360.0 * sign(p.lng)) / cellLng).toLong()
+                for (dx in -1L..1L) for (dy in -1L..1L) if (key(xo + dx, y + dy) in cells) return true
+            }
             return false
         }
     }
@@ -140,9 +200,9 @@ object Geo {
         for (i in max(from, 0) until min(to, line.size - 1)) {
             val a = line[i]
             val b = line[i + 1]
-            val ax = (a.lng - p.lng) * k
+            val ax = dLng(a.lng, p.lng) * k
             val ay = (a.lat - p.lat) * 110_540
-            val bx = (b.lng - p.lng) * k
+            val bx = dLng(b.lng, p.lng) * k
             val by = (b.lat - p.lat) * 110_540
             val dx = bx - ax
             val dy = by - ay

@@ -29,7 +29,7 @@ object I18n {
         else -> emptyMap()
     }
 
-    private class Pattern(val regex: Regex, val out: String, val literal: Int, val startsBlank: Boolean)
+    private class Pattern(val regex: Regex, val out: String, val literal: Int, val startsBlank: Boolean, val en: String = "")
 
     private var compiled: List<Pattern>? = null
     private val cache = HashMap<String, String>()
@@ -37,7 +37,7 @@ object I18n {
     private fun patterns(): List<Pattern> = compiled ?: table().entries.filter { it.key.contains("%s") }.map { (k, v) ->
         val parts = k.split("%s")
         val re = parts.joinToString("(.+?)") { Regex.escape(it) }
-        Pattern(Regex("^$re$", RegexOption.DOT_MATCHES_ALL), v, parts.sumOf { it.length }, k.startsWith("%s"))
+        Pattern(Regex("^$re$", RegexOption.DOT_MATCHES_ALL), v, parts.sumOf { it.length }, k.startsWith("%s"), k)
     }.sortedByDescending { it.literal }.also { compiled = it }
 
     /** [s] in the phone's language; [s] itself when Kite doesn't know it, or the phone is in English. */
@@ -81,7 +81,8 @@ object I18n {
     fun tr(s: String): String {
         if (lang == "en" || s.isEmpty()) return s
         cache[s]?.let { return it }
-        val out = find(s, 0) ?: s
+        // Google's American words ("Take the ramp onto I-80 W"): the tables hold the British ones.
+        val out = find(s, 0) ?: British.words(s).takeIf { it != s }?.let { find(it, 0) } ?: s
         if (cache.size > 5000) cache.clear()
         cache[s] = out
         return out
@@ -157,13 +158,65 @@ object I18n {
                 if (sure.any { it == null }) continue
                 return fill(p.out, sure.map { it!! })
             }
-            val done = caps.map { find(it, depth + 1) }
+            val done = caps.map { find(it, depth + 1) }.toMutableList()
+            // Lane advice: "Use the left 2 lanes to turn left onto X". The step after "to" reads as an
+            // order on its own ("Gira a la izquierda"), but here it needs the infinitive ("para girar").
+            // "Take the Calle Mayor exit": with a name in the blank (not "2nd"), the name goes after the noun.
+            if (p.en == "Take the %s exit" && done[0] == null && !figure(caps[0])) namedExit[lang]?.let { return fill(it, caps) }
+            if (p.en == "Use the %s to %s" || p.en == "Use any lane to %s") {
+                val last = caps.lastIndex
+                done[last]?.let { done[last] = infinitive(it) }
+            }
             // A number counts only as a short figure ("12 min", "3.5 km"), not a whole phrase that happens to
             // hold one: "In 850 meters, turn" isn't the blank of "%s left" ("850 m left").
             if (p.literal < 8 && caps.indices.any { done[it] == null && !figure(caps[it]) }) continue
             return fill(p.out, caps.indices.map { done[it] ?: caps[it] })
         }
         return null
+    }
+
+    private val namedExit = mapOf("es" to "Toma la salida %s", "fr" to "Prenez la sortie %s", "it" to "Prendi l'uscita %s",
+        "pt" to "Saia na saída %s", "de" to "Nimm die Ausfahrt %s")
+
+    /** A translated step as it reads after "to" / "para" / "pour" / "per" / "um": the verb's infinitive. */
+    internal fun infinitive(step: String): String {
+        val w = step.substringBefore(' ')
+        val rest = step.substring(w.length)
+        val verbs = when (lang) {
+            "es" -> mapOf("Gira" to "girar", "gira" to "girar", "Toma" to "tomar", "toma" to "tomar", "Incorpórate" to "incorporarte", "incorpórate" to "incorporarte",
+                "Sal" to "salir", "sal" to "salir", "Mantente" to "mantenerte", "mantente" to "mantenerte", "Continúa" to "continuar", "continúa" to "continuar",
+                "Sigue" to "seguir", "sigue" to "seguir", "Cambia" to "cambiar", "cambia" to "cambiar", "Da" to "dar", "da" to "dar")
+            "fr" -> mapOf("Tournez" to "tourner", "tournez" to "tourner", "Prenez" to "prendre", "prenez" to "prendre", "Insérez-vous" to "vous insérer", "insérez-vous" to "vous insérer",
+                "Sortez" to "sortir", "sortez" to "sortir", "Restez" to "rester", "restez" to "rester", "Continuez" to "continuer", "continuez" to "continuer",
+                "Serrez" to "serrer", "serrez" to "serrer", "Suivez" to "suivre", "suivez" to "suivre", "Faites" to "faire", "faites" to "faire")
+            "it" -> mapOf("Svolta" to "svoltare", "svolta" to "svoltare", "Prendi" to "prendere", "prendi" to "prendere", "Immettiti" to "immetterti", "immettiti" to "immetterti",
+                "Esci" to "uscire", "esci" to "uscire", "Mantieni" to "mantenere", "mantieni" to "mantenere", "Continua" to "continuare", "continua" to "continuare",
+                "Resta" to "restare", "resta" to "restare", "Segui" to "seguire", "segui" to "seguire", "Fai" to "fare", "fai" to "fare")
+            "pt" -> mapOf("Vire" to "virar", "vire" to "virar", "Siga" to "seguir", "siga" to "seguir", "Entre" to "entrar", "entre" to "entrar",
+                "Saia" to "sair", "saia" to "sair", "Mantenha-se" to "manter-se", "mantenha-se" to "manter-se", "Mantenha" to "manter", "mantenha" to "manter",
+                "Continue" to "continuar", "continue" to "continuar", "Pegue" to "pegar", "pegue" to "pegar", "Faça" to "fazer", "faça" to "fazer")
+            "de" -> return germanInfinitive(step)
+            else -> return step
+        }
+        return verbs[w]?.let { it + rest } ?: step
+    }
+
+    // German puts the verb last with "zu": "Links abbiegen auf X" → "links auf X abzubiegen",
+    // "Nimm die Auffahrt auf X" → "die Auffahrt auf X zu nehmen".
+    private fun germanInfinitive(step: String): String {
+        val sep = mapOf("abbiegen" to "abzubiegen", "einfädeln" to "einzufädeln", "halten" to "zu halten", "fahren" to "zu fahren",
+            "wenden" to "zu wenden", "abfahren" to "abzufahren", "weiterfahren" to "weiterzufahren", "bleiben" to "zu bleiben")
+        val words = step.split(' ')
+        val i = words.indexOfFirst { it in sep }
+        if (i >= 0) {
+            val before = words.subList(0, i).toMutableList(); val after = words.subList(i + 1, words.size)
+            if (before.isNotEmpty() && before[0] in setOf("Links", "Rechts", "Geradeaus", "Leicht", "Scharf", "Weiter", "Auf", "Im", "In", "Am", "An")) before[0] = before[0].lowercase()
+            return (before + after + sep.getValue(words[i])).joinToString(" ")
+        }
+        val imp = mapOf("Nimm" to "nehmen", "Fahre" to "fahren", "Fahr" to "fahren", "Bleib" to "bleiben", "Bleibe" to "bleiben", "Folge" to "folgen",
+            "Halte" to "halten", "Biege" to "biegen", "Verlasse" to "verlassen", "Wende" to "wenden", "Nutze" to "nutzen")
+        val v = imp[words[0]] ?: return step
+        return (words.drop(1) + "zu" + v).joinToString(" ")
     }
 
     private fun figure(s: String) = s.any(Char::isDigit) && s.length <= 20 && !s.hasLooseComma() && '·' !in s && s.count { it == ' ' } <= 3

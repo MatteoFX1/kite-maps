@@ -75,7 +75,7 @@ fun OfflineSettings(model: AppModel) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).tap { entry.rows.filter { it.state == OfflineMaps.State.ERROR }.forEach { OfflineMaps.retry(it) } }
                     .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(entry.name, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText)
+                        Text(entry.name, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, name = true)
                         val status = when (entry.state) {
                             OfflineMaps.State.DONE -> "Ready · ${OfflineMath.size(entry.bytes)}"
                             OfflineMaps.State.DOWNLOADING -> "Downloading · ${entry.percent}%" +

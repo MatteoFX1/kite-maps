@@ -331,7 +331,7 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Carry on to", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark))
                 Text(trip.destination.name + "?", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, lineHeight = 26.sp)
+                    overflow = TextOverflow.Ellipsis, lineHeight = 26.sp, name = true)
                 if (trip.stops.isNotEmpty()) Text("via ${trip.stops.joinToString(", ") { it.name }}", fontSize = 15.sp, color = Vela.muted(dark),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

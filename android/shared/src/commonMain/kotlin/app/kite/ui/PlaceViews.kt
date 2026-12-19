@@ -47,7 +47,7 @@ fun PlaceHeader(model: AppModel, place: Place) {
             Box(Modifier.weight(1f)) {
                 Copyable(place.name) {
                     Text(place.name, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, lineHeight = 30.sp)
+                        overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, name = true)
                 }
             }
             CircleIconButton(if (AppSettings.isSaved(place)) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder) { AppSettings.toggleSaved(place) }
@@ -430,7 +430,7 @@ fun ReviewsList(place: Place) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                         Column {
-                            Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
                             Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { reviewWhen(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
                         }
                     }
@@ -473,7 +473,7 @@ private fun ReviewText(text: String, translated: String?, quoted: Boolean = fals
     var original by remember(text) { mutableStateOf(false) }
     val shown = if (translated != null && !original) translated else text
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(if (quoted) "“$shown”" else shown, fontSize = KType.subheadline, color = primaryText, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        Text(if (quoted) "“$shown”" else shown, fontSize = KType.subheadline, color = primaryText, maxLines = maxLines, overflow = TextOverflow.Ellipsis, name = true)
         if (translated != null) {
             Row(Modifier.heightIn(min = 32.dp).clickable { original = !original }, verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
