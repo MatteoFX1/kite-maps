@@ -31,4 +31,11 @@ class SecondPassMoreTests {
         assertEquals(0.0, auto["use_tolls"]); assertEquals(0.0, auto["use_highways"])
         assertEquals(null, Valhalla.avoidBody(a, b, emptyList(), listOf(a), false, false)["costing_options"])
     }
+
+    @Test fun offlineSizeInEachLanguage() {
+        assertEquals("1.2 GB", OfflineMath.size(1_200_000_000, "en"))
+        assertEquals("1,2 Go", OfflineMath.size(1_200_000_000, "fr"))
+        assertEquals("66 Mo", OfflineMath.size(66_000_000, "fr"))
+        assertEquals("1,2 GB", OfflineMath.size(1_200_000_000, "de"))
+    }
 }
