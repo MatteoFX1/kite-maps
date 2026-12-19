@@ -781,7 +781,8 @@ fun LayersSheet(liveCount: Int? = null, close: () -> Unit) {
     val dark = LocalDark.current
     // Opens fully, so its second row of buttons is never left under the gesture bar.
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Vela.sheet(dark), dragHandle = null) {
-        Column(Modifier.padding(20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        // Scrolls: in Spanish the tile names take two lines and the last row ran off a small screen.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Layers", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.weight(1f))
                 CircleIconButton(Icons.Filled.Close, onClick = close)

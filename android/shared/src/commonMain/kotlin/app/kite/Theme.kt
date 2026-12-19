@@ -423,7 +423,8 @@ fun PillButton(title: String, icon: ImageVector, filled: Boolean = false, modifi
     Row(
         modifier.height(52.dp).press(onClick).clip(CircleShape)
             .background(if (filled) Vela.accent(dark) else Vela.tonal(dark))
-            .padding(horizontal = 20.dp),
+            // 14, not 20: two pills side by side on a narrow iPhone cut "Cancelar" to "Cancela".
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         val c = if (filled) Vela.onAccent(dark) else Vela.onTonal(dark)
