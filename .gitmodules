@@ -1,0 +1,6 @@
+[submodule "android/third_party/slimt"]
+	path = android/third_party/slimt
+	url = https://github.com/DavidVentura/slimt.git
+[submodule "android/third_party/cld2"]
+	path = android/third_party/cld2
+	url = https://github.com/CLD2Owners/cld2.git

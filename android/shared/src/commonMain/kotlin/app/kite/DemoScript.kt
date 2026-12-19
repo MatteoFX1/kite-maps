@@ -449,6 +449,20 @@ object DemoScript {
                 r?.reviews?.take(10)?.forEach { klog("KiteTrace", "review: ${it.text.take(90).replace('\n', ' ')}") }
                 return
             }
+            "trtest" -> {
+                // The phone's translator on reviews in four languages: English goes straight to Kite's language,
+                // the others through English. Each line in the log is "from > to".
+                val samples = listOf(
+                    "The food was delicious and the staff were very friendly. We will definitely come back.",
+                    "La comida estaba buenísima y el personal fue muy amable. Volveremos sin duda.",
+                    "Le service était un peu lent, mais les desserts étaient incroyables. Je recommande la tarte au citron.",
+                    "Das Essen war lecker, aber es war sehr laut und wir mussten lange auf einen Tisch warten.",
+                    "Ottima pizza e prezzi onesti. Il personale è stato gentilissimo 😊",
+                )
+                val got = PhoneTranslate.translate(samples)
+                samples.forEachIndexed { i, t -> klog("KiteTrace", "trtest: ${t.take(40)} > ${got[i] ?: "(as written)"}") }
+                return
+            }
             "abroadroute" -> {
                 // Munich to Venice before pressing Go: Austria's vignette and Italy's tolls on the route sheet.
                 LocationService.simulating = true

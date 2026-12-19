@@ -8,6 +8,8 @@ class KiteApp : Application() {
         super.onCreate()
         AndroidHost.app = this
         DriveService.notificationIcon = R.drawable.ic_shortcut_car
+        // Reviews in another language, translated on the phone (Firefox's open-source models).
+        if (FirefoxTranslate.start(filesDir)) PhoneTranslate.bridge = FirefoxTranslate
         Kite.start()
     }
 }

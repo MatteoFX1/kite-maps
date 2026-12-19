@@ -660,6 +660,11 @@ private fun CreditsSettings() {
         link("Ideas from Ausbloke's Kite fork", "https://github.com/NotDiscordOfficial/kite-maps")
         HorizontalDivider()
         link("Google search and route reading built on Vela Maps (GPL-3.0)", "https://github.com/PimpinPumpkin/Vela")
+        if (!isIos) {
+            // Android's review translator: built in (slimt, CLD2) and downloaded on first use (Mozilla's models).
+            HorizontalDivider()
+            link("Review translation: Firefox's models from Mozilla (MPL-2.0), run by slimt (GPL-2.0+) with CLD2 (Apache-2.0)", "https://github.com/mozilla/translations")
+        }
     }
 }
 

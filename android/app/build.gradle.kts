@@ -23,6 +23,22 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // The review translator's engine (slimt + CLD2, git submodules under android/third_party).
+    // A checkout without the submodules still builds: the app then shows reviews as written.
+    if (rootProject.file("third_party/slimt/CMakeLists.txt").exists() && rootProject.file("third_party/cld2/public").exists()) {
+        ndkVersion = "28.0.13004108"
+        // The ABIs the map's own engine ships for; 32-bit x86 has no map, so no translator either.
+        defaultConfig.ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // Only Kite's own library: slimt's other targets (its command-line tool, shared builds) aren't needed.
+        defaultConfig.externalNativeBuild.cmake { targets += "kitetranslate" }
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.31.6"
+            }
+        }
+    }
+
     // Release signing comes from CI (KITE_KEYSTORE_PATH / KITE_KEYSTORE_PASSWORD). Without it the
     // APK is signed with the debug key, which still installs but can't update an F-Droid copy.
     signingConfigs {
