@@ -746,7 +746,9 @@ class KiteMap(private val model: AppModel) {
     }
 
     private fun showRoadName(style: Style, name: String?, line: List<LatLng>) {
-        val key = (name ?: "") + (line.firstOrNull()?.let { "${(it.lat * 20_000).toInt()},${(it.lng * 20_000).toInt()}" } ?: "")
+        // Redrawn only when the line has moved on about 80 m: each redraw fades the old label out and the new one
+        // in, and done every fix the two overlap ("AVENUE D'ITALIE" written twice in the driving view).
+        val key = (name ?: "") + (line.firstOrNull()?.let { "${(it.lat * 1_400).toInt()},${(it.lng * 1_400).toInt()}" } ?: "")
         if (key == lastRoadNameKey) return
         lastRoadNameKey = key
         setShape(style, "vela-road-name", if (name != null && line.size >= 2) listOf(polyline(line, mapOf("label" to name))) else emptyList())
