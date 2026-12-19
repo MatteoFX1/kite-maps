@@ -158,6 +158,8 @@ object DemoScript {
         "munichnuremberg" to TestDrive(LatLng(48.1374, 11.5755), Place("demo-nbghbf", "Nürnberg Hbf", LatLng(49.4456, 11.0827), "demo")),
         // Starts on the A9 north of Munich, on a stretch mapped maxspeed=none.
         "a9" to TestDrive(LatLng(48.38300, 11.59718), Place("demo-ingolstadtnord", "Ingolstadt-Nord", LatLng(48.8044, 11.4295), "demo"), heading = 0.0),
+        // On the SS12 just south of the Brenner Pass, on to Venice avoiding tolls (the open router's A22 runs close by).
+        "brenner" to TestDrive(LatLng(46.99987, 11.50311), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo"), heading = 210.0),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
     )
 
@@ -170,6 +172,7 @@ object DemoScript {
         st.theme = if ("dark" in flags) ThemeMode.DARK else ThemeMode.LIGHT
         st.satellite = "sat" in flags
         st.waze = "waze" in flags
+        st.avoidTolls = "notolls" in flags
         limitShare = if ("fast" in flags) 1.15 else 0.95
         LocationService.simulating = true
         LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, if (d.heading != null) 25.0 else 0.0, d.heading ?: 0.0, 0.0, nowMillis()))
