@@ -177,6 +177,7 @@ class KiteMap(private val model: AppModel) {
             style = st
             styleReady = false
             repaint(force = true)
+            if (DemoScript.slowLoadMs > 0) delay(DemoScript.slowLoadMs)
             baseStyle = BaseStyle.Json(st.json())
         }
     }

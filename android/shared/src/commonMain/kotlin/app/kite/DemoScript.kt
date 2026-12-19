@@ -22,6 +22,8 @@ object DemoScript {
 
     /** How long a test run holds the map's style back, to start things before the map is up. */
     var slowMapMs = 0L
+    /** "+slowload": the style is built at once, but the map engine is held back from loading it (as when it opens a big offline store). */
+    var slowLoadMs = 0L
     var mapNoCameras = false
 
     fun start(model: AppModel, full: String) {
@@ -35,6 +37,7 @@ object DemoScript {
         val offline = base.endsWith("+offline")
         val gap = base.endsWith("+gap")
         if (base.endsWith("+slowmap")) slowMapMs = 8_000
+        if (base.endsWith("+slowload")) slowLoadMs = 8_000
         // "+mapnocams": the map's own camera fetch for the screen gives nothing (as when the servers are
         // busy), so any camera on the map came from the trip's own list.
         if (base.endsWith("+mapnocams")) mapNoCameras = true
@@ -45,7 +48,7 @@ object DemoScript {
         }
         // "browse+dark": Kite's dark look (the README pictures), Waze off.
         theme?.let { AppSettings.theme = it; AppSettings.waze = false }
-        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+mapnocams")
+        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
