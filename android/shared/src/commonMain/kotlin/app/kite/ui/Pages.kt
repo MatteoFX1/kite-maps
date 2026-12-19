@@ -540,11 +540,11 @@ private fun VoiceSettings() {
     SettingsGroup(footer = "Tap a voice to hear it. Automatic picks the best-sounding voice on this phone.") {
         row("", app.kite.core.tr("Automatic"), app.kite.core.tr("The best-sounding voice"), false)
         when {
-            !loaded -> { RowDivider(); Text("Loading voices…", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
-            list == null -> { RowDivider(); Text("Couldn't load the phone's voices. Try again in a moment.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
-            list.isEmpty() -> { RowDivider(); Text("No other voices on this phone for the language Kite speaks.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            !loaded -> { HorizontalDivider(Modifier.padding(start = 14.dp)); Text("Loading voices…", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            list == null -> { HorizontalDivider(Modifier.padding(start = 14.dp)); Text("Couldn't load the phone's voices. Try again in a moment.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            list.isEmpty() -> { HorizontalDivider(Modifier.padding(start = 14.dp)); Text("No other voices on this phone for the language Kite speaks.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
             else -> list.forEach { v ->
-                RowDivider()
+                HorizontalDivider(Modifier.padding(start = 14.dp))
                 // "English (United Kingdom) · Premium": the country comes from the phone, already in its language.
                 val q = when (v.quality) { 2 -> app.kite.core.tr("Premium"); 1 -> app.kite.core.tr("Enhanced"); else -> null }
                 row(v.id, v.name, listOfNotNull(v.accent, q).joinToString(" · "), true, v.label)
