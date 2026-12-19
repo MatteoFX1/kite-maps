@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
-  <img src="docs/readme/hero-light.webp" alt="Kite Maps: a calm, private sat nav for iPhone and Android" width="100%">
-</picture>
+<img src="docs/readme/hero-dark.webp" alt="Kite Maps: a calm, private sat nav for iPhone and Android" width="100%">
 
 <br><br>
 
@@ -33,10 +30,7 @@ tracking and no Kite server**. Same app, screen for screen, on iPhone and Androi
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-dark.webp">
-  <img src="docs/readme/feat-light.webp" alt="Every camera, early. Made for the phone holder. Works with no signal." width="100%">
-</picture>
+<img src="docs/readme/feat-dark.webp" alt="Every camera, early. Made for the phone holder. Works with no signal." width="100%">
 
 ## ✨ What's inside
 
