@@ -497,13 +497,13 @@ private fun DrivingSettings(openVoice: () -> Unit) {
             s.voice = it; s.voiceAlertsOnly = false
         }
         RowDivider()
-        // Which of the phone's voices speaks (0.9.1, GitHub #103). The row shows the one in use.
-        var voices by remember { mutableStateOf<List<VoiceOption>?>(null) }
-        LaunchedEffect(Unit) { Voice.voices { voices = it } }
-        val picked = voices?.firstOrNull { it.id == s.voiceId }
+        // Which of the phone's voices speaks (0.9.1, GitHub #103). The row shows the one picked, from
+        // Settings: opening this page doesn't start the phone's speech app.
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(openVoice).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            SettingLabel("Voice", Icons.Filled.RecordVoiceOver, 0x0284C7, Modifier.weight(1f))
-            if (picked != null) Text(picked.name, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp).padding(start = 8.dp), name = true)
+            SettingLabel("Which voice", Icons.Filled.RecordVoiceOver, 0x0284C7, Modifier.weight(1f))
+            val shown = s.voiceName.takeIf { s.voiceId.isNotEmpty() && it.startsWith("${I18n.lang}|") }?.substringAfter('|')
+            if (shown != null)
+                Text(shown, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp).padding(start = 8.dp), name = true)
             else Text("Automatic", color = secondaryText, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondaryText)
         }
@@ -518,15 +518,17 @@ private fun DrivingSettings(openVoice: () -> Unit) {
 private fun VoiceSettings() {
     val s = AppSettings
     val dark = LocalDark.current
+    var loaded by remember { mutableStateOf(false) }
     var voices by remember { mutableStateOf<List<VoiceOption>?>(null) }
-    LaunchedEffect(Unit) { Voice.voices { voices = it } }
+    LaunchedEffect(Unit) { Voice.voices { voices = it; loaded = true } }
     val list = voices
     // A picked voice that's gone from the phone (or speaks another language now) counts as Automatic.
-    val current = s.voiceId.takeIf { id -> list?.any { it.id == id } == true } ?: ""
+    // Nothing is ticked until the list is in, so a picked voice never shows as Automatic for a moment.
+    val current = if (!loaded) null else s.voiceId.takeIf { id -> list?.any { it.id == id } == true } ?: ""
     @Composable
-    fun row(id: String, name: String, detail: String?, isName: Boolean) {
+    fun row(id: String, name: String, detail: String?, isName: Boolean, label: String = name) {
         val on = id == current
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).tap { Voice.pick(id) }.semantics { selected = on }
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).tap { Voice.pick(id, label) }.semantics { selected = on }
             .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name, fontSize = KType.body, color = primaryText, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, name = isName)
@@ -538,20 +540,21 @@ private fun VoiceSettings() {
     SettingsGroup(footer = "Tap a voice to hear it. Automatic picks the best-sounding voice on this phone.") {
         row("", app.kite.core.tr("Automatic"), app.kite.core.tr("The best-sounding voice"), false)
         when {
-            list == null -> { RowDivider(); Text("Loading voices…", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            !loaded -> { RowDivider(); Text("Loading voices…", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            list == null -> { RowDivider(); Text("Couldn't load the phone's voices. Try again in a moment.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
             list.isEmpty() -> { RowDivider(); Text("No other voices on this phone for the language Kite speaks.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
             else -> list.forEach { v ->
                 RowDivider()
                 // "English (United Kingdom) · Premium": the country comes from the phone, already in its language.
                 val q = when (v.quality) { 2 -> app.kite.core.tr("Premium"); 1 -> app.kite.core.tr("Enhanced"); else -> null }
-                row(v.id, v.name, listOfNotNull(v.accent, q).joinToString(" · "), true)
+                row(v.id, v.name, listOfNotNull(v.accent, q).joinToString(" · "), true, v.label)
             }
         }
     }
     // The iPhone has no link straight to its voice downloads, so it says where they are.
     if (isIos) Text("To download more voices, search for “Voices” in the iPhone's Settings (under General › Read & Speak, or Accessibility › Spoken Content on older iPhones), then come back here.",
         fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
-    else SettingsGroup(footer = "Opens the phone's text-to-speech settings, where you can download more voices or pick another speech app.") {
+    else SettingsGroup(footer = "Opens the phone's text-to-speech settings, where you can download more voices.") {
         Text("Get more voices", fontSize = KType.body, color = Vela.accentText(dark),
             modifier = Modifier.fillMaxWidth().tap { Voice.openSettings() }.padding(horizontal = 14.dp, vertical = 14.dp))
     }

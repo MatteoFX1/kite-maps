@@ -187,7 +187,7 @@ class I18nTests {
     @Test fun voicePickerWords() {
         for (l in I18n.supported) {
             I18n.lang = l
-            for (k in listOf("Get more voices", "Loading voices…", "Enhanced", "The best-sounding voice",
+            for (k in listOf("Get more voices", "Loading voices…", "Which voice", "Couldn't load the phone's voices. Try again in a moment.", "Enhanced", "The best-sounding voice",
                 "Tap a voice to hear it. Automatic picks the best-sounding voice on this phone."))
                 assertTrue(tr(k) != k, "$l: $k")
             assertTrue(tr("Voice %s", 2).endsWith(" 2") && !tr("Voice %s", 2).startsWith("Voice "), l)

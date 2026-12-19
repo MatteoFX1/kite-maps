@@ -39,7 +39,7 @@ actual object Speech {
     fun languageChanged() {
         main.post {
             val t = tts ?: return@post
-            tts = null; ready = false; bestVoice = null
+            tts = null; ready = false; bestVoice = null; current = null; voiceList = emptyList()
             runCatching { t.stop(); t.shutdown() }
             warmUp()
         }
@@ -53,7 +53,7 @@ actual object Speech {
             // Off the main thread: this callback comes on it, and asking the speech app for its voices
             // can take several seconds (Google's sends back a long list). Done here it froze Kite at launch
             // long enough for Android to report it as not responding.
-            Thread { setUp(t) }.start()
+            worker.execute { setUp(t) }
         }
     }
 
@@ -73,6 +73,8 @@ actual object Speech {
             if (!ok) { noVoice(); return }
             main.post { report(false) }
             language = t.voice?.locale?.language ?: (if (translated) app.kite.core.I18n.lang else "en")
+            voiceList = usable(t)
+            current = null
             pickVoice(t)
             t.setSpeechRate(0.97f)
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -95,48 +97,65 @@ actual object Speech {
     @Volatile private var language = "en"
     /** The voice Kite chose automatically, so picking Automatic again goes back to it. */
     @Volatile private var bestVoice: android.speech.tts.Voice? = null
+    /** The voice last set on the speech app (read from here: asking the speech app can wait behind a slow call). */
+    @Volatile private var current: android.speech.tts.Voice? = null
+    /**
+     * The speech app's usable voices, asked for once when it starts ([setUp]): the list can take seconds
+     * to come back, and the speech app answers one call at a time, so asking again would hold up speaking.
+     */
+    @Volatile private var voiceList: List<android.speech.tts.Voice> = emptyList()
+    /** One background worker for everything that talks to the speech app, so quick taps are done in order. */
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    /** The speech app said it has no voice since the voice list was asked for. */
+    @Volatile private var gaveUp = false
 
     /** Voices that work with no signal and are on the phone (not ones the speech app would fetch first). */
     private fun usable(t: TextToSpeech) = runCatching {
-        t.voices.orEmpty().filter { !it.isNetworkConnectionRequired && "notinstalled" !in it.features && it.locale.language == language }
+        t.voices.orEmpty().filter { !it.isNetworkConnectionRequired && it.features?.contains("notinstalled") != true && it.locale.language == language }
     }.getOrDefault(emptyList())
 
-    /** The voice picked in Settings when it's still there; otherwise the best-sounding one for the language. Off the main thread. */
+    /** The voice picked in Settings when it's still there; otherwise the best-sounding one for the language. On [worker]. */
     private fun pickVoice(t: TextToSpeech) {
         runCatching {
-            val all = usable(t)
+            val all = voiceList
             val best = bestVoice?.takeIf { it in all }
                 ?: all.filter { it.locale == t.voice?.locale }.maxByOrNull { it.quality }
                 ?: all.maxByOrNull { it.quality }
             bestVoice = best
             val id = AppSettings.voiceId
             val v = all.firstOrNull { id.isNotEmpty() && it.name == id } ?: best
-            if (v != null && v != t.voice) t.voice = v
+            if (v != null && v != current) { t.voice = v; current = v }
+            if (current == null) current = t.voice
         }
     }
 
-    actual fun voices(done: (List<VoiceOption>) -> Unit) = voices(done, 0)
+    actual fun voices(done: (List<VoiceOption>?) -> Unit) = voices(done, 0)
 
-    /** The speech app may still be starting: wait for it a few seconds, then give up with an empty list. */
-    private fun voices(done: (List<VoiceOption>) -> Unit, tries: Int) {
+    /**
+     * The speech app may still be starting: wait for it up to about 10 seconds (starting it only once), then
+     * give up with null. Also null straight away when it says it has no voice at all.
+     */
+    private fun voices(done: (List<VoiceOption>?) -> Unit, tries: Int) {
         val t = tts
         if (t == null || !ready) {
-            if (tries >= 25) { done(emptyList()); return }
-            warmUp(); main.postDelayed({ voices(done, tries + 1) }, 400); return
+            if (tries == 0) { gaveUp = false; warmUp() }
+            if (gaveUp || tries >= 25) { done(null); return }
+            main.postDelayed({ voices(done, tries + 1) }, 400); return
         }
-        Thread {
-            val here = Locale.getDefault()
-            val all = usable(t).sortedWith(compareBy<android.speech.tts.Voice>({ if (it.locale == bestVoice?.locale) 0 else 1 }, { it.locale.toLanguageTag() }, { it.name }))
-            // Google's voices are only codes ("en-gb-x-gba-local"): those are numbered per country instead.
-            val count = HashMap<String, Int>()
-            val list = all.map { v ->
-                val n = count.merge(v.locale.toLanguageTag(), 1, Int::plus)!!
-                val name = if (Regex("^[a-z]{2,3}[-_].*").matches(v.name) || v.name.contains("#")) app.kite.core.tr("Voice %s", n)
-                    else v.name.replaceFirstChar { it.titlecase(here) }
-                VoiceOption(v.name, name, v.locale.getDisplayName(here).replaceFirstChar { it.titlecase(here) })
-            }
-            main.post { done(list) }
-        }.start()
+        val here = Locale.getDefault()
+        val all = voiceList.sortedWith(compareBy<android.speech.tts.Voice>({ if (it.locale == bestVoice?.locale) 0 else 1 }, { it.locale.toLanguageTag() }, { it.name }))
+        // Google's voices are only codes ("en-gb-x-gba-local"): those are numbered per country instead,
+        // with the country beside the number where only the number is shown ("Voice 2 · UK").
+        val count = HashMap<String, Int>()
+        val list = all.map { v ->
+            val n = count.merge(v.locale.toLanguageTag(), 1, Int::plus)!!
+            val coded = Regex("^[a-z]{2,3}[-_].*").matches(v.name) || v.name.contains("#")
+            val name = if (coded) app.kite.core.tr("Voice %s", n) else v.name.replaceFirstChar { it.titlecase(here) }
+            val country = v.locale.country.takeIf { it.isNotEmpty() }?.let { if (it == "GB") "UK" else if (it == "US") "US" else v.locale.getDisplayCountry(here) }
+            VoiceOption(v.name, name, v.locale.getDisplayName(here).replaceFirstChar { it.titlecase(here) },
+                label = if (coded && country != null) "$name · $country" else name)
+        }
+        done(list)
     }
 
     actual fun voiceChanged(then: () -> Unit) = voiceChanged(then, 0)
@@ -145,10 +164,11 @@ actual object Speech {
         val t = tts
         if (t == null || !ready) {
             // Not ready yet: setUp picks the voice itself when it is, and the sample waits in the queue.
-            if (tries >= 25) { then(); return }
-            warmUp(); main.postDelayed({ voiceChanged(then, tries + 1) }, 400); return
+            if (tries == 0) { gaveUp = false; warmUp() }
+            if (gaveUp || tries >= 25) { then(); return }
+            main.postDelayed({ voiceChanged(then, tries + 1) }, 400); return
         }
-        Thread { pickVoice(t); main.post(then) }.start()
+        worker.execute { pickVoice(t); main.post(then) }
     }
 
     /** Nothing to speak with: say so on screen, and try again from scratch next time (one may be installed by then). */
@@ -159,6 +179,7 @@ actual object Speech {
             tts = null
             ready = false
             pending.clear()
+            gaveUp = true
             report(true)
         }
     }
@@ -179,7 +200,7 @@ actual object Speech {
 
     actual val isSpeaking: Boolean get() = tts?.isSpeaking == true
 
-    actual val voiceInUse: String get() = if (!ready) "not ready" else tts?.voice?.name ?: "none"
+    actual val voiceInUse: String get() = if (!ready) "not ready" else current?.name ?: "none"
 
     /** Whether the voice speaks Kite's language (not English), so the words are translated first. */
     @Volatile private var translated = false

@@ -104,6 +104,8 @@ object AppSettings {
      * language than the one Kite speaks in now, counts as Automatic.
      */
     var voiceId: String by Pref("voiceId", { p -> p.getString("voiceId") ?: "" }, { e, v -> if (v.isEmpty()) e.remove("voiceId") else e.putString("voiceId", v) })
+    /** The picked voice's name for the Driving page's row, so that page needn't ask the phone for its voices. */
+    var voiceName: String by Pref("voiceName", { p -> p.getString("voiceName") ?: "" }, { e, v -> if (v.isEmpty()) e.remove("voiceName") else e.putString("voiceName", v) })
     var traffic by bool("traffic", true)
     /** The next turn on the lock screen while driving (the iPhone's Live Activity, Android's notification). */
     var notifications by bool("notifications", true)

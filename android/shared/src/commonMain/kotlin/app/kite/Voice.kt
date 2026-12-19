@@ -25,9 +25,10 @@ expect object Speech {
     fun openSettings()
     /**
      * The voices installed on the phone that speak the language Kite speaks in now, nicest first, for
-     * Settings › Driving › Voice. [done] comes on the main thread (Android asks its speech app off it).
+     * Settings › Driving › Voice. [done] comes on the main thread; null when the phone's speech app didn't
+     * start (none installed, or it took too long).
      */
-    fun voices(done: (List<VoiceOption>) -> Unit)
+    fun voices(done: (List<VoiceOption>?) -> Unit)
     /** The picked voice ([AppSettings.voiceId]) changed: use it from now on; [then] comes once it's in place. */
     fun voiceChanged(then: () -> Unit)
     /** The voice the next words would be said in (its id), for the test logs. */
@@ -44,6 +45,8 @@ data class VoiceOption(
     val accent: String,
     /** 0 normal, 1 enhanced, 2 premium (Apple's words; Android doesn't say). */
     val quality: Int = 0,
+    /** How the Driving page names it once picked: the name, with the country when the name is just a number. */
+    val label: String = name,
 )
 
 /** Kite's voice, in the driver's English. */
@@ -62,8 +65,9 @@ object Voice {
     fun say(text: String, urgent: Boolean = false) {
         val said = SpokenText.forVoice(text)
         // Logged even when silent, so a test drive can be checked afterwards.
+        // Test drives (always silent) also log which voice it would be said in; real drives skip that look-up.
         klog("KiteVoice", "say: $said" + (if (app.kite.core.I18n.lang == "en") "" else " | ${app.kite.core.I18n.lang}: ${app.kite.core.I18n.spoken(said)}") +
-            " | voice: ${runCatching { Speech.voiceInUse }.getOrDefault("?")}")
+            if (silent) " | voice: ${runCatching { Speech.voiceInUse }.getOrDefault("?")}" else "")
         if (silent) return
         Speech.speak(said, urgent)
     }
@@ -76,14 +80,16 @@ object Voice {
     fun openSettings() = Speech.openSettings()
 
     /** The voice list for Settings. */
-    fun voices(done: (List<VoiceOption>) -> Unit) = Speech.voices(done)
+    fun voices(done: (List<VoiceOption>?) -> Unit) = Speech.voices(done)
 
     /**
      * Picks [id] (empty = Automatic) and lets it say a short sample, so the driver hears what they chose.
      * Screenshot runs stay silent: the sample is only logged.
      */
-    fun pick(id: String) {
+    fun pick(id: String, label: String = "") {
         AppSettings.voiceId = id
+        // Kept with the language it's written in: after a language change the old name isn't shown.
+        AppSettings.voiceName = if (id.isEmpty()) "" else "${app.kite.core.I18n.lang}|$label"
         Speech.voiceChanged { say("In ${Fmt.spokenDistance(300.0)}, turn left.", urgent = true) }
     }
 }

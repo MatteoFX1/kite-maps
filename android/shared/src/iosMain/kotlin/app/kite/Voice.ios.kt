@@ -54,10 +54,13 @@ actual object Speech {
         return AVSpeechSynthesisVoice.voiceWithIdentifier(id)?.takeIf { base(it.language) == base(lang) }
     }
 
-    /** Apple's joke voices (Bubbles, Zarvox, Bad News...) and the old Mac ones: not for directions. */
-    private fun novelty(v: AVSpeechSynthesisVoice) = "speech.synthesis.voice." in v.identifier
+    /**
+     * Apple's joke voices (Bubbles, Zarvox, Bad News...), the old Mac ones, and the Eloquence set (Grandma,
+     * Rocko, Eddy...: eight more for every country, made for screen readers): not for directions.
+     */
+    private fun novelty(v: AVSpeechSynthesisVoice) = "speech.synthesis.voice." in v.identifier || ".eloquence." in v.identifier
 
-    actual fun voices(done: (List<VoiceOption>) -> Unit) {
+    actual fun voices(done: (List<VoiceOption>?) -> Unit) {
         val lang = language()
         val here = NSLocale.currentLocale
         val list = AVSpeechSynthesisVoice.speechVoices().mapNotNull { it as? AVSpeechSynthesisVoice }

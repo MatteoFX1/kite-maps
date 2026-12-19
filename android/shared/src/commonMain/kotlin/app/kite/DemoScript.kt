@@ -71,12 +71,12 @@ object DemoScript {
         // The map button's choice and the zoom setting are kept too: start each shot from the usual view.
         st.driveLook = MapLook.TILTED
         st.mapZoom = if (s == "closer") MapZoom.CLOSER else if (s == "wider") MapZoom.WIDER else MapZoom.NORMAL
-        AppSettings.voiceId = ""
+        AppSettings.voiceId = ""; AppSettings.voiceName = ""
         if (pickVoice) model.scope.launch {
             delay(3_000)
             Voice.voices { list ->
-                klog("KiteVoice", "voices: " + list.joinToString { "${it.name} (${it.accent}, ${it.id})" })
-                list.lastOrNull()?.let { Voice.pick(it.id); klog("KiteVoice", "picked: ${it.id}") }
+                klog("KiteVoice", "voices: " + (list?.joinToString { "${it.name} (${it.accent}, ${it.id})" } ?: "none (speech app didn't start)"))
+                list?.lastOrNull()?.let { Voice.pick(it.id, it.label); klog("KiteVoice", "picked: ${it.id}") }
             }
         }
         model.scope.launch { run(model, s) }
