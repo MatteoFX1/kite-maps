@@ -202,9 +202,10 @@ object Fmt {
     /** Words for the voice: "400 feet", "1.2 miles". */
     fun spokenDistance(m: Double): String {
         if (metric) {
-            if (m < 950) return "${r(m / 50) * 50} meters"
+            // Never "0 meters" (an alert right ahead), never "3.0 kilometers".
+            if (m < 950) return "${max(r(m / 50) * 50, 50)} meters"
             val km = m / 1000
-            return if (km < 1.05) "1 kilometer" else fmt("%.1f kilometers", km)
+            return if (km < 1.05) "1 kilometer" else wholeTenth(fmt("%.1f", km)) + " kilometers"
         }
         if (yards) {
             val yd = m * 1.09361
@@ -221,8 +222,11 @@ object Fmt {
         if (mi < 0.55) return "half a mile"
         if (mi < 0.68) return "0.6 miles"
         if (mi < 0.9) return "three quarters of a mile"
-        return if (mi < 1.05) "1 mile" else fmt("%.1f miles", mi)
+        return if (mi < 1.05) "1 mile" else wholeTenth(fmt("%.1f", mi)) + " miles"
     }
+
+    /** "3.0" said as "3"; "2.5" stays. */
+    private fun wholeTenth(s: String): String = s.removeSuffix(".0")
 
     /** A limit for the voice: "30 miles per hour" (to the posted 5), "50 kilometers per hour". */
     fun spokenSpeed(kmh: Double): String =

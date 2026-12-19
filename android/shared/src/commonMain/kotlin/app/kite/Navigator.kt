@@ -357,7 +357,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         // place (or by it on the way to a stop) before looping round to its way in.
         // And only once every stop is done: a round trip starts right by its own destination.
         val nearPin = p.remainingMeters < 400 && stops.isEmpty()
-        if (loc.speedKnown && loc.speed < 1 && (p.remainingMeters < 150 || toPin < 150)) {
+        // Stopped by the pin counts only once every stop is done and the drive is under way: a round trip
+        // (Home via school) starts right by its own pin, and waiting there isn't arriving.
+        if (loc.speedKnown && loc.speed < 1 && stops.isEmpty() && (p.remainingMeters < 150 || (toPin < 150 && p.alongMeters > 300))) {
             if (stoppedNearEnd == null) stoppedNearEnd = loc.timeMillis
         } else stoppedNearEnd = null
         val offRoad = p.offsetMeters > 20 || p.remainingMeters < 40 || (toPin < 60 && nearPin)
@@ -500,7 +502,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val line = route.polyline; val id = route.id
         val speed = s.speedCameras; val plate = s.plateCameras
         // Waze's map of cameras too, whether or not live road alerts are on.
-        WazeCameras.enabled = s.wazeCamerasOn
+        WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         val red = s.redLightCameras
         fun wanted(c: RoadCamera) = c.kind != RoadCamera.Kind.RED_LIGHT || red
         fullRoadData = false
@@ -569,7 +571,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             // OpenStreetMap never answered: Waze's cameras, read in the meantime, still show.
             val found = result ?: run {
                 if (route.id == id) useKnown()
-                WazeCameras.loadRest(line, going = { route.id == id && !fullRoadData }) { useKnown() }
+                WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() }
                 return@launch
             }
             if (route.id != id) return@launch
@@ -593,7 +595,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                 }
             }
             // A long drive: Waze's cameras past the first couple of hundred miles come in as you go.
-            WazeCameras.loadRest(line, going = { route.id == id }) {
+            WazeCameras.loadRest(line, going = { !stopped && route.id == id }) {
                 val all = withContext(Dispatchers.Default) {
                     CameraAlerts.project(WazeCameras.merge(found.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
                 }

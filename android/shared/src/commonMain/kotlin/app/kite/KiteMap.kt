@@ -1019,7 +1019,7 @@ class KiteMap(private val model: AppModel) {
     /** Waze's speed cameras for what's on screen, once zoomed in to a town; each piece of its map once a week. */
     fun loadWazeCameras(m: MapHandle) {
         val s = model.settings
-        WazeCameras.enabled = s.wazeCamerasOn
+        WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         if (!s.speedCameras || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
         val b = m.visibleBounds ?: return
         if (!s.wazeCamerasOn) {

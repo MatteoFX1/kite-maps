@@ -286,7 +286,7 @@ class RouteTracker(val route: Route) {
         val along = cum[best.seg] + best.t * (cum[best.seg + 1] - cum[best.seg])
         val a0 = line[best.seg]
         val b0 = line[best.seg + 1]
-        val snapped = LatLng(a0.lat + (b0.lat - a0.lat) * best.t, a0.lng + (b0.lng - a0.lng) * best.t)
+        val snapped = LatLng(a0.lat + (b0.lat - a0.lat) * best.t, Geo.wrapLng(a0.lng + Geo.dLng(b0.lng, a0.lng) * best.t))
         val limit = max(40.0, min(accuracy, 60.0) + 25)
         offCount = if (best.dist > limit * 2) offCount + 2 else if (best.dist > limit) offCount + 1 else 0
         val routeBearing = Geo.bearing(a0, b0)
@@ -312,9 +312,9 @@ class RouteTracker(val route: Route) {
         for (i in from..to) {
             val a = line[i]
             val b = line[i + 1]
-            val ax = (a.lng - p.lng) * k
+            val ax = Geo.dLng(a.lng, p.lng) * k
             val ay = (a.lat - p.lat) * 110_540
-            val bx = (b.lng - p.lng) * k
+            val bx = Geo.dLng(b.lng, p.lng) * k
             val by = (b.lat - p.lat) * 110_540
             val dx = bx - ax
             val dy = by - ay

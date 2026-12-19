@@ -86,11 +86,12 @@ object MapLinks {
         return valid(lat, lng)
     }
 
-    /** Where [text] points, following short links over the network. */
-    suspend fun resolve(text: String): Target? {
+    /** Where [text] points, following short links over the network unless [offline]. */
+    suspend fun resolve(text: String, offline: Boolean = false): Target? {
         coordinates(text)?.let { return Target.Spot(it, null) }
         val url = link(text) ?: return null
         parse(url)?.let { return it }
+        if (offline) return null
         for (next in redirects(url)) parse(next)?.let { return it }
         return null
     }

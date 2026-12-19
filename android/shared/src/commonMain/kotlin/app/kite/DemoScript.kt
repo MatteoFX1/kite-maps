@@ -472,6 +472,22 @@ object DemoScript {
                 return
             }
             "locationoff" -> return
+            "nextshop" -> {
+                // A shop whose name is also a word Kite translates ("Next"): its card keeps the name (0.9.0).
+                val at = LatLng(51.4553, -0.9718)
+                LocationService.simulating = true
+                LocationService.inject(Fix(at.lat, at.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, at.lat, at.lng, 16.0)
+                delay(2000)
+                model.search("Next clothing store Reading")
+                for (i in 0 until 20) { if (model.visibleResults.isNotEmpty()) break; delay(1000) }
+                klog("KiteTrace", "nextshop: results ${model.visibleResults.take(5).joinToString { it.name }}")
+                val p = model.visibleResults.firstOrNull { it.name.startsWith("Next") } ?: model.visibleResults.firstOrNull()
+                    ?: run { klog("KiteTrace", "nextshop: no place found"); return }
+                klog("KiteTrace", "nextshop: ${p.name}")
+                model.select(p)
+                return
+            }
             "reviews", "reviewslondon", "reviewsmadrid", "reviewsberlin" -> {
                 // A real, busy place (0.9.0): its reviews tab, read off Google's page. The others are for reviews
                 // in other languages (translated on the phone).

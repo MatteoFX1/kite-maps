@@ -45,12 +45,15 @@ object DirectionsPb {
         re.find(pb)?.let { m ->
             val s = all.minOf { it.lat }
             val n = all.maxOf { it.lat }
-            val w = all.minOf { it.lng }
-            val e = all.maxOf { it.lng }
+            // Longitudes measured from the origin the short way round, so a drive across the 180° line
+            // (Fiji) isn't framed as one round the world.
+            val offs = all.map { Geo.dLng(it.lng, origin.lng) }
+            val w = offs.min()
+            val e = offs.max()
             val lat = (s + n) / 2
-            val lng = (w + e) / 2
+            val lng = Geo.wrapLng(origin.lng + (w + e) / 2)
             val span = max((n - s) * 111_320, (e - w) * 111_320 * cos(lat * PI / 180))
-            pb = pb.replaceRange(m.range, "!3m12!1m3!1d${max(span * 1.35, 1500.0)}!2d${lng.plain()}!3d${lat.plain()}")
+            pb = pb.replaceRange(m.range, "!3m12!1m3!1d${max(span * 1.35, 1500.0).plain()}!2d${lng.plain()}!3d${lat.plain()}")
         }
         if (mode == TravelMode.DRIVE && (avoidHighways || avoidTolls)) {
             val key = "!6m56!1m5!18b1!30b1!31m1!1b1!34e1!2m4"

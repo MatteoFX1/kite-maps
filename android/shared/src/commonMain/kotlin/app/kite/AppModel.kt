@@ -756,11 +756,13 @@ class AppModel {
         val via = (if (d.reversed) d.stops.reversed() else d.stops).map { it.location }
         val from = r.polyline.first(); val to = r.polyline.last()
         val destId = d.destination.id
+        // A stop added, the trip reversed or the start changed while this was asked: its answer is stale.
+        val asked = routesRequest
         avoidBusy = true
         scope.launch {
             val found = Directions.avoiding(from, to, via, points)
             avoidBusy = false
-            if (directions?.destination?.id != destId) return@launch
+            if (directions?.destination?.id != destId || routesRequest != asked) return@launch
             if (found == null) {
                 notice = "Couldn't find a way round $name."
                 return@launch

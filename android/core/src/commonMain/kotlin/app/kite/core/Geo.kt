@@ -22,6 +22,27 @@ data class Projection(val along: Double, val offset: Double)
 fun Double.rem360(): Double = this % 360.0
 
 object Geo {
+    /** Left-hand islands in the Caribbean and the Atlantic, some inside other countries' outlines. */
+    private val islands = arrayOf(
+        doubleArrayOf(17.6, -78.5, 18.6, -76.1),     // Jamaica
+        doubleArrayOf(13.0, -59.7, 13.4, -59.4),     // Barbados
+        doubleArrayOf(10.0, -62.0, 11.4, -60.5),     // Trinidad and Tobago
+        doubleArrayOf(23.3, -79.6, 27.3, -74.0),     // the Bahamas
+        doubleArrayOf(20.9, -75.0, 23.3, -72.7),     // the Bahamas' south (Inagua)
+        doubleArrayOf(21.2, -72.5, 22.0, -71.0),     // Turks and Caicos
+        doubleArrayOf(17.6, -65.1, 18.8, -64.2),     // US and British Virgin Islands
+        doubleArrayOf(18.15, -63.2, 18.3, -62.9),    // Anguilla
+        doubleArrayOf(17.0, -62.9, 17.45, -62.5),    // St Kitts and Nevis
+        doubleArrayOf(16.9, -62.0, 17.8, -61.6),     // Antigua and Barbuda
+        doubleArrayOf(16.65, -62.25, 16.85, -62.1),  // Montserrat
+        doubleArrayOf(15.2, -61.5, 15.65, -61.2),    // Dominica
+        doubleArrayOf(13.7, -61.1, 14.12, -60.85),   // St Lucia
+        doubleArrayOf(12.55, -61.5, 13.4, -61.1),    // St Vincent and the Grenadines
+        doubleArrayOf(11.95, -61.85, 12.55, -61.35), // Grenada
+        doubleArrayOf(19.2, -81.45, 19.8, -79.7),    // Cayman Islands
+        doubleArrayOf(32.2, -64.9, 32.45, -64.6),    // Bermuda
+    )
+
     /** Countries that keep left among the outlines [Countries] knows (Europe, North America, the Caribbean). */
     private val leftCodes = setOf("GB", "IE", "IM", "JE", "GG", "MT", "CY",
         "JM", "BS", "BB", "TT", "AG", "DM", "GD", "KN", "LC", "VC", "VG", "VI", "AI", "KY", "BM", "MS", "TC", "GY", "SR", "FK")
@@ -33,9 +54,11 @@ object Geo {
      * out (Korea, Russia's Far East, Afghanistan, Tibet, Myanmar, Laos, Cambodia, the Philippines).
      */
     fun drivesOnLeft(p: LatLng): Boolean {
-        Countries.at(p)?.let { return it in leftCodes }
         val (lat, lng) = p.lat to p.lng
         fun inBox(b: DoubleArray) = lat >= b[0] && lat <= b[2] && lng >= b[1] && lng <= b[3]
+        // Small left-hand islands first: the US outline takes in the US Virgin Islands.
+        if (islands.any(::inBox)) return true
+        Countries.at(p)?.let { return it in leftCodes }
         val boxes = arrayOf(
             doubleArrayOf(49.8, -11.0, 61.0, 1.8),     // Britain and Ireland (their seas: the outlines decide on land)
             doubleArrayOf(24.0, 122.9, 45.6, 146.0),   // Japan
@@ -48,12 +71,25 @@ object Geo {
             doubleArrayOf(-11.0, 95.0, 7.5, 141.0),    // Indonesia, Malaysia, Singapore, Brunei, Timor-Leste
             doubleArrayOf(-11.7, 141.0, -1.0, 156.0),  // Papua New Guinea
             doubleArrayOf(5.5, 97.3, 20.5, 105.7),     // Thailand
-            doubleArrayOf(22.1, 113.8, 22.6, 114.4),   // Hong Kong
-            doubleArrayOf(22.1, 113.5, 22.22, 113.62), // Macau
+            doubleArrayOf(22.1, 113.8, 22.51, 114.4),  // Hong Kong (Shenzhen, just north, keeps right)
+            doubleArrayOf(22.1, 113.53, 22.215, 113.62), // Macau (not Zhuhai)
             doubleArrayOf(-5.0, 33.9, 5.0, 41.9),      // Kenya
-            doubleArrayOf(17.6, -78.5, 18.6, -76.1),   // Jamaica
-            doubleArrayOf(13.0, -59.7, 13.4, -59.4),   // Barbados
-            doubleArrayOf(10.0, -62.0, 11.4, -60.5),   // Trinidad and Tobago
+            doubleArrayOf(-1.05, 29.6, 4.2, 35.0),     // Uganda
+            doubleArrayOf(-4.5, 30.85, -1.0, 40.5),    // Tanzania's north (not Rwanda or Burundi)
+            doubleArrayOf(-11.75, 29.3, -4.5, 40.5),   // Tanzania's south
+            doubleArrayOf(-18.1, 21.9, -12.0, 33.7),   // Zambia
+            doubleArrayOf(-12.0, 28.4, -8.2, 33.7),    // Zambia's northeast
+            doubleArrayOf(-22.5, 25.2, -15.6, 33.1),   // Zimbabwe
+            doubleArrayOf(-27.0, 30.2, -9.4, 41.0),    // Malawi, Mozambique
+            doubleArrayOf(-29.0, 11.7, -17.5, 29.4),   // Namibia, Botswana
+            doubleArrayOf(-20.6, 57.2, -19.9, 57.9),   // Mauritius
+            doubleArrayOf(-4.8, 55.3, -4.5, 55.6),     // Seychelles
+            doubleArrayOf(-19.3, 176.8, -15.6, 180.0), // Fiji
+            doubleArrayOf(-19.3, -180.0, -15.6, -178.0), // Fiji, east of the 180° line
+            doubleArrayOf(-14.1, -172.9, -13.4, -171.3), // Samoa
+            doubleArrayOf(-22.0, -176.3, -15.5, -173.7), // Tonga
+            doubleArrayOf(1.2, -61.4, 8.6, -53.97),    // Guyana, Suriname
+            doubleArrayOf(-52.5, -61.5, -51.0, -57.6), // Falklands
         )
         if (boxes.none(::inBox)) return false
         // Right-hand neighbours inside those areas.
@@ -90,7 +126,7 @@ object Geo {
         return d
     }
 
-    private fun wrapLng(l: Double): Double = if (l > 180) l - 360 else if (l < -180) l + 360 else l
+    internal fun wrapLng(l: Double): Double = if (l > 180) l - 360 else if (l < -180) l + 360 else l
 
     /** Cumulative distance at each vertex. */
     fun cumulative(line: List<LatLng>): DoubleArray {
@@ -119,7 +155,7 @@ object Geo {
         val f = if (seg > 0) (meters - c[i - 1]) / seg else 0.0
         val a = line[i - 1]
         val b = line[i]
-        return LatLng(a.lat + (b.lat - a.lat) * f, a.lng + (b.lng - a.lng) * f)
+        return LatLng(a.lat + (b.lat - a.lat) * f, wrapLng(a.lng + dLng(b.lng, a.lng) * f))
     }
 
     /** The part of [line] between two along-distances. */
@@ -230,9 +266,9 @@ object Geo {
         val a = point(line, max(0.0, total - 30), cum)
         val b = line[line.size - 1]
         val k = cos(b.lat * PI / 180) * 111_320.0
-        val dx = (b.lng - a.lng) * k
+        val dx = dLng(b.lng, a.lng) * k
         val dy = (b.lat - a.lat) * 110_540
-        val px = (p.lng - a.lng) * k
+        val px = dLng(p.lng, a.lng) * k
         val py = (p.lat - a.lat) * 110_540
         val len = sqrt(dx * dx + dy * dy)
         if (len <= 5) return null
@@ -254,7 +290,7 @@ object Geo {
     fun bearing(a: LatLng, b: LatLng): Double {
         val p1 = a.lat * PI / 180
         val p2 = b.lat * PI / 180
-        val dl = (b.lng - a.lng) * PI / 180
+        val dl = dLng(b.lng, a.lng) * PI / 180
         val y = sin(dl) * cos(p2)
         val x = cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl)
         return (atan2(y, x) * 180 / PI + 360) % 360

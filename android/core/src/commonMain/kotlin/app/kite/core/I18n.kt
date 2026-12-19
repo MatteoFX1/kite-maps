@@ -117,6 +117,15 @@ object I18n {
             val ta = find(a, depth + 1); val tb = find(b, depth + 1)
             if (ta != null || tb != null) return fill(tpl, listOf(ta ?: a, tb ?: b))
         }
+        // A line's own full stop stays at its end: "Turn right to stay on A-6." isn't the blank "A-6.".
+        // A pattern that holds the stop itself, and more of the line, still wins ("…, on the right.").
+        if (s.length > 1 && s.endsWith('.') && !s.endsWith("..")) {
+            val bare = scored(s.dropLast(1), depth)
+            val whole = scored(s, depth)
+            if (bare != null && (whole == null || bare.second >= whole.second)) return bare.first.let { if (it.endsWith('.')) it else "$it." }
+        }
+        // "Opens 9 am Mon" (a 12-hour phone): the time is one blank, the day the other.
+        opensAt.matchEntire(s)?.let { m -> t["Opens %s %s"]?.let { return fill(it, listOf(m.groupValues[1], find(m.groupValues[2], depth + 1) ?: m.groupValues[2])) } }
         match(s, depth)?.let { return it }
         if (first != null && first.isLowerCase()) match(first.uppercase() + s.substring(1), depth)?.let { return lowerFirst(it) }
         // "At the roundabout, take the 2nd exit." (a pattern, with the line's full stop), and
@@ -146,7 +155,10 @@ object I18n {
      * The first pattern that fits. A short pattern ("%s in %s") only counts when each blank is
      * something Kite knows or holds a number, so a place's name or a review is never half-translated.
      */
-    private fun match(s: String, depth: Int, minLiteral: Int = 0): String? {
+    private fun match(s: String, depth: Int, minLiteral: Int = 0): String? = scored(s, depth, minLiteral)?.first
+
+    /** [match], with how many fixed letters the pattern had. */
+    private fun scored(s: String, depth: Int, minLiteral: Int = 0): Pair<String, Int>? {
         for (p in patterns()) {
             if (p.literal < minLiteral) break
             val m = p.regex.matchEntire(s) ?: continue
@@ -156,13 +168,13 @@ object I18n {
             if (p.literal < 8 && p.startsBlank) {
                 val sure = caps.map { if (figure(it)) find(it, depth + 1) ?: it else strong(it, depth) }
                 if (sure.any { it == null }) continue
-                return fill(p.out, sure.map { it!! })
+                return fill(p.out, sure.map { it!! }) to p.literal
             }
             val done = caps.map { find(it, depth + 1) }.toMutableList()
             // Lane advice: "Use the left 2 lanes to turn left onto X". The step after "to" reads as an
             // order on its own ("Gira a la izquierda"), but here it needs the infinitive ("para girar").
             // "Take the Calle Mayor exit": with a name in the blank (not "2nd"), the name goes after the noun.
-            if (p.en == "Take the %s exit" && done[0] == null && !figure(caps[0])) namedExit[lang]?.let { return fill(it, caps) }
+            if (p.en == "Take the %s exit" && done[0] == null && !figure(caps[0])) namedExit[lang]?.let { return fill(it, caps) to p.literal }
             if (p.en == "Use the %s to %s" || p.en == "Use any lane to %s") {
                 val last = caps.lastIndex
                 done[last]?.let { done[last] = infinitive(it) }
@@ -170,10 +182,12 @@ object I18n {
             // A number counts only as a short figure ("12 min", "3.5 km"), not a whole phrase that happens to
             // hold one: "In 850 meters, turn" isn't the blank of "%s left" ("850 m left").
             if (p.literal < 8 && caps.indices.any { done[it] == null && !figure(caps[it]) }) continue
-            return fill(p.out, caps.indices.map { done[it] ?: caps[it] })
+            return fill(p.out, caps.indices.map { done[it] ?: caps[it] }) to p.literal
         }
         return null
     }
+
+    private val opensAt = Regex("""Opens (\d{1,2}(?::\d{2})?[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?) (\S+)""")
 
     private val namedExit = mapOf("es" to "Toma la salida %s", "fr" to "Prenez la sortie %s", "it" to "Prendi l'uscita %s",
         "pt" to "Saia na saída %s", "de" to "Nimm die Ausfahrt %s")

@@ -125,7 +125,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
 
     fun etaText(): String {
         val left = nav.progress?.remainingSeconds ?: nav.route.durationSeconds
-        return "On my way to ${nav.destination.name}, arriving around ${Fmt.arrival(left)} (${Fmt.duration(left)} away).\n${nav.destination.shareUrl}"
+        // In Kite's language (the pattern is in every table); the place's own name as written.
+        return app.kite.core.tr("On my way to %s, arriving around %s (%s away).\n%s", nav.destination.name, Fmt.arrival(left), Fmt.duration(left), nav.destination.shareUrl)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {

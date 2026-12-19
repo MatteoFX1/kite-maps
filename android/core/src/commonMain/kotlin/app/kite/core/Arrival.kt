@@ -25,10 +25,10 @@ object ArrivalHelp {
     }
 
     fun parkingQuery(near: LatLng, radius: Int = 500) =
-        "[out:json][timeout:25];nwr[\"amenity\"=\"parking\"](around:$radius,${near.lat},${near.lng});out center tags 60;"
+        "[out:json][timeout:25];nwr[\"amenity\"=\"parking\"](around:$radius,${near.lat.plain()},${near.lng.plain()});out center tags 60;"
 
     fun entranceQuery(near: LatLng, radius: Int = 350) =
-        "[out:json][timeout:25];node[\"entrance\"=\"main\"](around:$radius,${near.lat},${near.lng});out 30;"
+        "[out:json][timeout:25];node[\"entrance\"=\"main\"](around:$radius,${near.lat.plain()},${near.lng.plain()});out 30;"
 
     /**
      * A name to show: the one in Kite's language if the map has it, else the plain name, unless that's in

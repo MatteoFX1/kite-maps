@@ -109,7 +109,7 @@ class Cruise(private val scope: CoroutineScope) {
         camerasFrom = f.coord
         val dLat = 0.045
         val dLng = 0.045 / max(cos(f.lat * PI / 180), 0.2)
-        WazeCameras.enabled = s.wazeCamerasOn
+        WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         scope.launch {
             val found = runCatching { Overpass.cameras(f.lat - dLat, f.lng - dLng, f.lat + dLat, f.lng + dLng, speed = true, plate = false) }.getOrNull()
             val line = listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))
@@ -119,7 +119,8 @@ class Cruise(private val scope: CoroutineScope) {
                 LatLng(f.lat - dLat, f.lng + dLng), LatLng(f.lat - dLat, f.lng - dLng))
             val official = if (!s.wazeCamerasOn) runCatching { OfficialCameras.along(box, meters = 5_100.0) }.getOrNull() else null
             camerasLoading = false
-            if (found == null && official.isNullOrEmpty()) { camerasFrom = f.coord; return@launch }
+            // Nothing from any source (OpenStreetMap, Waze, Spain's list): try again from here, a little further on.
+            if (found == null && fromWaze.isNullOrEmpty() && official.isNullOrEmpty()) { camerasFrom = f.coord; return@launch }
             for (c in WazeCameras.merge(found ?: emptyList(), (fromWaze ?: emptyList()) + (official ?: emptyList()))) cameras[c.id] = c
         }
     }

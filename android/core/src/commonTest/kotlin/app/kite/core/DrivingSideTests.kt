@@ -58,3 +58,29 @@ class DatelineTests {
         kotlin.test.assertTrue(!c.mayHold(LatLng(-16.805, 0.0)))
     }
 }
+
+class DrivingSideMoreTests {
+    private fun side(name: String, lat: Double, lng: Double, left: Boolean) =
+        kotlin.test.assertEquals(left, Geo.drivesOnLeft(LatLng(lat, lng)), name)
+
+    @Test fun africaCaribbeanAndThePacific() {
+        side("Dar es Salaam", -6.79, 39.21, true); side("Arusha", -3.39, 36.68, true); side("Mwanza", -2.52, 32.9, true)
+        side("Kampala", 0.35, 32.58, true); side("Lusaka", -15.39, 28.32, true); side("Harare", -17.83, 31.05, true)
+        side("Lilongwe", -13.96, 33.79, true); side("Maputo", -25.97, 32.57, true); side("Nampula", -15.12, 39.27, true)
+        side("Windhoek", -22.56, 17.08, true); side("Gaborone", -24.65, 25.91, true); side("Port Louis", -20.16, 57.5, true)
+        side("Suva", -18.14, 178.44, true); side("Nadi", -17.8, 177.42, true); side("Apia", -13.83, -171.76, true)
+        side("Georgetown", 6.8, -58.16, true); side("Paramaribo", 5.85, -55.2, true); side("Nassau", 25.05, -77.35, true)
+        side("Charlotte Amalie", 18.34, -64.93, true); side("Road Town", 18.43, -64.62, true); side("St John's", 17.12, -61.85, true)
+        side("Castries", 14.01, -60.99, true); side("George Town", 19.29, -81.38, true); side("Hamilton", 32.29, -64.78, true)
+        side("Hong Kong (Mong Kok)", 22.32, 114.17, true); side("Macau", 22.19, 113.55, true)
+    }
+
+    @Test fun theirRightHandNeighbours() {
+        side("Shenzhen", 22.54, 114.06, false); side("Zhuhai", 22.27, 113.57, false); side("Hengqin", 22.12, 113.51, false)
+        side("Kigali", -1.95, 30.06, false); side("Bujumbura", -3.38, 29.36, false); side("Lubumbashi", -11.66, 27.48, false)
+        side("Luanda", -8.84, 13.23, false); side("Addis Ababa", 9.03, 38.74, false); side("Mogadishu", 2.05, 45.32, false)
+        side("Havana", 23.11, -82.37, false); side("Santiago de Cuba", 20.02, -75.82, false); side("San Juan", 18.47, -66.11, false)
+        side("Santo Domingo", 18.49, -69.93, false); side("Cayenne", 4.92, -52.31, false); side("Caracas", 10.48, -66.9, false)
+        side("Fort-de-France", 14.6, -61.07, false); side("Miami", 25.76, -80.19, false); side("Honolulu", 21.31, -157.86, false)
+    }
+}
