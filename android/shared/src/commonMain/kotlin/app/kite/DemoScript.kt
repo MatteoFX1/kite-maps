@@ -140,6 +140,8 @@ object DemoScript {
         "madrid" to TestDrive(LatLng(40.4722, -3.5786), Place("demo-sol", "Puerta del Sol", LatLng(40.4169, -3.7035), "demo")),
         "rome" to TestDrive(LatLng(41.8007, 12.2462), Place("demo-colosseo", "Colosseo", LatLng(41.8902, 12.4922), "demo")),
         "vienna" to TestDrive(LatLng(48.1206, 16.5623), Place("demo-stephansdom", "Stephansdom", LatLng(48.2085, 16.3721), "demo")),
+        // Through the Tauern tunnel on the A10: the vignette and the tunnel's own toll on top.
+        "tauern" to TestDrive(LatLng(47.7700, 13.0700), Place("demo-villach", "Villach", LatLng(46.6140, 13.8460), "demo")),
         "la" to TestDrive(LatLng(33.9416, -118.4085), Place("demo-griffith", "Griffith Observatory", LatLng(34.1184, -118.3004), "demo")),
         // Out of Madrid on the A-6, past Spain's official camera at km 16.7.
         "madrida6" to TestDrive(LatLng(40.4351, -3.7190), Place("demo-lasrozas", "Las Rozas", LatLng(40.4930, -3.8740), "demo")),
