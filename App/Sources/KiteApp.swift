@@ -15,6 +15,8 @@ struct KiteApp: App {
         if #available(iOS 16.2, *) { LiveTurns.shared.bridge = LiveTurn() }
         // Smart search's "This phone" choice: Apple's on-device model, where the iPhone has it.
         PhoneAi.shared.bridge = PhoneAI()
+        // Google reviews in another language, translated on the iPhone (Apple's Translation).
+        PhoneTranslate.shared.bridge = PhoneTranslator()
         // Your own Google key for Smart search is kept in the iPhone's Keychain.
         SecretStore.shared.bridge = KeychainSecrets()
         // Offline maps keep downloading with the iPhone locked or in another app.
@@ -31,6 +33,7 @@ struct KiteApp: App {
         WindowGroup {
             SharedApp()
                 .ignoresSafeArea()
+                .background { TranslatorBehind() }
                 .onOpenURL { url in MainViewControllerKt.kiteOpenLink(text: url.absoluteString) }
         }
         .onChange(of: phase) { p in
@@ -40,6 +43,15 @@ struct KiteApp: App {
             default: break
             }
         }
+    }
+}
+
+/** Apple's translator for reviews needs a SwiftUI view to live in: an invisible one, where iOS has it. */
+private struct TranslatorBehind: View {
+    var body: some View {
+        #if canImport(Translation)
+        if #available(iOS 18.0, *) { TranslatorHost() }
+        #endif
     }
 }
 

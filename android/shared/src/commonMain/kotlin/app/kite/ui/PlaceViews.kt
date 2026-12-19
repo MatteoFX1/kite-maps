@@ -208,11 +208,13 @@ private fun PlaceOverview(place: Place) {
         val coords = fmt("%.6f, %.6f", place.location.lat, place.location.lng)
         Copyable(coords) { InfoRow(Icons.Filled.GpsFixed, coords) }
         place.featuredReview?.let { r ->
+            var translated by remember(r) { mutableStateOf<String?>(null) }
+            LaunchedEffect(r) { translated = PhoneTranslate.translate(listOf(r)).firstOrNull() }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Review", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(28.dp))
-                    Text("“$r”", fontSize = KType.subheadline, color = primaryText)
+                    ReviewText(r, translated, quoted = true)
                 }
             }
         }
@@ -403,6 +405,13 @@ fun ReviewsList(place: Place) {
     }
     val reviews = result?.reviews.orEmpty()
     val stars = result?.stars
+    // Reviews in another language, in Kite's language: translated on the phone, never sent anywhere.
+    var translations by remember(fid) { mutableStateOf<List<String?>>(emptyList()) }
+    var featured by remember(fid) { mutableStateOf<String?>(null) }
+    LaunchedEffect(reviews) {
+        if (reviews.isNotEmpty()) translations = PhoneTranslate.translate(reviews.map { it.text })
+        else place.featuredReview?.let { featured = PhoneTranslate.translate(listOf(it)).firstOrNull() }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         place.rating?.let { rating ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -416,7 +425,7 @@ fun ReviewsList(place: Place) {
             }
         }
         if (reviews.isNotEmpty()) {
-            reviews.forEach { r ->
+            reviews.forEachIndexed { i, r ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
@@ -425,7 +434,7 @@ fun ReviewsList(place: Place) {
                             Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { reviewWhen(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
                         }
                     }
-                    Text(r.text, fontSize = KType.subheadline, color = primaryText, maxLines = 8, overflow = TextOverflow.Ellipsis)
+                    ReviewText(r.text, translations.getOrNull(i), maxLines = 8)
                 }
                 HorizontalDivider()
             }
@@ -440,7 +449,7 @@ fun ReviewsList(place: Place) {
                 Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(tr("Top review on Google"), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText)
-                    Text("“${place.featuredReview}”", fontSize = KType.subheadline, color = primaryText)
+                    ReviewText(place.featuredReview.orEmpty(), featured, quoted = true)
                 }
             }
         }
@@ -450,6 +459,28 @@ fun ReviewsList(place: Place) {
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.RateReview, null, tint = Vela.onTonal(dark), modifier = Modifier.size(20.dp))
             Text(tr("See all reviews on Google"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+        }
+    }
+}
+
+/**
+ * A review's words: translated into Kite's language when it was written in another one (his pick:
+ * translated straight away), with a tap under it to see what the reviewer actually wrote.
+ */
+@Composable
+private fun ReviewText(text: String, translated: String?, quoted: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
+    val dark = LocalDark.current
+    var original by remember(text) { mutableStateOf(false) }
+    val shown = if (translated != null && !original) translated else text
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(if (quoted) "“$shown”" else shown, fontSize = KType.subheadline, color = primaryText, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+        if (translated != null) {
+            Row(Modifier.heightIn(min = 32.dp).clickable { original = !original }, verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.Translate, null, tint = secondaryText, modifier = Modifier.size(14.dp))
+                if (!original) Text(tr("Translated on your phone"), fontSize = KType.caption, color = secondaryText)
+                Text(tr(if (original) "Show translation" else "Show original"), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+            }
         }
     }
 }
