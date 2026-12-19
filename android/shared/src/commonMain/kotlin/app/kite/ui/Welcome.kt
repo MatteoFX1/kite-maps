@@ -116,8 +116,9 @@ fun WazeIntroScreen() {
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Road alerts", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = primaryText)
-                Text("BETA", fontSize = KType.caption, fontWeight = FontWeight.ExtraBold, color = Color.White,
+                // The title gives way (German "Verkehrsmeldungen" is long), never the badge: it broke "BE/TA".
+                Text("Road alerts", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = primaryText, modifier = Modifier.weight(1f, fill = false))
+                Text("BETA", fontSize = KType.caption, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1, softWrap = false,
                     modifier = Modifier.clip(CircleShape).background(Color(0xFFF29900)).padding(horizontal = 8.dp, vertical = 3.dp))
             }
             Text(if (police) "Live police, crash and hazard reports from Waze drivers, on the map and as warnings while you drive, plus a police heat map and risk score."

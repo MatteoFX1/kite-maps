@@ -843,7 +843,9 @@ private fun LayerTile(title: String, on: Boolean, icon: @Composable () -> Unit, 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).tap(onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(74.dp, 64.dp).clip(RoundedCornerShape(14.dp)).background(Vela.chip(dark))
             .border(3.dp, if (on) Vela.accent(dark) else Color.Transparent, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { icon() }
-        Text(title, fontSize = KType.caption, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Vela.accent(dark) else primaryText,
+        // One long word ("Verkehrsmeldungen") can't break: a size smaller so it isn't cut at the edge.
+        val longest = app.kite.core.tr(title).split(' ').maxOf { it.length }
+        Text(title, fontSize = if (longest > 13) 11.sp else KType.caption, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Vela.accent(dark) else primaryText,
             textAlign = TextAlign.Center, maxLines = 2)
     }
 }

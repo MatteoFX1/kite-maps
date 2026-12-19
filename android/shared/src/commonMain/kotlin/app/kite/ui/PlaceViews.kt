@@ -107,7 +107,8 @@ fun PlaceBody(model: AppModel, place: Place) {
         if (tabs.size > 1) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 tabs.forEachIndexed { i, (id, label) ->
-                    SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, tabs.size)) { Text(label) }
+                    // No tick: with it "Rezensionen" broke over two lines.
+                    SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, tabs.size), icon = {}) { Text(label, maxLines = 1, softWrap = false) }
                 }
             }
         }
