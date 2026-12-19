@@ -186,6 +186,60 @@ object DemoScript {
         klog("KiteTrace", "test drive $what took ${(nowMillis() - t0) / 60_000} min")
     }
 
+    /**
+     * Driving with no route along a test drive's roads: "cruisedrive:paris:km:60" finds the route as a
+     * test drive does, closes the sheet, then moves the car along that line (there and back) for 60
+     * minutes at about the limit, so the driving view, camera warnings and limits run without a route.
+     */
+    private suspend fun cruiseDrive(model: AppModel, what: String) {
+        val parts = what.split(":")
+        val name = parts[0]
+        val minutes = parts.drop(1).firstNotNullOfOrNull { it.toIntOrNull() } ?: 60
+        val d = longDrives[name] ?: run { klog("KiteTrace", "no test drive called $name"); return }
+        val st = AppSettings
+        st.units = if ("km" in parts) UnitsMode.METRIC else UnitsMode.AUTO
+        st.waze = false
+        st.autoDrive = true
+        LocationService.simulating = true
+        LocationService.inject(Fix(d.start.lat, d.start.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+        center(model, d.start.lat, d.start.lng, 15.0)
+        delay(3000)
+        model.select(d.to); delay(2000)
+        model.openDirections(d.to)
+        for (i in 0 until 60) { if (model.directions?.route != null) break; delay(1000) }
+        val r = model.directions?.route ?: run { klog("KiteTrace", "cruise drive $name: no route"); return }
+        // Limits along the line, as navigation would load them (the route sheet doesn't).
+        val limits = Valhalla.speedLimits(r.polyline)?.limits ?: emptyList()
+        klog("KiteTrace", "cruise drive $name: ${(r.distanceMeters / 1000).toInt()} km, ${limits.size} limits, for $minutes min")
+        model.closeDirections(); model.closePlace(); delay(1000)
+        val line = r.polyline
+        val cum = Geo.cumulative(line)
+        val back = line.reversed(); val cumBack = Geo.cumulative(back)
+        fun limitAt(m: Double, forward: Boolean): Double? {
+            val at = if (forward) m else cum.last() - m
+            return limits.lastOrNull { it.startMeters <= at }?.kmh
+        }
+        val t0 = nowMillis()
+        var forward = true
+        var laps = 0
+        while (nowMillis() - t0 < minutes * 60_000L) {
+            val l = if (forward) line else back
+            val k = if (forward) cum else cumBack
+            var along = 0.0
+            while (along < k.last() - 10 && nowMillis() - t0 < minutes * 60_000L) {
+                val speed = ((limitAt(along, forward) ?: 50.0) / 3.6 * 0.95).coerceIn(5.0, 33.0)
+                val here = Geo.point(l, along, k)
+                val course = Geo.bearing(here, Geo.point(l, along + 15, k))
+                LocationService.inject(Fix(here.lat, here.lng, 5.0, speed, course, 0.0, nowMillis()))
+                along += speed
+                delay(1000)
+            }
+            forward = !forward; laps++
+            klog("KiteTrace", "cruise drive $name: lap $laps done at ${(nowMillis() - t0) / 60_000} min, cruising ${model.cruise != null}")
+        }
+        klog("KiteTrace", "cruise drive $name finished after ${(nowMillis() - t0) / 60_000} min")
+    }
+
     /** How fast a careful driver goes here: the limit (or the route's average), slower into turns and roundabouts. */
     private var limitShare = 0.95
     private fun targetSpeed(nav: Navigator, along: Double, fallback: Double): Double {
@@ -228,6 +282,7 @@ object DemoScript {
         delay(6000)
         if (step.startsWith("long:")) { longDrive(model, step.removePrefix("long:")); return }
         if (step.startsWith("card:")) { longDrive(model, step.removePrefix("card:") + ":card"); return }
+        if (step.startsWith("cruisedrive:")) { cruiseDrive(model, step.removePrefix("cruisedrive:")); return }
         when (step) {
             "browse", "icons" -> return
             "browse3d", "browse2d" -> {
