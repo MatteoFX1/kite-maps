@@ -166,7 +166,10 @@ object I18n {
         return null
     }
 
-    private fun figure(s: String) = s.any(Char::isDigit) && s.length <= 20 && ',' !in s && '·' !in s && s.count { it == ' ' } <= 3
+    private fun figure(s: String) = s.any(Char::isDigit) && s.length <= 20 && !s.hasLooseComma() && '·' !in s && s.count { it == ' ' } <= 3
+
+    // A comma that isn't a decimal comma ("1,7 km" is a figure; "In 850 meters, turn" isn't).
+    private fun String.hasLooseComma() = indices.any { this[it] == ',' && !(it > 0 && this[it - 1].isDigit() && it + 1 < length && this[it + 1].isDigit()) }
 
     // German nouns keep their capital, so only words that start a sentence are lowered.
     private fun lowerFirst(s: String): String =

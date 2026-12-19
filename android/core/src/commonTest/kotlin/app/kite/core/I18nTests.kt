@@ -41,6 +41,14 @@ class I18nTests {
         assertEquals("Zuhause ändern", tr("Change home"))
     }
 
+    @Test fun decimalCommaDistances() {
+        // Distances written with a decimal comma ("1,7 km") are figures too, so "In 1,7 km" translates.
+        I18n.lang = "es"; assertEquals("En 1,7 km", tr("In 1,7 km"))
+        I18n.lang = "fr"; assertEquals("Dans 1,7 km", tr("In 1,7 km"))
+        I18n.lang = "it"; assertEquals("Tra 1,7 km", tr("In 1,7 km"))
+        I18n.lang = "es"; assertTrue(tr("In 850 meters, turn").startsWith("In 850"), tr("In 850 meters, turn"))
+    }
+
     @Test fun exactAndPatterns() {
         I18n.lang = "fr"
         assertEquals("Réglages", tr("Settings"))
