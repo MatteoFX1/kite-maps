@@ -715,7 +715,9 @@ class KiteMap(private val model: AppModel) {
                 (next == null || next.alongMeters - p.alongMeters > 260 || next.type == ManeuverType.STRAIGHT)) {
                 val cum = measure(n.route.polyline)
                 val total = cum.last()
-                val a = p.alongMeters + 40; val b = minOf(p.alongMeters + 220, total)
+                // Moved along in 80 m steps, not every fix: each new line fades the old label out and the new
+                // one in, and redrawn every second the two showed at once ("VICTORIAVICTORIA EMBANKMENT").
+                val a = kotlin.math.ceil((p.alongMeters + 30) / 80) * 80; val b = minOf(a + 180, total)
                 if (b - a > 80) { line = Geo.slice(n.route.polyline, a, b, cum); name = road }
             }
         } else if (c != null && model.browseFollowing) {
