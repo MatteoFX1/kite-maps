@@ -163,9 +163,11 @@ private fun DrivesPage(model: AppModel) {
                 Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { model.showDrives = false }
                     .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Vela.accentText(dark))
-                    Text("Saved", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
+                    val short = app.kite.core.tr("Saved").length <= 8 && LocalDensity.current.fontScale <= 1.15f
+                    if (short) Text("Saved", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
                 }
-                Text("My drives", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
+                Text("My drives", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.Center).padding(horizontal = 96.dp))
             }
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(bottom = 140.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (drives.isEmpty()) item {
@@ -180,7 +182,7 @@ private fun DrivesPage(model: AppModel) {
                                 Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else " · ended early"), fontSize = KType.subheadline, color = Vela.muted(dark))
                             }
-                            Text("${Fmt.duration(d.seconds.toDouble())} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
+                            Text("${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                         }
                         if (open == d) {
                             DriveSummary(d)
@@ -259,7 +261,7 @@ private fun SavedRow(p: Place, icon: ImageVector, color: Color, distance: String
                     Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(p.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(p.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, name = true)
                     (distance ?: p.address ?: p.category)?.let { Text(it, fontSize = 16.sp, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }
@@ -295,6 +297,7 @@ fun SettingsPage(model: AppModel) {
         "offlinesettings" -> SettingsScreen.OFFLINE
         "smartsettings" -> SettingsScreen.SMART
         "backupsettings" -> SettingsScreen.BACKUP
+        "credits" -> SettingsScreen.CREDITS
         else -> SettingsScreen.MENU
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }
@@ -311,7 +314,10 @@ fun SettingsPage(model: AppModel) {
             } else {
                 // With big text the back label is just the arrow, and the title shrinks to fit between,
                 // so "Settings" never runs into a long title like "Backup and import".
-                val bigText = LocalDensity.current.fontScale > 1.15f
+                // A long word for the page behind ("Einstellungen") also leaves just the arrow.
+                // So does a long pair ("À propos" behind "Crédits et licences"), so the two never touch.
+                val back = app.kite.core.tr(screen.parent.title)
+                val bigText = LocalDensity.current.fontScale > 1.15f || back.length > 8 || back.length + app.kite.core.tr(screen.title).length > 26
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Row(Modifier.align(Alignment.CenterStart).padding(start = 4.dp).clip(RoundedCornerShape(8.dp)).tap { screen = screen.parent }
                         .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -356,7 +362,7 @@ fun SettingsPage(model: AppModel) {
 fun SettingsGroup(header: String? = null, footer: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val dark = LocalDark.current
     Column(Modifier.padding(top = 10.dp)) {
-        if (header != null) Text(header.uppercase(), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText,
+        if (header != null) Text(app.kite.core.tr(header).uppercase(), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText,
             modifier = Modifier.padding(start = 16.dp, bottom = 6.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Vela.surface(dark))) { content() }
         if (footer != null) Text(footer, fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
@@ -393,7 +399,7 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
     val picker: @Composable (Modifier) -> Unit = { m ->
         Box(m) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label(value), fontSize = KType.body, color = secondaryText)
+                Text(label(value), fontSize = KType.body, color = secondaryText, modifier = Modifier.weight(1f, fill = false), textAlign = TextAlign.End)
                 Icon(Icons.Filled.UnfoldMore, null, tint = secondaryText, modifier = Modifier.size(18.dp))
             }
             DropdownMenu(open, { open = false }) {
@@ -413,8 +419,9 @@ fun <T> PickRow(title: String, icon: ImageVector?, color: Long, value: T, option
         }
     } else {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { open = true }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The name keeps at least half the row; a long value ("Millas y yardas (Reino Unido)") wraps instead.
             SettingLabel(title, icon, color, Modifier.weight(1f))
-            picker(Modifier)
+            picker(Modifier.weight(1f, fill = false).padding(start = 8.dp))
         }
     }
 }
@@ -498,7 +505,7 @@ private fun CameraSettings() {
         RowDivider()
         ToggleRow("Say when I'm over the speed limit", Icons.Filled.Speed, 0xEA580C, s.speedingAlert) { s.speedingAlert = it }
     }
-    SettingsGroup("Show on the map and route", "Camera locations come from OpenStreetMap, and speed and red light cameras from Waze's map too. General surveillance cameras are not necessarily plate readers and are shown only on the map. Some countries, like France and Germany, don't allow warnings of speed cameras, so check before you turn the voice on there.") {
+    SettingsGroup("Show on the map and route", "Camera locations come from OpenStreetMap, and speed and red light cameras from Waze's map too. General surveillance cameras are not necessarily plate readers and are shown only on the map.") {
         ToggleRow("Speed cameras", Icons.Filled.PhotoCamera, 0xDC2626, s.speedCameras) { s.speedCameras = it }
         RowDivider()
         ToggleRow("Red light cameras", Icons.Filled.Traffic, 0xC62828, s.redLightCameras) { s.redLightCameras = it }
@@ -518,9 +525,9 @@ private fun LiveCamSettings() {
     }
     if (s.liveCams) {
         SettingsGroup("Show", if (WindyKey.present)
-            "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways. Webcams: Windy.com, worldwide."
-        else "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways. Scenic webcams aren't set up in this version of Kite yet.") {
-            ToggleRow("Road cameras (UK)", Icons.Filled.DirectionsCar, 0x0284C7, s.liveRoadCams) { s.liveRoadCams = it }
+            "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways, plus California (Caltrans) and New York City (NYC DOT). Webcams: Windy.com, worldwide."
+        else "Road cameras: National Highways, Transport for London, Traffic Scotland, Traffic Wales and TrafficWatch NI, listed by OpenHighways, plus California (Caltrans) and New York City (NYC DOT). Scenic webcams aren't set up in this version of Kite yet.") {
+            ToggleRow("Road cameras (UK and US)", Icons.Filled.DirectionsCar, 0x0284C7, s.liveRoadCams) { s.liveRoadCams = it }
             RowDivider()
             ToggleRow("Scenic webcams", Icons.Filled.Landscape, 0x7C3AED, s.liveWebcams && WindyKey.present, enabled = WindyKey.present) { s.liveWebcams = it }
             RowDivider()
@@ -579,12 +586,12 @@ private fun PlacesSettings(model: AppModel) {
     SettingsGroup {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { model.picking = PickKind.HOME }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SettingLabel("Home", Icons.Filled.Home, 0x16A34A, Modifier.weight(1f))
-            Text(s.home?.name ?: "Set", color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
+            Text(s.home?.name ?: "Set", color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp), name = true)
         }
         RowDivider()
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap { model.picking = PickKind.WORK }.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SettingLabel("Work", Icons.Filled.Work, 0x9333EA, Modifier.weight(1f))
-            Text(s.work?.name ?: "Set", color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp))
+            Text(s.work?.name ?: "Set", color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp), name = true)
         }
     }
 }
@@ -631,6 +638,9 @@ private fun CreditsSettings() {
     fun link(text: String, url: String) {
         Text(text, fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.fillMaxWidth().tap { Phone.open(url) }.padding(horizontal = 14.dp, vertical = 14.dp))
     }
+    SettingsGroup(footer = "Free software under the GPL-3.0. Copies must stay open source and keep this notice.") {
+        link("Kite Maps \u00A9 2026 MatteoFX1, GPL-3.0", "https://github.com/MatteoFX1/kite-maps")
+    }
     SettingsGroup("Maps and data") {
         Text("Map \u00A9 OpenFreeMap, OpenMapTiles, OpenStreetMap contributors. Routing \u00A9 FOSSGIS OSRM. Imagery \u00A9 Esri.",
             fontSize = KType.subheadline, color = primaryText, modifier = Modifier.padding(14.dp))
@@ -638,6 +648,12 @@ private fun CreditsSettings() {
         link("UK road camera list from OpenHighways (MIT)", "https://github.com/JamesDillonDev/openhighways")
         HorizontalDivider()
         link("Webcams provided by Windy.com", "https://www.windy.com/webcams")
+        HorizontalDivider()
+        link("Spain's fixed cameras from the DGT (CC BY 4.0)", "https://nap.dgt.es")
+        HorizontalDivider()
+        link("US traffic cameras from Caltrans and NYC DOT", "https://cwwp2.dot.ca.gov")
+        HorizontalDivider()
+        link("Country borders from Natural Earth (public domain)", "https://www.naturalearthdata.com")
     }
     SettingsGroup("Code", footer = "Kite is free software under the GPL-3.0.") {
         link("Live Waze reports the way SABRE Plus gets them (MIT)", "https://github.com/nicglazkov/highway-radar-sabre-plus")
@@ -645,6 +661,11 @@ private fun CreditsSettings() {
         link("Ideas from Ausbloke's Kite fork", "https://github.com/NotDiscordOfficial/kite-maps")
         HorizontalDivider()
         link("Google search and route reading built on Vela Maps (GPL-3.0)", "https://github.com/PimpinPumpkin/Vela")
+        if (!isIos) {
+            // Android's review translator: built in (slimt, CLD2) and downloaded on first use (Mozilla's models).
+            HorizontalDivider()
+            link("Review translation: Firefox's models from Mozilla (MPL-2.0), run by slimt (GPL-2.0+) with CLD2 (Apache-2.0)", "https://github.com/mozilla/translations")
+        }
     }
 }
 
@@ -725,7 +746,7 @@ private fun WazeSettings() {
             PickRow("Ignore reports older than", null, 0, s.wazeMaxAge, ages.map { it.first }, { v -> ages.first { it.first == v }.second }) { s.wazeMaxAge = it }
         }
         if (WazeAlert.Kind.POLICE in Waze.shares) {
-            SettingsGroup(footer = "Heat map: where police get reported most, across the whole UK, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.") {
+            SettingsGroup(footer = "Heat map: where police get reported most, in Britain, Europe, the US and beyond, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.") {
                 ToggleRow("Police heat map", null, 0, s.wazeHeatmap) { s.wazeHeatmap = it }
                 HorizontalDivider()
                 ToggleRow("Police risk score while driving", null, 0, s.policeRisk) { s.policeRisk = it }
@@ -760,7 +781,8 @@ fun LayersSheet(liveCount: Int? = null, close: () -> Unit) {
     val dark = LocalDark.current
     // Opens fully, so its second row of buttons is never left under the gesture bar.
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Vela.sheet(dark), dragHandle = null) {
-        Column(Modifier.padding(20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        // Scrolls: in Spanish the tile names take two lines and the last row ran off a small screen.
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp).navigationBarsPadding().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Layers", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.weight(1f))
                 CircleIconButton(Icons.Filled.Close, onClick = close)
@@ -821,7 +843,9 @@ private fun LayerTile(title: String, on: Boolean, icon: @Composable () -> Unit, 
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).tap(onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(74.dp, 64.dp).clip(RoundedCornerShape(14.dp)).background(Vela.chip(dark))
             .border(3.dp, if (on) Vela.accent(dark) else Color.Transparent, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { icon() }
-        Text(title, fontSize = KType.caption, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Vela.accent(dark) else primaryText,
+        // One long word ("Verkehrsmeldungen") can't break: a size smaller so it isn't cut at the edge.
+        val longest = app.kite.core.tr(title).split(' ').maxOf { it.length }
+        Text(title, fontSize = if (longest > 13) 11.sp else KType.caption, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Vela.accent(dark) else primaryText,
             textAlign = TextAlign.Center, maxLines = 2)
     }
 }
@@ -873,7 +897,7 @@ fun PlacePicker(model: AppModel, kind: PickKind) {
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon(Icons.Filled.Place, null, tint = Vela.closed, modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(p.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2)
+                Text(p.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, name = true)
                 p.address?.takeIf { it != p.name }?.let { Text(it, fontSize = 15.sp, color = secondaryText, maxLines = 2) }
             }
             model.userLatLng?.let { Text(Fmt.distance(it.distanceTo(p.location)), fontSize = 15.sp, color = secondaryText) }

@@ -26,8 +26,15 @@ private suspend fun run(args: Array<String>) {
         "merges" -> mergeCheck()
         "ramps" -> rampAudit(args.getOrNull(1)?.toIntOrNull())
         "live" -> liveCheck()
+        "world" -> worldCheck()
+        "zonesfile" -> zonesFile(args[1], args.drop(2).chunked(2).map { LatLng(it[0].toDouble(), it[1].toDouble()) })
         "camcensus" -> camCensus(args[1], args[2])
         "camdrive" -> camDrive(args[1])
+        "gsteps" -> GoogleClient.shared.directions(LatLng(args[1].toDouble(), args[2].toDouble()), LatLng(args[3].toDouble(), args[4].toDouble()), TravelMode.DRIVE, false, args.getOrNull(5) == "notolls", emptyList()).firstOrNull()?.let { r ->
+            println("google: ${r.maneuvers.size} steps, complete ${r.stepsComplete}")
+            for (m in r.maneuvers) println("${f0(m.alongMeters)} m  ${m.type}  road=${m.road}  | ${m.instruction}  @${ll(m.location)}")
+        }
+        "steps" -> steps(LatLng(args[1].toDouble(), args[2].toDouble()), LatLng(args[3].toDouble(), args[4].toDouble()), args.getOrNull(5) == "notolls")
         else -> println("Usage: probe uk | audit | turns [n] | merges | ramps [n] | live | camcensus tiles.txt outdir | camdrive points.csv   (TURNSET=2 for the second junction set)")
     }
 }
@@ -386,4 +393,94 @@ suspend fun liveCheck() {
         println("WAZE $name: " + if (found == null) "FAILED (code ${s?.code ?: 0})" else s?.summary ?: "nothing")
         delay(1000)
     }
+}
+
+
+/**
+ * 0.9.0's worldwide data, live from a GitHub runner (the cloud and the Mac can't reach some of it):
+ * New York's camera list and a picture, clean air and ZTL zones on real routes in Paris, Milan,
+ * Rome and Berlin, and the "no limit" German Autobahn limits along a real route.
+ */
+suspend fun worldCheck() {
+    fun note(s: String) = println("::notice title=World check::$s")
+    // New York City DOT cameras.
+    val ny = runCatching { Http.get(LiveCams.NYC_URL) }
+    ny.onFailure { note("NYC list FAILED: $it") }
+    ny.getOrNull()?.let { r ->
+        val cams = LiveCams.parseNyc(r.body)
+        note("NYC list: HTTP ${r.code}, ${r.body.size} bytes, ${cams?.size ?: "unreadable"} cameras online")
+        if (cams == null) println("NYC body starts: " + r.text.take(400))
+        cams?.take(3)?.forEach { c -> println("   ${c.id} · ${c.name} · ${c.location} · ${c.imageUrl}") }
+        cams?.firstOrNull()?.let { c ->
+            val img = runCatching { Http.get(c.imageUrl) }.getOrNull()
+            note("NYC picture ${c.name}: HTTP ${img?.code}, ${img?.body?.size} bytes, ${img?.headers?.get("content-type")}")
+        }
+    }
+    // Every Overpass mirror, on its own.
+    for (ep in Overpass.endpoints) {
+        val t0 = System.currentTimeMillis()
+        val r = Overpass.fetch(ep, "[out:json][timeout:10];node(1);out;")
+        note("Overpass ${ep.substringAfter("//").substringBefore("/")}: ${r?.second ?: "no answer"} in ${System.currentTimeMillis() - t0} ms")
+    }
+    // Paris in detail: the zone question Kite asks, put to each mirror on its own.
+    runCatching { GoogleClient.shared.directions(LatLng(48.8049, 2.1204), LatLng(48.8606, 2.3376), TravelMode.DRIVE) }.getOrNull()?.firstOrNull()?.let { route ->
+        val line = route.polyline
+        val q = EuroZones.query(Overpass.thinTo(line, 200), line.first(), line.last())
+        for (ep in Overpass.endpoints) {
+            val host = ep.substringAfter("//").substringBefore("/")
+            val t0 = System.currentTimeMillis()
+            val r = Overpass.fetch(ep, q)
+            if (r == null) { note("Paris zone query on $host: no answer after ${System.currentTimeMillis() - t0} ms"); continue }
+            val obj = Json.obj(r.first)
+            val els = obj?.get("elements").asMaps()
+            val zs = EuroZones.parse(r.first)
+            val louvre = LatLng(48.8606, 2.3376)
+            note("Paris zone query on $host: HTTP ${r.second} in ${System.currentTimeMillis() - t0} ms, ${els?.size ?: "not JSON"} elements, remark=${obj?.get("remark") ?: "-"}, " +
+                "zones ${zs.joinToString { "${it.name}(${it.rings.size} rings, ztl=${it.ztl}, Louvre inside=${it.contains(louvre)})" }}")
+            els?.take(5)?.forEach { e -> println("   ${e["type"]} ${e["id"]} ${(e["tags"] as? Map<*, *>)?.filterKeys { it in setOf("name", "boundary", "type") }}") }
+            if (obj == null) println("   body: " + r.first.decodeToString().take(300))
+        }
+    }
+    // Zones on real routes (Google's line, as in the app).
+    val trips = listOf(
+        "Munich Marienplatz to Nuremberg" to (LatLng(48.1374, 11.5755) to LatLng(49.4521, 11.0767)),
+        "Versailles to Paris Louvre" to (LatLng(48.8049, 2.1204) to LatLng(48.8606, 2.3376)),
+        "Monza to Milan Duomo" to (LatLng(45.5845, 9.2744) to LatLng(45.4642, 9.1900)),
+        "Fiumicino to Rome Pantheon" to (LatLng(41.7999, 12.2462) to LatLng(41.8986, 12.4769)),
+        "Potsdam to Berlin Alexanderplatz" to (LatLng(52.3906, 13.0645) to LatLng(52.5219, 13.4132)),
+    )
+    for ((name, ab) in trips) {
+        val route = runCatching { GoogleClient.shared.directions(ab.first, ab.second, TravelMode.DRIVE) }.getOrNull()?.firstOrNull()
+        if (route == null) { note("$name: no Google route"); continue }
+        val line = route.polyline
+        EuroZones.reset()
+        val zones = runCatching { EuroZones.load(line, Countries.along(line)) }
+        zones.onFailure { note("$name zones FAILED: $it") }
+        zones.getOrNull().let { z -> note("$name (${(route.distanceMeters / 1000).toInt()} km): zones " + if (z == null) "NO ANSWER" else if (z.isEmpty()) "none" else z.joinToString(" | ") { "${it.name}: ${it.note}" }) }
+        val along = runCatching { Overpass.alongRoute(line, speed = true, plate = false) }.getOrNull()
+        if (along == null) { note("$name limits: NO ANSWER"); continue }
+        val none = along.ways.filter { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }
+        val km = none.sumOf { w -> w.line.zipWithNext { a, b -> a.distanceTo(b) }.sum() } / 1000
+        note("$name limits: ${along.ways.size} ways, ${none.size} with no limit (${"%.1f".format(km)} km), cameras ${along.cameras.size}")
+        delay(2000)
+    }
+}
+
+
+/** A saved Overpass zone answer, read the way the app reads it: which zones, and whether each point is inside. */
+fun zonesFile(path: String, points: List<LatLng>) {
+    val data = java.io.File(path).readBytes()
+    val zones = EuroZones.parse(data)
+    println("${zones.size} zones in $path")
+    for (z in zones) println("  ${z.name} · ztl=${z.ztl} · charged=${z.charged} · ${z.country} · ${z.rings.size} rings, ${z.rings.sumOf { it.size }} points · " +
+        points.joinToString { p -> "${p.lat},${p.lng} inside=${z.contains(p)}" })
+}
+
+/** Each step of the first route: what it says and where (for checking step text against the road). */
+suspend fun steps(a: LatLng, b: LatLng, avoidTolls: Boolean) {
+    val res = Directions.routes(a, b, TravelMode.DRIVE, avoidTolls = avoidTolls)
+    val r = res.routes.firstOrNull() ?: return println("no route: $res")
+    println("${(r.distanceMeters / 1000).toInt()} km, ${r.maneuvers.size} steps")
+    System.getenv("LINE")?.let { path -> java.io.File(path).writeText(r.polyline.joinToString("\n") { "${it.lat},${it.lng}" }) }
+    for (m in r.maneuvers) println("${f0(m.alongMeters)} m  ${m.type}  road=${m.road}  silent=${m.silent}  | ${m.instruction}  @${ll(m.location)}")
 }

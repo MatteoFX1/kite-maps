@@ -44,7 +44,14 @@ actual fun filesDir(): String = AndroidHost.app.filesDir.path
 
 actual fun klog(tag: String, message: String) { Log.i(tag, message) }
 
-actual fun systemCountry(): String = Locale.getDefault().country
+/**
+ * The phone's own region (miles or km, "motorways"). Read from the system, not from Kite's language:
+ * with Kite set to plain "English" (Settings > Apps > Kite > Language) its locale has no country,
+ * which turned a British phone's miles and yards into kilometres.
+ */
+actual fun systemCountry(): String =
+    android.content.res.Resources.getSystem().configuration.locales.get(0)?.country?.takeIf { it.isNotEmpty() }
+        ?: Locale.getDefault().country
 
 actual val isIos: Boolean = false
 
@@ -54,7 +61,7 @@ actual fun haptic(long: Boolean) {
 }
 
 /** Android's bars are set by the activity (MainActivity), which already follows Kite's theme. */
-actual fun matchSystemLook(dark: Boolean) {}
+actual fun matchSystemLook(dark: Boolean?) {}
 
 actual fun keepScreenOn(on: Boolean) {
     val w = AndroidHost.activity?.window ?: return

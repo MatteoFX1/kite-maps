@@ -54,6 +54,7 @@ class KiteMap(private val model: AppModel) {
     private var building: Job? = null
     private val scope get() = model.scope
     private var styleReady = false
+    private var attachedBefore = false
     /** Kite's map has drawn once since launch: until then a calm cover shows instead of a black screen. */
     var drawn by mutableStateOf(false); private set
     private var movedToUser = false
@@ -139,6 +140,8 @@ class KiteMap(private val model: AppModel) {
     fun buildStyle() {
         if (building != null || style != null) return
         building = scope.launch {
+            // A test run can hold the map back, as on a slow phone ("-demo quickstart+slowmap").
+            if (DemoScript.slowMapMs > 0) delay(DemoScript.slowMapMs)
             val cache = cacheDir() + "/liberty-style.json"
             // The copy saved last time (or the one kept with the offline maps) is used straight
             // away, so the map never waits on the internet to start; a fresh copy is fetched
@@ -174,6 +177,7 @@ class KiteMap(private val model: AppModel) {
             style = st
             styleReady = false
             repaint(force = true)
+            if (DemoScript.slowLoadMs > 0) delay(DemoScript.slowLoadMs)
             baseStyle = BaseStyle.Json(st.json())
         }
     }
@@ -183,6 +187,11 @@ class KiteMap(private val model: AppModel) {
 
     /** The map on screen has started (or come back): keep a handle to it for the camera and the style. */
     fun attach(state: MapState, mapScope: CoroutineScope) {
+        // A new map on screen after another (Android made the screen again when the phone's language
+        // changed mid-drive): it loads the style as it is now, with the route and everything drawn since,
+        // not the copy from launch. Otherwise the route line was missing and the map stood still.
+        style?.let { st -> if (attachedBefore) baseStyle = BaseStyle.Json(st.json()) }
+        attachedBefore = true
         val m = MapHandle(state, mapScope)
         frames = mapScope
         map = m
@@ -215,6 +224,9 @@ class KiteMap(private val model: AppModel) {
         st.goLive(m.state)
         m.style = st
         styleReady = true
+        // Light and dark switched while the map was loading (the phone's theme changed just as Kite
+        // started): the map was drawn in the old colours under the new controls. Paint it again.
+        if (paintedDark != dark) repaint()
         styledDriving = null; styledNavigating = null
         trafficDimmed = null; lastResultsKey = ""; lastRouteKey = ""; lastMineKey = ""; lastPuckKey = ""; lastHeadKey = ""; lastNextRoadKey = ""; lastCameraKey = ""; lastSignalsKey = ""; lastCrossingsKey = ""; lastWazeKey = ""; lastLiveKey = ""; lastMeKey = ""
         LocationService.last?.let { pushFix(it) }
@@ -308,6 +320,9 @@ class KiteMap(private val model: AppModel) {
         m.moveCamera(CameraUpdateFactory.newLatLngZoom(f.coord, 15.0))
     }
 
+    /** Night or day as last painted: a switch while the map was still loading is caught up once it's ready. */
+    private var paintedDark: Boolean? = null
+
     fun applyDark(d: Boolean) {
         if (dark == d) return
         dark = d
@@ -317,6 +332,7 @@ class KiteMap(private val model: AppModel) {
     private fun repaint(force: Boolean = false) {
         val style = style ?: return
         if (!styleReady && !force) return
+        paintedDark = dark
         if (!dark) {
             for (l in style.layers) if (l.isSymbol) originalLabels[l.id]?.let { l.setProperties(it.first, it.second, it.third) }
         }
@@ -708,7 +724,9 @@ class KiteMap(private val model: AppModel) {
                 (next == null || next.alongMeters - p.alongMeters > 260 || next.type == ManeuverType.STRAIGHT)) {
                 val cum = measure(n.route.polyline)
                 val total = cum.last()
-                val a = p.alongMeters + 40; val b = minOf(p.alongMeters + 220, total)
+                // Moved along in 80 m steps, not every fix: each new line fades the old label out and the new
+                // one in, and redrawn every second the two showed at once ("VICTORIAVICTORIA EMBANKMENT").
+                val a = kotlin.math.ceil((p.alongMeters + 30) / 80) * 80; val b = minOf(a + 180, total)
                 if (b - a > 80) { line = Geo.slice(n.route.polyline, a, b, cum); name = road }
             }
         } else if (c != null && model.browseFollowing) {
@@ -737,7 +755,9 @@ class KiteMap(private val model: AppModel) {
     }
 
     private fun showRoadName(style: Style, name: String?, line: List<LatLng>) {
-        val key = (name ?: "") + (line.firstOrNull()?.let { "${(it.lat * 20_000).toInt()},${(it.lng * 20_000).toInt()}" } ?: "")
+        // Redrawn only when the line has moved on about 80 m: each redraw fades the old label out and the new one
+        // in, and done every fix the two overlap ("AVENUE D'ITALIE" written twice in the driving view).
+        val key = (name ?: "") + (line.firstOrNull()?.let { "${(it.lat * 1_400).toInt()},${(it.lng * 1_400).toInt()}" } ?: "")
         if (key == lastRoadNameKey) return
         lastRoadNameKey = key
         setShape(style, "vela-road-name", if (name != null && line.size >= 2) listOf(polyline(line, mapOf("label" to name))) else emptyList())
@@ -748,10 +768,10 @@ class KiteMap(private val model: AppModel) {
         val hidden = model.nav != null || model.directions != null
         val items = mutableListOf<Triple<Place, String, String>>()
         if (!hidden) {
-            s.home?.let { items.add(Triple(it, "mine-home", "Home")) }
-            s.work?.let { items.add(Triple(it, "mine-work", "Work")) }
-            s.parking?.let { items.add(Triple(it, "mine-parking", "Parked car")) }
-            for (p in s.saved.take(200)) if (items.none { it.first.id == p.id }) items.add(Triple(p, "mine-saved", p.name))
+            s.home?.let { items.add(Triple(it, "mine-home", tr("Home"))) }
+            s.work?.let { items.add(Triple(it, "mine-work", tr("Work"))) }
+            s.parking?.let { items.add(Triple(it, "mine-parking", tr("Parked car"))) }
+            for (p in s.saved.take(200)) if (items.none { it.first.id == p.id }) items.add(Triple(p, "mine-saved", app.kite.ui.placeName(p.name)))
         }
         val selected = model.selected
         // The label too, so a renamed place shows its new name.
@@ -771,21 +791,28 @@ class KiteMap(private val model: AppModel) {
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
         // Driving with or without a route: cameras stacked on one spot show as one pin.
         val tidy = driving || model.cruise != null
-        val key = "$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
+        val key = "${model.nav?.camerasTick}$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
         if (key == lastCameraKey) return
         lastCameraKey = key
         // The cameras kept with offline maps show with or without signal; ones just read from the network win.
-        val offline = OfflineMaps.cameras
+        val offline = if (DemoScript.mapNoCameras) emptyList() else OfflineMaps.cameras
         val all = if (offline.isEmpty()) cameras.values else (offline.filter { !WazeCameras.isWaze(it) && it.id !in cameras } + cameras.values)
         val mapped = all.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
         // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
-        val wazeKnown = if (!waze) emptyList() else WazeCameras.shared.known().let { known ->
+        val wazeKnown = if (!waze || DemoScript.mapNoCameras) emptyList() else WazeCameras.shared.known().let { known ->
             val have = known.mapTo(HashSet()) { it.id }
             known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
         }
-        val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else mapped)
+        // Spain's official list shows with Waze off too (with it on, Waze's known list holds it).
+        val listed = (if (waze) WazeCameras.merge(mapped, wazeKnown) else if (s.speedCameras) WazeCameras.merge(mapped, OfficialCameras.known()) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
-            .let { if (tidy) onePinPerSpot(it) else it }
+        // Every camera the trip can warn about is on the map too. They come from the route's own
+        // road data (and what earlier drives kept), which the map's own fetch for the screen can lack:
+        // Matteo's iPhone, 19 Dec, warned of a camera (glow, banner) that wasn't drawn.
+        val warned = model.nav?.routeCameras?.map { it.camera }.orEmpty()
+        val missing = CameraAlerts.notOnMap(listed, warned)
+        if (missing.isNotEmpty()) klog("KiteTrace", "map: ${missing.size} route cameras not in the map's own list, drawn from the route's: " + missing.joinToString { "${it.id} ${it.kind} ${it.location.lat},${it.location.lng}" })
+        val shown = (listed + missing).let { if (tidy) onePinPerSpot(it) else it }
         val cum = if (line.size >= 2) measure(line) else null
         // Thousands of cameras against a long route: only those that could be beside it are measured.
         val corridor = if (cum != null) Geo.Corridor(line, 40.0) else null
@@ -985,7 +1012,7 @@ class KiteMap(private val model: AppModel) {
     /** Ask Overpass for the cameras in view, a few 0.1° cells at a time, each cell once. */
     fun loadCameras(m: MapHandle) {
         val s = model.settings
-        if (!(s.speedCameras || s.plateCameras) || m.cameraPosition.zoom < 12 || cameraFetch != null) return
+        if (!(s.speedCameras || s.plateCameras) || m.cameraPosition.zoom < 12 || cameraFetch != null || DemoScript.mapNoCameras) return
         val missing = cells(m, cameraCells) ?: return
         val ys = missing.map { it.first }; val xs = missing.map { it.second }; val cell = 0.1
         cameraFetch = scope.launch {
@@ -1001,9 +1028,20 @@ class KiteMap(private val model: AppModel) {
     /** Waze's speed cameras for what's on screen, once zoomed in to a town; each piece of its map once a week. */
     fun loadWazeCameras(m: MapHandle) {
         val s = model.settings
-        WazeCameras.enabled = s.wazeCamerasOn
-        if (!s.speedCameras || !s.wazeCamerasOn || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
+        WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
+        if (!s.speedCameras || m.cameraPosition.zoom < 13 || wazeCameraFetch != null || DemoScript.mapNoCameras) return
         val b = m.visibleBounds ?: return
+        if (!s.wazeCamerasOn) {
+            // Waze off: only Spain's official list, read when the map is over Spain.
+            if (!OfficialCameras.touchesSpain(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast)) return
+            wazeCameraFetch = scope.launch {
+                val before = OfficialCameras.known().size
+                runCatching { OfficialCameras.ensure(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast) }
+                wazeCameraFetch = null
+                if (OfficialCameras.known().size != before) { lastCameraKey = ""; render() }
+            }
+            return
+        }
         wazeCameraFetch = scope.launch {
             val fresh = runCatching { WazeCameras.load(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast) }.getOrDefault(false)
             wazeCameraFetch = null
@@ -1016,19 +1054,19 @@ class KiteMap(private val model: AppModel) {
         val list = if (showList) model.visibleResults else emptyList()
         val target = model.nav?.destination ?: model.directions?.destination ?: model.selected
         val stops = model.nav?.stops ?: model.directions?.stops ?: emptyList()
-        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}"
+        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}|${I18n.lang}"
         if (key == lastResultsKey) return
         lastResultsKey = key
         setShape(style, "vela-results", list.mapIndexedNotNull { i, p ->
             if (p.id == target?.id) return@mapIndexedNotNull null
-            val rating = p.rating?.let { fmt("%.1f", it) }
-            point(p.location, mapOf("id" to p.id, "icon" to MapIcons.iconName(p), "label" to listOfNotNull(p.name, rating).joinToString("\n"), "rank" to i,
+            val rating = p.rating?.let { Fmt.rating(it) }
+            point(p.location, mapOf("id" to p.id, "icon" to MapIcons.iconName(p), "label" to listOfNotNull(app.kite.ui.placeName(p.name), rating).joinToString("\n"), "rank" to i,
                 "op" to if (target != null) 0.28 else 1.0))
         })
         val sel = mutableListOf<Feature>()
         if (target != null) {
-            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to target.name)))
-            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to stop.name))) }
+            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to app.kite.ui.placeName(target.name))))
+            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to app.kite.ui.placeName(stop.name)))) }
             val d = model.directions
             val me = model.userLatLng
             if (d != null && !d.reversed && model.nav == null && me != null) sel.add(point(me, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to "")))
@@ -1344,7 +1382,7 @@ class KiteMap(private val model: AppModel) {
                 ?: spots.maxByOrNull { clear(it) } ?: spots.first()
         }
         val bubbles = d.current.mapIndexed { i, route ->
-            point(placed.getValue(i), mapOf("label" to Fmt.duration(route.durationSeconds), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
+            point(placed.getValue(i), mapOf("label" to app.kite.core.tr(Fmt.duration(route.durationSeconds)), "sel" to if (route.id == r.id) 1 else 0, "idx" to i))
         }
         setShape(style, "vela-route-bubbles", bubbles)
     }
@@ -1402,7 +1440,10 @@ class KiteMap(private val model: AppModel) {
     fun loadLiveCams(m: MapHandle) {
         val s = model.settings
         if (model.nav != null || !s.liveCams) return
-        if (s.showsRoadCams || s.liveCamsOnRoute) LiveCamStore.ensureLoaded()
+        if (s.showsRoadCams || s.liveCamsOnRoute) {
+            LiveCamStore.ensureLoaded()
+            m.visibleBounds?.let { b -> LiveCamStore.ensureUs(LatLng((b.latitudeSouth + b.latitudeNorth) / 2, (b.longitudeWest + b.longitudeEast) / 2)) }
+        }
         if (!s.showsWebcams || m.cameraPosition.zoom < LiveCams.WEBCAM_MIN_ZOOM) return
         val b = m.visibleBounds ?: return
         val c = LatLng((b.latitudeSouth + b.latitudeNorth) / 2, (b.longitudeWest + b.longitudeEast) / 2)

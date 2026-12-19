@@ -340,6 +340,8 @@ object OSRM {
                 if (seg >= cum.size) break@outer
                 var kmh: Double? = null
                 sp["speed"].num()?.let { v -> kmh = if (sp["unit"] == "mph") v * 1.609344 else v }
+                // An Autobahn with no limit comes as {"none": true}: the no-limit sign, not a blank.
+                if (sp["none"] == true) kmh = Overpass.NO_LIMIT
                 if (out.lastOrNull()?.let { it.kmh != kmh } != false) out.add(SpeedLimit(cum[seg], kmh))
                 seg++
             }
@@ -461,8 +463,9 @@ object Directions {
      * A drive that keeps off the roads tapped away ([avoid], a point on each): the open router's line
      * round them, with turn-by-turn that follows it. Null when there's no way round.
      */
-    suspend fun avoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>): Route? {
-        val line = Valhalla.lineAvoiding(from, to, via, avoid) ?: return null
+    suspend fun avoiding(from: LatLng, to: LatLng, via: List<LatLng> = emptyList(), avoid: List<LatLng>,
+                         avoidHighways: Boolean = false, avoidTolls: Boolean = false): Route? {
+        val line = Valhalla.lineAvoiding(from, to, via, avoid, avoidHighways, avoidTolls) ?: return null
         val found = runCatching { OSRM.match(line, TravelMode.DRIVE) }.getOrNull()
             ?: runCatching { OSRM.routeVia(line, TravelMode.DRIVE, spacing = 500.0, maxVias = 40) }.getOrNull()
             ?: return null
@@ -519,6 +522,11 @@ object Directions {
                     lap("plain ${plain.size}")
                     val spare = plain.toMutableList()
                     for (i in g.indices) {
+                        // A time budget: on a very long trip (London to Rome) fitting every route took over
+                        // 35 s and the answer came too late to be used. Past 15 s the rest keep Google's own
+                        // steps when they cover the whole line, so the routes always come back in time.
+                        if (nowMillis() - t0 > 15_000 && g[i].stepsComplete) continue
+                        ensureActive()
                         val candidates = vias[i]?.let { listOf(it) + plain } ?: plain
                         // Google's step positions are only trustworthy when its steps cover the whole line.
                         val complete = g[i].stepsComplete

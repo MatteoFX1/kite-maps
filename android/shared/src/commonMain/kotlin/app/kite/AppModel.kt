@@ -151,6 +151,8 @@ class AppModel {
     /** The "My drives" list is open on the Saved page. */
     var showDrives by mutableStateOf(false)
     var showSteps by mutableStateOf(false)
+    /** Test runs only ("-demo tripsheet" / "endtrip"): opens that sheet of the driving screen as if tapped. */
+    var demoSheet by mutableStateOf<String?>(null)
     /** "Start" on a place: begin the drive as soon as its route arrives. */
     var autoStart by mutableStateOf(false)
     /** A drive that was under way when the app last closed, offered again on the home map. */
@@ -195,6 +197,8 @@ class AppModel {
     private var searchTask: Job? = null
 
     init {
+        // The country outlines (which country a spot is in) are read now, away from the screen's thread.
+        scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { Countries.warm() } }
         location.onUpdate = { locationChanged(it) }
         settings.forgetGoogleAiKey()
         // A drive cut short (the app closed, the phone restarted): offer it again, for two hours.
@@ -293,7 +297,7 @@ class AppModel {
         val q = (text ?: query).trim()
         if (q.isEmpty()) return
         if (title == null && MapLinks.looksLikeLink(q)) { openLink(q); return }
-        query = title ?: q
+        query = title?.let { app.kite.core.tr(it) } ?: q
         searchedText = q; searchedTitle = title; searchedView = null; searchHere = false
         if (!again) settings.addRecent(title ?: q)
         searchTask?.cancel()
@@ -389,7 +393,9 @@ class AppModel {
         searching = true
         query = "Opening link…"
         searchTask = scope.launch {
-            val target = runCatching { MapLinks.resolve(text) }.getOrNull()
+            val target = try { MapLinks.resolve(text) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // A newer search (or X) took over while the link was loading: leave its box and spinner alone.
+            ensureActive()
             searching = false
             when (target) {
                 is MapLinks.Target.Spot -> if (target.name != null) {
@@ -446,12 +452,20 @@ class AppModel {
         searching = true
         notice = null
         var answered = false
-        ai.ask(Wish.instructions, q) { answer -> if (!answered) { answered = true; run(Wish.fromAnswer(answer, q)) } }
+        val ask = ++smartAsk
+        // An answer counts only while this is still the newest ask and the box still holds it: X or a
+        // new search in the meantime makes it stale.
+        fun current() = ask == smartAsk && query == q
+        ai.ask(Wish.instructions, q) { answer -> if (!answered && current()) { answered = true; run(Wish.fromAnswer(answer, q)) } }
         // The phone's AI is given a few seconds; past that the word rules answer instead.
-        scope.launch { delay(6_000); if (!answered) { answered = true; run(Wish.plan(q)) } }
+        searchTask = scope.launch { delay(6_000); if (!answered && current()) { answered = true; run(Wish.plan(q)) } }
     }
 
+    /** Counts Smart asks, so an answer to an older one is dropped. */
+    private var smartAsk = 0
+
     fun clearSearch() {
+        smartAsk++
         searchTask?.cancel()
         searchHere = false; searchedView = null; searchedText = null
         query = ""
@@ -744,11 +758,13 @@ class AppModel {
         val via = (if (d.reversed) d.stops.reversed() else d.stops).map { it.location }
         val from = r.polyline.first(); val to = r.polyline.last()
         val destId = d.destination.id
+        // A stop added, the trip reversed or the start changed while this was asked: its answer is stale.
+        val asked = routesRequest
         avoidBusy = true
         scope.launch {
-            val found = Directions.avoiding(from, to, via, points)
+            val found = Directions.avoiding(from, to, via, points, settings.avoidHighways, settings.avoidTolls)
             avoidBusy = false
-            if (directions?.destination?.id != destId) return@launch
+            if (directions?.destination?.id != destId || routesRequest != asked) return@launch
             if (found == null) {
                 notice = "Couldn't find a way round $name."
                 return@launch
@@ -834,7 +850,9 @@ class AppModel {
                 // A cap, so a weak or dropped connection can't leave it loading for ever: 30 s for the
                 // way of travel on screen (a long UK trip answers in well under 15 s), 60 s for the others.
                 var timedOut = false
-                val r = kotlinx.coroutines.withTimeoutOrNull(if (m == d.mode) 30_000L else 60_000L) {
+                // A trip across countries (London to Rome) takes longer to work out: 60 s for that.
+                val long = from.distanceTo(to) > 400_000
+                val r = kotlinx.coroutines.withTimeoutOrNull(if (m == d.mode && !long) 30_000L else 60_000L) {
                     runCatching {
                         Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                     }.getOrElse { Directions.Result(emptyList(), it.message) }
@@ -1073,6 +1091,10 @@ class AppModel {
         c.onParked = { if (cruise === c) endCruise() }
         movingSince = null
         location.setNavigating(true)
+        // Android stops a while-in-use app's location soon after it leaves the screen unless a drive
+        // notification keeps it going: without this, camera warnings went quiet with Kite behind
+        // another app (iOS keeps going through setNavigating alone). Quiet: no turns to show.
+        DriveSession.start("", quiet = true)
         browseLook = MapLook.TILTED
         browseFollowing = true
         showLayers = false
@@ -1104,6 +1126,7 @@ class AppModel {
         if (nav == null) {
             glide.stop()
             location.setNavigating(false)
+            DriveSession.stop()
             browseLook = MapLook.NORTH
             browseFollowing = false
             if (directions == null && selected == null) resetCamera(zoomOut = true)

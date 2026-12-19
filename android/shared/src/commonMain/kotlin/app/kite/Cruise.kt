@@ -37,7 +37,8 @@ class Cruise(private val scope: CoroutineScope) {
     private val cameras = HashMap<Long, RoadCamera>()
     private var camerasFrom: LatLng? = null
     private var camerasLoading = false
-    private val warned = HashSet<Long>()
+    /** The cameras already spoken about: said again on a later pass (there and back), not on the same one. */
+    private val warned = SpokenCameras()
     private var cameraId: Long? = null
     private var stoppedSince: Long? = null
     private var waze: List<WazeAlert> = emptyList()
@@ -108,13 +109,19 @@ class Cruise(private val scope: CoroutineScope) {
         camerasFrom = f.coord
         val dLat = 0.045
         val dLng = 0.045 / max(cos(f.lat * PI / 180), 0.2)
-        WazeCameras.enabled = s.wazeCamerasOn
+        WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         scope.launch {
             val found = runCatching { Overpass.cameras(f.lat - dLat, f.lng - dLng, f.lat + dLat, f.lng + dLng, speed = true, plate = false) }.getOrNull()
-            val fromWaze = if (s.wazeCamerasOn) runCatching { WazeCameras.along(listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))) }.getOrNull() else null
+            val line = listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))
+            val fromWaze = if (s.wazeCamerasOn) runCatching { WazeCameras.along(line) }.getOrNull() else null
+            // Spain's official cameras with Waze off too, as on a route (Waze's list holds them when it's on).
+            val box = listOf(LatLng(f.lat - dLat, f.lng - dLng), LatLng(f.lat + dLat, f.lng - dLng), LatLng(f.lat + dLat, f.lng + dLng),
+                LatLng(f.lat - dLat, f.lng + dLng), LatLng(f.lat - dLat, f.lng - dLng))
+            val official = if (!s.wazeCamerasOn) runCatching { OfficialCameras.along(box, meters = 5_100.0) }.getOrNull() else null
             camerasLoading = false
-            if (found == null) { camerasFrom = f.coord; return@launch }
-            for (c in WazeCameras.merge(found, fromWaze ?: emptyList())) cameras[c.id] = c
+            // Nothing from any source (OpenStreetMap, Waze, Spain's list): try again from here, a little further on.
+            if (found == null && fromWaze.isNullOrEmpty() && official.isNullOrEmpty()) { camerasFrom = f.coord; return@launch }
+            for (c in WazeCameras.merge(found ?: emptyList(), (fromWaze ?: emptyList()) + (official ?: emptyList()))) cameras[c.id] = c
         }
     }
 
@@ -125,6 +132,7 @@ class Cruise(private val scope: CoroutineScope) {
             cameraAhead = null
             return
         }
+        warned.moved(f.coord) { cameras[it]?.location }
         val found = CruiseCameras.ahead(cameras.values.toList(), f.coord, f.course, f.speed)
         if (found == null) { cameraAhead = null; cameraId = null; return }
         val (cam, meters) = found
@@ -132,7 +140,7 @@ class Cruise(private val scope: CoroutineScope) {
         cameraId = cam.id
         cameraAhead = CameraAlert(RoadCamera.Kind.SPEED, meters,
             if (first) meters else max(cameraAhead?.startMeters ?: meters, meters), cam.maxspeedKmh ?: limitKmh)
-        if (first && warned.add(cam.id)) {
+        if (first && warned.shouldSpeak(cam.id, nowMillis())) {
             Voice.buzz()
             if (s.voice && s.cameraWarnings && !Voice.onCall) Voice.say("Speed camera ahead.", urgent = true)
         }

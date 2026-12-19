@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import app.kite.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,7 +70,7 @@ fun CruiseBar(ref: String?, onClose: () -> Unit) {
     Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().height(64.dp).island().glass(CircleShape).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.size(56.dp).clip(CircleShape).tap(onClose), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Close, "Back to the map", tint = if (dark) hex(0xFCA5A5) else Vela.closed, modifier = Modifier.size(28.dp))
+            Icon(Icons.Filled.Close, app.kite.core.tr("Back to the map"), tint = if (dark) hex(0xFCA5A5) else Vela.closed, modifier = Modifier.size(28.dp))
         }
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             Icon(Icons.Filled.DirectionsCar, null, tint = Vela.accentText(dark), modifier = Modifier.size(22.dp))

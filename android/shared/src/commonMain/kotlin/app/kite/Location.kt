@@ -179,7 +179,7 @@ object Connectivity {
     var online by mutableStateOf(true)
         internal set
 
-    fun start() = NetworkWatch.start { v -> online = v }
+    fun start() = NetworkWatch.start { v -> online = v && !app.kite.core.Http.demoOffline }
 
     /** "No internet connection." when offline, else [fallback]. */
     fun explain(fallback: String) = if (online) fallback else "No internet connection. Check your signal and try again."

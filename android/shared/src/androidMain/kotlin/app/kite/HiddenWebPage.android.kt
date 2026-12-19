@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 
 @SuppressLint("SetJavaScriptEnabled")
-actual class HiddenWebPage actual constructor(url: String, startScript: String, onLoaded: () -> Unit, onFailed: () -> Unit) {
+actual class HiddenWebPage actual constructor(url: String, startScript: String, onLoaded: () -> Unit, onFailed: () -> Unit, desktop: Boolean) {
     private val answers = ConcurrentHashMap<Int, CancellableContinuation<String?>>()
     private val ids = AtomicInteger()
     private var w: WebView? = null
@@ -38,18 +38,20 @@ actual class HiddenWebPage actual constructor(url: String, startScript: String, 
             v.settings.allowContentAccess = false
             // The phone's own Chrome name, without the parts that say "app web view", so the page and
             // reCAPTCHA see a normal browser on this phone.
-            v.settings.userAgentString = v.settings.userAgentString.replace("; wv)", ")").replace(Regex(" Version/[0-9.]+"), "")
+            v.settings.userAgentString = if (desktop) DESKTOP_AGENT
+                else v.settings.userAgentString.replace("; wv)", ")").replace(Regex(" Version/[0-9.]+"), "")
+            if (desktop) { v.settings.useWideViewPort = true; v.settings.loadWithOverviewMode = true }
             CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
             v.addJavascriptInterface(Bridge(), "KiteBridge")
             val startSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-            if (startSupported) WebViewCompat.addDocumentStartJavaScript(v, startScript, setOf("https://www.waze.com"))
+            if (startSupported && startScript.isNotEmpty()) WebViewCompat.addDocumentStartJavaScript(v, startScript, setOf("https://www.waze.com"))
             var loaded = false
             v.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (loaded) return
                     loaded = true
                     // Without a start-of-page script, watch from now on instead.
-                    if (!startSupported) view.evaluateJavascript(startScript, null)
+                    if (!startSupported && startScript.isNotEmpty()) view.evaluateJavascript(startScript, null)
                     onLoaded()
                 }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -61,7 +63,11 @@ actual class HiddenWebPage actual constructor(url: String, startScript: String, 
             v.alpha = 0.01f
             v.isFocusable = false
             v.setOnTouchListener { _, _ -> true }
-            (a.window.decorView as? ViewGroup)?.addView(v, 0, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // A desktop page needs a desktop-wide view: the page sizes itself to the view, not the name it's given.
+            val d = a.resources.displayMetrics.density.coerceAtLeast(1f)
+            val size = if (desktop) ViewGroup.LayoutParams((1200 * d).toInt(), (1000 * d).toInt())
+                else ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            (a.window.decorView as? ViewGroup)?.addView(v, 0, size)
             w = v
             v.loadUrl(url)
         }
@@ -84,6 +90,10 @@ actual class HiddenWebPage actual constructor(url: String, startScript: String, 
 
     actual suspend fun hasCookie(site: String, prefix: String): Boolean =
         CookieManager.getInstance().getCookie(site)?.split(";")?.any { it.trim().startsWith(prefix) } == true
+
+    private companion object {
+        const val DESKTOP_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+    }
 
     actual fun close() {
         w?.let { v -> (v.parent as? ViewGroup)?.removeView(v); v.destroy() }

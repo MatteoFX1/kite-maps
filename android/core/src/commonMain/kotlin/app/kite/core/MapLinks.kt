@@ -86,24 +86,29 @@ object MapLinks {
         return valid(lat, lng)
     }
 
-    /** Where [text] points, following short links over the network. */
-    suspend fun resolve(text: String): Target? {
+    /** Where [text] points, following short links over the network unless [offline]. */
+    suspend fun resolve(text: String, offline: Boolean = false): Target? {
         coordinates(text)?.let { return Target.Spot(it, null) }
         val url = link(text) ?: return null
         parse(url)?.let { return it }
+        if (offline) return null
         for (next in redirects(url)) parse(next)?.let { return it }
         return null
     }
 
     /** Where a long link points, with no network. */
-    fun parse(url: Link): Target? {
+    fun parse(url: Link): Target? = parse(url, 0)
+
+    // A link wrapped in a link ("…?continue=https://…"): a few levels are real (a consent page around a
+    // share link); thousands, in a pasted text, would only cost seconds and the stack.
+    private fun parse(url: Link, depth: Int): Target? {
         if (url.scheme?.lowercase() == "geo") return parseGeo(url.raw)
         val host = url.host?.lowercase() ?: ""
         val q = url.queryItems
-        for (key in listOf("continue", "link", "url")) {
+        if (depth < 4) for (key in listOf("continue", "link", "url")) {
             val inner = q[key] ?: continue
             val u = Link(inner)
-            if (u.host != null && u.raw != url.raw) parse(u)?.let { return it }
+            if (u.host != null && u.raw != url.raw) parse(u, depth + 1)?.let { return it }
         }
         if (host.contains("waze.com")) return parseWaze(url, q)
         if (host.contains("maps.apple.com")) return parseApple(q)

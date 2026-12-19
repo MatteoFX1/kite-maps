@@ -86,6 +86,10 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
     var showSteps by remember { mutableStateOf(false) }
     var showAlong by remember { mutableStateOf(false) }
     var confirmEnd by remember { mutableStateOf(false) }
+    LaunchedEffect(model.demoSheet) {
+        when (model.demoSheet) { "trip" -> showSteps = true; "end" -> confirmEnd = true }
+        model.demoSheet = null
+    }
     // Screenshot run: the end trip question.
     if (DemoScript.step == "endtrip") LaunchedEffect(Unit) { kotlinx.coroutines.delay(4000); confirmEnd = true }
 
@@ -121,7 +125,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
 
     fun etaText(): String {
         val left = nav.progress?.remainingSeconds ?: nav.route.durationSeconds
-        return "On my way to ${nav.destination.name}, arriving around ${Fmt.arrival(left)} (${Fmt.duration(left)} away).\n${nav.destination.shareUrl}"
+        // In Kite's language (the pattern is in every table); the place's own name as written.
+        return app.kite.core.tr("On my way to %s, arriving around %s (%s away).\n%s", nav.destination.name, Fmt.arrival(left), Fmt.duration(left), nav.destination.shareUrl)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -242,7 +247,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                         VoiceMode.OFF -> Icons.AutoMirrored.Filled.VolumeOff
                     }
                     MapFab(icon, tint = if (nav.voiceMode == VoiceMode.ALERTS) Vela.accentText(dark) else null, size = 52.dp,
-                        modifier = Modifier.semantics { contentDescription = "Voice: ${nav.voiceMode.title}" }) {
+                        modifier = Modifier.semantics { contentDescription = app.kite.core.tr("Voice: ${nav.voiceMode.title}") }) {
                         nav.voiceMode = nav.voiceMode.next
                         buttonNote = nav.voiceMode.title to nav.voiceMode.detail
                     }
@@ -274,7 +279,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         TripSheet("Your trip", "Done", { showSteps = false }) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // The things that used to be buttons on the map, out of the way until wanted.
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TripAction(Icons.Filled.Search, "Find on route") { showSteps = false; showAlong = true }
                     TripAction(Icons.Filled.Share, "Share ETA") { ctx.share(etaText()) }
                     TripAction(Icons.Filled.ZoomOutMap, "Overview") { showSteps = false; model.overviewNav() }
@@ -308,16 +313,20 @@ fun TripSheet(title: String, button: String, close: () -> Unit, content: @Compos
 @Composable
 private fun RowScope.TripAction(icon: ImageVector, title: String, onClick: () -> Unit) {
     val dark = LocalDark.current
-    Column(Modifier.weight(1f).heightIn(min = 78.dp).clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).tap(onClick),
+    Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 78.dp).clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).tap(onClick)
+        .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         Icon(icon, null, tint = primaryText, modifier = Modifier.size(26.dp))
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1)
+        // Two lines, all three the same height: "Chercher sur le trajet" was cut to "Chercher sur le".
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 
 object Banner {
     /** "At the end of the road, turn left onto Burgess Road" is "At the end of the road, turn left" and "Burgess Road". */
-    fun split(text: String): Pair<String, String>? {
+    fun split(text: String): Pair<String, String>? = english(text)?.let { app.kite.core.I18n.splitStep(text, it) }
+
+    private fun english(text: String): Pair<String, String>? {
         if (text.length <= 26) return null
         for (word in listOf(" onto ", " towards ", " toward ")) {
             val i = text.lastIndexOf(word)
@@ -335,7 +344,7 @@ object Banner {
     fun headline(m: Maneuver?): String {
         m ?: return "Follow the route"
         val n = m.exit
-        if (m.type == ManeuverType.ROUNDABOUT && n != null) return "${ordinal(n)} exit"
+        if (m.type == ManeuverType.ROUNDABOUT && n != null) return if (app.kite.core.I18n.lang == "en") "${ordinal(n)} exit" else app.kite.core.tr("%s exit", app.kite.core.tr(ordinal(n)))
         val text = SpokenText.forScreen(m.instruction)
         // A bare "Turn right" when the street is known: name it, like driving does.
         val road = m.road
@@ -371,13 +380,13 @@ fun InstructionBanner(nav: Navigator) {
         val head = Banner.headline(m)
         Row(Modifier.fillMaxWidth()) {
             Row(Modifier.height(48.dp).glass(CircleShape).padding(horizontal = 16.dp)
-                .clearAndSetSemantics { contentDescription = "In ${Fmt.distance(p.distanceToNext)}, $head" },
+                .clearAndSetSemantics { contentDescription = app.kite.core.tr("In ${Fmt.distance(p.distanceToNext)}, $head") },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (m?.type == ManeuverType.ROUNDABOUT) RoundaboutDiagram(m.roundabout, m.exit ?: 1, Geo.drivesOnLeft(m.location), Modifier.size(32.dp), number = false)
                 else Icon(maneuverIcon(m?.type ?: ManeuverType.STRAIGHT), null, tint = Vela.accentText(dark), modifier = Modifier.size(28.dp))
                 Text(Fmt.distance(p.distanceToNext), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
                 if (refs.isNotEmpty()) refs.take(2).forEach { RoadShield(it) }
-                else Text(Banner.split(head)?.second ?: head, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
+                else Text(Banner.split(head)?.second ?: app.kite.core.I18n.places(tr(head)), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             }
         }
@@ -399,11 +408,11 @@ fun InstructionBanner(nav: Navigator) {
                     Text(parts.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(parts.second, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                 } else {
-                    Text(head, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
+                    Text(app.kite.core.I18n.places(tr(head)), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                 }
                 if (refs.isNotEmpty()) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { refs.forEach { RoadShield(it) } }
                 else if (m?.type == ManeuverType.ROUNDABOUT) m.road?.takeUnless { it.contains("roundabout", ignoreCase = true) }?.let {
-                    Text("onto $it", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("onto %s", it), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -493,7 +502,7 @@ fun SpeedBadge(mps: Double, limitKmh: Double?, coming: LimitDrop? = null, throb:
 @Composable
 fun NextLimitTile(drop: LimitDrop) {
     Column(Modifier.width(68.dp).glass(RoundedCornerShape(18.dp)).padding(top = 8.dp, bottom = 6.dp)
-        .semantics { contentDescription = "Limit drops to ${if (Fmt.metric) drop.kmh.roundToInt() else Fmt.postedMph(drop.kmh)} in ${Fmt.distance(drop.meters)}" },
+        .semantics { contentDescription = app.kite.core.tr("Limit drops to ${if (Fmt.metric) drop.kmh.roundToInt() else Fmt.postedMph(drop.kmh)} in ${Fmt.distance(drop.meters)}") },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         SpeedLimitSign(drop.kmh, 40.dp)
         Text(Fmt.distance(drop.meters), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
@@ -503,6 +512,21 @@ fun NextLimitTile(drop: LimitDrop) {
 /** The posted limit: a US-style white sign in miles, a round red-ringed one in kilometers or in Britain. */
 @Composable
 fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
+    if (kmh >= Overpass.NO_LIMIT_FROM) {
+        // No limit (a German Autobahn): the white disc with grey diagonal stripes, as on the road.
+        Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
+            .border(size * 0.03f, hex(0x9CA3AF), CircleShape).semantics { contentDescription = app.kite.core.tr("No speed limit") }) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = this.size.width
+                for (k in -2..2) {
+                    val o = k * w * 0.075f
+                    drawLine(Color(0xFF6B7280), Offset(w * 0.18f + o, w * 0.82f + o), Offset(w * 0.82f + o, w * 0.18f + o),
+                        strokeWidth = w * 0.035f)
+                }
+            }
+        }
+        return
+    }
     if (Fmt.metric || Fmt.yards) {
         val n = if (Fmt.metric) kmh.roundToInt() else Fmt.postedMph(kmh)
         Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
@@ -553,7 +577,7 @@ fun FasterRouteCard(offer: FasterOffer, onKeep: () -> Unit, onTake: () -> Unit) 
             // A countdown, so it's clear how long there is to keep yours.
             var secs by remember(offer) { mutableStateOf(max(0L, (offer.untilMillis - nowMillis() + 999) / 1000)) }
             LaunchedEffect(offer) { while (secs > 0) { delay(1000); secs = max(0L, (offer.untilMillis - nowMillis() + 999) / 1000) } }
-            Text((offer.via?.let { "via $it · " } ?: "") + (if (secs > 0) "switching in $secs s" else "switching now"), fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            Text((offer.via?.let { tr("via %s", viaText(it)) + " · " } ?: "") + (if (secs > 0) tr("switching in %s s", secs.toString()) else tr("switching now")), fontSize = 16.sp, fontWeight = FontWeight.Bold,
                 color = Vela.accentText(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // What else changes: only shown when something does, so a plain faster way looks as before.
@@ -594,7 +618,7 @@ fun EndTripCard(destination: String, onKeep: () -> Unit, onEnd: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("End this trip?", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
-            Text("to $destination", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (app.kite.core.I18n.lang == "en") "to $destination" else app.kite.core.tr("Towards %s", destination), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onKeep), contentAlignment = Alignment.Center) {
@@ -635,7 +659,7 @@ fun TripBar(nav: Navigator, onEnd: () -> Unit, onSteps: () -> Unit) {
             fun line(size: Int, ampm: Boolean) = buildAnnotatedString {
                 withStyle(SpanStyle(color = late, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)) { append(arrive.first) }
                 if (ampm && arrive.second.isNotEmpty()) withStyle(SpanStyle(color = late, fontSize = (size * 0.58f).sp, fontWeight = FontWeight.Bold)) { append(arrive.second) }
-                withStyle(SpanStyle(fontSize = (size * 0.73f).sp, fontWeight = FontWeight.SemiBold)) { append("   ${left.first} ${left.second} · ${dist.first} ${dist.second}") }
+                withStyle(SpanStyle(fontSize = (size * 0.73f).sp, fontWeight = FontWeight.SemiBold)) { append("   ${"${left.first} ${left.second}".trim()} · ${dist.first} ${dist.second}") }
             }
             val candidates = listOf(26 to true, 24 to true, 22 to true, 22 to false, 20 to false, 18 to false)
             val (size, ampm) = candidates.firstOrNull { (s, a) ->
@@ -662,7 +686,10 @@ internal fun arrivalParts(s: Double): Pair<String, String> {
 /** "8" min, or "1:20" hr once it's an hour or more. */
 internal fun timeParts(s: Double): Pair<String, String> {
     val mins = maxOf(1, kotlin.math.round(s / 60).toLong().toInt())
-    return if (mins < 60) "$mins" to "min" else fmt("%d:%02d", mins / 60, mins % 60) to "hr"
+    if (mins < 60) return "$mins" to "min"
+    // Other languages: "7 h 56" (no English "hr").
+    if (app.kite.core.I18n.lang != "en") return "${mins / 60} h ${fmt("%02d", mins % 60)}" to ""
+    return fmt("%d:%02d", mins / 60, mins % 60) to "hr"
 }
 
 /** "2.1" and "mi" from "2.1 mi". */
@@ -964,7 +991,7 @@ enum class NavAlert { CAMERA, WAZE, AVERAGE, AIRCRAFT }
 @Composable
 fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
     Row(Modifier.height(40.dp).glass(CircleShape).tap(onTap).padding(horizontal = 14.dp)
-        .semantics { contentDescription = "Also ahead. Tap to show the next warning" },
+        .semantics { contentDescription = app.kite.core.tr("Also ahead. Tap to show the next warning") },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         // Two at most, with "+1 more" for any more. On a small phone the words "Also ahead" go first,
         // then the second warning, so the pill never runs off the screen.
@@ -977,7 +1004,7 @@ fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
                 NavAlert.CAMERA -> nav.cameraAhead?.let { CameraBadge(it.kind, 24.dp); Fmt.distance(it.meters) }
                 NavAlert.WAZE -> nav.wazeAhead?.let { WazeBadge(it.alert.kind, 24.dp); Fmt.distance(it.meters) }
                 NavAlert.AVERAGE -> nav.averageCheck?.let {
-                    Icon(Icons.Filled.Speed, null, tint = primaryText, modifier = Modifier.size(20.dp)); "Avg ${Fmt.speed(it.averageKmh)} ${Fmt.speedUnit}"
+                    Icon(Icons.Filled.Speed, null, tint = primaryText, modifier = Modifier.size(20.dp)); app.kite.core.tr("Avg %s %s", Fmt.speed(it.averageKmh), Fmt.speedUnit)
                 }
                 NavAlert.AIRCRAFT -> nav.aircraftNear?.let {
                     Icon(if (it.aircraft.helicopter) Icons.Filled.Toys else Icons.Filled.Flight, null, tint = primaryText, modifier = Modifier.size(20.dp))
@@ -986,7 +1013,7 @@ fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
             }
             if (label != null) Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
         }
-        if (alerts.size > shown) Text("+${alerts.size - shown}" + (if (width >= 360) " more" else ""), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
+        if (alerts.size > shown) Text(if (width >= 360) app.kite.core.tr("+%s more", alerts.size - shown) else "+${alerts.size - shown}", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1)
     }
 }
 
@@ -1089,6 +1116,8 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
         val span = max(end - here, 3_000.0)
         scope.launch {
             val r = withContext(Dispatchers.IO) { PlaceSearch.search(query, mid, span, !s.noGoogle) }
+            // Another chip tapped while this one was searching: its answer isn't shown under the new one.
+            if (picked != label) return@launch
             found = r.places.mapNotNull { p ->
                 val at = Geo.project(p.location, line, cum)
                 // Close to the road (a short detour) and still ahead of you.
@@ -1131,8 +1160,8 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                 items(found, key = { it.first.id }) { (p, ahead) ->
                     Row(Modifier.fillMaxWidth().tap { nav.addStop(p); close() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(p.name, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(p.rating?.let { fmt("%.1f ★", it) }, p.statusText?.let { Fmt.clock(it) }).joinToString("  "), fontSize = KType.caption,
+                            Text(p.name, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
+                            Text(listOfNotNull(p.rating?.let { Fmt.rating(it) + " ★" }, p.statusText?.let { Fmt.clock(it) }).joinToString("  "), fontSize = KType.caption,
                                 color = secondaryText, maxLines = 1)
                         }
                         Column(horizontalAlignment = Alignment.End) {

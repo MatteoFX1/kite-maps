@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
+import app.kite.ui.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.kite.core.KeyValue
 import app.kite.core.LatLng
+import app.kite.core.OfficialCameras
 import app.kite.core.RoadCache
 import app.kite.core.WazeCameraStore
 import org.maplibre.compose.map.DefaultMapRuntime
@@ -67,6 +68,7 @@ object Kite {
         KeyValue.store = SavedValues
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
+        OfficialCameras.file = cacheDir() + "/official-cameras.json"
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
         runCatching {
             DefaultMapRuntime.configure {
@@ -141,7 +143,8 @@ fun KiteScreen(model: AppModel = Kite.model) {
     LaunchedEffect(screenOn) { keepScreenOn(screenOn) }
     // The iPhone keyboard and clock follow Kite's theme, so dark mode gets a dark keyboard.
     val darkLook = LocalDark.current
-    LaunchedEffect(darkLook) { matchSystemLook(darkLook) }
+    val followPhone = AppSettings.theme == ThemeMode.SYSTEM
+    LaunchedEffect(darkLook, followPhone) { matchSystemLook(if (followPhone) null else darkLook) }
     LaunchedEffect(s.wazeOn) { if (!s.wazeOn) WazeWeb.shutDown() }
 
     val ready = s.welcomed && !s.needsWazeChoice

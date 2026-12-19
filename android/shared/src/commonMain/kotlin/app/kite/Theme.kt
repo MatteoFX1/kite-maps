@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
+import app.kite.ui.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -134,7 +135,9 @@ fun KiteTheme(content: @Composable () -> Unit) {
         labelMedium = base.labelMedium.copy(fontFamily = Rounded),
         labelSmall = base.labelSmall.copy(fontFamily = Rounded),
     )
-    CompositionLocalProvider(LocalDark provides dark) {
+    // Kite speaks only left-to-right languages, so a phone set to Arabic or Hebrew gets English laid out
+    // left to right, not a mirrored screen.
+    CompositionLocalProvider(LocalDark provides dark, androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = scheme, typography = type) {
             CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = Rounded, fontSize = KType.body)) {
                 content()
@@ -174,10 +177,16 @@ object Fmt {
 
     private fun r(x: Double) = x.roundToInt()
 
+    /** "1,2 km" in the languages that write a decimal comma. */
+    private fun dec(s: String): String = if (I18n.lang == "en") s else s.replace('.', ',')
+
+    /** "4.3", or "4,3" in languages with a decimal comma. */
+    fun rating(r: Double): String = dec(fmt("%.1f", r))
+
     fun distance(m: Double): String {
         if (metric) {
             if (m < 950) return "${r(m / 10) * 10} m"
-            return if (m < 9_950) fmt("%.1f km", m / 1000) else "${r(m / 1000)} km"
+            return if (m < 9_950) dec(fmt("%.1f km", m / 1000)) else "${r(m / 1000)} km"
         }
         if (yards) {
             val yd = m * 1.09361
@@ -187,15 +196,16 @@ object Fmt {
             if (ft < 1000) return "${max(r(ft / 50) * 50, 50)} ft"
         }
         val mi = m / 1609.344
-        return if (mi < 9.95) fmt("%.1f mi", mi) else "${r(mi)} mi"
+        return if (mi < 9.95) dec(fmt("%.1f mi", mi)) else "${r(mi)} mi"
     }
 
     /** Words for the voice: "400 feet", "1.2 miles". */
     fun spokenDistance(m: Double): String {
         if (metric) {
-            if (m < 950) return "${r(m / 50) * 50} meters"
+            // Never "0 meters" (an alert right ahead), never "3.0 kilometers".
+            if (m < 950) return "${max(r(m / 50) * 50, 50)} meters"
             val km = m / 1000
-            return if (km < 1.05) "1 kilometer" else fmt("%.1f kilometers", km)
+            return if (km < 1.05) "1 kilometer" else wholeTenth(fmt("%.1f", km)) + " kilometers"
         }
         if (yards) {
             val yd = m * 1.09361
@@ -212,8 +222,11 @@ object Fmt {
         if (mi < 0.55) return "half a mile"
         if (mi < 0.68) return "0.6 miles"
         if (mi < 0.9) return "three quarters of a mile"
-        return if (mi < 1.05) "1 mile" else fmt("%.1f miles", mi)
+        return if (mi < 1.05) "1 mile" else wholeTenth(fmt("%.1f", mi)) + " miles"
     }
+
+    /** "3.0" said as "3"; "2.5" stays. */
+    private fun wholeTenth(s: String): String = s.removeSuffix(".0")
 
     /** A limit for the voice: "30 miles per hour" (to the posted 5), "50 kilometers per hour". */
     fun spokenSpeed(kmh: Double): String =
@@ -238,6 +251,8 @@ object Fmt {
     }
 
     fun shortDuration(s: Double): String {
+        // "3h 48m" is English shorthand: other languages get the same "3 h 48 min" as the route header.
+        if (app.kite.core.I18n.lang != "en") return duration(s)
         val mins = max(1, r(s / 60))
         if (mins < 60) return "$mins min"
         val h = mins / 60; val m = mins % 60
@@ -262,8 +277,8 @@ object Fmt {
         val days = (then.toEpochDays() - today.toEpochDays()).toLong()
         return when {
             days <= 0L -> ""
-            days == 1L -> "tomorrow"
-            else -> then.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+            days == 1L -> tr("tomorrow")
+            else -> tr(then.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() })
         }
     }
 
@@ -284,7 +299,16 @@ object Fmt {
                 (if (min == "00") "$h12" else "$h12:$min") + if (h < 12) " am" else " pm"
             }
         }
-        return Regex("""\b(\d{1,2})(?::(\d{2}))?[\s\u202F\u00A0]?([AaPp])(?:\.[Mm]\.|[Mm])(?![A-Za-z])""").replace(text) { m ->
+        // Google writes a range in one half of the day with one "am"/"pm": "5–10 pm" is 17:00–22:00.
+        val ranged = Regex("""\b(\d{1,2})(?::(\d{2}))?(\s?[–-]\s?)(\d{1,2})(?::(\d{2}))?([\s\u202F\u00A0]?)([AaPp](?:\.[Mm]\.|[Mm]))(?![A-Za-z])""").replace(text) { m ->
+            val (h1, m1, dash, h2, m2, sp, ap) = m.destructured
+            val a = h1.toInt(); val b = h2.toInt()
+            if (a !in 1..12 || b !in 1..12) return@replace m.value
+            // "11–2 pm" starts in the morning: only an earlier-or-equal start shares the "pm".
+            val first = if (ap[0].lowercaseChar() == 'p' && a > b && a != 12) "am" else ap
+            "$h1${if (m1.isEmpty()) "" else ":$m1"}$sp$first$dash$h2${if (m2.isEmpty()) "" else ":$m2"}$sp$ap"
+        }
+        return Regex("""\b(\d{1,2})(?::(\d{2}))?[\s\u202F\u00A0]?([AaPp])(?:\.[Mm]\.|[Mm])(?![A-Za-z])""").replace(ranged) { m ->
             val h = m.groupValues[1].toInt()
             if (h !in 1..12) return@replace m.value
             val pm = m.groupValues[3].lowercase() == "p"
@@ -317,8 +341,8 @@ fun StatusText(place: Place, fontSize: androidx.compose.ui.unit.TextUnit = KType
     } else place.statusText?.let { s ->
         val parts = Fmt.clock(s).split(" · ")
         Text(buildAnnotatedString {
-            withStyle(SpanStyle(color = c)) { append(parts[0]) }
-            if (parts.size > 1) withStyle(SpanStyle(color = gray)) { append(" · " + parts.drop(1).joinToString(" · ")) }
+            withStyle(SpanStyle(color = c)) { append(app.kite.core.tr(parts[0])) }
+            if (parts.size > 1) withStyle(SpanStyle(color = gray)) { append(" · " + parts.drop(1).joinToString(" · ") { app.kite.core.tr(it) }) }
         }, fontSize = fontSize)
     }
 }
@@ -341,12 +365,13 @@ fun Stars(rating: Double, size: Dp = 13.dp) {
 fun PlaceMetaLine(place: Place, showStars: Boolean = true, here: LatLng? = null) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         place.rating?.let { r ->
-            Text(fmt("%.1f", r), color = primaryText, fontSize = KType.subheadline)
+            Text(Fmt.rating(r), color = primaryText, fontSize = KType.subheadline)
             if (showStars) Stars(r) else Icon(Icons.Filled.Star, null, tint = Vela.star, modifier = Modifier.size(12.dp))
             place.reviewCount?.let { Text("(${Fmt.count(it)})", color = secondaryText, fontSize = KType.subheadline) }
         }
         val meters = here?.distanceTo(place.location) ?: place.distanceMeters
-        val rest = listOfNotNull(meters?.let { Fmt.distance(it) }, place.category, place.priceText)
+        val rest = listOfNotNull(meters?.let { Fmt.distance(it) },
+            place.category?.let { if (it.startsWith("Parked at ")) app.kite.core.tr("Parked at %s", it.removePrefix("Parked at ")) else it }, place.priceText)
         if (rest.isNotEmpty()) {
             Text((if (place.rating != null) "· " else "") + rest.joinToString(" · "), color = secondaryText,
                 fontSize = KType.subheadline, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -387,7 +412,7 @@ fun Modifier.glass(shape: Shape): Modifier {
 @Composable
 fun MapFab(icon: ImageVector, tint: Color? = null, size: Dp = 48.dp, modifier: Modifier = Modifier, label: String? = null, onClick: () -> Unit) {
     Box(modifier.size(size).glass(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = tint ?: primaryText, modifier = Modifier.size(size * 0.46f))
+        Icon(icon, label?.let { app.kite.core.tr(it) }, tint = tint ?: primaryText, modifier = Modifier.size(size * 0.46f))
     }
 }
 
@@ -398,7 +423,8 @@ fun PillButton(title: String, icon: ImageVector, filled: Boolean = false, modifi
     Row(
         modifier.height(52.dp).press(onClick).clip(CircleShape)
             .background(if (filled) Vela.accent(dark) else Vela.tonal(dark))
-            .padding(horizontal = 20.dp),
+            // 14, not 20: two pills side by side on a narrow iPhone cut "Cancelar" to "Cancela".
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         val c = if (filled) Vela.onAccent(dark) else Vela.onTonal(dark)

@@ -20,8 +20,20 @@ actual object Speech {
 
     init { synth.delegate = delegate }
 
+    /** Whether the voice speaks Kite's language (not English), so the words are translated first. */
+    private var translated = false
+
     private fun language(): String {
-        val pref = NSLocale.preferredLanguages.firstOrNull() as? String ?: "en-GB"
+        val prefs = NSLocale.preferredLanguages.mapNotNull { it as? String }
+        // Kite's own language first (0.9.0), in the phone's variety of it ("es-ES", "pt-PT"), when a voice is installed.
+        val own = app.kite.core.I18n.lang
+        if (own != "en") {
+            val voices = AVSpeechSynthesisVoice.speechVoices().mapNotNull { (it as? AVSpeechSynthesisVoice)?.language }
+            val pick = prefs.firstOrNull { it.startsWith(own) && it in voices } ?: voices.firstOrNull { it.startsWith("$own-") }
+            translated = pick != null
+            if (pick != null) return pick
+        }
+        val pref = prefs.firstOrNull() ?: "en-GB"
         return if (pref.startsWith("en")) pref else if (Fmt.yards) "en-GB" else "en-US"
     }
 
@@ -33,7 +45,7 @@ actual object Speech {
     }
 
     actual fun warmUp(voiceMissing: (Boolean) -> Unit) {
-        voiceMissing(AVSpeechSynthesisVoice.speechVoices().none { (it as? AVSpeechSynthesisVoice)?.language?.startsWith("en") == true })
+        voiceMissing(AVSpeechSynthesisVoice.speechVoices().none { (it as? AVSpeechSynthesisVoice)?.language?.let { l -> l.startsWith("en") || l.startsWith(app.kite.core.I18n.lang) } == true })
     }
 
     private fun session(active: Boolean) {
@@ -51,8 +63,9 @@ actual object Speech {
         if (urgent) synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
         session(true)
         speaking++
-        val u = AVSpeechUtterance.speechUtteranceWithString(text)
-        u.voice = voice()
+        val v = voice()
+        val u = AVSpeechUtterance.speechUtteranceWithString(if (translated) app.kite.core.I18n.spoken(text) else text)
+        u.voice = v
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.97f
         synth.speakUtterance(u)
     }

@@ -79,7 +79,9 @@ object Overpass {
 
     data class AlongRoute(val cameras: List<RoadCamera>, val ways: List<LimitWay>, val zones: List<AverageSpeedZone>, val signals: List<LatLng>,
         /** Where the route crosses a railway on the level. */
-        val crossings: List<LatLng> = emptyList())
+        val crossings: List<LatLng> = emptyList(),
+        /** Stretches no map server answered for (no limits or cameras known there yet). */
+        val missed: Int = 0)
 
     /** Cameras in a box. Null when every mirror failed, so the caller can retry later. */
     suspend fun cameras(south: Double, west: Double, north: Double, east: Double, speed: Boolean, plate: Boolean): List<RoadCamera>? {
@@ -109,11 +111,19 @@ object Overpass {
         var answered = false
         // A 40 km stretch a busy server gives up on ("timed out") is asked again as two halves.
         val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
+        val failed = mutableListOf<List<LatLng>>()
         for (big in pieces(line, 40_000.0)) {
             val whole = alongQuery(big, speed, plate, limits)
             if (whole != null) { stretches.add(big to whole); continue }
-            if (Geo.cumulative(big).last() < 15_000) continue
-            for (half in pieces(big, 20_000.0)) alongQuery(half, speed, plate, limits)?.let { stretches.add(half to it) }
+            if (Geo.cumulative(big).last() < 15_000) { failed += big; continue }
+            for (half in pieces(big, 20_000.0)) alongQuery(half, speed, plate, limits)?.let { stretches.add(half to it) } ?: failed.add(half)
+        }
+        // A busy server (504s) often answers a moment later: the stretches it missed are asked once more,
+        // so a stretch of motorway isn't left with no speed limit at all.
+        if (failed.isNotEmpty() && stretches.isNotEmpty()) {
+            delay(10_000)
+            val still = failed.toList(); failed.clear()
+            for (piece in still) alongQuery(piece, speed, plate, limits)?.let { stretches.add(piece to it) } ?: failed.add(piece)
         }
         for ((piece, data) in stretches) {
             answered = true
@@ -130,7 +140,7 @@ object Overpass {
             RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
         }
         if (!answered) return null
-        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line))
+        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line), failed.size)
     }
 
     /** [line] cut into runs of about [meters], each sharing its first point with the last run's end. */
@@ -163,7 +173,11 @@ object Overpass {
         val parts = mutableListOf<String>()
         if (speed) parts.add("node[\"highway\"=\"speed_camera\"](around:150,$c);")
         if (plate) parts.add("node[\"surveillance:type\"=\"ALPR\"](around:150,$c);")
-        if (limits) parts.add("way[\"highway\"][\"maxspeed\"](around:12,$c);")
+        if (limits) {
+            parts.add("way[\"highway\"][\"maxspeed\"](around:12,$c);")
+            // Roads with only the kind of road on them ("DE:urban"): the law gives their limit.
+            parts.add("way[\"highway\"][!\"maxspeed\"][~\"^(maxspeed:type|zone:maxspeed|source:maxspeed)$\"~\":\"](around:12,$c);")
+        }
         if (speed) parts.add("relation[\"enforcement\"=\"average_speed\"](around:200,$c);")
         parts.add("node[\"highway\"=\"traffic_signals\"](around:50,$c);")
         parts.add("node[\"railway\"=\"level_crossing\"](around:15,$c);")
@@ -288,7 +302,7 @@ object Overpass {
                 val lon = g["lon"].num()
                 if (lat != null && lon != null) LatLng(lat, lon) else null
             }
-            if (line.size >= 2) LimitWay(e["id"].long() ?: 0, britishLimit(maxspeedKmh(tags["maxspeed"]), line[0]), line) else null
+            if (line.size >= 2) LimitWay(e["id"].long() ?: 0, britishLimit(wayLimitKmh(tags), line[0]), line) else null
         }
     }
 
@@ -307,16 +321,63 @@ object Overpass {
     fun inGreatBritain(p: LatLng): Boolean =
         p.lat in 49.8..61.0 && p.lng in -8.0..2.0 && !(p.lat < 55.4 && p.lng < -5.4)
 
-    /** OSM `maxspeed` to km/h: "50", "30 mph", "50 km/h", Britain's "national"; null for "none", "DE:urban" and the like. */
+    /** Limits set by law for a kind of road, in km/h (OSM's implicit maxspeed values, checked against each country's highway code). */
+    private val lawLimits = mapOf(
+        "de:urban" to 50.0, "de:rural" to 100.0, "de:living_street" to 7.0, "de:bicycle_road" to 30.0, "de:motorway" to NO_LIMIT,
+        "at:urban" to 50.0, "at:rural" to 100.0, "at:motorway" to 130.0, "at:trunk" to 100.0,
+        "ch:urban" to 50.0, "ch:rural" to 80.0, "ch:trunk" to 100.0, "ch:motorway" to 120.0,
+        "fr:urban" to 50.0, "fr:motorway" to 130.0, "fr:living_street" to 20.0,
+        "it:urban" to 50.0, "it:rural" to 90.0, "it:trunk" to 110.0, "it:motorway" to 130.0,
+        "es:rural" to 90.0, "es:trunk" to 100.0, "es:motorway" to 120.0, "es:living_street" to 20.0,
+        "pt:urban" to 50.0, "pt:rural" to 90.0, "pt:trunk" to 100.0, "pt:motorway" to 120.0,
+        "nl:urban" to 50.0, "nl:rural" to 80.0, "nl:trunk" to 100.0,
+        "be-vlg:urban" to 50.0, "be-vlg:rural" to 70.0, "be-bru:urban" to 30.0, "be-wal:rural" to 90.0, "be:urban" to 50.0, "be:motorway" to 120.0,
+        "pl:urban" to 50.0, "pl:rural" to 90.0, "pl:expressway" to 120.0, "pl:motorway" to 140.0,
+        "cz:urban" to 50.0, "cz:rural" to 90.0, "cz:motorway" to 130.0, "sk:urban" to 50.0, "sk:rural" to 90.0, "sk:motorway" to 130.0,
+        "hu:urban" to 50.0, "hu:rural" to 90.0, "hu:trunk" to 110.0, "hu:motorway" to 130.0, "si:urban" to 50.0, "si:rural" to 90.0, "si:motorway" to 130.0,
+        "dk:urban" to 50.0, "dk:rural" to 80.0, "dk:motorway" to 130.0, "ie:urban" to 50.0, "ie:rural" to 80.0, "ie:national" to 100.0, "ie:motorway" to 120.0,
+        "lu:urban" to 50.0, "lu:rural" to 90.0, "lu:motorway" to 130.0, "gr:urban" to 50.0, "gr:rural" to 90.0, "gr:motorway" to 130.0,
+        "ro:urban" to 50.0, "ro:rural" to 90.0, "ro:motorway" to 130.0, "hr:urban" to 50.0, "hr:rural" to 90.0, "hr:motorway" to 130.0,
+    )
+
+    /**
+     * A way's limit from its tags: `maxspeed`, else the law for its kind of road from `maxspeed:type`,
+     * `zone:maxspeed` or `source:maxspeed` ("DE:urban"). Null when none of them gives a number.
+     */
+    fun wayLimitKmh(tags: Map<String, Any?>): Double? {
+        // A road with its own maxspeed ("signals", "variable" too) keeps it: the law's default for its
+        // kind of road only stands in when nothing is posted at all (an Autobahn with gantries isn't "no limit").
+        if (tags["maxspeed"] != null) return maxspeedKmh(tags["maxspeed"] as? String)
+        return sequenceOf("maxspeed:type", "zone:maxspeed", "source:maxspeed").firstNotNullOfOrNull { maxspeedKmh(tags[it] as? String) }
+    }
+
+    /**
+     * "No limit" (a German Autobahn's "maxspeed=none"): shown as the white sign with grey stripes,
+     * never spoken and never "over". Any limit at or above [NO_LIMIT_FROM] means this.
+     */
+    const val NO_LIMIT = 999.0
+    const val NO_LIMIT_FROM = 900.0
+
+    /**
+     * OSM `maxspeed` to km/h: "50", "30 mph", "50 km/h", Britain's "national", "none" ([NO_LIMIT]), and a
+     * country's limit by law for a kind of road ("DE:urban" is 50 in any German town, like Britain's
+     * national limit). Null where the law has no single number (France's rural roads are 80 or 90 by
+     * department, Spain's town streets 30 or 50 by lanes): never a guess.
+     */
     fun maxspeedKmh(raw: String?): Double? {
         val s = raw?.trim()?.lowercase() ?: return null
         if (s.isEmpty()) return null
         if (s == "walk") return 7.0
+        if (s == "none") return NO_LIMIT
         when (s) {
             "national", "gb:nsl_single", "uk:nsl_single" -> return 60 * 1.609344
             "gb:nsl_dual", "uk:nsl_dual", "gb:motorway", "uk:motorway" -> return 70 * 1.609344
             "gb:nsl_restricted", "uk:nsl_restricted", "gb:urban" -> return 30 * 1.609344
         }
+        lawLimits[s]?.let { return it }
+        // "DE:zone30", "FR:zone:30", "IT:zone30": the number on the zone's sign.
+        Regex("^[a-z]{2}(-[a-z]+)?:zone:?(\\d{1,3})$").find(s)?.let { return it.groupValues[2].toDouble() }
+        if (s.contains(':')) return null
         val m = Regex("^\\d+(\\.\\d+)?").find(s) ?: return null
         val n = m.value.toDoubleOrNull() ?: return null
         val kmh = if (s.contains("mph")) n * 1.609344 else n
@@ -421,6 +482,24 @@ data class PlacedCamera(val camera: RoadCamera, val along: Double)
  * once per camera, never for one already passed and never while stopped.
  */
 object CameraAlerts {
+    /**
+     * The cameras a trip can warn about that the map's own list lacks (not the same id, and none of
+     * the same kind within 30 m): the map draws these too, so every warning has its icon.
+     */
+    fun notOnMap(onMap: List<RoadCamera>, warned: List<RoadCamera>): List<RoadCamera> {
+        if (warned.isEmpty()) return emptyList()
+        val cell = 0.0005
+        fun key(y: Long, x: Long) = y * 4_000_000L + x
+        val grid = HashMap<Long, MutableList<RoadCamera>>()
+        for (c in onMap) grid.getOrPut(key(floor(c.location.lat / cell).toLong(), floor(c.location.lng / cell).toLong())) { mutableListOf() }.add(c)
+        val ids = onMap.mapTo(HashSet()) { it.id }
+        return warned.filter { w ->
+            if (w.id in ids) return@filter false
+            val y = floor(w.location.lat / cell).toLong(); val x = floor(w.location.lng / cell).toLong()
+            (-1L..1L).none { dy -> (-1L..1L).any { dx -> grid[key(y + dy, x + dx)]?.any { it.kind == w.kind && it.location.distanceTo(w.location) < 30 } == true } }
+        }.distinctBy { it.id }
+    }
+
     const val leadSeconds = 12.0
     const val minLead = 150.0
     const val maxLead = 600.0

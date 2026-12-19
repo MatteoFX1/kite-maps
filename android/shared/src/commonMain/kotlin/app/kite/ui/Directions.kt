@@ -104,7 +104,7 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
                         Text("${i + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     Text(stop.name, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
                     Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.removeStop(i) })
                 }
             }
@@ -165,7 +165,7 @@ private fun OriginRow(model: AppModel, state: DirectionsState) {
         Icon(if (state.origin == null) Icons.Filled.MyLocation else Icons.Outlined.Circle, null,
             tint = if (state.reversed) Vela.closed else Vela.tealLight, modifier = Modifier.size(18.dp))
         Text(state.origin?.name ?: "Your location", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).tap { model.pickingOrigin = true })
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).tap { model.pickingOrigin = true }, name = true)
         if (state.origin != null) {
             Icon(Icons.Filled.Close, "Start from your location", tint = secondaryText,
                 modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.setOrigin(null) })
@@ -209,9 +209,12 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
     }
 }
 
+/** Google's "A8 and A10" with the "and" in Kite's language. */
+fun viaText(s: String): String = if (I18n.lang == "en") s else s.replace(" and ", tr(" and "))
+
 fun avoidNames(list: List<String>): String {
     val seen = list.distinct()
-    return if (seen.size <= 2) seen.joinToString(" and ") else "${seen[0]} and ${seen.size - 1} more"
+    return if (seen.size <= 2) seen.joinToString(tr(" and ")) else tr("%s and %s more", seen[0], seen.size - 1)
 }
 
 @Composable
@@ -298,24 +301,37 @@ private fun ClosingLine(d: DirectionsState) {
 /** Traffic is worth a mention only when it's slowing this route down. */
 fun slowNow(r: Route): Boolean = r.mode == TravelMode.DRIVE && r.trafficSeconds != null && r.delayLevel > 0
 
+/** A trip time in big type, smaller when the words are long ("1 Std. 9 Min." in German), so it's never cut off. */
+internal fun bigTimeSize(text: String, base: Int) = when {
+    text.length <= 9 -> base.sp
+    text.length <= 12 -> (base * 0.72).sp
+    else -> (base * 0.62).sp
+}
+
 /** The picked route, small: its time big, the road it takes, when you'd arrive and how far. */
 @Composable
 private fun PickedRoute(r: Route) {
     val dark = LocalDark.current
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
-            Text(Fmt.duration(r.durationSeconds), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+            val time = tr(Fmt.duration(r.durationSeconds))
+            Text(time, fontSize = bigTimeSize(time, 40), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                 maxLines = 1, lineHeight = 44.sp)
-            Text(r.summary?.let { "via $it" } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
+            Text(r.summary?.let { tr("via %s", viaText(it)) } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (slowNow(r)) Text("+${Fmt.duration(r.durationSeconds - r.typicalSeconds)} traffic", fontSize = 16.sp,
                 fontWeight = FontWeight.Bold, color = delayColor(r, dark), maxLines = 1)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.widthIn(max = 150.dp), horizontalAlignment = Alignment.End) {
+            val day = Fmt.arrivalDay(r.durationSeconds)
+            if (day.isEmpty()) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
-                // "arrive tomorrow" on a trip that runs past midnight.
-                Text(Fmt.arrivalDay(r.durationSeconds).let { if (it.isEmpty()) "arrive" else "arrive $it" }, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                Text(tr("arrive"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+            } else {
+                // "arrive tomorrow" on a trip that runs past midnight: on its own line, so with a
+                // 12-hour clock ("12:22 AM") and a long word ("Ankunft morgen") the trip time keeps its room.
+                Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
+                Text(tr("arrive %s", day), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             }
             if (r.summary != null) Text(Fmt.distance(r.distanceMeters), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1)
@@ -394,7 +410,8 @@ fun TripHeader(model: AppModel) {
                         Text("By public transport", fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark))
                     }
                     r != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(Fmt.duration(r.durationSeconds), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+                        val time = tr(Fmt.duration(r.durationSeconds))
+                        Text(time, fontSize = bigTimeSize(time, 44), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                             maxLines = 1, lineHeight = 48.sp)
                         Text("${Fmt.distance(r.distanceMeters)} · arrive ${Fmt.arrival(r.durationSeconds)}", fontSize = 17.sp,
                             fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -506,9 +523,9 @@ fun TripBody(model: AppModel) {
                                     Icon(Icons.AutoMirrored.Filled.CallSplit, null, tint = secondaryText, modifier = Modifier.width(22.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text("${Fmt.duration(alt.durationSeconds)} · ${Fmt.distance(alt.distanceMeters)}", fontSize = KType.subheadline,
+                                        Text("${tr(Fmt.duration(alt.durationSeconds))} · ${Fmt.distance(alt.distanceMeters)}", fontSize = KType.subheadline,
                                             fontWeight = FontWeight.Medium, color = primaryText)
-                                        alt.summary?.let { Text("via $it", fontSize = KType.caption, color = secondaryText) }
+                                        alt.summary?.let { Text(tr("via %s", viaText(it)), fontSize = KType.caption, color = secondaryText) }
                                     }
                                     val diff = alt.durationSeconds - r.durationSeconds
                                     // Under half a minute apart would round to "+1 min": call it the same.
@@ -543,60 +560,173 @@ fun RouteCharges(route: Route) {
     val dark = LocalDark.current
     val clean = AppSettings.cleanCar
     var charges by remember(route.id, clean) { mutableStateOf(RouteChargesDemo.charges) }
+    // Abroad, when the map servers never answered: say so quietly rather than look like "no zones".
+    var unchecked by remember(route.id, clean) { mutableStateOf(false) }
     LaunchedEffect(route.id, clean) {
-        val found = withContext(Dispatchers.Default) { RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) }
-        if (found.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = found
+        val countries = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
+        var home = withContext(Dispatchers.Default) {
+            RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
+        }
+        if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
+        // With Avoid tolls on, the route may keep off a country's motorways altogether (Munich to Venice
+        // over the Brenner pass road): then that country's vignette isn't needed. Kept if the map doesn't answer.
+        if (AppSettings.avoidTolls && RouteChargesDemo.charges.isEmpty()) {
+            val codeOf = Abroad.vignetteCodes()
+            val notNeeded = home.filter { it.vignette }.filter { v ->
+                val code = codeOf[v.name] ?: return@filter false
+                val parts = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, setOf(code)) }
+                var uses: Boolean? = false
+                for (part in parts.take(6)) {
+                    val u = withContext(Dispatchers.IO) { Valhalla.usesMotorwayOrToll(part) }
+                    if (u != false) { uses = u; break }
+                }
+                klog("KiteTrace", "vignette ${v.name} with Avoid tolls on: motorways ${uses ?: "no answer"}")
+                uses == false
+            }.map { it.name }
+            if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }
+        }
+        // Zones abroad come from the road map: asked once for this route, added when they arrive.
+        // The map servers are often busy: no answer is asked again twice, a little later.
+        var abroad: List<RoadCharge>? = null
+        for (attempt in 0 until 3) {
+            if (attempt > 0) kotlinx.coroutines.delay(20_000L * attempt)
+            val t0 = nowMillis()
+            var whole = true
+            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) { whole = it } }
+            klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
+                (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers") + if (abroad != null && !whole) " (only part of the route answered)" else "")
+            if (abroad != null) {
+                // Show what came in now. Part of a long route left unchecked: say so (a half-done check
+                // mustn't read as "no zones") and ask again a little later; a whole answer ends it.
+                val got = abroad.filter { a -> home.none { it.name == a.name } }
+                if (got.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + got
+                if (whole) { unchecked = false; break }
+                if (RouteChargesDemo.charges.isEmpty()) unchecked = true
+            }
+        }
+        if (abroad == null && charges.size == home.size)
+            unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }
     }
     // The sheet at rest grows by the height of these notes, so one is never cut in half at the bottom of the screen.
     val density = LocalDensity.current
     DisposableEffect(Unit) { onDispose { chargesHeight = 0.dp } }
-    if (charges.isEmpty()) { SideEffect { chargesHeight = 0.dp }; return }
+    if (charges.isEmpty() && !unchecked) { SideEffect { chargesHeight = 0.dp }; return }
     Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(if (c.zone) Icons.Filled.Eco else Icons.Filled.CurrencyPound, null,
+            Icon(when { c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette && c.note != AUSTRIA_SECTION_TOLL -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
                 tint = if (c.zone) Color(0xFF15803D) else Color(0xFFE37400), modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
                 Text(buildAnnotatedString {
-                    append(if (c.zone) "Clean air zone on this route: ${c.name}" else "Charge on this route: ${c.name}")
-                    if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append("$it a car") } }
+                    append(tr(when { c.ztl -> "Limited traffic zone on this route: %s"; c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
+                    if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", I18n.price(it))) } }
                 }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
-                Text(Fmt.clock(c.note), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
+                // The note in the phone's language first: its translation already says the times the local way
+                // ("de 6 h à 22 h"). Only an untranslated (English) note gets the phone's clock, "06:00 to 22:00".
+                val note = tr(c.note)
+                Text(if (note != c.note) note else Fmt.clock(c.note), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), lineHeight = 19.sp)
             }
         }
     }
+    if (unchecked) Text("Couldn't check this route for clean air zones just now.", fontSize = 15.sp, fontWeight = FontWeight.Medium,
+        color = Vela.muted(dark), lineHeight = 19.sp)
     }
 }
 
 /**
- * With "Avoid tolls" on: a quiet "No tolls" when the route is clear, or a plain warning naming the toll
- * road when there was no way round it. Checked against the road map's own toll marks; nothing at all
- * when the map server doesn't answer.
+ * Toll roads. With "Avoid tolls" on: a quiet "No tolls" when the route is clear, or a plain warning
+ * naming the toll road when there was no way round it. With it off, abroad: the toll motorways the
+ * route uses in countries with toll booths (France, Italy, Spain…), so the cost is no surprise.
+ * Checked against the road map's own toll marks; nothing at all when the map server doesn't answer.
  */
 @Composable
 fun RouteTolls(route: Route) {
     val avoid = AppSettings.avoidTolls
     var tolls by remember(route.id, avoid) { mutableStateOf(RouteTollsDemo.tolls) }
+    var tollLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
+    var plateLands by remember(route.id) { mutableStateOf(emptyList<String>()) }
+    // Whether the road matcher found a toll in a number-plate country: null until it answers (or never).
+    var plateTolls by remember(route.id) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(route.id, avoid) {
-        if (RouteTollsDemo.tolls != null || !avoid || route.mode != TravelMode.DRIVE) return@LaunchedEffect
+        if (RouteTollsDemo.tolls != null || route.mode != TravelMode.DRIVE) return@LaunchedEffect
+        if (!avoid) {
+            val codes = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
+            tollLands = Abroad.tollCountriesOn(codes)
+            plateLands = Abroad.plateTollCountriesOn(codes)
+            // Plate tolls (US, Ireland, Norway, Portugal): only said when the road matcher finds a toll
+            // on the stretches in those countries, so a short drive in Davis isn't warned about tolls.
+            if (plateLands.isNotEmpty() && route.distanceMeters <= 500_000) {
+                val plateCodes = Abroad.plateTollCountries.keys.filter { Abroad.plateTollCountries[it] in plateLands }.toSet()
+                val parts = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, plateCodes) }
+                val found = mutableListOf<String>()
+                var answered = true
+                for (part in parts.take(4)) {
+                    val got = withContext(Dispatchers.IO) { Valhalla.tolls(part) }
+                    if (got == null) { answered = false; break }
+                    found += got
+                }
+                if (answered) plateTolls = found.isNotEmpty()
+            }
+            if (tollLands.isEmpty()) return@LaunchedEffect
+            // A long trip abroad would take dozens of map questions: just name the countries.
+            if (route.distanceMeters > 500_000) return@LaunchedEffect
+            // Only the stretches inside booth countries, so a UK pay-later road isn't called a booth.
+            val stretches = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, Abroad.tollCountries.keys) }
+            if (stretches.isEmpty()) return@LaunchedEffect
+            val found = mutableListOf<String>()
+            for (part in stretches.take(4)) {
+                val got = withContext(Dispatchers.IO) { Valhalla.tolls(part) } ?: return@LaunchedEffect
+                got.forEach { if (it !in found) found += it }
+            }
+            tolls = found
+            return@LaunchedEffect
+        }
         tolls = withContext(Dispatchers.IO) { Valhalla.tolls(route.polyline) }
+        klog("KiteTrace", "tolls with Avoid tolls on: ${tolls ?: "no answer"} (${route.polyline.size} points, ${(route.distanceMeters / 1000).toInt()} km)")
     }
-    val t = tolls ?: return
-    if (!avoid) return
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
-        if (t.isEmpty()) {
-            Icon(Icons.Filled.CheckCircle, null, tint = Vela.open, modifier = Modifier.size(18.dp))
-            Text("No tolls on this route", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.open)
-        } else {
-            Icon(Icons.Filled.Warning, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
-            Text("No toll-free way found. This route uses ${tollList(t)}.", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+    val t = tolls
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+            when {
+                avoid && t == null -> return@Row
+                avoid && t!!.isEmpty() -> {
+                    Icon(Icons.Filled.CheckCircle, null, tint = Vela.open, modifier = Modifier.size(18.dp))
+                    Text("No tolls on this route", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.open)
+                }
+                avoid -> {
+                    Icon(Icons.Filled.Warning, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+                    Text(tr("No toll-free way found. This route uses %s.", tollList(t!!)), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+                }
+                tollLands.isEmpty() -> return@Row
+                t != null && t.isEmpty() -> return@Row
+                else -> {
+                    Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+                    Text(if (t != null) tr("Tolls on this route: %s. Pay at the booths by card.", tollList(t))
+                        else tr("Toll motorways likely in %s. Pay at the booths by card, or turn on Avoid tolls.", andList(tollLands.map { tr(it) })),
+                        fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
+                }
+            }
+        }
+        if (!avoid && plateLands.isNotEmpty() && (plateTolls == true || route.distanceMeters > 500_000)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.Toll, null, tint = Color(0xFFE37400), modifier = Modifier.size(18.dp))
+            Text(tr("Some roads in %s have tolls with no booths: cameras read your number plate. Pay online, or turn on Avoid tolls.", andList(plateLands.map { tr(it) })),
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFE37400))
         }
     }
 }
 
+/** "France", "France and Italy", "France, Italy and Spain". */
+fun andList(items: List<String>): String =
+    if (items.size <= 1) items.firstOrNull().orEmpty() else items.dropLast(1).joinToString(", ") + tr(" and ") + items.last()
+
 /** "the M6 Toll", "the M6 Toll and the Dartford Crossing". */
 fun tollList(names: List<String>): String {
+    // Other languages: no English "the", and their own "and" ("la AP-7 y la AP-2" reads oddly, "AP-7 y AP-2" doesn't).
+    if (I18n.lang != "en") {
+        val n = names.take(3).map { if (it == "A toll road") tr("a toll road") else it }
+        return if (n.size <= 1) n.firstOrNull() ?: tr("a toll road") else andList(n)
+    }
     val n = names.take(3).map { if (it == "A toll road") "a toll road" else "the $it" }
     return if (n.size <= 1) n.firstOrNull() ?: "a toll road" else n.dropLast(1).joinToString(", ") + " and " + n.last()
 }
@@ -622,7 +752,7 @@ fun StepsList(route: Route, from: Int = 0) {
             Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(maneuverIcon(m.type), null, tint = primaryText, modifier = Modifier.size(30.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(SpokenText.forScreen(m.instruction), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = primaryText)
+                    Text(I18n.places(tr(SpokenText.forScreen(m.instruction))), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = primaryText)
                     m.laneHint?.let { Text(it, fontSize = KType.subheadline, color = secondaryText) }
                     if (m.distanceMeters > 0) Text(Fmt.distance(m.distanceMeters), fontSize = KType.subheadline, color = secondaryText)
                 }
@@ -637,8 +767,9 @@ private fun clock(t: Long) = Fmt.time(t)
 /** The Transit tab: each trip as a row of line chips with its times, the picked one's legs below. */
 @Composable
 fun TransitBody(model: AppModel, state: DirectionsState) {
-    var kind by remember { mutableIntStateOf(if (state.transitTime == null) 0 else if (state.arriveBy) 2 else 1) }
-    var whenAt by remember { mutableLongStateOf(state.transitTime ?: nowMillis()) }
+    // Follows the trip's own setting, so a time set elsewhere (or kept from before) shows picked here.
+    var kind by remember(state.transitTime == null, state.arriveBy) { mutableIntStateOf(if (state.transitTime == null) 0 else if (state.arriveBy) 2 else 1) }
+    var whenAt by remember(state.transitTime) { mutableLongStateOf(state.transitTime ?: nowMillis()) }
     var picking by remember { mutableStateOf(false) }
     if (picking) DateTimePicker(whenAt, { picking = false }) { t ->
         picking = false
@@ -648,7 +779,10 @@ fun TransitBody(model: AppModel, state: DirectionsState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf("Leave now", "Depart at", "Arrive by").forEachIndexed { i, label ->
-                SegmentedButton(kind == i, { kind = i; model.setTransitTime(i, whenAt) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(label, maxLines = 1) }
+                SegmentedButton(kind == i, { kind = i; model.setTransitTime(i, whenAt) }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}) {
+                    // No tick, and room for two lines: "Partir maintenant" and "Jetzt losfahren" don't fit on one.
+                    Text(label, maxLines = 2, fontSize = KType.footnote, lineHeight = 17.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
             }
         }
         if (kind != 0) {
@@ -708,7 +842,7 @@ fun TripRow(trip: TransitTrip, picked: Boolean) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val first = trip.rides.firstOrNull()
-            first?.depart?.let { Text("${clock(it)} from ${first.fromName}", fontSize = KType.caption, color = secondaryText, maxLines = 1,
+            first?.depart?.let { Text(tr("%s from %s", clock(it), first.fromName), fontSize = KType.caption, color = secondaryText, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
             first?.delayMinutes?.let { late ->
                 Text(if (late > 0) "$late min late" else if (late < 0) "${-late} min early" else "On time", fontSize = KType.caption,
@@ -729,11 +863,11 @@ fun TransitSteps(trip: TransitTrip) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (leg.isWalk) {
                         Text(if (leg.toName.isEmpty() || leg.toName == "END") "Walk to the destination" else "Walk to ${leg.toName}", fontSize = KType.subheadline, color = primaryText)
-                        Text("${Fmt.duration(leg.durationSeconds)} · ${Fmt.distance(leg.distanceMeters)}", fontSize = KType.caption, color = secondaryText)
+                        Text("${tr(Fmt.duration(leg.durationSeconds))} · ${Fmt.distance(leg.distanceMeters)}", fontSize = KType.caption, color = secondaryText)
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             LineChip(leg)
-                            leg.headsign?.let { Text("to $it", fontSize = KType.subheadline, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            leg.headsign?.let { Text(if (I18n.lang == "en") "to $it" else tr("Towards %s", it), fontSize = KType.subheadline, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         Text(times(leg.depart, leg.fromName), fontSize = KType.subheadline, color = primaryText)
                         Text("Ride ${leg.stops} stop${if (leg.stops == 1) "" else "s"} · ${Fmt.duration(leg.durationSeconds)}", fontSize = KType.caption, color = secondaryText)
@@ -830,8 +964,8 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                     val near = parks.first()
                     Icon(Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(20.dp))
                     Column(Modifier.weight(1f, fill = false)) {
-                        Text(listOfNotNull(near.name ?: "Car park", "${Fmt.walkMinutes(near.meters)} walk", near.fee?.let { if (it) "Paid" else "Free" })
-                            .joinToString(" · "), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(near.name ?: tr("Car park"), tr("%s walk", Fmt.walkMinutes(near.meters)), near.fee?.let { tr(if (it) "Paid" else "Free") })
+                            .joinToString(" · "), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (parks.size > 1) Text("Nearest of ${parks.size} near there", fontSize = 14.sp, color = secondaryText, maxLines = 1)
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondaryText, modifier = Modifier.size(18.dp))
@@ -853,8 +987,8 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(28.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(c.name ?: "Car park", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(listOfNotNull(c.kind, c.spaces?.let { "$it spaces" }, c.fee?.let { if (it) "Paid" else "Free" }).joinToString(" · "),
+                                Text(c.name ?: "Car park", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
+                                Text(listOfNotNull(c.kind?.let { tr(it) }, c.spaces?.let { tr("%s spaces", it) }, c.fee?.let { tr(if (it) "Paid" else "Free") }).joinToString(" · "),
                                     fontSize = KType.caption, color = secondaryText)
                             }
                             Column(horizontalAlignment = Alignment.End) {
@@ -910,7 +1044,7 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
             if (found.isNotEmpty()) {
                 item { SectionTitle("Results") }
                 items(found, key = { it.id }) { p ->
-                    IconRow(Icons.Filled.Place, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }) { pick(p) }
+                    IconRow(Icons.Filled.Place, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }, name = true) { pick(p) }
                 }
             } else if (searching) {
                 item {
@@ -924,7 +1058,7 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
             if (mine.isNotEmpty() && found.isEmpty()) {
                 item { SectionTitle("Your places") }
                 items(mine, key = { "mine-" + it.first.id }) { (p, icon) ->
-                    IconRow(icon, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }) { pick(p) }
+                    IconRow(icon, p.name, p.address, model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }, name = true) { pick(p) }
                 }
             }
             if (found.isEmpty() && !searching && !origin) {

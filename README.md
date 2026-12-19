@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp">
-  <img src="docs/readme/hero-light.webp" alt="Kite Maps: a calm, private sat nav for iPhone and Android" width="100%">
-</picture>
+<img src="docs/readme/hero-dark.webp" alt="Kite Maps: a calm, private sat nav for iPhone and Android" width="100%">
 
 <br><br>
 
@@ -33,10 +30,7 @@ tracking and no Kite server**. Same app, screen for screen, on iPhone and Androi
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/feat-dark.webp">
-  <img src="docs/readme/feat-light.webp" alt="Every camera, early. Made for the phone holder. Works with no signal." width="100%">
-</picture>
+<img src="docs/readme/feat-dark.webp" alt="Every camera, early. Made for the phone holder. Works with no signal." width="100%">
 
 ## ✨ What's inside
 
@@ -159,6 +153,6 @@ Every change merged into `main` builds a new release for both phones, with a "Wh
 <sub>
 Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · tiles <a href="https://openfreemap.org">OpenFreeMap</a> · routing <a href="https://routing.openstreetmap.de">FOSSGIS OSRM</a> · transit <a href="https://transitous.org">Transitous</a> · search fallback Photon · postcodes.io · cameras OSM, DeFlock and Waze · imagery © Esri<br>
 Kite started from <a href="https://github.com/PimpinPumpkin/Vela">Vela</a> (GPLv3). Not affiliated with Google, Waze or Apple.<br>
-<a href="LICENSE">GPL-3.0</a>
+Kite Maps © 2026 MatteoFX1 · free software under the <a href="LICENSE">GPL-3.0</a> (see <a href="NOTICE">NOTICE</a>)
 </sub>
 </div>

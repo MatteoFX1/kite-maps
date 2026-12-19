@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{width:1280px;height:640px;font-family:Inter,sans-serif;background:transparent}
+.card{position:absolute;inset:0;border-radius:28px;overflow:hidden}
+.dark .card{background:radial-gradient(900px 520px at 78% 55%,rgba(45,212,191,.28),transparent 60%),radial-gradient(600px 400px at 10% 0%,rgba(19,102,230,.25),transparent 60%),linear-gradient(160deg,#0B1424,#07101C)}
+.light .card{background:radial-gradient(900px 520px at 78% 55%,rgba(20,184,166,.22),transparent 60%),radial-gradient(600px 400px at 10% 0%,rgba(19,102,230,.12),transparent 60%),linear-gradient(160deg,#F4FBFA,#E8F3F6)}
+.grid{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(currentColor 1px,transparent 1px),linear-gradient(90deg,currentColor 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(70% 90% at 75% 50%,#000,transparent)}
+.dark{color:#E6F1F5}.light{color:#0B1F2A}
+.text{position:absolute;left:72px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center}
+.logo{width:92px;height:92px;border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+h1{font-size:68px;font-weight:800;letter-spacing:-2px;margin-top:26px}
+.tag{font-size:26px;font-weight:500;line-height:1.35;margin-top:12px;opacity:.82}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.chip{font-size:15.5px;font-weight:600;padding:8px 14px;border-radius:999px}
+.dark .chip{background:rgba(45,212,191,.14);color:#5EEAD4;border:1px solid rgba(45,212,191,.35)}
+.light .chip{background:rgba(15,118,110,.08);color:#0F766E;border:1px solid rgba(15,118,110,.25)}
+.ph{position:absolute;width:236px;height:513px;border-radius:40px;padding:9px;background:#05080D;box-shadow:0 30px 60px rgba(0,0,0,.45),0 0 0 1.5px rgba(255,255,255,.12) inset}
+.light .ph{box-shadow:0 30px 60px rgba(11,31,42,.28),0 0 0 1.5px rgba(255,255,255,.2) inset}
+.ph img{width:100%;height:100%;border-radius:32px;object-fit:cover;display:block}
+.p1{left:690px;top:90px;transform:rotate(-7deg)}
+.p3{left:1000px;top:90px;transform:rotate(7deg)}
+.p2{left:840px;top:40px;width:258px;height:561px;z-index:2;box-shadow:0 40px 80px rgba(0,0,0,.5),0 0 60px rgba(45,212,191,.25),0 0 0 1.5px rgba(255,255,255,.14) inset}
+</style></head><body class="THEME"><div class="card"><div class="grid"></div>
+<div class="text"><img class="logo" src="logo.png"><h1>Kite Maps</h1>
+<div class="tag">A calm, private sat nav for iPhone and Android. Free and open source.</div>
+<div class="chips"><span class="chip">Live traffic</span><span class="chip">Speed cameras</span><span class="chip">Offline maps</span><span class="chip">No account</span></div></div>
+<div class="ph p1"><img src="SHOT1"></div><div class="ph p2"><img src="SHOT2"></div><div class="ph p3"><img src="SHOT3"></div>
+</div></body></html>

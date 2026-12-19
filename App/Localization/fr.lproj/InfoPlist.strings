@@ -1,0 +1,4 @@
+"NSLocationWhenInUseUsageDescription" = "Kite affiche votre position sur la carte, trouve des lieux près de vous et vous guide virage par virage.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Kite continue de vous guider écran éteint pendant la navigation.";
+"NSMicrophoneUsageDescription" = "Kite écoute quand vous touchez le micro pour chercher à la voix.";
+"NSSpeechRecognitionUsageDescription" = "Kite transforme ce que vous dites en recherche.";

@@ -29,11 +29,32 @@ internal fun topController(): UIViewController? {
     return c
 }
 
+/**
+ * Safari's window on top of Kite, for web pages (Google's reviews page, a place's website). The
+ * iPhone app's Swift side opens it ([InAppBrowser.bridge]), loading Safari's part of iOS only then:
+ * linked into Kite, it came with over 400 libraries loaded at every launch, which held up the map.
+ */
+interface InAppBrowserBridge {
+    /** Shows [url] over [from]; false if it couldn't (the page then opens in Safari itself). */
+    fun show(url: String, from: UIViewController): Boolean
+}
+
+object InAppBrowser {
+    /** Set by the iPhone app's Swift side at launch. */
+    var bridge: InAppBrowserBridge? = null
+}
+
 actual object Phone {
     actual fun open(url: String) {
         if (!opensSafely(url)) return
         val u = NSURL.URLWithString(url) ?: return
         UIApplication.sharedApplication.openURL(u, emptyMap<Any?, Any?>(), null)
+    }
+
+    actual fun openInApp(url: String) {
+        if (!url.startsWith("https://")) return open(url)
+        val top = topController() ?: return open(url)
+        if (InAppBrowser.bridge?.show(url, top) != true) open(url)
     }
 
     private fun present(items: List<Any>) {
@@ -123,8 +144,15 @@ actual object LocalFormat {
 
     actual fun time(epochMillis: Long): String = timeOnly.stringFromDate(date(epochMillis))
     actual fun dateTime(epochMillis: Long): String = dateAndTime.stringFromDate(date(epochMillis))
-    actual fun count(n: Int): String =
-        NSNumberFormatter.localizedStringFromNumber(NSNumber(int = n), NSNumberFormatterDecimalStyle)
+    // The phone's grouping ("18 994", "18.994") but always 0-9 digits: Kite's text is in a language
+    // that writes them, even on a phone set to Arabic.
+    private val counter by lazy {
+        NSNumberFormatter().apply {
+            numberStyle = NSNumberFormatterDecimalStyle
+            locale = NSLocale(localeIdentifier = NSLocale.currentLocale.localeIdentifier.substringBefore('@') + "@numbers=latn")
+        }
+    }
+    actual fun count(n: Int): String = counter.stringFromNumber(NSNumber(int = n)) ?: n.toString()
     actual val amPm: List<String> get() = listOf(timeOnly.AMSymbol, timeOnly.PMSymbol)
     actual val is24Hour: Boolean
         get() = NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.autoupdatingCurrentLocale)?.contains("a") != true

@@ -29,6 +29,9 @@ internal expect fun httpEngine(): HttpClientEngineFactory<*>
 /** A cookie to start a session with. */
 data class SeedCookie(val domain: String, val path: String, val name: String, val value: String, val secure: Boolean, val expiresAtMillis: Long)
 
+/** What a request throws in a no-signal screenshot run; the message reads like the phone's own. */
+class OfflineForDemo : Exception("The Internet connection appears to be offline (not connected)")
+
 /** The app's network: one client per purpose, all coroutine-friendly. */
 object Http {
     /** Plain client with no cookies, like an ephemeral URLSession. */
@@ -58,7 +61,11 @@ object Http {
 
     private val skip = setOf("content-type", "content-length")
 
+    /** Screenshot runs only ("-demo map+offline"): every request fails at once, as with no signal. Never set otherwise. */
+    @Volatile var demoOffline = false
+
     private suspend fun run(client: HttpClient, url: String, headers: Map<String, String>, post: Pair<ByteArray, String>?): HttpResp {
+        if (demoOffline) throw OfflineForDemo()
         val r = client.request(url) {
             method = if (post == null) HttpMethod.Get else HttpMethod.Post
             headers.forEach { (k, v) -> if (k.lowercase() !in skip) header(k, v) }

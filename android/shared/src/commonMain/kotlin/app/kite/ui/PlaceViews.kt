@@ -47,7 +47,7 @@ fun PlaceHeader(model: AppModel, place: Place) {
             Box(Modifier.weight(1f)) {
                 Copyable(place.name) {
                     Text(place.name, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, lineHeight = 30.sp)
+                        overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, name = true)
                 }
             }
             CircleIconButton(if (AppSettings.isSaved(place)) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder) { AppSettings.toggleSaved(place) }
@@ -107,7 +107,8 @@ fun PlaceBody(model: AppModel, place: Place) {
         if (tabs.size > 1) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 tabs.forEachIndexed { i, (id, label) ->
-                    SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, tabs.size)) { Text(label) }
+                    // No tick: with it "Rezensionen" broke over two lines.
+                    SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, tabs.size), icon = {}) { Text(label, maxLines = 1, softWrap = false) }
                 }
             }
         }
@@ -132,7 +133,7 @@ private fun PlaceActions(model: AppModel, place: Place, driveSeconds: Double?, m
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(when (mode) { TravelMode.DRIVE -> Icons.Filled.DirectionsCar; TravelMode.BIKE -> Icons.AutoMirrored.Filled.DirectionsBike
                     TravelMode.WALK -> Icons.AutoMirrored.Filled.DirectionsWalk }, null, tint = primaryText, modifier = Modifier.size(20.dp))
-                Text("${Fmt.duration(it)} " + when (mode) { TravelMode.DRIVE -> "drive"; TravelMode.BIKE -> "cycle"; TravelMode.WALK -> "walk" },
+                Text(app.kite.core.tr(when (mode) { TravelMode.DRIVE -> "%s drive"; TravelMode.BIKE -> "%s cycle"; TravelMode.WALK -> "%s walk" }, Fmt.duration(it)),
                     fontWeight = FontWeight.Bold, color = primaryText)
             }
         }
@@ -208,11 +209,13 @@ private fun PlaceOverview(place: Place) {
         val coords = fmt("%.6f, %.6f", place.location.lat, place.location.lng)
         Copyable(coords) { InfoRow(Icons.Filled.GpsFixed, coords) }
         place.featuredReview?.let { r ->
+            var translated by remember(r) { mutableStateOf<String?>(null) }
+            LaunchedEffect(r) { translated = PhoneTranslate.translate(listOf(r)).firstOrNull() }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Review", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(28.dp))
-                    Text("“$r”", fontSize = KType.subheadline, color = primaryText)
+                    ReviewText(r, translated, quoted = true)
                 }
             }
         }
@@ -383,65 +386,119 @@ fun vehicleIcon(v: TransitLeg.Vehicle) = when (v) {
 }
 
 /**
- * A place's Google reviews inside Kite (GitHub #70): stars, who, when and what they said, the ones
- * Google Maps shows first. When Google won't list them, a button opens them on Google.
+ * A place's Google reviews inside Kite (GitHub #70; option A, 0.9.0): the score, the 5-to-1 star
+ * bars and the top reviews, read off Google's own place page out of sight ([ReviewsWeb]). "See all"
+ * opens Google's page in a browser window over Kite. With no signal, or if Google's page changes,
+ * it falls back to the one review that comes with the place.
  */
 @Composable
 fun ReviewsList(place: Place) {
     val ctx = Phone
     val dark = LocalDark.current
-    // Google's list of reviews stopped answering apps (checked 2026-11-21): the one review Google
-    // sends with the place, and the full list on Google's own page.
-    val reviews: List<GoogleReview>? = null
-    val failed = true
+    val fid = place.featureId
+    var result by remember(fid) { mutableStateOf(fid?.let { ReviewsWeb.cached(it) }) }
+    var loading by remember(fid) { mutableStateOf(fid != null && result == null) }
+    LaunchedEffect(fid) {
+        if (fid != null && result == null) {
+            result = ReviewsWeb.fetch(place)
+            loading = false
+        }
+    }
+    val reviews = result?.reviews.orEmpty()
+    val stars = result?.stars
+    // Reviews in another language, in Kite's language: translated on the phone, never sent anywhere.
+    var translations by remember(fid) { mutableStateOf<List<String?>>(emptyList()) }
+    var featured by remember(fid) { mutableStateOf<String?>(null) }
+    LaunchedEffect(reviews) {
+        if (reviews.isNotEmpty()) translations = PhoneTranslate.translate(reviews.map { it.text })
+        else place.featuredReview?.let { featured = PhoneTranslate.translate(listOf(it)).firstOrNull() }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         place.rating?.let { rating ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(fmt("%.1f", rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
-                Column {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(Fmt.rating(rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
                     // The same stars as the top of the card, halves and all, so 3.4 looks the same in both places.
-                    Stars(rating, 20.dp)
-                    place.reviewCount?.let { Text("${LocalFormat.count(it)} reviews on Google", fontSize = KType.subheadline, color = secondaryText) }
+                    Stars(rating, 16.dp)
+                    place.reviewCount?.let { Text(tr("%s reviews", LocalFormat.count(it)), fontSize = KType.caption, color = secondaryText) }
                 }
+                if (stars != null) StarBars(stars, Modifier.weight(1f))
             }
         }
-        val list = reviews
-        if (list != null) {
-            list.forEach { r ->
+        if (reviews.isNotEmpty()) {
+            reviews.forEachIndexed { i, r ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                         Column {
-                            Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText).joinToString("  "), fontSize = KType.caption, color = secondaryText)
+                            Text(r.author, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
+                            Text(listOfNotNull(r.rating?.let { starsText(it.toDouble()) }, r.whenText?.let { reviewWhen(it) }).joinToString("  "), fontSize = KType.caption, color = secondaryText)
                         }
                     }
-                    Text(r.text, fontSize = KType.subheadline, color = primaryText)
+                    ReviewText(r.text, translations.getOrNull(i), maxLines = 8)
                 }
                 HorizontalDivider()
             }
-        } else if (!failed) {
+        } else if (loading) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                Text("Loading reviews…", color = secondaryText)
+                Text(tr("Loading reviews…"), color = secondaryText)
             }
-        }
-        if ((failed || list?.isEmpty() == true) && place.featuredReview != null) {
-            // Google only hands apps its top review now, so show that one as a proper review.
+        } else if (place.featuredReview != null) {
+            // Google's page couldn't be read (no signal, or it changed): the one review that comes with the place.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Filled.AccountCircle, null, tint = secondaryText, modifier = Modifier.size(30.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Top review on Google", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText)
-                    Text("“${place.featuredReview}”", fontSize = KType.subheadline, color = primaryText)
+                    Text(tr("Top review on Google"), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText)
+                    ReviewText(place.featuredReview.orEmpty(), featured, quoted = true)
                 }
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CircleShape).background(Vela.tonal(dark))
-            .clickable { ctx.open(GoogleReviews.webUrl(place)) }, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            .clickable { ctx.openInApp(fid?.let { ReviewsWeb.cid(it) }?.let { "https://www.google.com/maps?cid=$it" } ?: GoogleReviews.webUrl(place)) },
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.RateReview, null, tint = Vela.onTonal(dark), modifier = Modifier.size(20.dp))
-            Text(if (list?.isNotEmpty() == true) "More reviews on Google" else "Read the reviews on Google", fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+            Text(tr("See all reviews on Google"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+        }
+    }
+}
+
+/**
+ * A review's words: translated into Kite's language when it was written in another one (his pick:
+ * translated straight away), with a tap under it to see what the reviewer actually wrote.
+ */
+@Composable
+private fun ReviewText(text: String, translated: String?, quoted: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
+    val dark = LocalDark.current
+    var original by remember(text) { mutableStateOf(false) }
+    val shown = if (translated != null && !original) translated else text
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(if (quoted) "“$shown”" else shown, fontSize = KType.subheadline, color = primaryText, maxLines = maxLines, overflow = TextOverflow.Ellipsis, name = true)
+        if (translated != null) {
+            Row(Modifier.heightIn(min = 32.dp).clickable { original = !original }, verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(Icons.Filled.Translate, null, tint = secondaryText, modifier = Modifier.size(14.dp))
+                if (!original) Text(tr("Translated on your phone"), fontSize = KType.caption, color = secondaryText)
+                Text(tr(if (original) "Show translation" else "Show original"), fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = Vela.onTonal(dark))
+            }
+        }
+    }
+}
+
+/** Google's five rows: how many 5-star, 4-star… reviews, as bars against the biggest. */
+@Composable
+private fun StarBars(counts: List<Int>, modifier: Modifier = Modifier) {
+    val dark = LocalDark.current
+    val most = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        counts.forEachIndexed { i, n ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${5 - i}", fontSize = KType.caption, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.width(10.dp))
+                Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(Vela.tonal(dark))) {
+                    Box(Modifier.fillMaxWidth(n.toFloat() / most).fillMaxHeight().clip(CircleShape).background(Color(0xFFFBBC04)))
+                }
+            }
         }
     }
 }
@@ -453,3 +510,7 @@ fun siteName(url: String): String {
     val host = url.trim().substringAfter("://").substringBefore("/").substringBefore("?").substringBefore("#").substringAfter("@").substringBefore(":")
     return host.lowercase().removePrefix("www.").ifEmpty { url }
 }
+
+/** "Edited 3 months ago": the "Edited" goes round the translated time, never inside it. */
+fun reviewWhen(s: String): String =
+    if (s.startsWith("Edited ")) tr("Edited %s", tr(s.removePrefix("Edited "))) else tr(s)

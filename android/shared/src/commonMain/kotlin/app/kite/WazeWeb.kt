@@ -8,8 +8,10 @@ import kotlin.coroutines.resume
 /**
  * A web page Kite keeps out of sight behind the map (Android's WebView, the iPhone's WKWebView).
  * [onLoaded] is called once the page has finished loading, [onFailed] if it couldn't.
+ * [desktop]: laid out like a computer's browser (wide, with a desktop name), for pages such as
+ * Google Maps' place page, whose phone layout hides most of what Kite reads.
  */
-expect class HiddenWebPage(url: String, startScript: String, onLoaded: () -> Unit, onFailed: () -> Unit) {
+expect class HiddenWebPage(url: String, startScript: String, onLoaded: () -> Unit, onFailed: () -> Unit, desktop: Boolean = false) {
     /**
      * Runs [body] (the inside of an async JavaScript function) in the page with [args] as string
      * variables, and hands back what it returns as text (null on no answer).
