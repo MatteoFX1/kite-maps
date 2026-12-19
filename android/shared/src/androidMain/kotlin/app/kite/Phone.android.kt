@@ -49,10 +49,21 @@ actual object Phone {
             // extra (no library needed); a browser that doesn't do them opens the page normally.
             val extras = android.os.Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) }
             val i = Intent(Intent.ACTION_VIEW, Uri.parse(url)).putExtras(extras)
+            // Sent to the browser itself: a link like google.com/maps would otherwise be taken by the
+            // Google Maps app, which leaves Kite (and asks to sign in) instead of showing the page.
+            browserPackage()?.let { i.setPackage(it) }
             if (AndroidHost.activity == null) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             ctx.startActivity(i)
         }.onFailure { open(url) }
     }
+
+    /** The phone's default browser, or the first one, or null to let Android choose. */
+    private fun browserPackage(): String? = runCatching {
+        val probe = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val pm = ctx.packageManager
+        pm.resolveActivity(probe, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.takeIf { it != "android" }
+            ?: pm.queryIntentActivities(probe, 0).firstOrNull()?.activityInfo?.packageName
+    }.getOrNull()
 
     actual fun share(text: String) {
         runCatching {
