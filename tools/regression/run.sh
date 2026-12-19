@@ -113,6 +113,8 @@ android_run() {
     $ADB wait-for-device
     until [ "$($ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 3; done
   fi
+  # More than one emulator open: use the one ANDROID_SERIAL names, else the first.
+  [ -n "${ANDROID_SERIAL:-}" ] || export ANDROID_SERIAL=$($ADB devices | awk '/^emulator-/{print $1; exit}')
   [ -f "$APK" ] || { flag "android: no APK, run with --build"; return; }
   $ADB shell settings put global hide_error_dialogs 1 > /dev/null 2>&1
   $ADB shell pm clear $PKG > /dev/null 2>&1
