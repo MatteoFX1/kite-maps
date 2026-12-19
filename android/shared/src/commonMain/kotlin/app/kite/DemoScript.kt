@@ -32,7 +32,9 @@ object DemoScript {
         if (base.endsWith("+faketr")) PhoneTranslate.bridge = object : TranslateBridge {
             override fun translate(texts: List<String>, target: String, done: (List<String>) -> Unit) = done(texts.map { "[$target] $it" })
         }
-        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
+        // "browse+dark": Kite's dark look (the README pictures), Waze off.
+        if (base.endsWith("+dark")) { AppSettings.theme = ThemeMode.DARK; AppSettings.waze = false }
+        val s = base.removeSuffix("+dark").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
