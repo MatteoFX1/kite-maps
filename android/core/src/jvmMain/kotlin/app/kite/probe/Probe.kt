@@ -30,6 +30,11 @@ private suspend fun run(args: Array<String>) {
         "zonesfile" -> zonesFile(args[1], args.drop(2).chunked(2).map { LatLng(it[0].toDouble(), it[1].toDouble()) })
         "camcensus" -> camCensus(args[1], args[2])
         "camdrive" -> camDrive(args[1])
+        "gsteps" -> GoogleClient.shared.directions(LatLng(args[1].toDouble(), args[2].toDouble()), LatLng(args[3].toDouble(), args[4].toDouble()), TravelMode.DRIVE, false, args.getOrNull(5) == "notolls", emptyList()).firstOrNull()?.let { r ->
+            println("google: ${r.maneuvers.size} steps, complete ${r.stepsComplete}")
+            for (m in r.maneuvers) println("${f0(m.alongMeters)} m  ${m.type}  road=${m.road}  | ${m.instruction}  @${ll(m.location)}")
+        }
+        "steps" -> steps(LatLng(args[1].toDouble(), args[2].toDouble()), LatLng(args[3].toDouble(), args[4].toDouble()), args.getOrNull(5) == "notolls")
         else -> println("Usage: probe uk | audit | turns [n] | merges | ramps [n] | live | camcensus tiles.txt outdir | camdrive points.csv   (TURNSET=2 for the second junction set)")
     }
 }
@@ -469,4 +474,13 @@ fun zonesFile(path: String, points: List<LatLng>) {
     println("${zones.size} zones in $path")
     for (z in zones) println("  ${z.name} · ztl=${z.ztl} · charged=${z.charged} · ${z.country} · ${z.rings.size} rings, ${z.rings.sumOf { it.size }} points · " +
         points.joinToString { p -> "${p.lat},${p.lng} inside=${z.contains(p)}" })
+}
+
+/** Each step of the first route: what it says and where (for checking step text against the road). */
+suspend fun steps(a: LatLng, b: LatLng, avoidTolls: Boolean) {
+    val res = Directions.routes(a, b, TravelMode.DRIVE, avoidTolls = avoidTolls)
+    val r = res.routes.firstOrNull() ?: return println("no route: $res")
+    println("${(r.distanceMeters / 1000).toInt()} km, ${r.maneuvers.size} steps")
+    System.getenv("LINE")?.let { path -> java.io.File(path).writeText(r.polyline.joinToString("\n") { "${it.lat},${it.lng}" }) }
+    for (m in r.maneuvers) println("${f0(m.alongMeters)} m  ${m.type}  road=${m.road}  silent=${m.silent}  | ${m.instruction}  @${ll(m.location)}")
 }

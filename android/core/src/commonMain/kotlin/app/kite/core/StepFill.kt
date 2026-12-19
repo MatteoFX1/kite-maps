@@ -89,6 +89,9 @@ internal class NearLine(val line: List<LatLng>, cum0: DoubleArray? = null) {
     }
 }
 
+private val SLIPS = setOf(ManeuverType.RAMP_LEFT, ManeuverType.RAMP_RIGHT)
+private val JOINS = SLIPS + ManeuverType.MERGE
+
 private fun isEnd(m: Maneuver) = m.type == ManeuverType.DEPART || m.type == ManeuverType.ARRIVE
 
 /**
@@ -125,6 +128,7 @@ fun StepMerge.adoptPiecewise(candidates: List<Route>, google: List<Maneuver>, li
         if (cover < 0.5 || cover <= bestCover) continue
         fun onBad(a: Double) = bad.any { a in it }
         val placed = mutableListOf<Maneuver>()
+        val fromGoogle = mutableListOf<Maneuver>()
         var last = 0.0
         for (s in o.maneuvers) {
             if (isEnd(s)) continue
@@ -139,6 +143,27 @@ fun StepMerge.adoptPiecewise(candidates: List<Route>, google: List<Maneuver>, li
                 d += 25
             }
             if (!close) continue
+            // And on along the road the step names, up to its next step (2 km at most): where the two roads only
+            // touch, the step belongs to the other road. Munich to Venice avoiding tolls runs on the SS12 over the
+            // Brenner, and the open router's "Merge onto Brennerautobahn" was placed where the A22 passes close by.
+            val next = o.maneuvers.firstOrNull { it.alongMeters > s.alongMeters + 1 }?.alongMeters ?: oc.last()
+            // Only for joining a road (a merge or a slip road): elsewhere the open route may well leave the line a
+            // little later while the step itself is right.
+            val reach = if (s.type in JOINS) min(oc.last(), oa + min(2000.0, next - s.alongMeters) - 50) else 0.0
+            d = oa + 150
+            while (d <= reach) {
+                if (near.project(Geo.point(o.polyline, d, oc)).offset > 30) { close = false; break }
+                d += 25
+            }
+            if (!close) {
+                // The slip road just before it leads there too ("Take the slip road", then the merge).
+                placed.removeAll { m -> fromGoogle.none { it === m } && m.alongMeters > p.along - 300 && m.type in SLIPS }
+                // Google's own step there instead, if it has one.
+                google.drop(1).firstOrNull { !isEnd(it) && abs(it.alongMeters - p.along) < 200 }?.let { g ->
+                    if (placed.none { abs(it.alongMeters - g.alongMeters) < 30 && alike(it, g) }) placed.add(g.copy().also { fromGoogle.add(it) })
+                }
+                continue
+            }
             last = max(last, p.along)
             placed.add(s.copy(alongMeters = p.along, location = Geo.point(line, p.along, cum)))
         }
