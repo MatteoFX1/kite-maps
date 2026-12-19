@@ -17,6 +17,8 @@ struct KiteApp: App {
         PhoneAi.shared.bridge = PhoneAI()
         // Google reviews in another language, translated on the iPhone (Apple's Translation).
         PhoneTranslate.shared.bridge = PhoneTranslator()
+        // Web pages open in Safari's window on top of Kite.
+        InAppBrowser.shared.bridge = SafariSheet()
         // Your own Google key for Smart search is kept in the iPhone's Keychain.
         SecretStore.shared.bridge = KeychainSecrets()
         // Offline maps keep downloading with the iPhone locked or in another app.

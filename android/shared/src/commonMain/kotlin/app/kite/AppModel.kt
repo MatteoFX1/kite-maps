@@ -197,6 +197,8 @@ class AppModel {
     private var searchTask: Job? = null
 
     init {
+        // The country outlines (which country a spot is in) are read now, away from the screen's thread.
+        scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { Countries.warm() } }
         location.onUpdate = { locationChanged(it) }
         settings.forgetGoogleAiKey()
         // A drive cut short (the app closed, the phone restarted): offer it again, for two hours.

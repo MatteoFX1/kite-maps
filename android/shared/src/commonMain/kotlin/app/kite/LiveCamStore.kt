@@ -56,20 +56,34 @@ object LiveCamStore {
     private var roadRetryAt = 0L
 
     private val cacheFile get() = cacheDir() + "/livecams.json"
+    private var ukDiskRead = false
+    private var usDiskRead = false
+
+    /** A saved list: when it was listed, and its cameras (none: null). */
+    private fun readSaved(file: String): Pair<Long?, List<LiveCam>>? = runCatching {
+        val saved = Json.obj(Disk.read(file) ?: return null)
+        val cams = saved?.get("cams").asMaps()?.mapNotNull { LiveCam.fromMap(it) }
+        if (cams.isNullOrEmpty()) null else saved?.get("at").long() to cams
+    }.getOrNull()
 
     private fun bump() { version++; onChange?.invoke() }
 
     /** Read the saved list, then ask for a new one if it's a day old (or missing). */
     fun ensureLoaded() {
         if (loading != null) return
-        val now = nowMillis()
-        if (uk.isEmpty()) {
-            runCatching {
-                val saved = Json.obj(Disk.read(cacheFile) ?: return@runCatching)
-                val cams = saved?.get("cams").asMaps()?.mapNotNull { LiveCam.fromMap(it) }
-                if (!cams.isNullOrEmpty()) { uk = cams; join(); listedAt = saved?.get("at").long(); bump() }
+        // The saved list (over a megabyte) is read away from the screen's thread: read there, it held
+        // up the map's first drawing at every launch.
+        if (uk.isEmpty() && !ukDiskRead) {
+            ukDiskRead = true
+            loading = scope.launch {
+                val saved = withContext(Dispatchers.Default) { readSaved(cacheFile) }
+                loading = null
+                if (saved != null && uk.isEmpty()) { uk = saved.second; join(); listedAt = saved.first; bump() }
+                ensureLoaded()
             }
+            return
         }
+        val now = nowMillis()
         val at = listedAt
         if (at != null && now - at < 86_400_000L && uk.isNotEmpty()) return
         if (now < roadRetryAt) return
@@ -105,15 +119,20 @@ object LiveCamStore {
      */
     fun ensureUs(near: LatLng?) {
         if (near == null || usLoading != null) return
-        if (us.isEmpty() && usAt == null) {
-            runCatching {
-                val saved = Json.obj(Disk.read(usFile) ?: return@runCatching)
-                val cams = saved?.get("cams").asMaps()?.mapNotNull { LiveCam.fromMap(it) }
-                if (!cams.isNullOrEmpty()) { us = cams; usAt = saved?.get("at").long(); join(); bump() }
+        if (us.isEmpty() && usAt == null && !usDiskRead) {
+            usDiskRead = true
+            usLoading = scope.launch {
+                val saved = withContext(Dispatchers.Default) { readSaved(usFile) }
+                usLoading = null
+                if (saved != null && us.isEmpty()) { us = saved.second; usAt = saved.first; join(); bump() }
+                ensureUs(near)
             }
+            return
         }
         val now = nowMillis()
         if (usAt?.let { now - it < 86_400_000L } == true || now < usRetryAt) return
+        // The country outlines are read in the background at launch: until then, asked again on the next move.
+        if (!Countries.ready) return
         if (Countries.at(near) != "US") return
         usLoading = scope.launch {
             val fresh = withContext(Dispatchers.IO) {

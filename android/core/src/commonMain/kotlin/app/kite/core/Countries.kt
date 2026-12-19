@@ -20,7 +20,14 @@ object Countries {
 
     private val shapes: List<Shape> by lazy {
         CountryShapes.all.map { (code, s) -> Shape(code, s.split(' ').map(::decode).filter { it.size >= 6 }) }
+            .also { ready = true }
     }
+
+    /** True once the outlines are read (a fifth of a second on a phone): [warm] does it in the background. */
+    @kotlin.concurrent.Volatile var ready = false; private set
+
+    /** Reads the outlines now: called at launch away from the screen's thread, so the first map isn't held up. */
+    fun warm() { shapes.size }
 
     /**
      * "GB", "FR", "US"…; null at sea or outside Europe and North America. The outlines are simplified,

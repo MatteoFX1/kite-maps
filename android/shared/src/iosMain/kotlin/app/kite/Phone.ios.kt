@@ -29,6 +29,21 @@ internal fun topController(): UIViewController? {
     return c
 }
 
+/**
+ * Safari's window on top of Kite, for web pages (Google's reviews page, a place's website). The
+ * iPhone app's Swift side opens it ([InAppBrowser.bridge]), loading Safari's part of iOS only then:
+ * linked into Kite, it came with over 400 libraries loaded at every launch, which held up the map.
+ */
+interface InAppBrowserBridge {
+    /** Shows [url] over [from]; false if it couldn't (the page then opens in Safari itself). */
+    fun show(url: String, from: UIViewController): Boolean
+}
+
+object InAppBrowser {
+    /** Set by the iPhone app's Swift side at launch. */
+    var bridge: InAppBrowserBridge? = null
+}
+
 actual object Phone {
     actual fun open(url: String) {
         if (!opensSafely(url)) return
@@ -38,9 +53,8 @@ actual object Phone {
 
     actual fun openInApp(url: String) {
         if (!url.startsWith("https://")) return open(url)
-        val u = NSURL.URLWithString(url) ?: return
         val top = topController() ?: return open(url)
-        top.presentViewController(platform.SafariServices.SFSafariViewController(u), true, null)
+        if (InAppBrowser.bridge?.show(url, top) != true) open(url)
     }
 
     private fun present(items: List<Any>) {
