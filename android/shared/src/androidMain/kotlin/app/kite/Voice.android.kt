@@ -179,6 +179,8 @@ actual object Speech {
 
     actual val isSpeaking: Boolean get() = tts?.isSpeaking == true
 
+    actual val voiceInUse: String get() = if (!ready) "not ready" else tts?.voice?.name ?: "none"
+
     /** Whether the voice speaks Kite's language (not English), so the words are translated first. */
     @Volatile private var translated = false
 

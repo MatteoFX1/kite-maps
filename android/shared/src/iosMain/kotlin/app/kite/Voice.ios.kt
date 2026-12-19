@@ -79,6 +79,8 @@ actual object Speech {
     /** Apple's voice is chosen afresh for each sentence, so there's nothing to set up. */
     actual fun voiceChanged(then: () -> Unit) = then()
 
+    actual val voiceInUse: String get() = voice()?.identifier ?: "none"
+
     actual fun warmUp(voiceMissing: (Boolean) -> Unit) {
         voiceMissing(AVSpeechSynthesisVoice.speechVoices().none { (it as? AVSpeechSynthesisVoice)?.language?.let { l -> l.startsWith("en") || l.startsWith(app.kite.core.I18n.lang) } == true })
     }

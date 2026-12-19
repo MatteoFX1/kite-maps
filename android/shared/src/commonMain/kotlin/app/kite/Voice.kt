@@ -30,6 +30,8 @@ expect object Speech {
     fun voices(done: (List<VoiceOption>) -> Unit)
     /** The picked voice ([AppSettings.voiceId]) changed: use it from now on; [then] comes once it's in place. */
     fun voiceChanged(then: () -> Unit)
+    /** The voice the next words would be said in (its id), for the test logs. */
+    val voiceInUse: String
 }
 
 /** One voice on the phone, for the voice list. */
@@ -60,7 +62,8 @@ object Voice {
     fun say(text: String, urgent: Boolean = false) {
         val said = SpokenText.forVoice(text)
         // Logged even when silent, so a test drive can be checked afterwards.
-        klog("KiteVoice", "say: $said" + if (app.kite.core.I18n.lang == "en") "" else " | ${app.kite.core.I18n.lang}: ${app.kite.core.I18n.spoken(said)}")
+        klog("KiteVoice", "say: $said" + (if (app.kite.core.I18n.lang == "en") "" else " | ${app.kite.core.I18n.lang}: ${app.kite.core.I18n.spoken(said)}") +
+            " | voice: ${runCatching { Speech.voiceInUse }.getOrDefault("?")}")
         if (silent) return
         Speech.speak(said, urgent)
     }
