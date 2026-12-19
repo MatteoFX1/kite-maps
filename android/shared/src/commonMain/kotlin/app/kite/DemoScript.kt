@@ -48,7 +48,10 @@ object DemoScript {
         }
         // "browse+dark": Kite's dark look (the README pictures), Waze off.
         theme?.let { AppSettings.theme = it; AppSettings.waze = false }
-        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
+        // "+voice": the voice list's last voice is picked once Kite's speech is ready (it says the sample,
+        // silently, so the log shows which voice it's in); without it every run starts on Automatic.
+        val pickVoice = base.endsWith("+voice")
+        val s = base.removeSuffix("+voice").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
@@ -68,6 +71,14 @@ object DemoScript {
         // The map button's choice and the zoom setting are kept too: start each shot from the usual view.
         st.driveLook = MapLook.TILTED
         st.mapZoom = if (s == "closer") MapZoom.CLOSER else if (s == "wider") MapZoom.WIDER else MapZoom.NORMAL
+        AppSettings.voiceId = ""
+        if (pickVoice) model.scope.launch {
+            delay(3_000)
+            Voice.voices { list ->
+                klog("KiteVoice", "voices: " + list.joinToString { "${it.name} (${it.accent}, ${it.id})" })
+                list.lastOrNull()?.let { Voice.pick(it.id); klog("KiteVoice", "picked: ${it.id}") }
+            }
+        }
         model.scope.launch { run(model, s) }
     }
 
@@ -360,7 +371,7 @@ object DemoScript {
                 }
                 model.tab = AppTab.SAVED; model.showDrives = true; return
             }
-            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
+            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits", "voicesettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "transit" -> {
                 // Reading to London Paddington: trains.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")
