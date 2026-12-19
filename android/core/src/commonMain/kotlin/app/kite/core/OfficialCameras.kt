@@ -91,6 +91,29 @@ object OfficialCameras {
     private val client by lazy { Http.client(30) }
 
     private val entry = Regex("<(?:\\w+:)?predefinedLocation id=\"([^\"]+)\">")
+
+    /**
+     * Where each "<predefinedLocation id=…>" tag sits in the DGT's file. Found by plain text search,
+     * one tag at a time: walking a multi-megabyte file with Regex.findAll made Android copy the whole
+     * file into native memory once per match (about 4 MB × hundreds), which is what took Kite to
+     * gigabytes and got it killed as soon as Spain's cameras loaded.
+     */
+    internal fun entries(xml: String): List<IntRange> {
+        val out = ArrayList<IntRange>()
+        var from = 0
+        while (true) {
+            val at = xml.indexOf("predefinedLocation id=\"", from)
+            if (at < 0) break
+            from = at + 1
+            val lt = xml.lastIndexOf('<', at)
+            if (lt < 0 || lt < at - 40) continue
+            val tag = xml.indexOf('>', at)
+            if (tag < 0) break
+            if (entry.matchEntire(xml.substring(lt, tag + 1)) != null) out.add(lt..tag)
+            from = tag + 1
+        }
+        return out
+    }
     private val coord = Regex("<(?:\\w+:)?latitude>(-?[0-9.]+)</(?:\\w+:)?latitude>\\s*<(?:\\w+:)?longitude>(-?[0-9.]+)</(?:\\w+:)?longitude>")
 
     /**
@@ -99,12 +122,12 @@ object OfficialCameras {
      * a pair of average speed cameras like Britain's are mapped, so Kite shows the section between.
      */
     fun parseDgt(xml: String): List<RoadCamera> {
-        val starts = entry.findAll(xml).toList()
+        val starts = entries(xml)
         val out = mutableListOf<RoadCamera>()
         var n = 0L
         for ((i, m) in starts.withIndex()) {
-            val end = starts.getOrNull(i + 1)?.range?.first ?: xml.length
-            val block = xml.substring(m.range.last + 1, end)
+            val end = starts.getOrNull(i + 1)?.first ?: xml.length
+            val block = xml.substring(m.last + 1, end)
             val pts = coord.findAll(block).mapNotNull { c ->
                 val lat = c.groupValues[1].toDoubleOrNull(); val lng = c.groupValues[2].toDoubleOrNull()
                 if (lat != null && lng != null && lat in 27.0..44.5 && lng in -19.0..5.0) LatLng(lat, lng) else null

@@ -85,7 +85,19 @@ object FirefoxModels {
      */
     fun layers(head: ByteArray): Pair<Int, Int>? {
         val text = CharArray(head.size) { (head[it].toInt() and 0xFF).toChar() }.concatToString()
-        fun most(side: String) = Regex("${side}_l(\\d+)_").findAll(text).maxOfOrNull { it.groupValues[1].toInt() } ?: 0
+        // Plain text search: Regex.findAll on Android copies the whole text once per match.
+        fun most(side: String): Int {
+            var best = 0; var from = 0
+            val key = "${side}_l"
+            while (true) {
+                val at = text.indexOf(key, from)
+                if (at < 0) return best
+                var j = at + key.length
+                while (j < text.length && text[j].isDigit()) j++
+                if (j > at + key.length && j < text.length && text[j] == '_') best = maxOf(best, text.substring(at + key.length, j).toInt())
+                from = at + 1
+            }
+        }
         val enc = most("encoder"); val dec = most("decoder")
         return if (enc > 0 && dec > 0) enc to dec else null
     }

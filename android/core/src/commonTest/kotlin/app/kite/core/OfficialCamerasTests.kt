@@ -30,6 +30,19 @@ class OfficialCamerasTests {
         assertEquals(cams.size, cams.map { it.id }.toSet().size)
     }
 
+    @Test fun findsEveryEntryInABigFile() {
+        // The real list is megabytes with hundreds of entries: every one found, with or without a prefix.
+        val one = sample.substringAfter("<_0:predefinedLocationSet id=\"GUID_Inventario_CabinasCinemometro\">").substringBefore("</_0:predefinedLocationSet>")
+        val big = buildString {
+            append("<root>")
+            repeat(400) { i -> append(one.replace("120001", "${200000 + i}").replace("41.30326", "${41.0 + i * 0.001}")) }
+            append("<predefinedLocation id=\"PLAIN\"><latitude>40.1</latitude><longitude>-3.5</longitude></predefinedLocation>")
+            append("</root>")
+        }
+        assertEquals(401, OfficialCameras.entries(big).size)
+        assertEquals(401, OfficialCameras.parseDgt(big).size)
+    }
+
     @Test fun onlySpain() {
         assertTrue(OfficialCameras.touchesSpain(listOf(LatLng(40.4, -3.7))))
         assertFalse(OfficialCameras.touchesSpain(listOf(LatLng(50.9, -1.4))))
