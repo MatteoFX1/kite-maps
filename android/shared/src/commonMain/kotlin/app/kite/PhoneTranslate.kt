@@ -35,7 +35,10 @@ object PhoneTranslate {
                     .onFailure { if (c.isActive) c.resume(emptyList()) }
             }
             // A translator that gave nothing back (languages not downloaded, say) is asked again next time.
-            if (got.size == todo.size) todo.forEachIndexed { i, t -> known["$target|$t"] = got[i] }
+            // Nothing at all back (the iPhone's languages not downloaded yet, or the download turned down) isn't kept either.
+            if (got.size == todo.size && got.any { it.isNotBlank() }) todo.forEachIndexed { i, t -> known["$target|$t"] = got[i] }
+            klog("KiteTrace", "phone translation to $target: ${todo.size} asked, ${got.count { it.isNotBlank() }} translated" +
+                (got.firstOrNull { it.isNotBlank() }?.let { " (\"${it.take(60)}\")" } ?: ""))
         }
         return texts.map { t -> known["$target|$t"]?.takeIf { it.isNotBlank() && it.trim() != t.trim() } }
     }

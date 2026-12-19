@@ -27,7 +27,12 @@ object DemoScript {
         val base = full.substringBefore('@')
         val offline = base.endsWith("+offline")
         val gap = base.endsWith("+gap")
-        val s = base.removeSuffix("+offline").removeSuffix("+gap")
+        // "reviews+faketr": a stand-in translator that marks each review "[es] …", to see the translated look and
+        // "Show original" where the phone's own translator can't run (the iPhone simulator has none).
+        if (base.endsWith("+faketr")) PhoneTranslate.bridge = object : TranslateBridge {
+            override fun translate(texts: List<String>, target: String, done: (List<String>) -> Unit) = done(texts.map { "[$target] $it" })
+        }
+        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
@@ -417,20 +422,29 @@ object DemoScript {
                 return
             }
             "locationoff" -> return
-            "reviews" -> {
-                // A real, busy place (0.9.0): its reviews tab, read off Google's page.
+            "reviews", "reviewslondon", "reviewsmadrid", "reviewsberlin" -> {
+                // A real, busy place (0.9.0): its reviews tab, read off Google's page. The others are for reviews
+                // in other languages (translated on the phone).
+                val (at, query) = when (step) {
+                    "reviewslondon" -> LatLng(51.5136, -0.1365) to "Dishoom Carnaby London"
+                    "reviewsmadrid" -> LatLng(40.4153, -3.7074) to "Mercado de San Miguel Madrid"
+                    "reviewsberlin" -> LatLng(52.5096, 13.3759) to "Curry 36 Berlin"
+                    else -> LatLng(48.8606, 2.3376) to "Angelina Paris rue de Rivoli"
+                }
                 LocationService.simulating = true
-                LocationService.inject(Fix(48.8606, 2.3376, 5.0, 0.0, 0.0, 0.0, nowMillis()))
-                center(model, 48.8606, 2.3376, 15.0)
+                LocationService.inject(Fix(at.lat, at.lng, 5.0, 0.0, 0.0, 0.0, nowMillis()))
+                center(model, at.lat, at.lng, 15.0)
                 delay(2000)
-                model.search("Angelina Paris rue de Rivoli")
+                model.search(query)
                 for (i in 0 until 20) { if (model.visibleResults.isNotEmpty()) break; delay(1000) }
                 val p = model.visibleResults.firstOrNull() ?: run { klog("KiteTrace", "reviews: no place found"); return }
                 model.select(p)
                 model.showReviews = p.id
+                model.detent = SheetDetent.FULL
                 for (i in 0 until 30) { if (ReviewsWeb.cached(p.featureId ?: "") != null) break; delay(1000) }
                 val r = ReviewsWeb.cached(p.featureId ?: "")
                 klog("KiteTrace", "reviews: ${p.name}: ${r?.reviews?.size ?: 0} reviews, stars ${r?.stars}")
+                r?.reviews?.take(10)?.forEach { klog("KiteTrace", "review: ${it.text.take(90).replace('\n', ' ')}") }
                 return
             }
             "abroadroute" -> {

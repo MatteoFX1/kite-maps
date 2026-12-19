@@ -103,6 +103,7 @@ final class TranslateQueue: ObservableObject {
             }
         } catch {
             // Not downloaded (and the download was turned down), or a pair Apple can't do: as written.
+            NSLog("KiteTrace: phone translation %@ to %@ failed: %@", job.source.minimalIdentifier, job.target.minimalIdentifier, String(describing: error))
         }
         ask.left -= 1
         if ask.left == 0 { ask.done(ask.answers) }
