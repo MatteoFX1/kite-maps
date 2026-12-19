@@ -37,7 +37,8 @@ class Cruise(private val scope: CoroutineScope) {
     private val cameras = HashMap<Long, RoadCamera>()
     private var camerasFrom: LatLng? = null
     private var camerasLoading = false
-    private val warned = HashSet<Long>()
+    /** The cameras already spoken about: said again on a later pass (there and back), not on the same one. */
+    private val warned = SpokenCameras()
     private var cameraId: Long? = null
     private var stoppedSince: Long? = null
     private var waze: List<WazeAlert> = emptyList()
@@ -130,6 +131,7 @@ class Cruise(private val scope: CoroutineScope) {
             cameraAhead = null
             return
         }
+        warned.moved(f.coord) { cameras[it]?.location }
         val found = CruiseCameras.ahead(cameras.values.toList(), f.coord, f.course, f.speed)
         if (found == null) { cameraAhead = null; cameraId = null; return }
         val (cam, meters) = found
@@ -137,7 +139,7 @@ class Cruise(private val scope: CoroutineScope) {
         cameraId = cam.id
         cameraAhead = CameraAlert(RoadCamera.Kind.SPEED, meters,
             if (first) meters else max(cameraAhead?.startMeters ?: meters, meters), cam.maxspeedKmh ?: limitKmh)
-        if (first && warned.add(cam.id)) {
+        if (first && warned.shouldSpeak(cam.id, nowMillis())) {
             Voice.buzz()
             if (s.voice && s.cameraWarnings && !Voice.onCall) Voice.say("Speed camera ahead.", urgent = true)
         }
