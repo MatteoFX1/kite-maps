@@ -140,6 +140,8 @@ class KiteMap(private val model: AppModel) {
     fun buildStyle() {
         if (building != null || style != null) return
         building = scope.launch {
+            // A test run can hold the map back, as on a slow phone ("-demo quickstart+slowmap").
+            if (DemoScript.slowMapMs > 0) delay(DemoScript.slowMapMs)
             val cache = cacheDir() + "/liberty-style.json"
             // The copy saved last time (or the one kept with the offline maps) is used straight
             // away, so the map never waits on the internet to start; a fresh copy is fetched
@@ -788,22 +790,28 @@ class KiteMap(private val model: AppModel) {
         val driving = model.nav?.route?.mode == TravelMode.DRIVE
         // Driving with or without a route: cameras stacked on one spot show as one pin.
         val tidy = driving || model.cruise != null
-        val key = "$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
+        val key = "${model.nav?.camerasTick}$tidy${s.speedCameras}${s.redLightCameras}${s.plateCameras}${s.surveillanceCameras}${surveillance.size}${cameras.size}${line.size}${line.firstOrNull()?.lat ?: 0}$waze${WazeCameras.shared.version}$driving${OfflineMaps.cameraVersion}"
         if (key == lastCameraKey) return
         lastCameraKey = key
         // The cameras kept with offline maps show with or without signal; ones just read from the network win.
-        val offline = OfflineMaps.cameras
+        val offline = if (DemoScript.mapNoCameras) emptyList() else OfflineMaps.cameras
         val all = if (offline.isEmpty()) cameras.values else (offline.filter { !WazeCameras.isWaze(it) && it.id !in cameras } + cameras.values)
         val mapped = all.filter { if (it.kind == RoadCamera.Kind.PLATE) s.plateCameras else s.speedCameras }
         // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
-        val wazeKnown = if (!waze) emptyList() else WazeCameras.shared.known().let { known ->
+        val wazeKnown = if (!waze || DemoScript.mapNoCameras) emptyList() else WazeCameras.shared.known().let { known ->
             val have = known.mapTo(HashSet()) { it.id }
             known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
         }
         // Spain's official list shows with Waze off too (with it on, Waze's known list holds it).
-        val shown = (if (waze) WazeCameras.merge(mapped, wazeKnown) else if (s.speedCameras) WazeCameras.merge(mapped, OfficialCameras.known()) else mapped)
+        val listed = (if (waze) WazeCameras.merge(mapped, wazeKnown) else if (s.speedCameras) WazeCameras.merge(mapped, OfficialCameras.known()) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
-            .let { if (tidy) onePinPerSpot(it) else it }
+        // Every camera the trip can warn about is on the map too. They come from the route's own
+        // road data (and what earlier drives kept), which the map's own fetch for the screen can lack:
+        // Matteo's iPhone, 19 Dec, warned of a camera (glow, banner) that wasn't drawn.
+        val warned = model.nav?.routeCameras?.map { it.camera }.orEmpty()
+        val missing = CameraAlerts.notOnMap(listed, warned)
+        if (missing.isNotEmpty()) klog("KiteTrace", "map: ${missing.size} route cameras not in the map's own list, drawn from the route's: " + missing.joinToString { "${it.id} ${it.kind} ${it.location.lat},${it.location.lng}" })
+        val shown = (listed + missing).let { if (tidy) onePinPerSpot(it) else it }
         val cum = if (line.size >= 2) measure(line) else null
         // Thousands of cameras against a long route: only those that could be beside it are measured.
         val corridor = if (cum != null) Geo.Corridor(line, 40.0) else null
@@ -1003,7 +1011,7 @@ class KiteMap(private val model: AppModel) {
     /** Ask Overpass for the cameras in view, a few 0.1° cells at a time, each cell once. */
     fun loadCameras(m: MapHandle) {
         val s = model.settings
-        if (!(s.speedCameras || s.plateCameras) || m.cameraPosition.zoom < 12 || cameraFetch != null) return
+        if (!(s.speedCameras || s.plateCameras) || m.cameraPosition.zoom < 12 || cameraFetch != null || DemoScript.mapNoCameras) return
         val missing = cells(m, cameraCells) ?: return
         val ys = missing.map { it.first }; val xs = missing.map { it.second }; val cell = 0.1
         cameraFetch = scope.launch {
@@ -1020,7 +1028,7 @@ class KiteMap(private val model: AppModel) {
     fun loadWazeCameras(m: MapHandle) {
         val s = model.settings
         WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
-        if (!s.speedCameras || m.cameraPosition.zoom < 13 || wazeCameraFetch != null) return
+        if (!s.speedCameras || m.cameraPosition.zoom < 13 || wazeCameraFetch != null || DemoScript.mapNoCameras) return
         val b = m.visibleBounds ?: return
         if (!s.wazeCamerasOn) {
             // Waze off: only Spain's official list, read when the map is over Spain.

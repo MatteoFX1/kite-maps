@@ -20,6 +20,10 @@ object DemoScript {
     var kite: KiteMap? = null
     val active get() = step != null
 
+    /** How long a test run holds the map's style back, to start things before the map is up. */
+    var slowMapMs = 0L
+    var mapNoCameras = false
+
     fun start(model: AppModel, full: String) {
         // "settings@fr": the step in French (any of Kite's languages), as if the phone were set to it.
         // "map+offline": the step with no signal (requests fail at once and Kite shows itself offline).
@@ -30,6 +34,10 @@ object DemoScript {
         val base = whole.removeSuffix("+dark").removeSuffix("+light")
         val offline = base.endsWith("+offline")
         val gap = base.endsWith("+gap")
+        if (base.endsWith("+slowmap")) slowMapMs = 8_000
+        // "+mapnocams": the map's own camera fetch for the screen gives nothing (as when the servers are
+        // busy), so any camera on the map came from the trip's own list.
+        if (base.endsWith("+mapnocams")) mapNoCameras = true
         // "reviews+faketr": a stand-in translator that marks each review "[es] …", to see the translated look and
         // "Show original" where the phone's own translator can't run (the iPhone simulator has none).
         if (base.endsWith("+faketr")) PhoneTranslate.bridge = object : TranslateBridge {
@@ -37,7 +45,7 @@ object DemoScript {
         }
         // "browse+dark": Kite's dark look (the README pictures), Waze off.
         theme?.let { AppSettings.theme = it; AppSettings.waze = false }
-        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr")
+        val s = base.removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+mapnocams")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
@@ -555,6 +563,18 @@ object DemoScript {
                     along += 17.0
                     delay(1000)
                 }
+                return
+            }
+            "quickstart" -> {
+                // Matteo's iPhone, 19 Dec: a place, its route and Start all tapped while the map was still
+                // loading. The route line must still be drawn once the map is up.
+                val to = Place("demo-stadium", "Select Car Leasing Stadium", LatLng(51.4222, -0.9827), "demo")
+                model.select(to)
+                model.openDirections(to)
+                for (i in 0 until 300) { if (model.directions?.route != null) break; delay(50) }
+                klog("KiteTrace", "quickstart: route at ${nowMillis() % 100000}, map drawn ${model.kiteMap?.drawn}")
+                model.startNavigation(); delay(3000)
+                drive(model, null)
                 return
             }
             "drive", "drivewrong" -> {

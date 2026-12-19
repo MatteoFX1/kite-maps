@@ -482,6 +482,24 @@ data class PlacedCamera(val camera: RoadCamera, val along: Double)
  * once per camera, never for one already passed and never while stopped.
  */
 object CameraAlerts {
+    /**
+     * The cameras a trip can warn about that the map's own list lacks (not the same id, and none of
+     * the same kind within 30 m): the map draws these too, so every warning has its icon.
+     */
+    fun notOnMap(onMap: List<RoadCamera>, warned: List<RoadCamera>): List<RoadCamera> {
+        if (warned.isEmpty()) return emptyList()
+        val cell = 0.0005
+        fun key(y: Long, x: Long) = y * 4_000_000L + x
+        val grid = HashMap<Long, MutableList<RoadCamera>>()
+        for (c in onMap) grid.getOrPut(key(floor(c.location.lat / cell).toLong(), floor(c.location.lng / cell).toLong())) { mutableListOf() }.add(c)
+        val ids = onMap.mapTo(HashSet()) { it.id }
+        return warned.filter { w ->
+            if (w.id in ids) return@filter false
+            val y = floor(w.location.lat / cell).toLong(); val x = floor(w.location.lng / cell).toLong()
+            (-1L..1L).none { dy -> (-1L..1L).any { dx -> grid[key(y + dy, x + dx)]?.any { it.kind == w.kind && it.location.distanceTo(w.location) < 30 } == true } }
+        }.distinctBy { it.id }
+    }
+
     const val leadSeconds = 12.0
     const val minLead = 150.0
     const val maxLead = 600.0
