@@ -130,8 +130,15 @@ actual object LocalFormat {
 
     actual fun time(epochMillis: Long): String = timeOnly.stringFromDate(date(epochMillis))
     actual fun dateTime(epochMillis: Long): String = dateAndTime.stringFromDate(date(epochMillis))
-    actual fun count(n: Int): String =
-        NSNumberFormatter.localizedStringFromNumber(NSNumber(int = n), NSNumberFormatterDecimalStyle)
+    // The phone's grouping ("18 994", "18.994") but always 0-9 digits: Kite's text is in a language
+    // that writes them, even on a phone set to Arabic.
+    private val counter by lazy {
+        NSNumberFormatter().apply {
+            numberStyle = NSNumberFormatterDecimalStyle
+            locale = NSLocale(localeIdentifier = NSLocale.currentLocale.localeIdentifier.substringBefore('@') + "@numbers=latn")
+        }
+    }
+    actual fun count(n: Int): String = counter.stringFromNumber(NSNumber(int = n)) ?: n.toString()
     actual val amPm: List<String> get() = listOf(timeOnly.AMSymbol, timeOnly.PMSymbol)
     actual val is24Hour: Boolean
         get() = NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.autoupdatingCurrentLocale)?.contains("a") != true

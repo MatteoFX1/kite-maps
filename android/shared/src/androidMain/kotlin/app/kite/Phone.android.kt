@@ -149,7 +149,9 @@ actual object LocalFormat {
     actual fun time(epochMillis: Long): String = android.text.format.DateFormat.getTimeFormat(AndroidHost.app).format(Date(epochMillis))
     actual fun dateTime(epochMillis: Long): String =
         java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(Date(epochMillis))
-    actual fun count(n: Int): String = java.text.NumberFormat.getIntegerInstance().format(n)
+    // The phone's grouping but always 0-9 digits, even on a phone set to Arabic (Kite's text is never Arabic).
+    actual fun count(n: Int): String = java.text.NumberFormat.getIntegerInstance(
+        java.util.Locale.Builder().setLocale(java.util.Locale.getDefault()).setUnicodeLocaleKeyword("nu", "latn").build()).format(n)
     actual val amPm: List<String> get() = java.text.DateFormatSymbols.getInstance().amPmStrings.toList()
     actual val is24Hour: Boolean get() = android.text.format.DateFormat.is24HourFormat(AndroidHost.app)
 }
