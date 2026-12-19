@@ -59,6 +59,8 @@ data class RoadCharge(val name: String, val note: String, val zone: Boolean = fa
  * Prices only where they're set by law and rarely change (the Dart Charge went up once in 11 years);
  * the others move every year, so for those the point is only that you know to pay.
  */
+const val AUSTRIA_SECTION_TOLL = "Extra toll on top of the vignette: pay at the booth."
+
 object RoadCharges {
     private class Crossing(val name: String, val note: String, val at: List<LatLng>, val radius: Double, val price: String? = null)
 
@@ -72,6 +74,15 @@ object RoadCharges {
         Crossing("Silvertown Tunnel", "No barriers. Charged 6 am to 10 pm. Pay online afterwards.", listOf(LatLng(51.5047, 0.0081)), 250.0),
         // Mid-Channel on the tunnel's line (Folkestone to Coquelles), far from the Dover-Calais ferries.
         Crossing("Channel Tunnel", "A car train (Le Shuttle): book a crossing before you go at eurotunnel.com.", listOf(LatLng(51.008, 1.466)), 4_000.0),
+        // Austria's special-toll stretches: the vignette doesn't cover them. Each spot is the toll station on
+        // the motorway (OSM barrier=toll_booth, checked on the road it stands on), small enough that only
+        // a route through the station counts. Prices change every year, so none are given.
+        Crossing("Brenner motorway (A13)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.1841, 11.4052)), 200.0),
+        Crossing("Tauern motorway (A10)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.0939, 13.6095)), 300.0),
+        Crossing("Gleinalm Tunnel (A9)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.3235, 15.0302)), 250.0),
+        Crossing("Bosruck Tunnel (A9)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.5772, 14.3181)), 250.0),
+        Crossing("Karawanken Tunnel (A11)", AUSTRIA_SECTION_TOLL, listOf(LatLng(46.5271, 14.0305)), 250.0),
+        Crossing("Arlberg Road Tunnel (S16)", AUSTRIA_SECTION_TOLL, listOf(LatLng(47.1415, 10.3155)), 250.0),
     )
 
     /** New York's congestion pricing: Manhattan below 60th Street, drawn a little inside the riverside highways (which are free). */

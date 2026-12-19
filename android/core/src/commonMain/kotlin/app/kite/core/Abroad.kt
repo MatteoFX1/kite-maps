@@ -33,6 +33,13 @@ object Abroad {
     /** Countries whose tolls have no booths: number plate cameras, paid online or with a tag. */
     val plateTollCountries = mapOf("IE" to "Ireland", "NO" to "Norway", "PT" to "Portugal", "US" to "the US")
 
+    /**
+     * Country name to code for the vignettes that cover only motorways and expressways, so a route kept
+     * off them (Avoid tolls) doesn't need one. Not Bulgaria, Romania or Moldova, where main roads need it too.
+     */
+    fun vignetteCodes(): Map<String, String> =
+        vignettes.filter { it.code in setOf("AT", "CH", "CZ", "SK", "HU", "SI") }.associate { it.country to it.code }
+
     /** Vignette notes for a route, in the order it reaches each country. */
     fun vignettes(countries: List<String>): List<RoadCharge> = countries.mapNotNull { c ->
         vignettes.firstOrNull { it.code == c }?.let { RoadCharge(it.country, it.note, zone = false, price = it.price, vignette = true) }

@@ -564,10 +564,27 @@ fun RouteCharges(route: Route) {
     var unchecked by remember(route.id, clean) { mutableStateOf(false) }
     LaunchedEffect(route.id, clean) {
         val countries = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
-        val home = withContext(Dispatchers.Default) {
+        var home = withContext(Dispatchers.Default) {
             RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
         }
         if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
+        // With Avoid tolls on, the route may keep off a country's motorways altogether (Munich to Venice
+        // over the Brenner pass road): then that country's vignette isn't needed. Kept if the map doesn't answer.
+        if (AppSettings.avoidTolls && RouteChargesDemo.charges.isEmpty()) {
+            val codeOf = Abroad.vignetteCodes()
+            val notNeeded = home.filter { it.vignette }.filter { v ->
+                val code = codeOf[v.name] ?: return@filter false
+                val parts = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, setOf(code)) }
+                var uses: Boolean? = false
+                for (part in parts.take(6)) {
+                    val u = withContext(Dispatchers.IO) { Valhalla.usesMotorwayOrToll(part) }
+                    if (u != false) { uses = u; break }
+                }
+                klog("KiteTrace", "vignette ${v.name} with Avoid tolls on: motorways ${uses ?: "no answer"}")
+                uses == false
+            }.map { it.name }
+            if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }
+        }
         // Zones abroad come from the road map: asked once for this route, added when they arrive.
         // The map servers are often busy: no answer is asked again twice, a little later.
         var abroad: List<RoadCharge>? = null
@@ -597,7 +614,7 @@ fun RouteCharges(route: Route) {
     Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(when { c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
+            Icon(when { c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette && c.note != AUSTRIA_SECTION_TOLL -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
                 tint = if (c.zone) Color(0xFF15803D) else Color(0xFFE37400), modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
@@ -666,6 +683,7 @@ fun RouteTolls(route: Route) {
             return@LaunchedEffect
         }
         tolls = withContext(Dispatchers.IO) { Valhalla.tolls(route.polyline) }
+        klog("KiteTrace", "tolls with Avoid tolls on: ${tolls ?: "no answer"} (${route.polyline.size} points, ${(route.distanceMeters / 1000).toInt()} km)")
     }
     val t = tolls
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

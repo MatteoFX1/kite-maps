@@ -511,6 +511,29 @@ object Valhalla {
         return names
     }
 
+    /**
+     * Whether [line] drives a motorway or a toll road anywhere (at least 200 m of it), the roads a
+     * motorway vignette is for. Null when the server didn't answer.
+     */
+    suspend fun usesMotorwayOrToll(line: List<LatLng>): Boolean? {
+        if (line.size < 2) return false
+        val cum = Geo.cumulative(line)
+        val total = cum.last()
+        var start = 0.0
+        while (start < total) {
+            val end = min(total, start + 25_000)
+            val data = fetch(thin(Geo.slice(line, start, end, cum)), listOf("edge.toll", "edge.road_class", "edge.length")) ?: return null
+            if (motorwayOrTollMeters(data) >= 200) return true
+            start = end
+        }
+        return false
+    }
+
+    fun motorwayOrTollMeters(data: ByteArray): Double =
+        (Json.obj(data)?.get("edges").asMaps() ?: emptyList())
+            .filter { it["toll"] == true || it["road_class"] == "motorway" }
+            .sumOf { (it["length"].num() ?: 0.0) * 1000 }
+
     /** Each run of toll roads in a matcher answer, by its first name (or "A toll road"). */
     fun parseTolls(data: ByteArray): List<String> {
         val edges = Json.obj(data)?.get("edges").asMaps() ?: return emptyList()
