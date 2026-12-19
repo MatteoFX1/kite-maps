@@ -33,7 +33,9 @@ class MainActivity : ComponentActivity() {
         GpsHardware.asker = { list -> permissions.launch(list) }
         Dictation.launcher = { i -> speech.launch(i) }
         Phone.fileLauncher = { filePick.launch(arrayOf("*/*")) }
-        handle(intent)
+        // Only the first time: when the activity is made again (the phone's language changed while Kite was
+        // away), the same intent would open the shared link, start the Home shortcut's drive or the demo again.
+        if (savedInstanceState == null) handle(intent)
         setContent {
             KiteTheme {
                 // The clock and icons at the top follow Kite's own theme, not the phone's, so they stay readable.
