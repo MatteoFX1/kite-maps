@@ -407,11 +407,17 @@ object OfflineMaps {
         val today = (nowMillis() / 86_400_000L).toInt()
         if (spare < 300L * 1024 * 1024) return
         if (!force && today - AppSettings.offlineTidied < 7) return
-        AppSettings.offlineTidied = today
-        klog("KiteTrace", "offline: giving back ${OfflineMath.size(spare)} (store ${OfflineMath.size(file)}, downloads ${OfflineMath.size(kept)})")
-        withContext(Dispatchers.Default) { runCatching { st.clearAmbientCache() } }
-        klog("KiteTrace", "offline: store now ${fileBytes(storePath)?.let { OfflineMath.size(it) }}")
+        if (tidying) return
+        tidying = true
+        try {
+            klog("KiteTrace", "offline: giving back ${OfflineMath.size(spare)} (store ${OfflineMath.size(file)}, downloads ${OfflineMath.size(kept)})")
+            val ok = withContext(Dispatchers.Default) { runCatching { st.clearAmbientCache() }.isSuccess }
+            // Marked done only once it has finished: Kite closed part way (it can take minutes) tries again next launch.
+            if (ok) AppSettings.offlineTidied = today
+            klog("KiteTrace", "offline: store now ${fileBytes(storePath)?.let { OfflineMath.size(it) }}")
+        } finally { tidying = false }
     }
+    private var tidying = false
 
     /** One area per download: a single box as it is, the pieces of a big one as their whole (named by the group). */
     private fun wholes(list: List<Row>): List<OfflineArea> = list.groupBy { it.area.group ?: it.area.id }.map { (key, part) ->
