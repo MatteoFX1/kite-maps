@@ -16,6 +16,10 @@ internal actual fun leaveOutOfBackup(path: String) {
 }
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+internal actual fun fileBytes(path: String): Long? =
+    (platform.Foundation.NSFileManager.defaultManager.attributesOfItemAtPath(path, null)?.get(platform.Foundation.NSFileSize) as? platform.Foundation.NSNumber)?.longLongValue
+
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 internal actual fun freeBytes(): Long? {
     val key = platform.Foundation.NSURLVolumeAvailableCapacityForImportantUsageKey
     val values = platform.Foundation.NSURL.fileURLWithPath(filesDir()).resourceValuesForKeys(listOf(key), null)

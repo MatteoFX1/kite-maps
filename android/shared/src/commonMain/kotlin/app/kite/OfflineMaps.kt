@@ -39,6 +39,9 @@ internal expect fun leaveOutOfBackup(path: String)
 /** Room left on the phone for Kite's files, in bytes, or null when the phone won't say. */
 internal expect fun freeBytes(): Long?
 
+/** The size of the file at [path] in bytes, or null when there's none. */
+internal expect fun fileBytes(path: String): Long?
+
 /**
  * Tells the phone a download is going (or has stopped), so it keeps running with the screen
  * locked or another app open: a progress line on Android, iOS's own progress on iPhone.
@@ -59,7 +62,23 @@ object OfflineMaps {
 
     class Row(val area: OfflineArea, internal val pack: OfflinePack, val state: State, val percent: Int, val bytes: Long,
         /** The phone has said how much of it is on the phone (false until it has). */
-        internal val known: Boolean = true)
+        internal val known: Boolean = true,
+        /** How many files it needs, so a big piece counts for more than a sliver of coast in the overall percent. */
+        val need: Long = 0)
+
+    /**
+     * Rows as the person sees them: while an area is being updated its old copy stays (so the map keeps
+     * working offline) until the new one is done, and only the newest copy of each area is shown.
+     */
+    fun newest(list: List<Row>): List<Row> = list.groupBy { it.area.id }.map { (_, copies) -> copies.maxBy { it.area.madeAt } }
+
+    /** The overall percent of [list], each piece weighted by its size. */
+    fun percentOf(list: List<Row>): Int {
+        if (list.isEmpty()) return 100
+        if (list.all { it.state == State.DONE }) return 100
+        val weight = list.sumOf { it.need.coerceAtLeast(1) }
+        return (list.sumOf { it.percent * it.need.coerceAtLeast(1) } / weight).toInt().coerceIn(0, 99)
+    }
 
     /** The downloads, oldest first. */
     var rows by mutableStateOf<List<Row>>(emptyList()); private set
@@ -102,7 +121,9 @@ object OfflineMaps {
                         live.keys.retainAll(s.packs)
                         publish()
                         // On Kite's own scope, so a change to the list part way doesn't cut it short again.
-                        this@OfflineMaps.scope?.launch { runCatching { finishCutShort(st) } }
+                        this@OfflineMaps.scope?.launch { runCatching { settle(st) }; runCatching { finishCutShort(st) } }
+                        // Once per launch, after the map is up: give back space left over in the map's store.
+                        if (!tidyChecked) { tidyChecked = true; this@OfflineMaps.scope?.launch { delay(20_000); runCatching { tidy(st, force = false) } } }
                         for (pack in s.packs) launch {
                             combine(pack.metadata, pack.downloadProgress) { m, p -> m to p }.collect { (meta, progress) ->
                                 val area = OfflineArea.decode(meta) ?: return@collect
@@ -115,14 +136,15 @@ object OfflineMaps {
                                 // of it once more, which held up the map and showed a download at launch.
                                 if (row.state == State.PAUSED && row.known && pack !in resumed) { resumed.add(pack); runCatching { st.resume(pack) } }
                                 // Not told yet how far it got: give the phone a moment to say before deciding.
-                                if (row.state == State.PAUSED && !row.known && pack !in resumed) launch {
+                                // On Kite's own scope: a change to the list restarts this watch, which mustn't cancel the timers.
+                                if (row.state == State.PAUSED && !row.known && pack !in resumed) this@OfflineMaps.scope?.launch {
                                     delay(8_000)
                                     val now = live[pack]
                                     if (now != null && now.state == State.PAUSED && pack !in resumed) { resumed.add(pack); runCatching { st.resume(pack) }; publish() }
                                 }
                                 // A dropped connection stops a download: try again by itself a minute later.
-                                if (row.state == State.ERROR && was != State.ERROR) launch { delay(60_000); if (live[pack]?.state == State.ERROR) { resumed.add(pack); runCatching { st.resume(pack) } } }
-                                if (row.state == State.DONE && was != null && was != State.DONE) keepStyle()
+                                if (row.state == State.ERROR && was != State.ERROR) this@OfflineMaps.scope?.launch { delay(60_000); if (live[pack]?.state == State.ERROR) { resumed.add(pack); runCatching { st.resume(pack) } } }
+                                if (row.state == State.DONE && was != null && was != State.DONE) { keepStyle(); this@OfflineMaps.scope?.launch { runCatching { settle(st) } } }
                             }
                         }
                     }
@@ -142,8 +164,8 @@ object OfflineMaps {
         val active = going.isNotEmpty()
         val names = going.map { it.area.group ?: it.area.id }.distinct()
         // The pieces of the downloads still going, done ones included, so the bar doesn't jump back.
-        val all = rows.filter { (it.area.group ?: it.area.id) in names }
-        val percent = if (all.isEmpty()) 100 else all.sumOf { it.percent } / all.size
+        val all = newest(rows.filter { (it.area.group ?: it.area.id) in names })
+        val percent = percentOf(all)
         going.firstOrNull()?.area?.name?.let { shownName = it }
         val detail = if (active) "$shownName · $percent%" else shownName
         if (active != shownActive || percent != shownPercent) {
@@ -168,9 +190,9 @@ object OfflineMaps {
             }
             // The count of what's needed grows as the download finds out, so it never shows 100% before it's done.
             Row(area, pack, state, if (state == State.DONE) 100 else percent.coerceAtMost(99), p.completedResourceBytes,
-                known = p.requiredResourceCount > 0 || p.completedResourceCount > 0)
+                known = p.requiredResourceCount > 0 || p.completedResourceCount > 0, need = p.requiredResourceCount)
         }
-        is DownloadProgress.Error, is DownloadProgress.TileLimitExceeded -> Row(area, pack, State.ERROR, live[pack]?.percent ?: 0, live[pack]?.bytes ?: 0)
+        is DownloadProgress.Error, is DownloadProgress.TileLimitExceeded -> Row(area, pack, State.ERROR, live[pack]?.percent ?: 0, live[pack]?.bytes ?: 0, need = live[pack]?.need ?: 0)
         else -> Row(area, pack, State.WAITING, 0, 0)
     }
 
@@ -211,6 +233,12 @@ object OfflineMaps {
     private suspend fun start(whole: OfflineArea, make: (String) -> List<OfflineArea>): String? {
         val st = storage ?: return "Offline maps couldn't start on this phone."
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
+        // Older downloads in an earlier issue are fetched again alongside (the whole map stays on one issue),
+        // and their old copy stays until the new one is done: there must be room for both.
+        val old = toRenew(issue)
+        if (old.isNotEmpty()) roomProblem(OfflineMath.bytes(whole.south, whole.west, whole.north, whole.east) + old.sumOf { it.bytes })?.let {
+            return "Your other offline maps need updating at the same time. " + it
+        }
         val areas = make(issue)
         val key = areas.firstOrNull()?.group
         if (key != null) making.add(key)
@@ -219,8 +247,6 @@ object OfflineMaps {
             val packs = areas.map { st.create(definition(it), it.encode()) }
             resumed.addAll(packs)
             for (pack in packs) runCatching { st.resume(pack) }
-            // Older downloads holding an earlier issue come along, so the whole map stays on one.
-            val old = rows.filter { it.area.tiles != issue }
             for (row in old) renew(st, row, issue)
             for (w in wholes(old)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
@@ -230,7 +256,9 @@ object OfflineMaps {
         } finally {
             if (key != null) making.remove(key)
         }
-        AppSettings.offlineIssue = issue
+        // The map keeps asking for the issue already on the phone until every older copy has been
+        // replaced ([settle]); a first download sets it straight away.
+        if (AppSettings.offlineIssue.isEmpty() || rows.none { it.area.tiles != issue }) AppSettings.offlineIssue = issue
         needsUpdate = false
         keepStyle()
         scope?.launch { fetchCameras(whole) }
@@ -246,10 +274,12 @@ object OfflineMaps {
         val packs = (st.state.value as? OfflineStorageState.Ready)?.packs ?: return
         val areas = packs.mapNotNull { runCatching { OfflineArea.decode(it.metadata.value) }.getOrNull() }
         for ((g, list) in areas.filter { it.group != null }.groupBy { it.group!! }) {
-            if (g in making || g in healed) continue
+            // One being removed is never filled back in (that brought a removed map back).
+            if (g in making || g in healed || g in AppSettings.offlineRemoving) continue
             healed.add(g)
             val first = list.firstOrNull { it.parts > 0 && it.whole != null } ?: continue
-            if (list.size >= first.parts) continue
+            // Counted by piece: an update under way holds two copies of some.
+            if (list.map { it.id }.distinct().size >= first.parts) continue
             val w = first.whole!!
             val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3])
             if (boxes.size != first.parts) continue
@@ -264,12 +294,74 @@ object OfflineMaps {
         }
     }
 
+    /**
+     * A new copy of [row] in [issue]. The old copy stays until the new one is done ([settle]): deleting
+     * it first left no map offline for the hours a big update takes, or for good if it failed.
+     */
     private suspend fun renew(st: OfflineStorage, row: Row, issue: String) {
         val a = row.area.copy(tiles = issue, madeAt = nowMillis())
         val pack = st.create(definition(a), a.encode())
         resumed.add(pack)
         st.resume(pack)
-        st.delete(row.pack)
+    }
+
+    /** The newest copy of each area that isn't in [issue] yet (and isn't already being fetched in it). */
+    private fun toRenew(issue: String): List<Row> = newest(rows).filter { it.area.tiles != issue }
+
+    private val settling = Mutex()
+
+    /**
+     * Tidies the list after a change: finishes a removal cut short, lets a finished update replace the
+     * old copy of its area, and once only one issue is left, the map asks for that one.
+     */
+    private suspend fun settle(st: OfflineStorage) = settling.withLock {
+        val packs = (st.state.value as? OfflineStorageState.Ready)?.packs ?: return@withLock
+        val areas = packs.mapNotNull { p -> runCatching { OfflineArea.decode(p.metadata.value) }.getOrNull()?.let { p to it } }
+        val removing = AppSettings.offlineRemoving
+        if (removing.isNotEmpty()) {
+            val left = areas.filter { it.second.group in removing }
+            for ((p, _) in left) runCatching { st.delete(p) }
+            AppSettings.offlineRemoving = emptyList()
+            if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); runCatching { tidy(st, force = true) }; return@withLock }
+        }
+        var replaced = 0
+        for ((_, copies) in areas.groupBy { it.second.id }) {
+            if (copies.size < 2) continue
+            val newest = copies.maxBy { it.second.madeAt }
+            if (live[newest.first]?.state != State.DONE) continue
+            for (c in copies) if (c !== newest) { runCatching { st.delete(c.first) }; replaced++ }
+        }
+        if (replaced > 0) klog("KiteTrace", "offline: $replaced old copies replaced by their update")
+        val kept = areas.filter { (p, a) -> areas.none { it.second.id == a.id && it.second.madeAt > a.madeAt } || live[p]?.state != State.DONE }
+        val issues = areas.groupBy { it.second.id }.map { (_, c) -> c.maxBy { it.second.madeAt }.second.tiles }.distinct()
+        // Every area's newest copy is in one issue and done: from now on the map asks for that one.
+        val allDone = areas.groupBy { it.second.id }.all { (_, c) -> live[c.maxBy { it.second.madeAt }.first]?.state == State.DONE }
+        val only = issues.singleOrNull()
+        if (kept.isNotEmpty() && allDone && only != null && only != AppSettings.offlineIssue) {
+            AppSettings.offlineIssue = only
+            needsUpdate = false
+            keepStyle()
+        }
+    }
+
+    private var tidyChecked = false
+
+    /**
+     * Gives back the room the map's store keeps after downloads are removed or updated. MapLibre keeps
+     * a removed area's files as spare cache, and adds all of that up at every launch before the map
+     * draws: 3 GB of it held the logo screen for seconds. [force] after a removal; else at most weekly.
+     */
+    private suspend fun tidy(st: OfflineStorage, force: Boolean) {
+        val file = fileBytes(storePath) ?: return
+        val kept = newest(rows).sumOf { it.bytes }
+        val spare = file - kept
+        val today = (nowMillis() / 86_400_000L).toInt()
+        if (spare < 300L * 1024 * 1024) return
+        if (!force && today - AppSettings.offlineTidied < 7) return
+        AppSettings.offlineTidied = today
+        klog("KiteTrace", "offline: giving back ${OfflineMath.size(spare)} (store ${OfflineMath.size(file)}, downloads ${OfflineMath.size(kept)})")
+        withContext(Dispatchers.Default) { runCatching { st.clearAmbientCache() } }
+        klog("KiteTrace", "offline: store now ${fileBytes(storePath)?.let { OfflineMath.size(it) }}")
     }
 
     /** One area per download: a single box as it is, the pieces of a big one as their whole (named by the group). */
@@ -283,8 +375,11 @@ object OfflineMaps {
     suspend fun updateAll(): String? {
         val st = storage ?: return "Offline maps couldn't start on this phone."
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
+        val all = toRenew(issue)
+        if (all.isEmpty()) { needsUpdate = false; return null }
+        // The old copies stay until the new ones are done, so both must fit.
+        roomProblem(all.sumOf { it.bytes })?.let { return it }
         try {
-            val all = rows
             for (row in all) renew(st, row, issue)
             for (w in wholes(all)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
@@ -292,7 +387,6 @@ object OfflineMaps {
         } catch (e: Exception) {
             return "The update couldn't start. Try again in a moment."
         }
-        AppSettings.offlineIssue = issue
         needsUpdate = false
         return null
     }
@@ -300,6 +394,8 @@ object OfflineMaps {
     fun retry(row: Row) { resumed.add(row.pack); runCatching { storage?.resume(row.pack) } }
 
     suspend fun remove(row: Row) {
+        // Every copy of the area: an update under way holds a second one.
+        for (r in rows.filter { it.area.id == row.area.id && it.pack != row.pack }) { runCatching { storage?.delete(r.pack) }; live.remove(r.pack) }
         runCatching { storage?.delete(row.pack) }
         Disk.delete(cameraFile(row.area.id))
         AppSettings.offlineAreas = AppSettings.offlineAreas - row.area.id
@@ -311,9 +407,15 @@ object OfflineMaps {
 
     /** Removes a download, every piece of it if it was fetched in parts. */
     suspend fun remove(rows: List<Row>) {
-        healed.addAll(rows.mapNotNull { it.area.group })
-        rows.mapNotNull { it.area.group }.distinct().forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
+        val groups = rows.mapNotNull { it.area.group }.distinct()
+        healed.addAll(groups)
+        // Kept until every piece is gone, so a removal cut short (Kite closed part way) is finished next time.
+        AppSettings.offlineRemoving = (AppSettings.offlineRemoving + groups).distinct()
+        groups.forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
         for (r in rows) remove(r)
+        AppSettings.offlineRemoving = AppSettings.offlineRemoving - groups.toSet()
+        // The room it took is given back now, not left as spare cache the map adds up at every launch.
+        storage?.let { st -> scope?.launch { runCatching { tidy(st, force = true) } } }
     }
 
     /** A copy of the base style in the lasting folder: with no signal, the map is built from it. */
@@ -333,7 +435,9 @@ object OfflineMaps {
         if (OfflineMath.ageDays(issue, nowMillis())?.let { it > 45 } == true) needsUpdate = true
         // Whether the server still has the issue is checked alongside, not waited for (waiting kept
         // the map black at launch). What it finds counts from the next time the map is built.
-        if (AppSettings.offlineIssueGone == issue) { needsUpdate = true; return base }
+        // With no signal the downloads are all there is: always ask for their issue then, even once the
+        // server has dropped it (the map was blank offline a few weeks after downloading).
+        if (AppSettings.offlineIssueGone == issue) { needsUpdate = true; if (online) return base }
         if (online) scope?.launch {
             val code = withContext(Dispatchers.Default) { deadline(6.0) { Http.getOrNull(OfflineMath.probeUrl(issue), client = Http.client(6))?.code } }
             if (code != null && code in 400..499 && AppSettings.offlineIssue == issue) { AppSettings.offlineIssueGone = issue; needsUpdate = true }

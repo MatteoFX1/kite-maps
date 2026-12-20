@@ -114,14 +114,17 @@ fun OfflineSettings(model: AppModel) {
 
 /** What the list shows: one download, with every piece of a big one as one line. */
 class OfflineEntry(val name: String, val rows: List<OfflineMaps.Row>) {
+    /** The newest copy of each piece (an update holds the old one until it's done); [rows] keeps both, for removing. */
+    private val shown = OfflineMaps.newest(rows)
     val state: OfflineMaps.State = when {
-        rows.all { it.state == OfflineMaps.State.DONE } -> OfflineMaps.State.DONE
-        rows.any { it.state == OfflineMaps.State.ERROR } -> OfflineMaps.State.ERROR
-        rows.any { it.state == OfflineMaps.State.DOWNLOADING || it.state == OfflineMaps.State.DONE } -> OfflineMaps.State.DOWNLOADING
+        shown.all { it.state == OfflineMaps.State.DONE } -> OfflineMaps.State.DONE
+        shown.any { it.state == OfflineMaps.State.ERROR } -> OfflineMaps.State.ERROR
+        shown.any { it.state == OfflineMaps.State.DOWNLOADING || it.state == OfflineMaps.State.DONE } -> OfflineMaps.State.DOWNLOADING
         else -> OfflineMaps.State.WAITING
     }
-    val percent: Int = if (state == OfflineMaps.State.DONE) 100 else (rows.sumOf { it.percent } / rows.size.coerceAtLeast(1)).coerceAtMost(99)
-    val bytes: Long = rows.sumOf { it.bytes }
+    /** Weighted by each piece's size: the small sea-edge pieces of the UK made the bar jump ahead. */
+    val percent: Int = if (state == OfflineMaps.State.DONE) 100 else OfflineMaps.percentOf(shown)
+    val bytes: Long = shown.sumOf { it.bytes }
 
     companion object {
         /** Single downloads stay as they are; pieces of one bigger download become one line, where its first piece sits. */

@@ -146,8 +146,10 @@ class KiteMap(private val model: AppModel) {
             // The copy saved last time (or the one kept with the offline maps) is used straight
             // away, so the map never waits on the internet to start; a fresh copy is fetched
             // alongside for next time.
+            // With no signal, the copy kept with the downloads comes first: it names the same lettering and
+            // signs they hold, where a newer saved copy may point at ones that were never downloaded.
             var base: Map<String, Any?>? = withContext(Dispatchers.Default) {
-                (Disk.read(cache) ?: OfflineMaps.keptStyle())?.let { Json.obj(it) }
+                (if (Connectivity.online) Disk.read(cache) ?: OfflineMaps.keptStyle() else OfflineMaps.keptStyle() ?: Disk.read(cache))?.let { Json.obj(it) }
             }
             if (base != null) {
                 scope.launch(Dispatchers.Default) {

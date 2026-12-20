@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -178,6 +178,14 @@ object AppSettings {
     var offlineIssue: String by Pref("offlineIssue", { it.getString("offlineIssue") ?: "" }, { e, v -> e.putString("offlineIssue", v) })
     /** An issue of the map's tiles the server was found to have dropped (the map then uses the newest). */
     var offlineIssueGone: String by Pref("offlineIssueGone", { it.getString("offlineIssueGone") ?: "" }, { e, v -> e.putString("offlineIssueGone", v) })
+    /**
+     * Big downloads being removed (0.9.1): kept so a removal cut short by closing Kite is finished next
+     * time, instead of the missing pieces being fetched again.
+     */
+    var offlineRemoving: List<String> by Pref("offlineRemoving", { p -> p.getString("offlineRemoving")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineRemoving", Json.write(v)) })
+    /** When the map's store last had its leftover space given back (0.9.1), so it's done at most weekly. */
+    var offlineTidied by int("offlineTidiedDay", 0)
     var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")

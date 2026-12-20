@@ -12,4 +12,6 @@ internal actual fun keepMapStore(options: MapRuntimeOptions.Builder, path: Strin
 /** Android leaves the map store out through the app's backup rules (res/xml/backup_rules.xml). */
 internal actual fun leaveOutOfBackup(path: String) {}
 
+internal actual fun fileBytes(path: String): Long? = runCatching { java.io.File(path).takeIf { it.exists() }?.length() }.getOrNull()
+
 internal actual fun freeBytes(): Long? = runCatching { android.os.StatFs(filesDir()).availableBytes }.getOrNull()
