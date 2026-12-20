@@ -43,6 +43,44 @@ internal expect fun freeBytes(): Long?
 internal expect fun fileBytes(path: String): Long?
 
 /**
+ * Runs [sql] (statements split by ';') on the SQLite file at [path], before the map engine has opened
+ * it. False when it couldn't. [check] is a query: when it returns a row, nothing is run.
+ */
+internal expect fun runOnStore(path: String, check: String, sql: List<String>): Boolean
+
+/**
+ * The map engine adds up its spare cache at every launch, with a sum over every row of the store
+ * (MapLibre's initAmbientCacheSize). With the whole UK downloaded that read about 2 GB before the map
+ * could draw: about 5 s with the phone's cache cold. An index holding each row's size answers the same
+ * sum from a few MB (1.1 s measured, 2026-12-20). The expressions are MapLibre's own, word for word,
+ * so SQLite can use the index for its query. Made once, and only for a big store: it makes saving
+ * tiles a little slower (about 5 s more over a whole-UK download).
+ */
+object MapStoreIndex {
+    private const val TILE_SIZE = "IFNULL(LENGTH(data), 0) + IFNULL(LENGTH(id), 0) + IFNULL(LENGTH(url_template), 0) + IFNULL(LENGTH(pixel_ratio), 0) + " +
+        "IFNULL(LENGTH(x), 0) + IFNULL(LENGTH(y), 0) + IFNULL(LENGTH(z), 0) + IFNULL(LENGTH(expires), 0) + IFNULL(LENGTH(modified), 0) + " +
+        "IFNULL(LENGTH(etag), 0) + IFNULL(LENGTH(compressed), 0) + IFNULL(LENGTH(accessed), 0) + IFNULL(LENGTH(must_revalidate), 0)"
+    private const val RESOURCE_SIZE = "IFNULL(LENGTH(data), 0) + IFNULL(LENGTH(id), 0) + IFNULL(LENGTH(url), 0) + IFNULL(LENGTH(kind), 0) + " +
+        "IFNULL(LENGTH(expires), 0) + IFNULL(LENGTH(modified), 0) + IFNULL(LENGTH(etag), 0) + IFNULL(LENGTH(compressed), 0) + " +
+        "IFNULL(LENGTH(accessed), 0) + IFNULL(LENGTH(must_revalidate), 0)"
+
+    /** Before the map engine starts. Quick when there's nothing to do (a small store, or the index is there). */
+    fun prepare(path: String) {
+        val size = fileBytes(path) ?: return
+        if (size < 300L * 1024 * 1024) return
+        val ok = runCatching {
+            runOnStore(path, "SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = 'kite_tiles_size'",
+                listOf(
+                    // Only on MapLibre's own layout: a store from some other version is left alone.
+                    "CREATE INDEX IF NOT EXISTS kite_tiles_size ON tiles(($TILE_SIZE))",
+                    "CREATE INDEX IF NOT EXISTS kite_resources_size ON resources(($RESOURCE_SIZE))",
+                ))
+        }.getOrDefault(false)
+        klog("KiteTrace", "offline: store index ${if (ok) "ready" else "not made"} (store ${OfflineMath.size(size)})")
+    }
+}
+
+/**
  * Tells the phone a download is going (or has stopped), so it keeps running with the screen
  * locked or another app open: a progress line on Android, iOS's own progress on iPhone.
  */
@@ -64,13 +102,21 @@ object OfflineMaps {
         /** The phone has said how much of it is on the phone (false until it has). */
         internal val known: Boolean = true,
         /** How many files it needs, so a big piece counts for more than a sliver of coast in the overall percent. */
-        val need: Long = 0)
+        val need: Long = 0,
+        /** Of [bytes], the map tiles alone. The rest (lettering, signs) is kept once however many pieces share it. */
+        val tileBytes: Long = bytes)
 
     /**
      * Rows as the person sees them: while an area is being updated its old copy stays (so the map keeps
      * working offline) until the new one is done, and only the newest copy of each area is shown.
      */
     fun newest(list: List<Row>): List<Row> = list.groupBy { it.area.id }.map { (_, copies) -> copies.maxBy { it.area.madeAt } }
+
+    /**
+     * What [list] really takes on the phone: every piece's tiles, plus the lettering and signs once.
+     * Adding up each piece's own total counted those once per piece (the UK showed 4.9 GB for 2 GB).
+     */
+    fun bytesOf(list: List<Row>): Long = list.sumOf { it.tileBytes } + (list.maxOfOrNull { it.bytes - it.tileBytes } ?: 0L).coerceAtLeast(0)
 
     /** The overall percent of [list], each piece weighted by its size. */
     fun percentOf(list: List<Row>): Int {
@@ -190,9 +236,10 @@ object OfflineMaps {
             }
             // The count of what's needed grows as the download finds out, so it never shows 100% before it's done.
             Row(area, pack, state, if (state == State.DONE) 100 else percent.coerceAtMost(99), p.completedResourceBytes,
-                known = p.requiredResourceCount > 0 || p.completedResourceCount > 0, need = p.requiredResourceCount)
+                known = p.requiredResourceCount > 0 || p.completedResourceCount > 0, need = p.requiredResourceCount,
+                tileBytes = p.completedTileBytes.coerceIn(0, p.completedResourceBytes))
         }
-        is DownloadProgress.Error, is DownloadProgress.TileLimitExceeded -> Row(area, pack, State.ERROR, live[pack]?.percent ?: 0, live[pack]?.bytes ?: 0, need = live[pack]?.need ?: 0)
+        is DownloadProgress.Error, is DownloadProgress.TileLimitExceeded -> Row(area, pack, State.ERROR, live[pack]?.percent ?: 0, live[pack]?.bytes ?: 0, need = live[pack]?.need ?: 0, tileBytes = live[pack]?.tileBytes ?: 0)
         else -> Row(area, pack, State.WAITING, 0, 0)
     }
 
@@ -236,7 +283,7 @@ object OfflineMaps {
         // Older downloads in an earlier issue are fetched again alongside (the whole map stays on one issue),
         // and their old copy stays until the new one is done: there must be room for both.
         val old = toRenew(issue)
-        if (old.isNotEmpty()) roomProblem(OfflineMath.bytes(whole.south, whole.west, whole.north, whole.east) + old.sumOf { it.bytes })?.let {
+        if (old.isNotEmpty()) roomProblem(OfflineMath.bytes(whole.south, whole.west, whole.north, whole.east) + bytesOf(old))?.let {
             return "Your other offline maps need updating at the same time. " + it
         }
         val areas = make(issue)
@@ -324,23 +371,25 @@ object OfflineMaps {
             AppSettings.offlineRemoving = emptyList()
             if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); runCatching { tidy(st, force = true) }; return@withLock }
         }
+        if (areas.isEmpty()) return@withLock
+        val byArea = areas.groupBy { it.second.id }
+        val newest = byArea.mapValues { (_, c) -> c.maxBy { it.second.madeAt } }
+        // The map keeps asking for the old issue until EVERY area's new copy is done, so no old copy goes
+        // before then: deleting each as its own update finished left streets missing offline mid-update.
+        val allDone = newest.values.all { live[it.first]?.state == State.DONE }
+        val only = newest.values.map { it.second.tiles }.distinct().singleOrNull()
+        if (!allDone || only == null) return@withLock
         var replaced = 0
-        for ((_, copies) in areas.groupBy { it.second.id }) {
-            if (copies.size < 2) continue
-            val newest = copies.maxBy { it.second.madeAt }
-            if (live[newest.first]?.state != State.DONE) continue
-            for (c in copies) if (c !== newest) { runCatching { st.delete(c.first) }; replaced++ }
-        }
-        if (replaced > 0) klog("KiteTrace", "offline: $replaced old copies replaced by their update")
-        val kept = areas.filter { (p, a) -> areas.none { it.second.id == a.id && it.second.madeAt > a.madeAt } || live[p]?.state != State.DONE }
-        val issues = areas.groupBy { it.second.id }.map { (_, c) -> c.maxBy { it.second.madeAt }.second.tiles }.distinct()
-        // Every area's newest copy is in one issue and done: from now on the map asks for that one.
-        val allDone = areas.groupBy { it.second.id }.all { (_, c) -> live[c.maxBy { it.second.madeAt }.first]?.state == State.DONE }
-        val only = issues.singleOrNull()
-        if (kept.isNotEmpty() && allDone && only != null && only != AppSettings.offlineIssue) {
+        for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
+        if (only != AppSettings.offlineIssue) {
             AppSettings.offlineIssue = only
             needsUpdate = false
             keepStyle()
+        }
+        if (replaced > 0) {
+            klog("KiteTrace", "offline: $replaced old copies replaced by their update")
+            // Their room is given back now, not left as spare cache the map adds up at every launch.
+            runCatching { tidy(st, force = true) }
         }
     }
 
@@ -353,7 +402,7 @@ object OfflineMaps {
      */
     private suspend fun tidy(st: OfflineStorage, force: Boolean) {
         val file = fileBytes(storePath) ?: return
-        val kept = newest(rows).sumOf { it.bytes }
+        val kept = bytesOf(newest(rows))
         val spare = file - kept
         val today = (nowMillis() / 86_400_000L).toInt()
         if (spare < 300L * 1024 * 1024) return
@@ -378,7 +427,7 @@ object OfflineMaps {
         val all = toRenew(issue)
         if (all.isEmpty()) { needsUpdate = false; return null }
         // The old copies stay until the new ones are done, so both must fit.
-        roomProblem(all.sumOf { it.bytes })?.let { return it }
+        roomProblem(bytesOf(all))?.let { return it }
         try {
             for (row in all) renew(st, row, issue)
             for (w in wholes(all)) scope?.launch { fetchCameras(w) }

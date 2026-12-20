@@ -103,7 +103,8 @@ object OfflineMath {
     fun bytes(south: Double, west: Double, north: Double, east: Double): Long {
         val deep = pieces(south, west, north, east).sumOf { b -> (12..maxZoom).sumOf { tilesAt(b[0], b[1], b[2], b[3], it) } }
         val perTile = if (deep <= mostTiles) bytesPerDeepTile
-            else maxOf(9_500.0, bytesPerDeepTile * kotlin.math.sqrt(mostTiles.toDouble() / deep)).toLong()
+            // Floor measured on a whole-UK download (2026-12-20: ~2.05 GB on the phone, 9,500 had said 3.1 GB).
+            else maxOf(6_300.0, bytesPerDeepTile * kotlin.math.sqrt(mostTiles.toDouble() / deep)).toLong()
         return fixedBytes + deep * perTile
     }
 

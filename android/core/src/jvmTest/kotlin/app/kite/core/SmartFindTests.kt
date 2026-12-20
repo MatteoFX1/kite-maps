@@ -60,7 +60,7 @@ class OfflineAreaTests {
         val uk = OfflineMath.pieces(49.8, -8.3, 61.0, 2.0)
         assertTrue(uk.size in 15..80, "${uk.size}")
         assertTrue(uk.all { OfflineMath.tiles(it[0], it[1], it[2], it[3]) <= OfflineMath.pieceTiles })
-        assertTrue(OfflineMath.bytes(49.8, -8.3, 61.0, 2.0) in 2_000_000_000L..4_500_000_000L, "${OfflineMath.bytes(49.8, -8.3, 61.0, 2.0)}")
+        assertTrue(OfflineMath.bytes(49.8, -8.3, 61.0, 2.0) in 1_700_000_000L..2_600_000_000L, "${OfflineMath.bytes(49.8, -8.3, 61.0, 2.0)}")
         // A town is still one piece; most of Europe is still too much.
         assertEquals(1, OfflineMath.pieces(50.85, -1.55, 50.98, -1.25).size)
         assertTrue(OfflineMath.tooBig(36.0, -10.0, 60.0, 25.0))

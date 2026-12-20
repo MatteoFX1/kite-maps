@@ -14,4 +14,18 @@ internal actual fun leaveOutOfBackup(path: String) {}
 
 internal actual fun fileBytes(path: String): Long? = runCatching { java.io.File(path).takeIf { it.exists() }?.length() }.getOrNull()
 
+internal actual fun runOnStore(path: String, check: String, sql: List<String>): Boolean {
+    // NO_LOCALIZED_COLLATORS: Android would otherwise add its own table to MapLibre's file.
+    val db = android.database.sqlite.SQLiteDatabase.openDatabase(path, null,
+        android.database.sqlite.SQLiteDatabase.OPEN_READWRITE or android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+    try {
+        db.rawQuery(check, null).use { if (it.moveToFirst()) return true }
+        // MapLibre's tables must be there (an unexpected file is left alone).
+        db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name IN ('tiles', 'resources')", null).use { if (it.count < 2) return false }
+        db.beginTransaction()
+        try { for (s in sql) db.execSQL(s); db.setTransactionSuccessful() } finally { db.endTransaction() }
+        return true
+    } finally { db.close() }
+}
+
 internal actual fun freeBytes(): Long? = runCatching { android.os.StatFs(filesDir()).availableBytes }.getOrNull()

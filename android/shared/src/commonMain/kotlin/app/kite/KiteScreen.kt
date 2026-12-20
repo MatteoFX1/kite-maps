@@ -69,6 +69,8 @@ object Kite {
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
         OfficialCameras.file = cacheDir() + "/official-cameras.json"
+        // Before the map engine opens its store: the index that keeps a big one quick to start.
+        runCatching { MapStoreIndex.prepare(OfflineMaps.storePath) }
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
         runCatching {
             DefaultMapRuntime.configure {

@@ -1,6 +1,12 @@
 package app.kite
 
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.allocPointerTo
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.value
 import kotlinx.io.files.Path
+import platform.sqlite3.*
 import org.maplibre.compose.map.MapRuntimeOptions
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
@@ -13,6 +19,33 @@ internal actual fun leaveOutOfBackup(path: String) {
     if (!platform.Foundation.NSFileManager.defaultManager.fileExistsAtPath(path)) return
     platform.Foundation.NSURL.fileURLWithPath(path)
         .setResourceValue(platform.Foundation.NSNumber(bool = true), forKey = platform.Foundation.NSURLIsExcludedFromBackupKey, error = null)
+}
+
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+internal actual fun runOnStore(path: String, check: String, sql: List<String>): Boolean = memScoped {
+    val dbp = allocPointerTo<cnames.structs.sqlite3>()
+    if (sqlite3_open_v2(path, dbp.ptr, SQLITE_OPEN_READWRITE, null) != SQLITE_OK) {
+        sqlite3_close(dbp.value); return@memScoped false
+    }
+    val db = dbp.value
+    try {
+        fun hasRow(q: String): Int {
+            val st = allocPointerTo<cnames.structs.sqlite3_stmt>()
+            if (sqlite3_prepare_v2(db, q, -1, st.ptr, null) != SQLITE_OK) return -1
+            var n = 0
+            while (sqlite3_step(st.value) == SQLITE_ROW) n++
+            sqlite3_finalize(st.value)
+            return n
+        }
+        if (hasRow(check) > 0) return@memScoped true
+        // MapLibre's tables must be there (an unexpected file is left alone).
+        if (hasRow("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name IN ('tiles', 'resources')") < 2) return@memScoped false
+        val all = (listOf("BEGIN") + sql + "COMMIT").joinToString(";")
+        if (sqlite3_exec(db, all, null, null, null) != SQLITE_OK) {
+            sqlite3_exec(db, "ROLLBACK", null, null, null); return@memScoped false
+        }
+        true
+    } finally { sqlite3_close(db) }
 }
 
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)

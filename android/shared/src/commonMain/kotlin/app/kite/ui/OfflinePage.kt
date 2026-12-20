@@ -124,7 +124,7 @@ class OfflineEntry(val name: String, val rows: List<OfflineMaps.Row>) {
     }
     /** Weighted by each piece's size: the small sea-edge pieces of the UK made the bar jump ahead. */
     val percent: Int = if (state == OfflineMaps.State.DONE) 100 else OfflineMaps.percentOf(shown)
-    val bytes: Long = shown.sumOf { it.bytes }
+    val bytes: Long = OfflineMaps.bytesOf(shown)
 
     companion object {
         /** Single downloads stay as they are; pieces of one bigger download become one line, where its first piece sits. */
