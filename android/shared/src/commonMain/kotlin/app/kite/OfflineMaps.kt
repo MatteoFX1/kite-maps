@@ -84,11 +84,21 @@ object MapStoreIndex {
     }
 
     /**
-     * The map issues really in the store, when the issue the downloads are labelled with ([prepare]'s
-     * issue) turned out not to be there. Null when all is well. Read once by [OfflineMaps].
+     * Set by [prepare] when the issue the downloads are labelled with isn't what they hold: the label,
+     * and the issues they really hold. Read once by [OfflineMaps] (see [applyHeld]).
      */
-    private var held: List<String>? = null
-    fun takeHeld(): List<String>? = held.also { held = null }
+    private var held: Pair<String, List<String>>? = null
+    fun takeHeld(): Pair<String, List<String>>? = held.also { held = null }
+
+    /**
+     * On the main thread, before the map is shown: points the map at the issue the downloads really
+     * hold, so the streets show with no signal on this very launch (the style is built from it).
+     */
+    fun applyHeld() {
+        val real = held?.second?.maxOrNull() ?: return
+        AppSettings.offlineIssue = real
+        AppSettings.offlineRelabelled = true
+    }
 
     fun holdMap() { ready = false }
     fun releaseMap() { ready = true }
@@ -123,11 +133,15 @@ object MapStoreIndex {
      */
     private fun checkHeld(path: String, issue: String) {
         if (issue.isEmpty() || !OfflineMaps.safeIssue(issue)) return
-        val has = queryStore(path, "SELECT 1 FROM tiles WHERE url_template = '${OfflineMath.tileUrl(issue)}' LIMIT 1") ?: return
-        if (has.isNotEmpty()) return
-        val all = queryStore(path, "SELECT DISTINCT url_template FROM tiles WHERE url_template LIKE '${OfflineMath.planet}/%'") ?: return
-        held = all.mapNotNull { OfflineMaps.issueOfTemplate(it) }.distinct()
-        klog("KiteTrace", "offline: downloads say $issue but the store holds ${held?.joinToString().orEmpty().ifEmpty { "no map tiles" }}")
+        // Only tiles that belong to a download count: looking at the map online keeps a few of any issue as cache.
+        fun inDownloads(template: String) = queryStore(path,
+            "SELECT 1 FROM tiles t JOIN region_tiles r ON r.tile_id = t.id WHERE t.url_template = '$template' LIMIT 1")?.isNotEmpty()
+        val has = inDownloads(OfflineMath.tileUrl(issue)) ?: return
+        if (has) return
+        val templates = queryStore(path, "SELECT DISTINCT url_template FROM tiles WHERE url_template LIKE '${OfflineMath.planet}/%'") ?: return
+        val real = templates.filter { OfflineMaps.issueOfTemplate(it) != null && inDownloads(it) == true }.mapNotNull { OfflineMaps.issueOfTemplate(it) }.distinct()
+        held = issue to real
+        klog("KiteTrace", "offline: downloads say $issue but hold ${real.joinToString().ifEmpty { "no map tiles" }}")
     }
 }
 
@@ -182,7 +196,10 @@ object OfflineMaps {
     /** Set when the phone's map store couldn't be opened. */
     var broken by mutableStateOf(false); private set
     /** The issue the downloads hold has been taken off the server, or is getting old. */
-    var needsUpdate by mutableStateOf(false); private set
+    var needsUpdate: Boolean
+        get() = due || AppSettings.offlineRelabelled
+        private set(v) { due = v; if (!v) AppSettings.offlineRelabelled = false }
+    private var due by mutableStateOf(false)
     /** The "choose an area" frame is over the map. */
     var picking by mutableStateOf(false)
     /** Goes up when the kept cameras change, so the map draws them. */
@@ -466,7 +483,7 @@ object OfflineMaps {
             if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); runCatching { tidy(st, force = true) }; return@withLock }
         }
         if (areas.isEmpty()) return@withLock
-        MapStoreIndex.takeHeld()?.let { held -> if (relabel(areas, held)) return@withLock }
+        MapStoreIndex.takeHeld()?.let { (said, held) -> if (relabel(areas, said, held)) return@withLock }
         if (!redoChecked) { redoChecked = true; if (redoOldWay(st, areas)) return@withLock }
         val byArea = areas.groupBy { it.second.id }
         val newest = byArea.mapValues { (_, c) -> c.maxBy { it.second.madeAt } }
@@ -494,14 +511,14 @@ object OfflineMaps {
      * they're labelled with what the store really holds, the map asks for that, and the page offers
      * an update (which now really fetches the new issue). True when anything changed.
      */
-    private suspend fun relabel(areas: List<Pair<OfflinePack, OfflineArea>>, held: List<String>): Boolean {
-        val said = AppSettings.offlineIssue
+    private suspend fun relabel(areas: List<Pair<OfflinePack, OfflineArea>>, said: String, held: List<String>): Boolean {
         val wrong = areas.filter { (p, a) -> a.tiles == said && !p.definition.styleUrl.startsWith("$STYLE_SCHEME://") }
         if (wrong.isEmpty()) return false
         // Issue names start with their date, so the biggest is the newest.
         val real = held.maxOrNull().orEmpty()
         for ((p, a) in wrong) runCatching { p.setMetadata(a.copy(tiles = real.ifEmpty { null }).encode()) }
         if (real.isNotEmpty()) AppSettings.offlineIssue = real
+        AppSettings.offlineRelabelled = true
         needsUpdate = true
         klog("KiteTrace", "offline: ${wrong.size} pieces said $said but hold ${real.ifEmpty { "nothing" }}: relabelled, update offered")
         return true

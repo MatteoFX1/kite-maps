@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -188,6 +188,8 @@ object AppSettings {
     var offlineTidied by int("offlineTidiedDay", 0)
     /** What the downloads take, in MB, as last seen: lets the next launch tell leftovers from downloads before they're listed. */
     var offlineKeptMb by int("offlineKeptMb", 0)
+    /** Downloads were found holding an older issue than they said (0.9.1 repair): keep offering the update until one is made. */
+    var offlineRelabelled by bool("offlineRelabelled")
     var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")

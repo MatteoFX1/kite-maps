@@ -91,6 +91,7 @@ object Kite {
             model.scope.launch(kotlinx.coroutines.Dispatchers.Default) {
                 runCatching { MapStoreIndex.prepare(OfflineMaps.storePath, labelled) }
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    runCatching { MapStoreIndex.applyHeld() }
                     MapStoreIndex.releaseMap()
                     OfflineMaps.start(model.scope)
                 }
