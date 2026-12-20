@@ -9,7 +9,7 @@ the middle number for big milestones.
   language Kite speaks. Tap one to hear a short sample and use it for directions and warnings.
   "Automatic" (the best-sounding voice, as before) stays the default. Asked for on GitHub (#103).
 - **Faster map start:** removed offline maps no longer leave gigabytes behind that slowed every
-  launch, and with a big area downloaded the streets show in about 2 seconds.
+  launch, and with a big area downloaded the streets show much sooner (about 2 seconds on iPhone).
 - **Offline maps fixes:** "Update my areas" really fetches the new map now (it could fetch the old
   one again under the new date, leaving the map blank with no signal; downloads hit by this are
   put right by themselves and offered an update). Your old copy stays until the update is done,

@@ -220,7 +220,15 @@ object OfflineMaps {
     private val healed = HashSet<String>()
     /** Camera lookups for new downloads go one at a time, so a big download's pieces don't crowd the servers. */
     private val cameraTurn = Mutex()
-    private val storage: OfflineStorage? get() = runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
+    /**
+     * Null until [MapStoreIndex] is done with the store: opening it while the index is being made
+     * (two SQLite users on one file) made the map engine judge it broken and delete it, every
+     * download with it (Android, Mac test 2026-12-20).
+     */
+    private val storage: OfflineStorage? get() =
+        if (!MapStoreIndex.ready) null else runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
+    private fun notReady(): String =
+        if (!MapStoreIndex.ready) "Kite is still getting the map ready. Try again in a moment." else "Offline maps couldn't start on this phone."
 
     /** Starts following the downloads (once per launch). Ones cut short by closing Kite carry on. */
     fun start(scope: CoroutineScope) {
@@ -389,7 +397,7 @@ object OfflineMaps {
 
     /** [whole] is the full box, for its cameras; [make] gives the pieces to fetch for a map issue. */
     private suspend fun start(whole: OfflineArea, make: (String) -> List<OfflineArea>): String? {
-        val st = storage ?: return "Offline maps couldn't start on this phone."
+        val st = storage ?: return notReady()
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         // Older downloads in an earlier issue are fetched again alongside (the whole map stays on one issue),
         // and their old copy stays until the new one is done: there must be room for both.
@@ -587,7 +595,7 @@ object OfflineMaps {
 
     /** Fetches every download again in the newest issue. Null when it began, else what went wrong. */
     suspend fun updateAll(): String? {
-        val st = storage ?: return "Offline maps couldn't start on this phone."
+        val st = storage ?: return notReady()
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         val all = toRenew(issue)
         if (all.isEmpty()) { needsUpdate = false; return null }
