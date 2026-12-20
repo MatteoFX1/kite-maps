@@ -54,6 +54,7 @@ import org.maplibre.compose.overlay.attributions
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
+import kotlinx.coroutines.launch
 
 /** Kite's start-up, the same on both phones; each phone's own shell calls [start] first thing. */
 object Kite {
@@ -69,17 +70,28 @@ object Kite {
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
         OfficialCameras.file = cacheDir() + "/official-cameras.json"
-        // Before the map engine opens its store: the index that keeps a big one quick to start.
-        runCatching { MapStoreIndex.prepare(OfflineMaps.storePath) }
+        val budget = runCatching { OfflineMaps.cacheBudget() }.getOrNull()
+        if (budget != null) { OfflineMaps.budgetRaised(); klog("KiteTrace", "offline: starting with room for leftovers (${budget / 1048576} MB)") }
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
         runCatching {
             DefaultMapRuntime.configure {
                 resourceProvider = HighwayHeat.provider
                 // Offline maps live with the map's own store: kept where the phone won't clear it.
-                runCatching { keepMapStore(this, OfflineMaps.storePath) }
+                runCatching { keepMapStore(this, OfflineMaps.storePath, budget) }
             }
         }
-        OfflineMaps.start(model.scope)
+        // Before the map engine opens a big store: the index that keeps it quick to start, made off the
+        // main thread while the map waits behind its cover (MapStoreIndex.ready).
+        if (runCatching { MapStoreIndex.worthChecking(OfflineMaps.storePath) }.getOrDefault(false)) {
+            MapStoreIndex.holdMap()
+            model.scope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { MapStoreIndex.prepare(OfflineMaps.storePath) }
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    MapStoreIndex.releaseMap()
+                    OfflineMaps.start(model.scope)
+                }
+            }
+        } else OfflineMaps.start(model.scope)
         Connectivity.start()
         LocationService.refreshPermission()
         Voice.warmUp()
@@ -274,6 +286,9 @@ fun KiteMapEffects(model: AppModel, kiteMap: KiteMap) {
 /** The map itself: Kite's style on MapLibre, with taps, long presses and camera moves handed to [kiteMap]. */
 @Composable
 fun KiteMapView(model: AppModel, kiteMap: KiteMap, modifier: Modifier) {
+    // The store's index is still being made (once, for a big offline store): the map engine mustn't
+    // open the store yet, so the map's cover shows until it's done.
+    if (!MapStoreIndex.ready) { Box(modifier) { MapCover(visible = true) }; return }
     val density = LocalDensity.current.density
     remember(density) { MapIcons.density = density; 0 }
     LaunchedEffect(Unit) { kiteMap.buildStyle() }

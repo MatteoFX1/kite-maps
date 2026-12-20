@@ -28,7 +28,7 @@ import org.maplibre.compose.offline.offlineStorage
 import org.maplibre.spatialk.geojson.BoundingBox
 
 /** Keeps the map's own store of tiles in the app's lasting folder, where the phone won't clear it when short of space. */
-internal expect fun keepMapStore(options: MapRuntimeOptions.Builder, path: String)
+internal expect fun keepMapStore(options: MapRuntimeOptions.Builder, path: String, cacheBytes: Long? = null)
 
 /**
  * Leaves the file at [path] out of the phone's own backup: downloaded maps are big and can be
@@ -64,7 +64,20 @@ object MapStoreIndex {
         "IFNULL(LENGTH(expires), 0) + IFNULL(LENGTH(modified), 0) + IFNULL(LENGTH(etag), 0) + IFNULL(LENGTH(compressed), 0) + " +
         "IFNULL(LENGTH(accessed), 0) + IFNULL(LENGTH(must_revalidate), 0)"
 
-    /** Before the map engine starts. Quick when there's nothing to do (a small store, or the index is there). */
+    /**
+     * False while the index is being made (a minute's work at most, once): the map waits behind its
+     * cover meanwhile, as the map engine mustn't open the store until it's done. Made on the main
+     * thread it froze the screen white for 6 s (11 s on Android).
+     */
+    var ready by mutableStateOf(true); private set
+
+    /** Whether [prepare] has anything to look at: a big store. Cheap. */
+    fun worthChecking(path: String) = (fileBytes(path) ?: 0L) >= 300L * 1024 * 1024
+
+    fun holdMap() { ready = false }
+    fun releaseMap() { ready = true }
+
+    /** Before the map engine starts, off the main thread. Quick when the index is already there. */
     fun prepare(path: String) {
         val size = fileBytes(path) ?: return
         if (size < 300L * 1024 * 1024) return
@@ -169,7 +182,7 @@ object OfflineMaps {
                         // On Kite's own scope, so a change to the list part way doesn't cut it short again.
                         this@OfflineMaps.scope?.launch { runCatching { settle(st) }; runCatching { finishCutShort(st) } }
                         // Once per launch, after the map is up: give back space left over in the map's store.
-                        if (!tidyChecked) { tidyChecked = true; this@OfflineMaps.scope?.launch { delay(20_000); runCatching { tidy(st, force = false) } } }
+                        if (!tidyChecked) { tidyChecked = true; this@OfflineMaps.scope?.launch { delay(20_000); runCatching { tidy(st, force = budgetRaised) } } }
                         for (pack in s.packs) launch {
                             combine(pack.metadata, pack.downloadProgress) { m, p -> m to p }.collect { (meta, progress) ->
                                 val area = OfflineArea.decode(meta) ?: return@collect
@@ -202,8 +215,24 @@ object OfflineMaps {
         scope.launch { loadCameras() }
     }
 
+    /**
+     * The spare-cache limit to start the map engine with. While a clean-up is still owed (Kite was
+     * closed during one), the engine's usual 50 MB limit made it clear GBs of leftovers in small steps
+     * before it drew anything: a minute of logo. Starting it with room for them avoids that; [tidy]
+     * clears them in the background and puts the limit back. Null: the engine's own default.
+     */
+    fun cacheBudget(): Long? {
+        val file = fileBytes(storePath) ?: return null
+        val spare = file - AppSettings.offlineKeptMb * 1024L * 1024
+        return if (spare >= 300L * 1024 * 1024) file + 200L * 1024 * 1024 else null
+    }
+    private var budgetRaised = false
+    fun budgetRaised() { budgetRaised = true }
+
     private fun publish() {
         rows = live.values.sortedBy { it.area.madeAt }
+        // Remembered for the next launch's [cacheBudget], before the downloads are listed again.
+        AppSettings.offlineKeptMb = (bytesOf(newest(rows)) / (1024 * 1024)).toInt()
         // Only downloads really under way count: a finished one, or one not yet looked at, mustn't
         // ask the phone to keep Kite running (on iPhone that showed a download's progress at launch).
         val going = rows.filter { it.state == State.DOWNLOADING || ((it.state == State.WAITING || it.state == State.PAUSED) && it.pack in resumed) }
@@ -414,6 +443,8 @@ object OfflineMaps {
             val ok = withContext(Dispatchers.Default) { runCatching { st.clearAmbientCache() }.isSuccess }
             // Marked done only once it has finished: Kite closed part way (it can take minutes) tries again next launch.
             if (ok) AppSettings.offlineTidied = today
+            // The engine was started with room for the leftovers: back to its usual limit now they're gone.
+            if (ok && budgetRaised) { budgetRaised = false; runCatching { st.setMaximumAmbientCacheSize(50L * 1024 * 1024) } }
             klog("KiteTrace", "offline: store now ${fileBytes(storePath)?.let { OfflineMath.size(it) }}")
         } finally { tidying = false }
     }

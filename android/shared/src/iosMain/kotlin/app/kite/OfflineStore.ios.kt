@@ -11,8 +11,9 @@ import org.maplibre.compose.map.MapRuntimeOptions
 import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 @OptIn(ExperimentalMaplibreComposeApi::class)
-internal actual fun keepMapStore(options: MapRuntimeOptions.Builder, path: String) {
+internal actual fun keepMapStore(options: MapRuntimeOptions.Builder, path: String, cacheBytes: Long?) {
     options.cacheFile = Path(path)
+    if (cacheBytes != null) options.maximumCacheSizeBytes = cacheBytes
 }
 
 internal actual fun leaveOutOfBackup(path: String) {
