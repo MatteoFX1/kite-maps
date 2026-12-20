@@ -5,6 +5,8 @@ import kotlinx.cinterop.allocPointerTo
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.toKString
 import kotlinx.io.files.Path
 import platform.sqlite3.*
 import org.maplibre.compose.map.MapRuntimeOptions
@@ -71,4 +73,27 @@ object BackgroundDownload {
 
 internal actual fun keepDownloading(active: Boolean, percent: Int, title: String, detail: String) {
     runCatching { BackgroundDownload.keeper?.update(active, percent, title, detail) }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun queryStore(path: String, sql: String): List<String>? = memScoped {
+    val dbp = allocPointerTo<cnames.structs.sqlite3>()
+    if (sqlite3_open_v2(path, dbp.ptr, SQLITE_OPEN_READONLY, null) != SQLITE_OK) {
+        sqlite3_close(dbp.value); return@memScoped null
+    }
+    val db = dbp.value
+    try {
+        sqlite3_busy_timeout(db, 2000)
+        val st = allocPointerTo<cnames.structs.sqlite3_stmt>()
+        if (sqlite3_prepare_v2(db, sql, -1, st.ptr, null) != SQLITE_OK) return@memScoped null
+        val out = ArrayList<String>()
+        var rc: Int
+        while (true) {
+            rc = sqlite3_step(st.value)
+            if (rc != SQLITE_ROW) break
+            out.add(sqlite3_column_text(st.value, 0)?.reinterpret<kotlinx.cinterop.ByteVar>()?.toKString() ?: "")
+        }
+        sqlite3_finalize(st.value)
+        if (rc == SQLITE_DONE) out else null
+    } finally { sqlite3_close(db) }
 }

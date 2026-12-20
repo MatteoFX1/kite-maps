@@ -8,6 +8,12 @@ the middle number for big milestones.
 - **Choose Kite's voice:** Settings › Driving › Voice lists every voice on your phone for the
   language Kite speaks. Tap one to hear a short sample and use it for directions and warnings.
   "Automatic" (the best-sounding voice, as before) stays the default. Asked for on GitHub (#103).
+- **Faster map start:** removed offline maps no longer leave gigabytes behind that slowed every
+  launch, and with a big area downloaded the streets show in about 2 seconds.
+- **Offline maps fixes:** "Update my areas" really fetches the new map now (it could fetch the old
+  one again under the new date, leaving the map blank with no signal; downloads hit by this are
+  put right by themselves and offered an update). Your old copy stays until the update is done,
+  sizes and progress are counted properly, and a removal cut short finishes next time.
 
 ## 0.9.0 (iPhone and Android)
 

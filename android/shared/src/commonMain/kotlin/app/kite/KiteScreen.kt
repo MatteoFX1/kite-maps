@@ -75,17 +75,21 @@ object Kite {
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
         runCatching {
             DefaultMapRuntime.configure {
-                resourceProvider = HighwayHeat.provider
+                // Also the style each offline download is made from (OfflineMaps.styleProvider).
+                resourceProvider = org.maplibre.compose.resource.MapResourceProvider(
+                    accepts = { HighwayHeat.provider.accepts(it) || OfflineMaps.styleProvider.accepts(it) },
+                    load = { if (it.url.startsWith("${OfflineMaps.STYLE_SCHEME}://")) OfflineMaps.styleProvider.load(it) else HighwayHeat.provider.load(it) })
                 // Offline maps live with the map's own store: kept where the phone won't clear it.
                 runCatching { keepMapStore(this, OfflineMaps.storePath, budget) }
             }
         }
         // Before the map engine opens a big store: the index that keeps it quick to start, made off the
         // main thread while the map waits behind its cover (MapStoreIndex.ready).
-        if (runCatching { MapStoreIndex.worthChecking(OfflineMaps.storePath) }.getOrDefault(false)) {
+        val labelled = AppSettings.offlineIssue
+        if (runCatching { MapStoreIndex.worthChecking(OfflineMaps.storePath, labelled) }.getOrDefault(false)) {
             MapStoreIndex.holdMap()
             model.scope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                runCatching { MapStoreIndex.prepare(OfflineMaps.storePath) }
+                runCatching { MapStoreIndex.prepare(OfflineMaps.storePath, labelled) }
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                     MapStoreIndex.releaseMap()
                     OfflineMaps.start(model.scope)

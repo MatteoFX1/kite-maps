@@ -25,6 +25,9 @@ import org.maplibre.compose.offline.OfflinePackDefinition
 import org.maplibre.compose.offline.OfflineStorage
 import org.maplibre.compose.offline.OfflineStorageState
 import org.maplibre.compose.offline.offlineStorage
+import org.maplibre.compose.resource.MapResourceError
+import org.maplibre.compose.resource.MapResourceLoad
+import org.maplibre.compose.resource.MapResourceProvider
 import org.maplibre.spatialk.geojson.BoundingBox
 
 /** Keeps the map's own store of tiles in the app's lasting folder, where the phone won't clear it when short of space. */
@@ -47,6 +50,9 @@ internal expect fun fileBytes(path: String): Long?
  * it. False when it couldn't. [check] is a query: when it returns a row, nothing is run.
  */
 internal expect fun runOnStore(path: String, check: String, sql: List<String>): Boolean
+
+/** The first column of each row [sql] returns from the SQLite file at [path] (opened read-only), or null when it couldn't. */
+internal expect fun queryStore(path: String, sql: String): List<String>?
 
 /**
  * The map engine adds up its spare cache at every launch, with a sum over every row of the store
@@ -71,15 +77,26 @@ object MapStoreIndex {
      */
     var ready by mutableStateOf(true); private set
 
-    /** Whether [prepare] has anything to look at: a big store. Cheap. */
-    fun worthChecking(path: String) = (fileBytes(path) ?: 0L) >= 300L * 1024 * 1024
+    /** Whether [prepare] has anything to look at: a big store, or downloads to check. Cheap. */
+    fun worthChecking(path: String, issue: String): Boolean {
+        val size = fileBytes(path) ?: return false
+        return size >= 300L * 1024 * 1024 || issue.isNotEmpty()
+    }
+
+    /**
+     * The map issues really in the store, when the issue the downloads are labelled with ([prepare]'s
+     * issue) turned out not to be there. Null when all is well. Read once by [OfflineMaps].
+     */
+    private var held: List<String>? = null
+    fun takeHeld(): List<String>? = held.also { held = null }
 
     fun holdMap() { ready = false }
     fun releaseMap() { ready = true }
 
     /** Before the map engine starts, off the main thread. Quick when the index is already there. */
-    fun prepare(path: String) {
+    fun prepare(path: String, issue: String) {
         val size = fileBytes(path) ?: return
+        runCatching { checkHeld(path, issue) }
         if (size < 300L * 1024 * 1024) return
         val ok = runCatching {
             // Checks for the newest index, so a store made by an earlier build gets it too.
@@ -96,6 +113,21 @@ object MapStoreIndex {
                 ))
         }.getOrDefault(false)
         klog("KiteTrace", "offline: store index ${if (ok) "ready" else "not made"} (store ${OfflineMath.size(size)})")
+    }
+
+    /**
+     * Whether the store really holds the issue the downloads say they hold. An update used to fetch
+     * the OLD issue again while labelling it new (the map engine reused its saved copy of the "which
+     * issue is newest" file), so with no signal the map asked for tiles that weren't there: blank.
+     * Read before the map engine opens the store (it keeps it to itself after). Index lookups: quick.
+     */
+    private fun checkHeld(path: String, issue: String) {
+        if (issue.isEmpty() || !OfflineMaps.safeIssue(issue)) return
+        val has = queryStore(path, "SELECT 1 FROM tiles WHERE url_template = '${OfflineMath.tileUrl(issue)}' LIMIT 1") ?: return
+        if (has.isNotEmpty()) return
+        val all = queryStore(path, "SELECT DISTINCT url_template FROM tiles WHERE url_template LIKE '${OfflineMath.planet}/%'") ?: return
+        held = all.mapNotNull { OfflineMaps.issueOfTemplate(it) }.distinct()
+        klog("KiteTrace", "offline: downloads say $issue but the store holds ${held?.joinToString().orEmpty().ifEmpty { "no map tiles" }}")
     }
 }
 
@@ -278,8 +310,35 @@ object OfflineMaps {
         else -> Row(area, pack, State.WAITING, 0, 0)
     }
 
+    /**
+     * A download is told its style as "kitestyle://<issue>", which [styleProvider] answers with the
+     * map style tied to that issue's tiles. Downloads used to start from the style's "newest issue"
+     * file instead, and the map engine reused its saved copy of that file however old it was: an
+     * update then fetched the old tiles again under the new name.
+     */
     private fun definition(a: OfflineArea) = OfflinePackDefinition.TilePyramid(
-        KiteMap.STYLE_URL, BoundingBox(a.west, a.south, a.east, a.north), 2f, 0.0, OfflineMath.maxZoom.toDouble())
+        a.tiles?.takeIf { safeIssue(it) }?.let { "$STYLE_SCHEME://$it" } ?: KiteMap.STYLE_URL,
+        BoundingBox(a.west, a.south, a.east, a.north), 2f, 0.0, OfflineMath.maxZoom.toDouble())
+
+    const val STYLE_SCHEME = "kitestyle"
+    private val templateIssue = Regex("""/planet/([^/]+)/\{z\}""")
+    /** An issue name as the server gives them ("20261214_001001_pt"): nothing that could break a URL or a query. */
+    fun safeIssue(issue: String) = issue.isNotEmpty() && issue.length <= 64 && issue.all { it.isLetterOrDigit() || it == '_' || it == '-' || it == '.' }
+    fun issueOfTemplate(template: String): String? = templateIssue.find(template)?.groupValues?.get(1)?.takeIf { safeIssue(it) }
+
+    /** Serves "kitestyle://<issue>" (see [definition]): the base style, its map tiles tied to that issue. */
+    val styleProvider = MapResourceProvider(
+        accepts = { it.url.startsWith("$STYLE_SCHEME://") },
+        load = { req ->
+            val issue = req.url.removePrefix("$STYLE_SCHEME://").trimEnd('/')
+            val style = if (!safeIssue(issue)) null else withContext(Dispatchers.Default) {
+                val base = (Disk.read(cacheDir() + "/liberty-style.json") ?: keptStyle())?.let { Json.obj(it) }
+                    ?: runCatching { Http.get(KiteMap.STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()?.let { Json.obj(it) }
+                base?.let { OfflineMath.pinned(it, issue) }
+            }
+            if (style == null) MapResourceLoad.Failed(MapResourceError.Connection, "no style for $issue")
+            else MapResourceLoad.Bytes(Json.write(style).encodeToByteArray())
+        })
 
     /** The issue of tiles the server is giving out now, or null with no answer. */
     private suspend fun issueNow(): String? = withContext(Dispatchers.Default) {
@@ -407,6 +466,8 @@ object OfflineMaps {
             if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); runCatching { tidy(st, force = true) }; return@withLock }
         }
         if (areas.isEmpty()) return@withLock
+        MapStoreIndex.takeHeld()?.let { held -> if (relabel(areas, held)) return@withLock }
+        if (!redoChecked) { redoChecked = true; if (redoOldWay(st, areas)) return@withLock }
         val byArea = areas.groupBy { it.second.id }
         val newest = byArea.mapValues { (_, c) -> c.maxBy { it.second.madeAt } }
         // The map keeps asking for the old issue until EVERY area's new copy is done, so no old copy goes
@@ -426,6 +487,50 @@ object OfflineMaps {
             // Their room is given back now, not left as spare cache the map adds up at every launch.
             runCatching { tidy(st, force = true) }
         }
+    }
+
+    /**
+     * Downloads made the old way ([definition]) that say they hold an issue the store doesn't have:
+     * they're labelled with what the store really holds, the map asks for that, and the page offers
+     * an update (which now really fetches the new issue). True when anything changed.
+     */
+    private suspend fun relabel(areas: List<Pair<OfflinePack, OfflineArea>>, held: List<String>): Boolean {
+        val said = AppSettings.offlineIssue
+        val wrong = areas.filter { (p, a) -> a.tiles == said && !p.definition.styleUrl.startsWith("$STYLE_SCHEME://") }
+        if (wrong.isEmpty()) return false
+        // Issue names start with their date, so the biggest is the newest.
+        val real = held.maxOrNull().orEmpty()
+        for ((p, a) in wrong) runCatching { p.setMetadata(a.copy(tiles = real.ifEmpty { null }).encode()) }
+        if (real.isNotEmpty()) AppSettings.offlineIssue = real
+        needsUpdate = true
+        klog("KiteTrace", "offline: ${wrong.size} pieces said $said but hold ${real.ifEmpty { "nothing" }}: relabelled, update offered")
+        return true
+    }
+
+    private var redoChecked = false
+
+    /**
+     * Update copies made the old way ([definition]) while an older copy is still there: they may hold
+     * the old tiles under the new name, so they're fetched again the new way. The older copy stays
+     * meanwhile, and tiles already on the phone aren't downloaded twice.
+     */
+    private suspend fun redoOldWay(st: OfflineStorage, areas: List<Pair<OfflinePack, OfflineArea>>): Boolean {
+        val shown = AppSettings.offlineIssue
+        if (shown.isEmpty()) return false
+        val byArea = areas.groupBy { it.second.id }
+        val suspect = areas.filter { (p, a) ->
+            !p.definition.styleUrl.startsWith("$STYLE_SCHEME://") && a.tiles != shown && (byArea[a.id]?.size ?: 0) > 1
+        }
+        if (suspect.isEmpty()) return false
+        for ((p, a) in suspect) runCatching {
+            st.delete(p)
+            val fresh = a.copy(madeAt = nowMillis())
+            val pack = st.create(definition(fresh), fresh.encode())
+            resumed.add(pack)
+            st.resume(pack)
+        }
+        klog("KiteTrace", "offline: ${suspect.size} update copies fetched again from their own issue")
+        return true
     }
 
     private var tidyChecked = false

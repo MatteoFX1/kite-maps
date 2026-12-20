@@ -29,4 +29,11 @@ internal actual fun runOnStore(path: String, check: String, sql: List<String>): 
     } finally { db.close() }
 }
 
+internal actual fun queryStore(path: String, sql: String): List<String>? = runCatching {
+    android.database.sqlite.SQLiteDatabase.openDatabase(path, null,
+        android.database.sqlite.SQLiteDatabase.OPEN_READONLY or android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+        db.rawQuery(sql, null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) ?: "") } }
+    }
+}.getOrNull()
+
 internal actual fun freeBytes(): Long? = runCatching { android.os.StatFs(filesDir()).availableBytes }.getOrNull()
