@@ -15,6 +15,8 @@ if (withAndroid) apply(plugin = "com.android.kotlin.multiplatform.library")
 kotlin {
     val xcf = XCFramework("KiteShared")
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        // The iPhone's own SQLite, for the map store's index (OfflineStore.ios.kt): Kotlin ships no binding for it.
+        it.compilations.getByName("main").cinterops.create("sqlite3")
         it.binaries.framework {
             baseName = "KiteShared"
             isStatic = false
