@@ -332,10 +332,43 @@ object OfflineMaps {
     private var shownPercent = -1
     private var shownName = ""
 
-    private fun rowOf(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row = when (p) {
+    /** [AppSettings.offlineDone], read once: copy key → (bytes, tile bytes). */
+    private val doneCopies: MutableMap<String, Pair<Long, Long>> by lazy {
+        AppSettings.offlineDone.mapNotNull { e ->
+            val (k, v) = e.split("=", limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+            val b = v.split("/").mapNotNull { it.toLongOrNull() }.takeIf { it.size == 2 } ?: return@mapNotNull null
+            k to (b[0] to b[1])
+        }.toMap(LinkedHashMap())
+    }
+    private fun copyKey(a: OfflineArea) = "${a.id}@${a.madeAt}"
+
+    /**
+     * Once the engine has said a copy is complete it stays complete: after a relaunch Android's first
+     * report can be a part count, which showed a finished area as "Updating 0%", and resuming it made
+     * the engine go over every tile again.
+     */
+    private fun rowOf(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row {
+        val row = reportedRow(area, pack, p)
+        val key = copyKey(area)
+        val seen = doneCopies[key]
+        if (row.state == State.DONE) {
+            if (seen == null || seen.first < row.bytes) {
+                doneCopies.remove(key); doneCopies[key] = row.bytes to row.tileBytes
+                // The newest few hundred are plenty (the whole UK is 46 pieces, an update briefly twice that).
+                AppSettings.offlineDone = doneCopies.entries.toList().takeLast(400).map { (k, v) -> "$k=${v.first}/${v.second}" }
+            }
+            return row
+        }
+        if (seen == null || row.state == State.DOWNLOADING || row.state == State.ERROR) return row
+        return Row(area, pack, State.DONE, 100, maxOf(seen.first, row.bytes), known = true, need = row.need,
+            tileBytes = maxOf(seen.second, row.tileBytes))
+    }
+
+    private fun reportedRow(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row = when (p) {
         is DownloadProgress.Healthy -> {
             val percent = if (p.requiredResourceCount > 0) (p.completedResourceCount * 100 / p.requiredResourceCount).toInt().coerceIn(0, 100) else 0
-            val full = p.requiredResourceCount > 0 && p.completedResourceCount >= p.requiredResourceCount
+            // Only once the engine knows the full count: until then "all of them" is all it has found so far.
+            val full = p.isRequiredResourceCountPrecise && p.requiredResourceCount > 0 && p.completedResourceCount >= p.requiredResourceCount
             val state = when {
                 p.status == DownloadStatus.Complete -> State.DONE
                 p.status == DownloadStatus.Downloading -> State.DOWNLOADING

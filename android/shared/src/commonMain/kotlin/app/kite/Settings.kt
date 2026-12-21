@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineDone", "offlineShown")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -190,6 +190,16 @@ object AppSettings {
     var offlineKeptMb by int("offlineKeptMb", 0)
     /** Downloads were found holding an older issue than they said (0.9.1 repair): keep offering the update until one is made. */
     var offlineRelabelled by bool("offlineRelabelled")
+    /**
+     * Download copies the map engine has said are complete, as "id@madeAt=bytes/tileBytes" (0.9.1). On
+     * Android its first word after a relaunch can be a part count: without this a finished area went
+     * back to "Updating 0%" and was fetched over again.
+     */
+    var offlineDone: List<String> by Pref("offlineDone", { p -> p.getString("offlineDone")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineDone", Json.write(v)) })
+    /** The highest percent each area's bar has shown for the issue it's fetching, "key/issue=percent", so it never steps back across launches. */
+    var offlineShown: List<String> by Pref("offlineShown", { p -> p.getString("offlineShown")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineShown", Json.write(v)) })
     var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")

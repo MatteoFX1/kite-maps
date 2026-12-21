@@ -204,8 +204,19 @@ internal fun ofTotal(have: Long, total: Long): String {
     return "$part / $whole"
 }
 
-/** The highest percent each area has shown, so a bar never steps back when pieces are counted again. */
-private val shownPercent = mutableMapOf<String, Int>()
+/** The highest percent each area has shown, so a bar never steps back when pieces are counted again, or after a relaunch. */
+private val shownPercent: MutableMap<String, Int> by lazy {
+    // Read without the page subscribing to it: the page itself writes it while it draws.
+    androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { AppSettings.offlineShown }.mapNotNull { e -> e.substringBeforeLast("=").takeIf { it != e }?.let { k -> e.substringAfterLast("=").toIntOrNull()?.let { k to it } } }
+        .toMap(LinkedHashMap())
+}
+private fun showPercent(pk: String, raw: Int): Int {
+    val was = shownPercent[pk] ?: 0
+    if (raw <= was) return was
+    shownPercent[pk] = raw
+    AppSettings.offlineShown = shownPercent.entries.toList().takeLast(50).map { (k, v) -> "$k=$v" }
+    return raw
+}
 
 /** Percent of [rows] when the whole is [parts] pieces: the ones still to come count as nought, sized like the average piece. */
 private fun partPercent(rows: List<OfflineMaps.Row>, parts: Int): Int {
@@ -256,7 +267,7 @@ internal fun offlinePageState(removingNow: Set<String>): OfflinePageState {
         }
         val pk = "$key/$issue"
         val raw = if (fresh.size == parts && !updating) entry.percent else partPercent(fresh, parts)
-        val percent = if (phase == OfflinePhase.READY) 100 else maxOf(shownPercent[pk] ?: 0, raw).also { shownPercent[pk] = it }
+        val percent = if (phase == OfflinePhase.READY) 100 else showPercent(pk, raw)
         val have = if (updating) OfflineMaps.bytesOf(fresh) else entry.bytes
         OfflineView(key, entry.name, phase, percent, have,
             // The size an area has on the phone stays the same while it's updated or removed; only a first download is estimated.
