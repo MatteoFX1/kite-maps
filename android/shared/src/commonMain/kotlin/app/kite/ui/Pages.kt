@@ -294,7 +294,7 @@ fun SettingsPage(model: AppModel) {
         "wazesettings" -> SettingsScreen.WAZE
         "diagnostics" -> SettingsScreen.DIAGNOSTICS
         "mapsettings" -> SettingsScreen.MAP
-        "offlinesettings" -> SettingsScreen.OFFLINE
+        "offlinesettings", "offlinedl", "offlinerm" -> SettingsScreen.OFFLINE
         "smartsettings" -> SettingsScreen.SMART
         "backupsettings" -> SettingsScreen.BACKUP
         "credits" -> SettingsScreen.CREDITS

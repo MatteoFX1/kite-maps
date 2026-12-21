@@ -547,7 +547,10 @@ object OfflineMaps {
     private fun toRenew(issue: String): List<Row> = newest(rows).filter { it.area.tiles != issue }
 
     /** A row removed since the list was read (its copy deleted, or its whole area being removed). */
-    private fun gone(row: Row) = live[row.pack] == null || row.area.group?.let { it in AppSettings.offlineRemoving } == true
+    private fun gone(row: Row) = live[row.pack] == null || removalKey(row.area) in AppSettings.offlineRemoving
+
+    /** What [AppSettings.offlineRemoving] holds for an area: its group for a big one in pieces, else its own id. */
+    private fun removalKey(a: OfflineArea) = a.group ?: a.id
 
     private val settling = Mutex()
     /** Set while [updateAll] is making the new copies, one after another. */
@@ -563,7 +566,7 @@ object OfflineMaps {
     private suspend fun carryOnUpdate(st: OfflineStorage, newest: Collection<Pair<OfflinePack, OfflineArea>>): Boolean {
         if (renewing || carriedOn || !Connectivity.online) return false
         val target = newest.mapNotNull { it.second.tiles }.maxOrNull() ?: return false
-        val behind = newest.filter { it.second.tiles != target && it.second.group !in AppSettings.offlineRemoving }
+        val behind = newest.filter { it.second.tiles != target && removalKey(it.second) !in AppSettings.offlineRemoving }
         if (behind.isEmpty()) return false
         carriedOn = true
         var made = 0
@@ -589,8 +592,8 @@ object OfflineMaps {
         val areas = packs.mapNotNull { p -> runCatching { OfflineArea.decode(p.metadata.value) }.getOrNull()?.let { p to it } }
         val removing = AppSettings.offlineRemoving
         if (removing.isNotEmpty()) {
-            val left = areas.filter { it.second.group in removing }
-            val stuck = left.filter { (p, _) -> runCatching { st.delete(p) }.isFailure }.mapNotNull { it.second.group }.distinct()
+            val left = areas.filter { removalKey(it.second) in removing }
+            val stuck = left.filter { (p, _) -> runCatching { st.delete(p) }.isFailure }.map { removalKey(it.second) }.distinct()
             // A piece that wouldn't go keeps its group on the list, so it isn't filled back in next launch.
             AppSettings.offlineRemoving = stuck
             if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); tidySoon(st, force = true); return@withLock }
@@ -790,12 +793,15 @@ object OfflineMaps {
         val groups = rows.mapNotNull { it.area.group }.distinct()
         healed.addAll(groups)
         // Kept until every piece is gone, so a removal cut short (Kite closed part way) is finished next time.
-        AppSettings.offlineRemoving = (AppSettings.offlineRemoving + groups).distinct()
+        // A small area (one piece, no group) by its own id: closing Kite while it was being deleted
+        // brought it back as Ready next launch.
+        val keys = rows.map { removalKey(it.area) }.distinct()
+        AppSettings.offlineRemoving = (AppSettings.offlineRemoving + keys).distinct()
         groups.forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
         // A group with a piece that wouldn't go stays on the list: settle() deletes the rest next launch,
         // instead of finishCutShort() fetching the removed area again.
-        val stuck = rows.filterNot { remove(it) }.mapNotNull { it.area.group }.toSet()
-        AppSettings.offlineRemoving = AppSettings.offlineRemoving - (groups.toSet() - stuck)
+        val stuck = rows.filterNot { remove(it) }.map { removalKey(it.area) }.toSet()
+        AppSettings.offlineRemoving = AppSettings.offlineRemoving - (keys.toSet() - stuck)
         // The room it took is given back now, not left as spare cache the map adds up at every launch.
         storage?.let { st -> tidySoon(st, force = true) }
     }

@@ -371,6 +371,23 @@ object DemoScript {
             }
             "pickhome" -> { model.picking = PickKind.HOME; return }
             // Choosing an area for an offline map, over Reading.
+            // Offline checks (overnight break-it run): "offlinedl" downloads a small box of central Reading,
+            // "offlinerm" removes every download; both then show the Offline maps page. Kill Kite right
+            // after "removed" in the log to check a removal cut short is finished next launch.
+            "offlinedl", "offlinerm" -> {
+                model.tab = AppTab.SETTINGS
+                for (i in 0 until 30) { if (OfflineMaps.rows.isNotEmpty() || i > 8) break; delay(1000) }
+                if (step == "offlinedl") {
+                    val e = OfflineMaps.download("Reading centre", 51.448, -0.985, 51.462, -0.955)
+                    klog("KiteTrace", "offline demo: download ${e ?: "started"}")
+                } else {
+                    val r = OfflineMaps.rows
+                    klog("KiteTrace", "offline demo: removing ${r.size} rows (${r.map { it.area.name }.distinct()})")
+                    OfflineMaps.remove(r)
+                    klog("KiteTrace", "offline demo: removed")
+                }
+                return
+            }
             "offlinepick" -> { delay(3000); center(model, 51.4543, -0.9731, 10.5); OfflineMaps.picking = true; return }
             // A wish typed into the search box: the "Ask" row shows at the top of the list.
             "smartask" -> { model.query = "quiet cafe with parking open now"; return }
