@@ -74,7 +74,10 @@ object DemoScript {
         st.driveLook = MapLook.TILTED
         st.mapZoom = if (s == "closer") MapZoom.CLOSER else if (s == "wider") MapZoom.WIDER else MapZoom.NORMAL
         AppSettings.voiceId = ""; AppSettings.voiceName = ""
-        if (goneVoice) { AppSettings.voiceId = "com.example.voice.gone"; AppSettings.voiceName = "${app.kite.core.I18n.lang}|Gone Voice" }
+        if (goneVoice) {
+            AppSettings.voiceId = "com.example.voice.gone"; AppSettings.voiceName = "${app.kite.core.I18n.lang}|Gone Voice"
+            model.scope.launch { delay(8_000); klog("KiteVoice", "picked voice on this phone: ${Voice.installed(AppSettings.voiceId)}") }
+        }
         if (pickVoice) model.scope.launch {
             delay(3_000)
             Voice.voices { list ->
