@@ -373,7 +373,7 @@ fun StatusCards(offlineShown: Boolean = false) {
         loc.authorized && loc.reducedAccuracy && !StatusCardsState.preciseClosed -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B),
             "Precise location is off", "Allow precise location for Kite in Settings to improve your position.", "Settings",
             close = { StatusCardsState.preciseClosed = true }) { LocationService.openSettings() }
-        loc.authorized && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
+        loc.authorized && !loc.reducedAccuracy && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
             "GPS accuracy is about ${fix.accuracy.toInt()} m. Move outdoors for a better fix.", null) {}
         !Connectivity.online && !offlineShown -> StatusCard(Icons.Filled.WifiOff, Color(0xFFF59E0B), "No internet connection",
             "Search, routes and live traffic need one. The map you've already seen still works.", null) {}
@@ -395,16 +395,24 @@ private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: S
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = primaryText)
             Text(detail, fontSize = 15.sp, color = Vela.muted(dark))
+            // With a close button the action button goes under the text, so the text keeps its width.
+            if (button != null && close != null) {
+                Box(Modifier.padding(top = 10.dp).height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action)
+                    .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+                }
+            }
         }
-        if (button != null) {
+        if (button != null && close == null) {
             Box(Modifier.height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
             }
         }
         if (close != null) {
-            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = close), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(18.dp))
+            Box(Modifier.align(Alignment.Top).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Dismiss", onClick = close),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(20.dp))
             }
         }
     }
