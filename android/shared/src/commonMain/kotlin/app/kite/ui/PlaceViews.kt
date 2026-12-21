@@ -133,7 +133,7 @@ private fun PlaceActions(model: AppModel, place: Place, driveSeconds: Double?, m
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(when (mode) { TravelMode.DRIVE -> Icons.Filled.DirectionsCar; TravelMode.BIKE -> Icons.AutoMirrored.Filled.DirectionsBike
                     TravelMode.WALK -> Icons.AutoMirrored.Filled.DirectionsWalk }, null, tint = primaryText, modifier = Modifier.size(20.dp))
-                Text(app.kite.core.tr(when (mode) { TravelMode.DRIVE -> "%s drive"; TravelMode.BIKE -> "%s cycle"; TravelMode.WALK -> "%s walk" }, Fmt.duration(it)),
+                Text(app.kite.core.tr(when (mode) { TravelMode.DRIVE -> "%s drive"; TravelMode.BIKE -> "%s cycle"; TravelMode.WALK -> "%s walk" }, app.kite.core.tr(Fmt.duration(it))),
                     fontWeight = FontWeight.Bold, color = primaryText)
             }
         }

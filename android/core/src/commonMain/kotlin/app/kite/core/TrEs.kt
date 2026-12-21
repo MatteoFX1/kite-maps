@@ -34,5 +34,14 @@ internal object TrEs {
         "Put this backup back?\u0001¿Restaurar esta copia de seguridad?",
         "Settings on this phone change to the backup's. Places already saved here are kept.\u0001Los ajustes de este teléfono pasan a ser los de la copia. Los lugares ya guardados aquí se conservan.",
         "Heat map: where police get reported most, in Britain, Europe, the US and beyond, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.\u0001Mapa de calor: dónde se avisa más de la policía, en Reino Unido, Europa, EE. UU. y otros sitios, según el mapa de Highway Radar (hecho con los avisos de sus conductores; puede dejar de funcionar algún día). Nivel de riesgo: bajo, medio o alto para la carretera que tienes delante (cuentan más los avisos de esta hora del día), según los avisos de Waze que Kite guarda en este teléfono durante 90 días y en ningún otro sitio.",
+        "Place\u0001Lugar",
+        "Search\u0001Buscar",
+        "End\u0001Terminar",
+        "Type a place or an address\u0001Escribe un lugar o una dirección",
+        "Nothing found for \"%s\"\u0001No se encontró nada para «%s»",
+        "No saved places yet. Save Home, Work or a place in Kite on the phone, or use Search.\u0001Aún no hay lugares guardados. Guarda Casa, Trabajo o un lugar en Kite en el teléfono, o usa Buscar.",
+        "Arrive %s\u0001Llegada %s",
+        "Here\u0001Aquí",
+        "Closes %s %s\u0001Cierra %2\$s a las %1\$s",
     ).joinToString("\u0002")
 }

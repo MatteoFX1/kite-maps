@@ -38,6 +38,17 @@ class BreakNight091Tests {
         kotlin.test.assertEquals("+5 min", RouteChoice.label(600.0, 300.0))
         kotlin.test.assertEquals("Same time", RouteChoice.label(300.0, 310.0))
     }
+
+    @Test fun closingDayTranslated() {
+        // Curry 36 Berlin on a German phone read "Schließt um 05:00 Tue".
+        I18n.lang = "de"
+        kotlin.test.assertEquals("Schließt Di um 05:00", tr("Closes 05:00 Tue"))
+        kotlin.test.assertEquals("Öffnet Mo um 09:00", tr("Opens 09:00 Mon"))
+        I18n.lang = "fr"
+        assertFalse(tr("Closes 05:00 Tue").contains("Tue"))
+        I18n.lang = "es"
+        assertFalse(tr("Opens 9 am Mon").contains("Mon"))
+    }
 }
 
 

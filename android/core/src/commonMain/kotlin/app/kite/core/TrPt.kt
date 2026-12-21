@@ -34,5 +34,14 @@ internal object TrPt {
         "Put this backup back?\u0001Repor esta cópia de segurança?",
         "Settings on this phone change to the backup's. Places already saved here are kept.\u0001As definições deste telemóvel passam a ser as da cópia. Os locais já guardados aqui mantêm-se.",
         "Heat map: where police get reported most, in Britain, Europe, the US and beyond, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.\u0001Mapa de calor: onde a polícia é mais assinalada, no Reino Unido, na Europa, nos EUA e não só, a partir do mapa do Highway Radar (feito com os alertas dos seus condutores; pode deixar de funcionar um dia). Nível de risco: baixo, médio ou alto para a estrada à frente (contam mais os alertas feitos a esta hora do dia), a partir dos alertas do Waze que o Kite guarda neste telemóvel durante 90 dias e em mais lado nenhum.",
+        "Place\u0001Local",
+        "Search\u0001Pesquisar",
+        "End\u0001Terminar",
+        "Type a place or an address\u0001Escreva um local ou uma morada",
+        "Nothing found for \"%s\"\u0001Nada encontrado para «%s»",
+        "No saved places yet. Save Home, Work or a place in Kite on the phone, or use Search.\u0001Ainda não há locais guardados. Guarde Casa, Trabalho ou um local no Kite no telemóvel, ou use Pesquisar.",
+        "Arrive %s\u0001Chegada %s",
+        "Here\u0001Aqui",
+        "Closes %s %s\u0001Fecha %2\$s às %1\$s",
     ).joinToString("\u0002")
 }
