@@ -193,6 +193,13 @@ object DemoScript {
         // On the SS12 just south of the Brenner Pass, on to Venice avoiding tolls (the open router's A22 runs close by).
         "brenner" to TestDrive(LatLng(46.99987, 11.50311), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo"), heading = 210.0),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
+        // Border checks (overnight break-it run): a town drive inside Konstanz (Germany, on the Swiss border),
+        // a short drive across Vienna on town streets (no vignette needed), Strasbourg over the Rhine to
+        // Kehl, and Dover to Calais (the ferry or the tunnel).
+        "konstanz" to TestDrive(LatLng(47.6589, 9.1773), Place("demo-konstanznord", "Konstanz Petershausen", LatLng(47.6740, 9.1790), "demo")),
+        "viennatown" to TestDrive(LatLng(48.1966, 16.3378), Place("demo-stephansdom", "Stephansdom", LatLng(48.2085, 16.3721), "demo")),
+        "strasbourgkehl" to TestDrive(LatLng(48.5846, 7.7507), Place("demo-kehl", "Kehl Bahnhof", LatLng(48.5765, 7.8203), "demo")),
+        "dovercalais" to TestDrive(LatLng(51.1279, 1.3134), Place("demo-calais", "Calais Ville", LatLng(50.9513, 1.8587), "demo")),
     )
 
     private suspend fun longDrive(model: AppModel, what: String) {
