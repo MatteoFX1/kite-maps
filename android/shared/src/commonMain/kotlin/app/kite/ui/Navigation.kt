@@ -647,7 +647,8 @@ fun TripBar(nav: Navigator, onEnd: () -> Unit, onSteps: () -> Unit) {
         }
         // One slim line: when you get there in teal, then the minutes and miles left.
         // The arrival time turns orange (or red) when traffic is making you late.
-        val arrive = arrivalParts(remaining)
+        // Just the time on this slim line (a "tomorrow" in front pushed the miles off); the full words are spoken.
+        val arrive = arrivalParts(remaining, withDay = false)
         val left = timeParts(remaining)
         val dist = distanceParts(meters)
         val spoken = "Arrive at ${Fmt.arrival(remaining)}, ${Fmt.duration(remaining)}, ${Fmt.distance(meters)} to go"
@@ -677,8 +678,8 @@ fun TripBar(nav: Navigator, onEnd: () -> Unit, onSteps: () -> Unit) {
 }
 
 /** "9:18" and " pm" (nothing on a 24 hour clock), so the time stays big and the pm small. */
-internal fun arrivalParts(s: Double): Pair<String, String> {
-    val full = Fmt.arrival(s)
+internal fun arrivalParts(s: Double, withDay: Boolean = true): Pair<String, String> {
+    val full = if (withDay) Fmt.arrival(s) else Fmt.arrivalTime(s)
     val syms = LocalFormat.amPm
     for (sym in syms) if (sym.isNotEmpty() && full.contains(sym)) {
         return full.replace(sym, "").trim { it.isWhitespace() || it == '\u202F' || it == '\u00A0' } to " " + sym.lowercase()

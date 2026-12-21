@@ -80,7 +80,12 @@ actual object GpsHardware {
     actual fun request(intervalMs: Long, navigating: Boolean, onFix: (Fix, Boolean) -> Unit) {
         this.onFix = onFix
         runCatching { lm.removeUpdates(listener) }
-        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+        // Approximate location only: Android's own fused provider too, which answers coarse-only apps where
+        // GPS and the network provider can stay silent.
+        val coarseOnly = ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER) +
+            (if (coarseOnly && Build.VERSION.SDK_INT >= 31) listOf(LocationManager.FUSED_PROVIDER) else emptyList())
+        for (p in providers) {
             if (runCatching { lm.isProviderEnabled(p) }.getOrDefault(false) || p == LocationManager.GPS_PROVIDER) {
                 runCatching { lm.requestLocationUpdates(p, intervalMs, 0f, listener, Looper.getMainLooper()) }
             }
