@@ -69,6 +69,7 @@ class DownloadService : Service() {
         private var running = false
         private var percent = 0
         private var detail = ""
+        private var title = ""
 
         private fun build(c: Context): Notification {
             val launch = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
@@ -76,7 +77,7 @@ class DownloadService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(DriveService.notificationIcon)
-                .setContentTitle("Downloading offline map")
+                .setContentTitle(title.ifEmpty { app.kite.core.tr("Downloading offline map") })
                 .setContentText(detail)
                 .setProgress(100, percent, false)
                 .setContentIntent(open)
@@ -86,8 +87,8 @@ class DownloadService : Service() {
                 .build()
         }
 
-        fun update(c: Context, active: Boolean, percent: Int, detail: String) {
-            this.percent = percent; this.detail = detail
+        fun update(c: Context, active: Boolean, percent: Int, title: String, detail: String) {
+            this.percent = percent; this.detail = detail; this.title = title
             if (!active) {
                 if (!running) return
                 running = false
@@ -105,4 +106,4 @@ class DownloadService : Service() {
 }
 
 internal actual fun keepDownloading(active: Boolean, percent: Int, title: String, detail: String) =
-    DownloadService.update(AndroidHost.app, active, percent, detail)
+    DownloadService.update(AndroidHost.app, active, percent, title, detail)
