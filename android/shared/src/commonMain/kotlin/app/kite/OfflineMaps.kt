@@ -252,7 +252,7 @@ object OfflineMaps {
                         // On Kite's own scope, so a change to the list part way doesn't cut it short again.
                         this@OfflineMaps.scope?.launch { runCatching { settle(st) }; runCatching { finishCutShort(st) } }
                         // Once per launch, after the map is up: give back space left over in the map's store.
-                        if (!tidyChecked) { tidyChecked = true; this@OfflineMaps.scope?.launch { delay(20_000); runCatching { tidy(st, force = budgetRaised) } } }
+                        if (!tidyChecked) { tidyChecked = true; tidySoon(st, force = budgetRaised) }
                         for (pack in s.packs) launch {
                             combine(pack.metadata, pack.downloadProgress) { m, p -> m to p }.collect { (meta, progress) ->
                                 val area = OfflineArea.decode(meta) ?: return@collect
@@ -506,7 +506,7 @@ object OfflineMaps {
             val stuck = left.filter { (p, _) -> runCatching { st.delete(p) }.isFailure }.mapNotNull { it.second.group }.distinct()
             // A piece that wouldn't go keeps its group on the list, so it isn't filled back in next launch.
             AppSettings.offlineRemoving = stuck
-            if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); runCatching { tidy(st, force = true) }; return@withLock }
+            if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); tidySoon(st, force = true); return@withLock }
         }
         if (areas.isEmpty()) return@withLock
         MapStoreIndex.takeHeld()?.let { (said, held) -> if (relabel(areas, said, held)) return@withLock }
@@ -532,7 +532,7 @@ object OfflineMaps {
         if (replaced > 0) {
             klog("KiteTrace", "offline: $replaced old copies replaced by their update")
             // Their room is given back now, not left as spare cache the map adds up at every launch.
-            runCatching { tidy(st, force = true) }
+            tidySoon(st, force = true)
         }
     }
 
@@ -584,6 +584,31 @@ object OfflineMaps {
     }
 
     private var tidyChecked = false
+
+    /** Set by the app: true while a trip is on or the car is moving (no clean-up then, see [tidySoon]). */
+    var busy: () -> Boolean = { false }
+    private var tidyWait: Job? = null
+    private var tidyForce = false
+
+    /**
+     * [tidy] once it's safe: with signal and not driving, for a minute straight. While the clean-up
+     * runs (minutes for GBs) the map can't read its downloads, so with no signal it was blank all that
+     * time (Mac test 2026-12-21). The leftovers meanwhile only take room: the store index keeps the
+     * launch quick and the engine starts with room for them ([cacheBudget]).
+     */
+    private fun tidySoon(st: OfflineStorage, force: Boolean) {
+        tidyForce = tidyForce || force
+        if (tidyWait?.isActive == true) return
+        tidyWait = scope?.launch {
+            var calm = 0
+            while (calm < 6) {
+                delay(10_000)
+                calm = if (Connectivity.online && !runCatching { busy() }.getOrDefault(true)) calm + 1 else 0
+            }
+            val f = tidyForce; tidyForce = false
+            runCatching { tidy(st, f) }
+        }
+    }
 
     /**
      * Gives back the room the map's store keeps after downloads are removed or updated. MapLibre keeps
@@ -665,7 +690,7 @@ object OfflineMaps {
         for (r in rows) remove(r)
         AppSettings.offlineRemoving = AppSettings.offlineRemoving - groups.toSet()
         // The room it took is given back now, not left as spare cache the map adds up at every launch.
-        storage?.let { st -> scope?.launch { runCatching { tidy(st, force = true) } } }
+        storage?.let { st -> tidySoon(st, force = true) }
     }
 
     /** A copy of the base style in the lasting folder: with no signal, the map is built from it. */

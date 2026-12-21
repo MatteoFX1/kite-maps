@@ -85,6 +85,7 @@ object Kite {
         }
         // Before the map engine opens a big store: the index that keeps it quick to start, made off the
         // main thread while the map waits behind its cover (MapStoreIndex.ready).
+        OfflineMaps.busy = { model.nav != null || LocationService.last?.let { it.ageMs < 30_000 && it.speed > 3.0 } == true }
         val labelled = AppSettings.offlineIssue
         if (runCatching { MapStoreIndex.worthChecking(OfflineMaps.storePath, labelled) }.getOrDefault(false)) {
             MapStoreIndex.holdMap()
