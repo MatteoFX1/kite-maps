@@ -83,6 +83,9 @@ fun OfflineSettingsView(model: AppModel, page: OfflinePageState, remove: (Offlin
     }
     (if (OfflineMaps.broken) "Offline maps couldn't start on this phone." else message)?.let { Text(it, fontSize = KType.footnote, color = if (dark) Vela.closedDark else Vela.closed, modifier = Modifier.padding(horizontal = 16.dp)) }
 
+    // The first launch after a big download tidies the store for a minute before it can list anything.
+    if (page.areas.isEmpty() && !MapStoreIndex.ready && !OfflineMaps.broken)
+        Text("Getting the map ready", fontSize = KType.footnote, color = secondaryText, modifier = Modifier.padding(horizontal = 16.dp))
     if (page.areas.isNotEmpty()) {
         SettingsGroup("On this phone", footer = offlineFooter(page)) {
             page.areas.forEachIndexed { i, v ->
@@ -202,6 +205,22 @@ internal fun ofTotal(have: Long, total: Long): String {
 /** The highest percent each area has shown, so a bar never steps back when pieces are counted again. */
 private val shownPercent = mutableMapOf<String, Int>()
 
+/** Percent of [rows] when the whole is [parts] pieces: the ones still to come count as nought, sized like the average piece. */
+private fun partPercent(rows: List<OfflineMaps.Row>, parts: Int): Int {
+    if (rows.isEmpty()) return 0
+    val weights = rows.map { it.need.coerceAtLeast(1) }
+    val missing = (parts - rows.size).coerceAtLeast(0) * (weights.sum() / weights.size)
+    val done = rows.indices.sumOf { i -> (if (rows[i].state == OfflineMaps.State.DONE) 100 else rows[i].percent) * weights[i] }
+    return (done / (weights.sum() + missing)).toInt().coerceIn(0, 99)
+}
+
+/** Since when every piece of an area still to finish has been in error (a short blip isn't "no signal" either). */
+private val erroredSince = mutableMapOf<String, Long>()
+private fun stuck(key: String, error: Boolean): Boolean {
+    if (!error) { erroredSince.remove(key); return false }
+    return nowMillis() - erroredSince.getOrPut(key) { nowMillis() } > 30_000
+}
+
 /** The page's state from the downloads on the phone. */
 internal fun offlinePageState(removingNow: Set<String>): OfflinePageState {
     val rows = OfflineMaps.rows
@@ -216,18 +235,27 @@ internal fun offlinePageState(removingNow: Set<String>): OfflinePageState {
         val whole = newest.firstNotNullOfOrNull { it.area.whole }?.takeIf { it.size == 4 }
         val estimate = if (whole != null) OfflineMath.bytes(whole[0], whole[1], whole[2], whole[3])
             else newest.sumOf { OfflineMath.bytes(it.area.south, it.area.west, it.area.north, it.area.east) }
+        // The map issue being fetched: an update makes its new copies one piece at a time, each with its
+        // own time, so the bar is tied to the issue (a new update starts again from nought), not the time.
+        val issue = newest.maxBy { it.area.madeAt }.area.tiles
+        val fresh = if (updating) newest.filter { it.area.tiles == issue } else newest
+        // Pieces not made yet count as nought: the old copies at 100% made the bar drop as each new one appeared.
+        val parts = maxOf(newest.size, newest.maxOf { it.area.parts })
         val phase = when {
             key in removingNow || list.any { it.area.group != null && it.area.group in removing } -> OfflinePhase.REMOVING
-            entry.state == OfflineMaps.State.DONE -> OfflinePhase.READY
-            entry.state == OfflineMaps.State.ERROR || !Connectivity.online -> OfflinePhase.WAITING
+            // Mid-update every new copy made so far can be done before the next one is made: still updating.
+            entry.state == OfflineMaps.State.DONE && (!updating || fresh.size == newest.size) -> OfflinePhase.READY
+            // A piece timing out while the others carry on isn't "no signal": only when none is getting anywhere.
+            !Connectivity.online || stuck(key, newest.filter { it.state != OfflineMaps.State.DONE }
+                .let { going -> going.isNotEmpty() && going.all { it.state == OfflineMaps.State.ERROR } }) -> OfflinePhase.WAITING
             updating -> OfflinePhase.UPDATING
             entry.bytes == 0L && entry.percent == 0 -> OfflinePhase.STARTING
             else -> OfflinePhase.DOWNLOADING
         }
-        // A fresh start (a new update) begins again from nought; otherwise only ever up.
-        val pk = key + "/" + newest.maxOf { it.area.madeAt }
-        val percent = if (phase == OfflinePhase.READY) 100 else maxOf(shownPercent[pk] ?: 0, entry.percent).also { shownPercent[pk] = it }
-        val have = if (updating) newest.filter { it.area.madeAt > list.minOf { r -> r.area.madeAt } }.let { OfflineMaps.bytesOf(it) } else entry.bytes
+        val pk = "$key/$issue"
+        val raw = if (fresh.size == parts && !updating) entry.percent else partPercent(fresh, parts)
+        val percent = if (phase == OfflinePhase.READY) 100 else maxOf(shownPercent[pk] ?: 0, raw).also { shownPercent[pk] = it }
+        val have = if (updating) OfflineMaps.bytesOf(fresh) else entry.bytes
         OfflineView(key, entry.name, phase, percent, have,
             total = if (phase == OfflinePhase.READY) entry.bytes else maxOf(estimate, entry.bytes),
             mapDate = mapDay(newest.firstNotNullOfOrNull { it.area.tiles }), pieces = newest.size, rows = list)
