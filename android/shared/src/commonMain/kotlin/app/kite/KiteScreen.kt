@@ -214,14 +214,11 @@ fun KiteScreen(model: AppModel = Kite.model) {
                         // On its way out the trip may already be gone: then there's nothing left to draw.
                         // The driving screen's words are big already: the phone's largest text sizes grow them at most a
                         // third more, so the turn, the ETA's units and the warnings still fit a small phone.
-                        Over.DRIVE -> model.nav?.let { n ->
-                            val density = androidx.compose.ui.platform.LocalDensity.current
-                            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
-                                androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.35f))) { NavigationOverlay(model, n) }
-                        }
-                        Over.CRUISE -> model.cruise?.let { CruiseOverlay(model, it) }
-                        Over.ROUTE -> DirectionsOverlay(model)
-                        Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else BrowseOverlay(model)
+                        Over.DRIVE -> model.nav?.let { n -> CappedText { NavigationOverlay(model, n) } }
+                        Over.CRUISE -> model.cruise?.let { c -> CappedText { CruiseOverlay(model, c) } }
+                        // The route and place cards too (their Go and Directions buttons must stay whole on a small phone).
+                        Over.ROUTE -> CappedText { DirectionsOverlay(model) }
+                        Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else CappedText { BrowseOverlay(model) }
                         Over.SAVED -> SavedPage(model)
                         Over.SETTINGS -> SettingsPage(model)
                     }
@@ -386,4 +383,13 @@ private fun MapCredits(modifier: Modifier, dock: Boolean) {
         AttributionDefaults.button { open = !open }
         if (open) AttributionLinks(credits, Modifier.padding(end = 16.dp, top = 8.dp, bottom = 8.dp))
     }
+}
+
+/** The phone's text size, but at most about a third bigger than normal: for the map's cards, which have to fit round the map. */
+@androidx.compose.runtime.Composable
+fun CappedText(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    if (density.fontScale <= 1.35f) { content(); return }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+        androidx.compose.ui.unit.Density(density.density, 1.35f), content = content)
 }
