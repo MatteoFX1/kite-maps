@@ -142,6 +142,17 @@ actual object Speech {
             if (gaveUp || tries >= 25) { done(null); return }
             main.postDelayed({ voices(done, tries + 1) }, 400); return
         }
+        // Asked again each time the page opens (on the worker, not while driving): a voice downloaded
+        // through "Get more voices" then shows up when the driver comes back, without restarting Kite.
+        worker.execute {
+            voiceList = usable(t).ifEmpty { voiceList }
+            pickVoice(t)
+            main.post { done(options()) }
+        }
+    }
+
+    /** [voiceList] as the Settings page lists it. On the main thread. */
+    private fun options(): List<VoiceOption> {
         val here = Locale.getDefault()
         val all = voiceList.sortedWith(compareBy<android.speech.tts.Voice>({ if (it.locale == bestVoice?.locale) 0 else 1 }, { it.locale.toLanguageTag() }, { it.name }))
         // Google's voices are only codes ("en-gb-x-gba-local"): those are numbered per country instead,
@@ -155,7 +166,7 @@ actual object Speech {
             VoiceOption(v.name, name, v.locale.getDisplayName(here).replaceFirstChar { it.titlecase(here) },
                 label = if (coded && country != null) "$name · $country" else name)
         }
-        done(list)
+        return list
     }
 
     actual fun voiceChanged(then: () -> Unit) = voiceChanged(then, 0)
