@@ -181,7 +181,8 @@ fun BackupSettings(model: AppModel) {
                 if (already > 0) "$already already in Kite." else null,
                 if (imp.missed > 0) "${imp.missed} couldn't be found." else null,
             )
-            if (notes.isNotEmpty()) Text(notes.joinToString(" "), fontSize = KType.subheadline, color = secondaryText)
+            // Each sentence translated on its own: joined first, two of them stayed English.
+            if (notes.isNotEmpty()) Text(notes.joinToString(" ") { app.kite.core.tr(it) }, name = true, fontSize = KType.subheadline, color = secondaryText)
             if (imp.busy) LinearProgressIndicator({ if (imp.total == 0) 0f else 1f - imp.looking.toFloat() / imp.total }, Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Vela.accent(dark))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Cancel", Icons.Filled.Close) { imp.clear() }
@@ -195,9 +196,13 @@ fun BackupSettings(model: AppModel) {
     restore?.let { b ->
         val places = (b.settings["saved"] as? String)?.let { PlaceCodec.decodeList(it).size } ?: 0
         AlertDialog(onDismissRequest = { restore = null }, title = { Text("Put this backup back?") },
-            text = { Text("Made ${if (b.madeAt > 0) LocalFormat.dateTime(b.madeAt) else "earlier"}. It has $places saved ${if (places == 1) "place" else "places"}" +
-                (if (b.drives.isNotEmpty()) " and ${b.drives.size} ${if (b.drives.size == 1) "drive" else "drives"}" else "") +
-                ". Settings on this phone change to the backup's. Places already saved here are kept.") },
+            // Sentence by sentence, each in the phone's language (built as one English line, it never was).
+            text = { Text(listOfNotNull(
+                if (b.madeAt > 0) app.kite.core.tr("Made %s.", LocalFormat.dateTime(b.madeAt)) else null,
+                app.kite.core.tr("Saved places: %s.", places),
+                if (b.drives.isNotEmpty()) app.kite.core.tr("Drives: %s.", b.drives.size) else null,
+                app.kite.core.tr("Settings on this phone change to the backup's. Places already saved here are kept."),
+            ).joinToString(" "), name = true) },
             confirmButton = { TextButton({
                 AppSettings.importValues(b.settings)
                 DriveLog.merge(b.drives.mapNotNull { Drive.fromMap(it) })

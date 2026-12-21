@@ -26,17 +26,18 @@ class DriveService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Driving", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while Kite is guiding you"
+        // Made (or renamed) every time, so the names in Android's settings follow Kite's language.
+        run {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, app.kite.core.tr("Driving"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = app.kite.core.tr("Shown while Kite is guiding you")
                 setShowBadge(false)
             })
         }
-        if (nm.getNotificationChannel(QUIET) == null) {
+        run {
             // Notifications turned off in Kite's settings: Android still wants one line while an app
             // uses GPS in the background, so it is the smallest there is, and not on the lock screen.
-            nm.createNotificationChannel(NotificationChannel(QUIET, "Driving (quiet)", NotificationManager.IMPORTANCE_MIN).apply {
-                description = "The one line Android needs while Kite is guiding you, with notifications off in Kite"
+            nm.createNotificationChannel(NotificationChannel(QUIET, app.kite.core.tr("Driving (quiet)"), NotificationManager.IMPORTANCE_MIN).apply {
+                description = app.kite.core.tr("The one line Android needs while Kite is guiding you, with notifications off in Kite")
                 setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_SECRET
             })
@@ -86,7 +87,7 @@ class DriveService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // Bigger when a turn is coming: the turn arrow beside it, and the line opens out in full.
             if (quiet) return NotificationCompat.Builder(c, QUIET)
-                .setSmallIcon(notificationIcon).setContentTitle("Kite is guiding you").setContentIntent(open)
+                .setSmallIcon(notificationIcon).setContentTitle(app.kite.core.tr("Kite is guiding you")).setContentIntent(open)
                 .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSilent(true)
                 .setVisibility(NotificationCompat.VISIBILITY_SECRET).setPriority(NotificationCompat.PRIORITY_MIN).build()
             val b = NotificationCompat.Builder(c, CHANNEL)
@@ -125,7 +126,7 @@ class DriveService : Service() {
             // Without location access Android refuses a location service, and that refusal ends the app.
             if (ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
                 ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-            title = "Driving with Kite"; text = "Tap to go back to the map"; turn = null
+            title = app.kite.core.tr("Driving with Kite"); text = app.kite.core.tr("Tap to go back to the map"); turn = null
             running = runCatching { c.startForegroundService(Intent(c, DriveService::class.java)) }.isSuccess
         }
 

@@ -19,9 +19,10 @@ object RouteChoice {
     fun label(seconds: Double, currentSeconds: Double): String {
         val min = ((seconds - currentSeconds) / 60).roundToInt()
         return when {
-            min >= 1 -> "+$min min"
-            min <= -1 -> "${-min} min faster"
-            else -> "Same time"
+            // In Kite's language: these go straight onto the map, not through the screen's text.
+            min >= 1 -> tr("+%s min", min)
+            min <= -1 -> tr("%s min faster", -min)
+            else -> tr("Same time")
         }
     }
 

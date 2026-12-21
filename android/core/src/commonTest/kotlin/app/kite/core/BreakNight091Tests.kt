@@ -19,7 +19,27 @@ class BreakNight091Tests {
             assertTrue(t.contains("1.2 GB") && t.contains("640 MB"), "$l: $t")
         }
     }
+
+    @Test fun routeChoiceBubblesAndNoRouteReasons() {
+        for (l in listOf("es", "fr", "de", "it", "pt")) {
+            I18n.lang = l
+            // The bubbles go straight onto the map: RouteChoice.label must translate itself.
+            for (b in listOf(RouteChoice.label(600.0, 300.0), RouteChoice.label(300.0, 600.0), RouteChoice.label(300.0, 310.0)))
+                assertFalse(b.contains("faster") || b == "Same time", "$l: $b")
+            assertTrue(RouteChoice.label(300.0, 600.0).contains("5"), l)
+            for (s in listOf("Too far to walk.", "Too far to cycle.", "Too far to drive.", "No road goes all the way there. The sea may be in the way.",
+                    "No road goes all the way there. The sea or a ferry may be in the way.", "Avoid this road?", "Driving with Kite", "Kite is guiding you"))
+                assertTrue(tr(s) != s, "$l: $s")
+            // A street name in the blank: translated with the pattern, not looked up whole.
+            assertFalse(tr("Avoid %s?", "Bassett Avenue").startsWith("Avoid"), l)
+        }
+        I18n.lang = "en"
+        kotlin.test.assertEquals("5 min faster", RouteChoice.label(300.0, 600.0))
+        kotlin.test.assertEquals("+5 min", RouteChoice.label(600.0, 300.0))
+        kotlin.test.assertEquals("Same time", RouteChoice.label(300.0, 310.0))
+    }
 }
+
 
 class BreakNight091PlacesTests {
     @Test fun sanMarinoIsItsOwnCountry() {
