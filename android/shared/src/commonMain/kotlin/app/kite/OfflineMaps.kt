@@ -471,6 +471,7 @@ object OfflineMaps {
         val areas = make(issue)
         val key = areas.firstOrNull()?.group
         if (key != null) making.add(key)
+        renewing = true
         try {
             // Every piece is listed first and only then started, so a hiccup part way leaves as little half-made as can be.
             val packs = areas.map { st.create(definition(it), it.encode()) }
@@ -485,6 +486,7 @@ object OfflineMaps {
         } catch (e: Exception) {
             return "The download couldn't start. Try again in a moment."
         } finally {
+            renewing = false
             if (key != null) making.remove(key)
         }
         // The map keeps asking for the issue already on the phone until every older copy has been
@@ -529,8 +531,9 @@ object OfflineMaps {
      * A new copy of [row] in [issue]. The old copy stays until the new one is done ([settle]): deleting
      * it first left no map offline for the hours a big update takes, or for good if it failed.
      */
-    private suspend fun renew(st: OfflineStorage, row: Row, issue: String) {
-        val a = row.area.copy(tiles = issue, madeAt = nowMillis(), firstAt = row.area.since)
+    private suspend fun renew(st: OfflineStorage, row: Row, issue: String) = renew(st, row.area, issue)
+    private suspend fun renew(st: OfflineStorage, area: OfflineArea, issue: String) {
+        val a = area.copy(tiles = issue, madeAt = nowMillis(), firstAt = area.since)
         val pack = st.create(definition(a), a.encode())
         resumed.add(pack)
         st.resume(pack)
@@ -540,6 +543,27 @@ object OfflineMaps {
     private fun toRenew(issue: String): List<Row> = newest(rows).filter { it.area.tiles != issue }
 
     private val settling = Mutex()
+    /** Set while [updateAll] is making the new copies, one after another. */
+    private var renewing = false
+    private var carriedOn = false
+
+    /**
+     * An update cut short while it was still making its new copies (Kite closed in the first seconds of
+     * a whole-UK update): the pieces it hadn't reached never got one, so the update never finished and
+     * the page sat at "Updating 91%" (Android, Mac 2026-12-21). Their copies are made now, in the same
+     * issue as the rest. Downloads all hold one issue otherwise, so mixed issues only come from this.
+     */
+    private suspend fun carryOnUpdate(st: OfflineStorage, newest: Collection<Pair<OfflinePack, OfflineArea>>): Boolean {
+        if (renewing || carriedOn || !Connectivity.online) return false
+        val target = newest.mapNotNull { it.second.tiles }.maxOrNull() ?: return false
+        val behind = newest.filter { it.second.tiles != target && it.second.group !in AppSettings.offlineRemoving }
+        if (behind.isEmpty()) return false
+        carriedOn = true
+        var made = 0
+        for ((_, a) in behind) runCatching { renew(st, a, target); made++ }.onFailure { if (it is CancellationException) throw it }
+        klog("KiteTrace", "offline: update cut short, $made of ${behind.size} missing copies made in $target")
+        return made > 0
+    }
 
     /**
      * Tidies the list after a change: finishes a removal cut short, lets a finished update replace the
@@ -561,6 +585,7 @@ object OfflineMaps {
         if (!redoChecked) { redoChecked = true; if (redoOldWay(st, areas)) return@withLock }
         val byArea = areas.groupBy { it.second.id }
         val newest = byArea.mapValues { (_, c) -> c.maxBy { it.second.madeAt } }
+        if (carryOnUpdate(st, newest.values)) return@withLock
         // The map keeps asking for the old issue until EVERY area's new copy is done, so no old copy goes
         // before then: deleting each as its own update finished left streets missing offline mid-update.
         val allDone = newest.values.all { live[it.first]?.state == State.DONE }
@@ -702,7 +727,10 @@ object OfflineMaps {
         roomProblem(bytesOf(all))?.let { return it }
         try {
             var made = 0
-            for (row in all) runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+            renewing = true
+            try {
+                for (row in all) runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+            } finally { renewing = false }
             if (made == 0) return "The update couldn't start. Try again in a moment."
             for (w in wholes(all)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
