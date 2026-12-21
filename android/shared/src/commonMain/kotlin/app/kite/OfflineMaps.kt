@@ -489,7 +489,7 @@ object OfflineMaps {
      * it first left no map offline for the hours a big update takes, or for good if it failed.
      */
     private suspend fun renew(st: OfflineStorage, row: Row, issue: String) {
-        val a = row.area.copy(tiles = issue, madeAt = nowMillis())
+        val a = row.area.copy(tiles = issue, madeAt = nowMillis(), firstAt = row.area.since)
         val pack = st.create(definition(a), a.encode())
         resumed.add(pack)
         st.resume(pack)
@@ -580,7 +580,7 @@ object OfflineMaps {
         if (suspect.isEmpty()) return false
         for ((p, a) in suspect) runCatching {
             // The new copy first: if it can't be made, the old one stays.
-            val fresh = a.copy(madeAt = nowMillis())
+            val fresh = a.copy(madeAt = nowMillis(), firstAt = a.since)
             val pack = st.create(definition(fresh), fresh.encode())
             resumed.add(pack)
             st.resume(pack)

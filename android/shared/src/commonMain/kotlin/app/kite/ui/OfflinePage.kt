@@ -226,8 +226,8 @@ internal fun offlinePageState(removingNow: Set<String>): OfflinePageState {
     val rows = OfflineMaps.rows
     val removing = AppSettings.offlineRemoving.toSet()
     val groups = rows.groupBy { it.area.group ?: ("one:" + it.area.id) }
-        // In the order they were first downloaded: an update's newer copy doesn't move the area.
-        .entries.sortedBy { (_, list) -> list.minOf { it.area.madeAt } }
+        // In the order they were first downloaded: an update's newer copy (and clearing the old one) doesn't move the area.
+        .entries.sortedBy { (_, list) -> list.minOf { it.area.since } }
     val areas = groups.map { (key, list) ->
         val entry = OfflineEntry(list[0].area.name, list)
         val newest = OfflineMaps.newest(list)
@@ -257,7 +257,12 @@ internal fun offlinePageState(removingNow: Set<String>): OfflinePageState {
         val percent = if (phase == OfflinePhase.READY) 100 else maxOf(shownPercent[pk] ?: 0, raw).also { shownPercent[pk] = it }
         val have = if (updating) OfflineMaps.bytesOf(fresh) else entry.bytes
         OfflineView(key, entry.name, phase, percent, have,
-            total = if (phase == OfflinePhase.READY) entry.bytes else maxOf(estimate, entry.bytes),
+            // The size an area has on the phone stays the same while it's updated or removed; only a first download is estimated.
+            total = when {
+                phase == OfflinePhase.READY || phase == OfflinePhase.REMOVING -> entry.bytes
+                updating -> maxOf(OfflineMaps.bytesOf(list.filter { it !in fresh }), have)
+                else -> maxOf(estimate, entry.bytes)
+            },
             mapDate = mapDay(newest.firstNotNullOfOrNull { it.area.tiles }), pieces = newest.size, rows = list)
     }
     return OfflinePageState(areas, OfflineMaps.needsUpdate)
