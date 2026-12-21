@@ -167,10 +167,21 @@ actual object NetworkWatch {
         fun now() = cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         onChange(now())
         val main = android.os.Handler(Looper.getMainLooper())
+        // Follows the phone's default network itself. Reading activeNetwork inside onLost could still
+        // name the network just lost, so Kite stayed "online" with Wi-Fi and data off (emulator, 2026-12-21).
+        // Internet capability only, not "validated": GrapheneOS can turn the connectivity check off.
+        var current: Network? = null
         cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { main.post { onChange(true) } }
-            // Wi-Fi to mobile data can report the old network lost after the new one is up.
-            override fun onLost(network: Network) { main.post { onChange(now()) } }
+            override fun onAvailable(network: Network) {
+                val has = cm.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                main.post { current = network; onChange(has) }
+            }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                val has = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                main.post { if (network == current) onChange(has) }
+            }
+            // Wi-Fi to mobile data can report the old network lost after the new one is up: only the current one counts.
+            override fun onLost(network: Network) { main.post { if (network == current || current == null) { current = null; onChange(false) } } }
         })
     }
 }
