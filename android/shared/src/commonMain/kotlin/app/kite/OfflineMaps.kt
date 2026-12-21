@@ -51,7 +51,7 @@ internal expect fun fileBytes(path: String): Long?
  */
 internal expect fun runOnStore(path: String, check: String, sql: List<String>): Boolean
 
-/** The first column of each row [sql] returns from the SQLite file at [path] (opened read-only), or null when it couldn't. */
+/** The first column of each row [sql] returns from the SQLite file at [path], or null when it couldn't. */
 internal expect fun queryStore(path: String, sql: String): List<String>?
 
 /**
@@ -207,6 +207,8 @@ object OfflineMaps {
 
     val storePath get() = filesDir() + "/kite-map.db"
     private val styleCopy get() = filesDir() + "/offline-style.json"
+    /** The base style the latest download was made from (see [styleProvider]). */
+    private val servedStyle get() = filesDir() + "/offline-style-served.json"
     private fun cameraFile(id: String) = filesDir() + "/offline-cameras-$id.json"
     private const val UA = "KiteMaps/0.8 (+https://github.com/matteofx1/kite-maps)"
 
@@ -227,6 +229,11 @@ object OfflineMaps {
      */
     private val storage: OfflineStorage? get() =
         if (!MapStoreIndex.ready) null else runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
+    /** A message while the downloads on the phone aren't all listed yet ([rows] would miss the older ones), else null. */
+    private fun listed(): String? {
+        val packs = (storage?.state?.value as? OfflineStorageState.Ready)?.packs ?: return notReady()
+        return if (packs.any { it !in live && runCatching { OfflineArea.decode(it.metadata.value) }.getOrNull() != null }) "Kite is still getting the map ready. Try again in a moment." else null
+    }
     private fun notReady(): String =
         if (!MapStoreIndex.ready) "Kite is still getting the map ready. Try again in a moment." else "Offline maps couldn't start on this phone."
 
@@ -298,7 +305,9 @@ object OfflineMaps {
         AppSettings.offlineKeptMb = (bytesOf(newest(rows)) / (1024 * 1024)).toInt()
         // Only downloads really under way count: a finished one, or one not yet looked at, mustn't
         // ask the phone to keep Kite running (on iPhone that showed a download's progress at launch).
-        val going = rows.filter { it.state == State.DOWNLOADING || ((it.state == State.WAITING || it.state == State.PAUSED) && it.pack in resumed) }
+        // A download stopped by lost signal counts too: it tries again by itself, and Kite must stay running for that.
+        val going = rows.filter { it.state == State.DOWNLOADING || it.state == State.ERROR || ((it.state == State.WAITING || it.state == State.PAUSED) && it.pack in resumed) }
+        val waiting = going.isNotEmpty() && going.all { it.state == State.ERROR }
         val active = going.isNotEmpty()
         val names = going.map { it.area.group ?: it.area.id }.distinct()
         // The pieces of the downloads still going, done ones included, so the bar doesn't jump back.
@@ -306,12 +315,13 @@ object OfflineMaps {
         val percent = percentOf(all)
         going.firstOrNull()?.area?.name?.let { shownName = it }
         val detail = if (active) "$shownName · $percent%" else shownName
-        if (active != shownActive || percent != shownPercent) {
-            shownActive = active; shownPercent = percent
-            runCatching { keepDownloading(active, percent, if (active) "Downloading offline map" else "Offline map ready", detail) }
+        if (active != shownActive || percent != shownPercent || waiting != shownWaiting) {
+            shownActive = active; shownPercent = percent; shownWaiting = waiting
+            runCatching { keepDownloading(active, percent, tr(if (!active) "Offline map ready" else if (waiting) "Waiting for signal" else "Downloading offline map"), detail) }
         }
     }
     private var shownActive = false
+    private var shownWaiting = false
     private var shownPercent = -1
     private var shownName = ""
 
@@ -357,8 +367,12 @@ object OfflineMaps {
         load = { req ->
             val issue = req.url.removePrefix("$STYLE_SCHEME://").trimEnd('/')
             val style = if (!safeIssue(issue)) null else withContext(Dispatchers.Default) {
-                val base = (Disk.read(cacheDir() + "/liberty-style.json") ?: keptStyle())?.let { Json.obj(it) }
-                    ?: runCatching { Http.get(KiteMap.STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()?.let { Json.obj(it) }
+                val bytes = Disk.read(cacheDir() + "/liberty-style.json") ?: keptStyle()
+                    ?: runCatching { Http.get(KiteMap.STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
+                val base = bytes?.let { Json.obj(it) }
+                // The base this download is made from is the one kept for no signal ([keepStyle]): a newer
+                // copy fetched meanwhile may name lettering and icons the download never saved.
+                if (base != null && bytes != null) Disk.write(servedStyle, bytes)
                 base?.let { OfflineMath.pinned(it, issue) }
             }
             if (style == null) MapResourceLoad.Failed(MapResourceError.Connection, "no style for $issue")
@@ -398,6 +412,7 @@ object OfflineMaps {
     /** [whole] is the full box, for its cameras; [make] gives the pieces to fetch for a map issue. */
     private suspend fun start(whole: OfflineArea, make: (String) -> List<OfflineArea>): String? {
         val st = storage ?: return notReady()
+        listed()?.let { return it }
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         // Older downloads in an earlier issue are fetched again alongside (the whole map stays on one issue),
         // and their old copy stays until the new one is done: there must be room for both.
@@ -413,7 +428,9 @@ object OfflineMaps {
             val packs = areas.map { st.create(definition(it), it.encode()) }
             resumed.addAll(packs)
             for (pack in packs) runCatching { st.resume(pack) }
-            for (row in old) renew(st, row, issue)
+            // The new area is under way now: an older one that won't renew is left for "Update my areas"
+            // ([settle] offers it), not reported as the download failing (that made it download twice).
+            for (row in old) runCatching { renew(st, row, issue) }.onFailure { if (it is CancellationException) throw it }
             for (w in wholes(old)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
             throw e
@@ -486,8 +503,9 @@ object OfflineMaps {
         val removing = AppSettings.offlineRemoving
         if (removing.isNotEmpty()) {
             val left = areas.filter { it.second.group in removing }
-            for ((p, _) in left) runCatching { st.delete(p) }
-            AppSettings.offlineRemoving = emptyList()
+            val stuck = left.filter { (p, _) -> runCatching { st.delete(p) }.isFailure }.mapNotNull { it.second.group }.distinct()
+            // A piece that wouldn't go keeps its group on the list, so it isn't filled back in next launch.
+            AppSettings.offlineRemoving = stuck
             if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); runCatching { tidy(st, force = true) }; return@withLock }
         }
         if (areas.isEmpty()) return@withLock
@@ -499,6 +517,8 @@ object OfflineMaps {
         // before then: deleting each as its own update finished left streets missing offline mid-update.
         val allDone = newest.values.all { live[it.first]?.state == State.DONE }
         val only = newest.values.map { it.second.tiles }.distinct().singleOrNull()
+        // Every copy done but not all in one issue: an update cut short (Kite closed part way). Offer it again.
+        if (allDone && only == null) { AppSettings.offlineRelabelled = true; needsUpdate = true }
         if (!allDone || only == null) return@withLock
         var replaced = 0
         for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
@@ -506,6 +526,8 @@ object OfflineMaps {
             AppSettings.offlineIssue = only
             needsUpdate = false
             keepStyle()
+            // The map on screen still asks for the old issue, whose copies go now: tie it to the new one.
+            runCatching { onIssueChanged?.invoke(only) }
         }
         if (replaced > 0) {
             klog("KiteTrace", "offline: $replaced old copies replaced by their update")
@@ -533,6 +555,8 @@ object OfflineMaps {
     }
 
     private var redoChecked = false
+    /** Set by the map: the downloads' issue changed while it's on screen (see KiteMap.pinTiles). */
+    var onIssueChanged: ((String) -> Unit)? = null
 
     /**
      * Update copies made the old way ([definition]) while an older copy is still there: they may hold
@@ -548,11 +572,12 @@ object OfflineMaps {
         }
         if (suspect.isEmpty()) return false
         for ((p, a) in suspect) runCatching {
-            st.delete(p)
+            // The new copy first: if it can't be made, the old one stays.
             val fresh = a.copy(madeAt = nowMillis())
             val pack = st.create(definition(fresh), fresh.encode())
             resumed.add(pack)
             st.resume(pack)
+            st.delete(p)
         }
         klog("KiteTrace", "offline: ${suspect.size} update copies fetched again from their own issue")
         return true
@@ -596,13 +621,16 @@ object OfflineMaps {
     /** Fetches every download again in the newest issue. Null when it began, else what went wrong. */
     suspend fun updateAll(): String? {
         val st = storage ?: return notReady()
+        listed()?.let { return it }
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         val all = toRenew(issue)
         if (all.isEmpty()) { needsUpdate = false; return null }
         // The old copies stay until the new ones are done, so both must fit.
         roomProblem(bytesOf(all))?.let { return it }
         try {
-            for (row in all) renew(st, row, issue)
+            var made = 0
+            for (row in all) runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+            if (made == 0) return "The update couldn't start. Try again in a moment."
             for (w in wholes(all)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
             throw e
@@ -642,7 +670,7 @@ object OfflineMaps {
 
     /** A copy of the base style in the lasting folder: with no signal, the map is built from it. */
     private fun keepStyle() {
-        Disk.read(cacheDir() + "/liberty-style.json")?.let { Disk.write(styleCopy, it) }
+        (Disk.read(servedStyle) ?: Disk.read(cacheDir() + "/liberty-style.json"))?.let { Disk.write(styleCopy, it) }
     }
     fun keptStyle(): ByteArray? = Disk.read(styleCopy)
 

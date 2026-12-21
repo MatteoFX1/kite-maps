@@ -2,6 +2,7 @@ package app.kite.map
 
 import app.kite.core.Json
 import app.kite.core.LatLng
+import app.kite.core.OfflineMath
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import org.maplibre.compose.map.MapState
@@ -343,6 +344,22 @@ class Style(base: Map<String, Any?>) {
     fun addImage(id: String, image: ImageBitmap) {
         images[id] = image
         map?.let { m -> runCatching { m.style.images.set(id, ResolvedStyleImage(PreparedImage.fromBitmap(image))) } }
+    }
+
+    /**
+     * Ties the base map's tiles to one [issue] (as offline downloads hold), whether they came from the
+     * "newest" file or an issue already. True when that changed anything.
+     */
+    fun pinTiles(issue: String): Boolean {
+        val id = baseSources.entries.firstOrNull { (_, v) ->
+            val m = v as? Map<*, *> ?: return@firstOrNull false
+            (m["url"] as? String)?.trimEnd('/') == OfflineMath.planet ||
+                ((m["tiles"] as? List<*>)?.firstOrNull() as? String)?.startsWith(OfflineMath.planet + "/") == true
+        }?.key ?: return false
+        val src = (OfflineMath.pinned(mapOf("sources" to mapOf(id to mapOf("url" to OfflineMath.planet))), issue)?.get("sources") as? Map<*, *>)?.get(id) ?: return false
+        if (baseSources[id] == src) return false
+        baseSources[id] = src
+        return true
     }
 
     /** The style as JSON text, for the map to load. */

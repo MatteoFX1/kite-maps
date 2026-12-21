@@ -3,6 +3,7 @@ package app.kite
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import app.kite.core.*
 import app.kite.map.*
 import app.kite.map.Expression.Companion.any
@@ -181,8 +182,30 @@ class KiteMap(private val model: AppModel) {
             repaint(force = true)
             if (DemoScript.slowLoadMs > 0) delay(DemoScript.slowLoadMs)
             baseStyle = BaseStyle.Json(st.json())
+            OfflineMaps.onIssueChanged = { pinTiles(it) }
+            if (!pinWatch) {
+                pinWatch = true
+                // Signal gone: the downloads are all there is, so the map must ask for their issue.
+                scope.launch { snapshotFlow { Connectivity.online }.collect { on -> if (!on) pinTiles(AppSettings.offlineIssue) } }
+            }
         }
     }
+
+    /**
+     * Ties the map on screen to the downloads' [issue] without a restart: when an update replaces the
+     * old copies, or the signal goes (the map may have been asking for the newest issue). Reloads the
+     * style only when its tiles really change.
+     */
+    fun pinTiles(issue: String) {
+        if (issue.isEmpty()) return
+        val st = style ?: return
+        if (!st.pinTiles(issue)) return
+        klog("KiteTrace", "offline: map tied to $issue")
+        st.detach()
+        styleReady = false
+        baseStyle = BaseStyle.Json(st.json())
+    }
+    private var pinWatch = false
 
     /** Whether [b] is Kite's own style (built), not the empty one shown while it's fetched. */
     fun isKiteStyle(b: BaseStyle) = style != null && b === baseStyle && b !== emptyStyle

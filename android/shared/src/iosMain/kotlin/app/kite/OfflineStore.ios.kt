@@ -78,7 +78,9 @@ internal actual fun keepDownloading(active: Boolean, percent: Int, title: String
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun queryStore(path: String, sql: String): List<String>? = memScoped {
     val dbp = allocPointerTo<cnames.structs.sqlite3>()
-    if (sqlite3_open_v2(path, dbp.ptr, SQLITE_OPEN_READONLY, null) != SQLITE_OK) {
+    // Read-write though it only reads: a write cut short by Kite closing leaves a journal that only a
+    // read-write connection can roll back, and read-only the query would fail.
+    if (sqlite3_open_v2(path, dbp.ptr, SQLITE_OPEN_READWRITE, null) != SQLITE_OK) {
         sqlite3_close(dbp.value); return@memScoped null
     }
     val db = dbp.value

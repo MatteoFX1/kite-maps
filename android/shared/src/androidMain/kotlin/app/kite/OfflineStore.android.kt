@@ -31,7 +31,8 @@ internal actual fun runOnStore(path: String, check: String, sql: List<String>): 
 
 internal actual fun queryStore(path: String, sql: String): List<String>? = runCatching {
     android.database.sqlite.SQLiteDatabase.openDatabase(path, null,
-        android.database.sqlite.SQLiteDatabase.OPEN_READONLY or android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
+        // Read-write though it only reads: a journal left by a write cut short needs that to roll back.
+        android.database.sqlite.SQLiteDatabase.OPEN_READWRITE or android.database.sqlite.SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
         db.rawQuery(sql, null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) ?: "") } }
     }
 }.getOrNull()
