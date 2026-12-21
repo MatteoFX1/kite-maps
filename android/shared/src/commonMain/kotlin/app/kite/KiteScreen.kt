@@ -212,7 +212,13 @@ fun KiteScreen(model: AppModel = Kite.model) {
                 CompositionLocalProvider(LocalIsland provides IslandHost(this@SharedTransitionLayout, this)) {
                     when (showing) {
                         // On its way out the trip may already be gone: then there's nothing left to draw.
-                        Over.DRIVE -> model.nav?.let { NavigationOverlay(model, it) }
+                        // The driving screen's words are big already: the phone's largest text sizes grow them at most a
+                        // third more, so the turn, the ETA's units and the warnings still fit a small phone.
+                        Over.DRIVE -> model.nav?.let { n ->
+                            val density = androidx.compose.ui.platform.LocalDensity.current
+                            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                                androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.35f))) { NavigationOverlay(model, n) }
+                        }
                         Over.CRUISE -> model.cruise?.let { CruiseOverlay(model, it) }
                         Over.ROUTE -> DirectionsOverlay(model)
                         Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else BrowseOverlay(model)

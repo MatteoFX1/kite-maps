@@ -953,7 +953,9 @@ class AppModel {
         val all = if (nav == null) d.current.flatMap { it.polyline } else r.polyline
         // The slim one-row top bar when there are no stops and you start where you are; the full box otherwise.
         val top = if (d.stops.isEmpty() && d.origin == null) 120 else 170 + d.stops.size * 42
-        frame(all.ifEmpty { r.polyline }, bottomFraction = 0.34f, top = top)
+        // The pins too (the flag where you are on a swapped trip sits a little off the road's end).
+        val pins = listOfNotNull(if (d.reversed) userLatLng else null, d.origin?.location, d.destination.location)
+        frame(all.ifEmpty { r.polyline } + pins, bottomFraction = 0.34f, top = top)
     }
 
     /** Police risk within about a kilometre of you, from remembered and live Waze police reports. */
