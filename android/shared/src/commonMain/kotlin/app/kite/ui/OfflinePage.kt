@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kite.*
@@ -134,7 +135,8 @@ private fun SteadyRow(v: OfflineView, dark: Boolean, askRemove: () -> Unit) {
                 if (v.phase != OfflinePhase.READY && v.phase != OfflinePhase.DOWNLOADING)
                     Text("  $size", fontSize = KType.footnote, color = secondaryText, maxLines = 1)
             }
-            Text(status, fontSize = KType.footnote, color = color, maxLines = 1)
+            // One line always (rows keep their height): the translations are kept short to fit, "…" if one still doesn't.
+            Text(status, fontSize = KType.footnote, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The bar's room is kept even when there's no bar, so rows never change height.
             Box(Modifier.fillMaxWidth().padding(end = 8.dp).height(4.dp)) {
                 val bar = when (v.phase) { OfflinePhase.DOWNLOADING, OfflinePhase.UPDATING -> Vela.accent(dark); OfflinePhase.WAITING -> amber; else -> null }
