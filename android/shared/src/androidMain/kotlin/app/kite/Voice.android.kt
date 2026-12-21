@@ -213,6 +213,9 @@ actual object Speech {
 
     actual val isSpeaking: Boolean get() = tts?.isSpeaking == true
 
+    /** From the list the speech app last gave (no new call to it): null until it has given one. */
+    actual fun voiceInstalled(id: String): Boolean? = voiceList.takeIf { it.isNotEmpty() }?.any { it.name == id }
+
     actual val voiceInUse: String get() = if (!ready) "not ready" else current?.name ?: "none"
 
     /** Whether the voice speaks Kite's language (not English), so the words are translated first. */

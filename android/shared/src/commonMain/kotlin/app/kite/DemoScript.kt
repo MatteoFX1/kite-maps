@@ -51,7 +51,9 @@ object DemoScript {
         // "+voice": the voice list's last voice is picked once Kite's speech is ready (it says the sample,
         // silently, so the log shows which voice it's in); without it every run starts on Automatic.
         val pickVoice = base.endsWith("+voice")
-        val s = base.removeSuffix("+voice").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
+        // "+voicegone": a picked voice that isn't on this phone (removed, or from another phone's backup).
+        val goneVoice = base.endsWith("+voicegone")
+        val s = base.removeSuffix("+voicegone").removeSuffix("+voice").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
@@ -72,6 +74,7 @@ object DemoScript {
         st.driveLook = MapLook.TILTED
         st.mapZoom = if (s == "closer") MapZoom.CLOSER else if (s == "wider") MapZoom.WIDER else MapZoom.NORMAL
         AppSettings.voiceId = ""; AppSettings.voiceName = ""
+        if (goneVoice) { AppSettings.voiceId = "com.example.voice.gone"; AppSettings.voiceName = "${app.kite.core.I18n.lang}|Gone Voice" }
         if (pickVoice) model.scope.launch {
             delay(3_000)
             Voice.voices { list ->
@@ -378,7 +381,7 @@ object DemoScript {
                 }
                 model.tab = AppTab.SAVED; model.showDrives = true; return
             }
-            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits", "voicesettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
+            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits", "voicesettings", "drivingsettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "transit" -> {
                 // Reading to London Paddington: trains.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")

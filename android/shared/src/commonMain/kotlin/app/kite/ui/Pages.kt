@@ -299,6 +299,7 @@ fun SettingsPage(model: AppModel) {
         "backupsettings" -> SettingsScreen.BACKUP
         "credits" -> SettingsScreen.CREDITS
         "voicesettings" -> SettingsScreen.VOICE
+        "drivingsettings" -> SettingsScreen.DRIVING
         else -> SettingsScreen.MENU
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }
@@ -503,7 +504,12 @@ private fun DrivingSettings(openVoice: () -> Unit) {
         // Settings: opening this page doesn't start the phone's speech app.
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(openVoice).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             SettingLabel("Which voice", Icons.Filled.RecordVoiceOver, 0x0284C7, Modifier.weight(1f))
-            val shown = s.voiceName.takeIf { s.voiceId.isNotEmpty() && it.startsWith("${I18n.lang}|") }?.substringAfter('|')
+            // A picked voice that's gone from the phone (or came from another phone in a backup) is
+            // spoken as Automatic, so the row says Automatic too.
+            // The phone may not have said yet (Android's speech app still starting): asked again for a while.
+            var there by remember(s.voiceId) { mutableStateOf(Voice.installed(s.voiceId)) }
+            LaunchedEffect(s.voiceId) { var n = 0; while (there == null && s.voiceId.isNotEmpty() && n++ < 60) { delay(500); there = Voice.installed(s.voiceId) } }
+            val shown = s.voiceName.takeIf { s.voiceId.isNotEmpty() && it.startsWith("${I18n.lang}|") && there != false }?.substringAfter('|')
             if (shown != null)
                 Text(shown, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp).padding(start = 8.dp), name = true)
             else Text("Automatic", color = secondaryText, maxLines = 1, modifier = Modifier.padding(start = 8.dp))

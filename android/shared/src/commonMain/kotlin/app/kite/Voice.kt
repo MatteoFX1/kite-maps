@@ -33,6 +33,11 @@ expect object Speech {
     fun voiceChanged(then: () -> Unit)
     /** The voice the next words would be said in (its id), for the test logs. */
     val voiceInUse: String
+    /**
+     * Whether the voice [id] is on the phone and speaks Kite's language now: false when it's gone (removed
+     * from the phone, or a backup from another phone brought its id), null when the phone can't say yet.
+     */
+    fun voiceInstalled(id: String): Boolean?
 }
 
 /** One voice on the phone, for the voice list. */
@@ -78,6 +83,8 @@ object Voice {
     fun chime() { if (!silent) Speech.chime() }
     fun buzz() { if (!silent) Speech.buzz() }
     fun openSettings() = Speech.openSettings()
+
+    fun installed(id: String): Boolean? = runCatching { Speech.voiceInstalled(id) }.getOrNull()
 
     /** The voice list for Settings. */
     fun voices(done: (List<VoiceOption>?) -> Unit) = Speech.voices(done)
