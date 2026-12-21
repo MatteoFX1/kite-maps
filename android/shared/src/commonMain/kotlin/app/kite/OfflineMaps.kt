@@ -259,7 +259,11 @@ object OfflineMaps {
                         for (pack in s.packs) launch {
                             combine(pack.metadata, pack.downloadProgress) { m, p -> m to p }.collect { (meta, progress) ->
                                 val area = OfflineArea.decode(meta) ?: return@collect
-                                val row = rowOf(area, pack, progress)
+                                val row = rowOf(area, pack, progress) {
+                                    // An update's new copy: an older copy of the same area is still there.
+                                    s.packs.any { o -> o !== pack && runCatching { OfflineArea.decode(o.metadata.value) }.getOrNull()
+                                        ?.let { it.id == area.id && it.madeAt < area.madeAt } == true }
+                                }
                                 val was = live[pack]?.state
                                 live[pack] = row
                                 publish()
@@ -347,8 +351,8 @@ object OfflineMaps {
      * report can be a part count, which showed a finished area as "Updating 0%", and resuming it made
      * the engine go over every tile again.
      */
-    private fun rowOf(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row {
-        val row = reportedRow(area, pack, p)
+    private fun rowOf(area: OfflineArea, pack: OfflinePack, p: DownloadProgress, updateCopy: () -> Boolean): Row {
+        val row = reportedRow(area, pack, p, updateCopy)
         val key = copyKey(area)
         val seen = doneCopies[key]
         if (row.state == State.DONE) {
@@ -364,7 +368,7 @@ object OfflineMaps {
             tileBytes = maxOf(seen.second, row.tileBytes))
     }
 
-    private fun reportedRow(area: OfflineArea, pack: OfflinePack, p: DownloadProgress): Row = when (p) {
+    private fun reportedRow(area: OfflineArea, pack: OfflinePack, p: DownloadProgress, updateCopy: () -> Boolean): Row = when (p) {
         is DownloadProgress.Healthy -> {
             val percent = if (p.requiredResourceCount > 0) (p.completedResourceCount * 100 / p.requiredResourceCount).toInt().coerceIn(0, 100) else 0
             // Only once the engine knows the full count: until then "all of them" is all it has found so far.
@@ -372,8 +376,12 @@ object OfflineMaps {
             val state = when {
                 p.status == DownloadStatus.Complete -> State.DONE
                 p.status == DownloadStatus.Downloading -> State.DOWNLOADING
-                // Not downloading and everything it needs is on the phone: it's done.
-                full -> State.DONE
+                // Not downloading and everything it needs is on the phone: it's done. Not for an update's
+                // new copy, though: after a relaunch Android counts what such a copy needs from what's on
+                // the phone so far, so a copy cut short at 26% read as complete (Mac 2026-12-21), and the
+                // old copies would then have been cleared away. Only the engine's own "complete" (or
+                // [doneCopies], which records it) counts for those; otherwise it's carried on with.
+                full && !updateCopy() -> State.DONE
                 else -> State.PAUSED
             }
             // The count of what's needed grows as the download finds out, so it never shows 100% before it's done.
