@@ -48,7 +48,9 @@ class DriveService : Service() {
             ServiceCompat.startForeground(this, 1, n,
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
         }.isSuccess
-        if (!foreground || intent?.action == STOP) {
+        // A stop with a new drive already started behind it (Go tapped while the driving view was
+        // ending) leaves the service up for that drive.
+        if (!foreground || (intent?.action == STOP && !running)) {
             running = false
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()

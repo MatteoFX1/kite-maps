@@ -322,12 +322,14 @@ object SuggestParser {
     data class Result(val places: List<Place> = emptyList(), val queries: List<String> = emptyList())
 
     /** The new list, with every row that's still there kept on the line it was on. */
-    fun <T> steady(new: List<T>, old: List<T>, key: (T) -> String): List<T> {
+    fun <T> steady(new0: List<T>, old: List<T>, key: (T) -> String): List<T> {
+        // Each row once (a repeated row would also repeat a list key), and an old row seen twice placed once.
+        val new = new0.distinctBy(key)
         val newKeys = new.map(key).toSet()
         val slots = MutableList<T?>(new.size) { null }
         val placed = HashSet<String>()
         for ((i, o) in old.withIndex()) {
-            if (i >= new.size || key(o) !in newKeys) continue
+            if (i >= new.size || key(o) !in newKeys || key(o) in placed) continue
             slots[i] = new.first { key(it) == key(o) }
             placed.add(key(o))
         }

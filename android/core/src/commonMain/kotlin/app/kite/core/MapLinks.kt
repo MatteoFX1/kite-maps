@@ -67,6 +67,9 @@ object MapLinks {
         if (t.lowercase().startsWith("geo:")) return Link(t)
         val m = linkRe.find(t) ?: return null
         var s = m.value
+        // "Meet here: https://maps.app.goo.gl/AbC123." : the full stop (or a closing bracket, quote…) isn't part of it.
+        while (s.isNotEmpty() && s.last() in ".,;:!?\"'>]}" ) s = s.dropLast(1)
+        if (s.endsWith(")") && s.count { it == '(' } < s.count { it == ')' }) s = s.dropLast(1)
         if (!s.lowercase().startsWith("http")) s = "https://$s"
         // Always the safe kind of link: these sites all answer on https.
         if (s.lowercase().startsWith("http://")) s = "https://" + s.substring(7)

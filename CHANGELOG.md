@@ -18,6 +18,15 @@ the middle number for big milestones.
   downloading, updating, waiting for signal, removing, ready), with its size and the map's date.
   Lost signal shows in calm amber and carries on by itself; "Update my areas" only shows when
   there's a newer map.
+- **Whole-app check fixes:** near Calais, Boulogne and Dieppe French speed limits are no longer
+  read as mph (and Cornwall, Northern Ireland and the Channel Islands now are); the Channel
+  Islands drive on the left; no crash adding a stop when a place is both saved and home; a
+  double tap on Go starts one trip, not two; no false reroute from a rough phone-mast fix in a
+  tunnel, and turns and cameras after a tunnel are still spoken; arrival isn't called when the
+  route only passes by the pin; roundabouts in France on a trip from the UK go the right way;
+  traffic colours stay on the route after switching routes quickly; Android's back goes from a
+  place to its results; the last route's road question, camera card and Waze icons don't carry
+  into the next one; more of the route screen is translated; bigger close buttons.
 
 ## 0.9.0 (iPhone and Android)
 

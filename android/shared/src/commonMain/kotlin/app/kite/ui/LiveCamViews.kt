@@ -128,6 +128,8 @@ fun LiveCamCard(model: AppModel, cam: LiveCam) {
     val scope = rememberCoroutineScope()
     val state = remember { LiveCamPhotoState() }
     var fullScreen by remember { mutableStateOf(false) }
+    // Android's back closes the card first (the full-screen photo, when open, handles its own back).
+    androidx.compose.ui.backhandler.BackHandler(enabled = !fullScreen) { model.liveCam = null }
     LaunchedEffect(cam.id) {
         state.load(cam)
         // A fresh photo every minute while the card is open; most cameras update every 1 to 5 minutes.
@@ -159,7 +161,7 @@ fun LiveCamCard(model: AppModel, cam: LiveCam) {
                     modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(30.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.55f)).padding(7.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Photo: ${cam.source.credit}", fontSize = KType.caption2, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(tr("Photo: %s", cam.source.credit), name = true, fontSize = KType.caption2, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f))
                 cam.moreUrl?.let { more ->
                     Row(Modifier.height(34.dp).clip(CircleShape).background(Vela.chip(dark)).tap { context.open(more) }.padding(horizontal = 12.dp),

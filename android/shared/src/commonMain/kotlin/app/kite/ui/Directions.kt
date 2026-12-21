@@ -105,7 +105,9 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
                     }
                     Text(stop.name, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
-                    Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.removeStop(i) })
+                    Box(Modifier.size(46.dp).clip(CircleShape).tap { model.removeStop(i) }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
             HorizontalDivider(Modifier.padding(start = 30.dp))
@@ -139,10 +141,10 @@ private fun SlimEndpoints(model: AppModel, state: DirectionsState) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = primaryText, modifier = Modifier.size(26.dp))
         }
         Column(Modifier.weight(1f).tap { model.pickingOrigin = true }, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Text(if (state.reversed) "From ${state.destination.name}" else "From your location", fontSize = 14.sp,
-                fontWeight = FontWeight.Medium, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (state.reversed) "Your location" else state.destination.name, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-                color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (state.reversed) tr("From %s", placeName(state.destination.name)) else tr("From your location"), fontSize = 14.sp,
+                fontWeight = FontWeight.Medium, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
+            Text(if (state.reversed) tr("Your location") else placeName(state.destination.name), fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
         }
         if (!state.transit) {
             Box(Modifier.size(48.dp).clip(CircleShape).tap { model.addingStop = true }, contentAlignment = Alignment.Center) {
@@ -167,8 +169,9 @@ private fun OriginRow(model: AppModel, state: DirectionsState) {
         Text(state.origin?.name ?: "Your location", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).tap { model.pickingOrigin = true }, name = true)
         if (state.origin != null) {
-            Icon(Icons.Filled.Close, "Start from your location", tint = secondaryText,
-                modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.setOrigin(null) })
+            Box(Modifier.size(46.dp).clip(CircleShape).tap { model.setOrigin(null) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Start from your location", tint = secondaryText, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -186,12 +189,21 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(22.dp))
             // Two lines rather than a cut-off name ("Avoid Russell Boule…").
-            Text("Avoid ${ask.road ?: "this road"}?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
+            Text(tr("Avoid %s?", ask.road ?: tr("that road")), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("Cancel", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.tap { model.avoidAsk = null }.padding(6.dp))
+            Text("Cancel", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.heightIn(min = 46.dp).tap { model.avoidAsk = null }.padding(horizontal = 8.dp, vertical = 12.dp))
             Box(Modifier.height(40.dp).clip(CircleShape).background(Vela.accent(dark)).tap { model.avoidRoad() }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text("Avoid", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Vela.onAccent(dark))
+            }
+        }
+        model.avoidFailed != null -> Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).glass(RoundedCornerShape(27.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(22.dp))
+            Text(model.avoidFailed ?: "", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Box(Modifier.size(46.dp).clip(CircleShape).tap { model.avoidFailed = null }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Close", tint = secondaryText, modifier = Modifier.size(20.dp))
             }
         }
         model.avoidBusy -> Row(Modifier.height(46.dp).glass(CircleShape).padding(horizontal = 16.dp),
@@ -204,7 +216,7 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
             Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(18.dp))
             Text("Avoiding ${avoidNames(state.avoidNames)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.undoAvoid() })
+            Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.undoAvoid() }.padding(horizontal = 6.dp, vertical = 12.dp))
         }
     }
 }
@@ -221,7 +233,7 @@ fun avoidNames(list: List<String>): String {
 private fun Endpoint(icon: ImageVector, color: Color, text: String) {
     Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
     }
 }
 
@@ -354,11 +366,11 @@ private fun ModeButton(model: AppModel, d: DirectionsState) {
         DropdownMenu(menu, { menu = false }) {
             fun time(m: TravelMode) = if (m in d.loading) "…" else d.routes[m]?.firstOrNull()?.let { Fmt.shortDuration(it.durationSeconds) } ?: "–"
             TravelMode.entries.forEach { m ->
-                DropdownMenuItem(text = { Text("${modeName(m)} · ${time(m)}") }, leadingIcon = { Icon(modeIcon(m), null) },
+                DropdownMenuItem(text = { Text(tr(modeName(m)) + " · " + tr(time(m)), name = true) }, leadingIcon = { Icon(modeIcon(m), null) },
                     trailingIcon = { if (!d.transit && m == d.mode) Icon(Icons.Filled.Check, null) },
                     onClick = { menu = false; model.setMode(m) })
             }
-            DropdownMenuItem(text = { Text("Public transport" + ((d.pickedTrip ?: d.trips?.firstOrNull())?.let { " · ${Fmt.shortDuration(it.durationSeconds)}" } ?: "")) },
+            DropdownMenuItem(text = { Text(tr("Public transport") + ((d.pickedTrip ?: d.trips?.firstOrNull())?.let { " · " + tr(Fmt.shortDuration(it.durationSeconds)) } ?: ""), name = true) },
                 leadingIcon = { Icon(Icons.Filled.Tram, null) }, trailingIcon = { if (d.transit) Icon(Icons.Filled.Check, null) },
                 onClick = { menu = false; model.showTransit() })
             if (!d.transit) {
@@ -946,7 +958,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                 Icon(if (note == "Main entrance") Icons.Filled.DoorFront else Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(20.dp))
                 Text(if (note == "Main entrance") "Going to the main entrance" else "Parking at $note", fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.endAt(null, null) })
+                Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.endAt(null, null) }.padding(horizontal = 6.dp, vertical = 12.dp))
             }
         } else {
             door?.let { dr ->
@@ -1053,8 +1065,10 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
                     }
                 }
             }
-            val mine = listOfNotNull(s.home?.let { it to Icons.Filled.Home }, s.work?.let { it to Icons.Filled.Work }) +
+            val mine0 = listOfNotNull(s.home?.let { it to Icons.Filled.Home }, s.work?.let { it to Icons.Filled.Work }) +
                 s.saved.take(12).map { it to Icons.Filled.Bookmark }
+            // The same place can be home, work and saved at once: list it once (a repeated key crashes the list).
+            val mine = mine0.distinctBy { it.first.id }
             if (mine.isNotEmpty() && found.isEmpty()) {
                 item { SectionTitle("Your places") }
                 items(mine, key = { "mine-" + it.first.id }) { (p, icon) ->

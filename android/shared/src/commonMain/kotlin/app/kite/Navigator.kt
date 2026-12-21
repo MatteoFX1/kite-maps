@@ -101,6 +101,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     var estimating by mutableStateOf(false); private set
     /** When the last real GPS fix came in, by the phone's running timer. */
     private var realFixMs = elapsedRealtime()
+    /** When the last fix good enough to steer by came (0: none yet this trip). */
+    private var lastPreciseMs = 0L
     /** Where along the route, how fast and when the estimate started from (the last real fix). */
     private class EstimateFrom(val along: Double, val speed: Double, val atMs: Long)
     private var estimateFrom: EstimateFrom? = null
@@ -239,19 +241,22 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 
     init {
         Voice.warmUp()
-        val first = route0.maneuvers.firstOrNull { it.type != ManeuverType.DEPART } ?: route0.maneuvers.firstOrNull()
+        // The first step worth saying: not a silent "continue onto…" kept only for the list.
+        val first = route0.maneuvers.firstOrNull { it.type != ManeuverType.DEPART && !it.silent } ?: route0.maneuvers.firstOrNull()
         loadCameras()
         loadWaze()
         loadRoundabouts()
         // The first step with how far it is ("In 300 yards, turn left"), so a turn a little way off
         // doesn't sound like it's right here.
         val firstWords = first?.let { f ->
-            if (f.alongMeters < 40 || f.type == ManeuverType.ARRIVE) "${f.spokenWords}."
+            // A trip with no turns: not "You have arrived" at the start; the arrival words still come at the end.
+            if (f.type == ManeuverType.ARRIVE) (if (f.alongMeters < 40) "" else "In ${Fmt.spokenDistance(f.alongMeters)}, your destination is ahead.")
+            else if (f.alongMeters < 40) "${f.spokenWords}."
             else "In ${Fmt.spokenDistance(f.alongMeters)}, ${f.spokenWords.lowercasedFirst()}."
         } ?: ""
         speak("Starting route to ${destination.name}. $firstWords")
         // That was the heads-up for the first step: not again a moment later, but still the turn itself.
-        if (first != null && first.alongMeters < 1500) {
+        if (first != null && first.type != ManeuverType.ARRIVE && first.alongMeters < 1500) {
             val i = route0.maneuvers.indexOf(first)
             if (i >= 0) spokenStage[i] = if (first.alongMeters < 40) 3 else if (first.alongMeters < 300) 2 else 1
         }
@@ -338,8 +343,17 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     }
 
     /** [estimated]: a position worked out along the route while GPS is gone, not a real fix. */
-    fun handle(loc: Fix, estimated: Boolean = false) {
-        if (arrived) return
+    fun handle(loc: Fix, estimated: Boolean = false): Boolean {
+        if (arrived) return true
+        // A rough phone-mast or Wi-Fi spot (hundreds of metres out, no speed) in a tunnel or GPS gap: not
+        // trusted while a proper fix was had in the last three minutes, so the tunnel estimate carries on
+        // and a bad spot can't make Kite reroute. Walking and cycling take what there is.
+        if (!estimated && route.mode == TravelMode.DRIVE && loc.accuracy > 65 && lastPreciseMs > 0 &&
+            elapsedRealtime() - lastPreciseMs < 180_000) return false
+        if (!estimated && loc.accuracy <= 65) lastPreciseMs = elapsedRealtime()
+        // Where the tunnel estimate had got to: if the car turns out to be behind it, what the estimate
+        // "passed" is still ahead and gets its warnings again.
+        val estimatedTo = if (!estimated && estimating) progress?.alongMeters else null
         if (!estimated) {
             realFixMs = elapsedRealtime()
             estimateFrom = null
@@ -352,6 +366,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         if (!estimated) meter.fix(loc.coord, loc.timeMillis, if (loc.speedKnown) loc.speed else null)
         val p = update(loc, course)
         progress = p
+        if (estimatedTo != null && p.alongMeters < estimatedTo - 50) {
+            route.maneuvers.forEachIndexed { i, m -> if (m.alongMeters > p.alongMeters + 20) { spokenStage.remove(i); toldContinue.remove(i) } }
+            routeCameras.forEach { if (it.along > p.alongMeters + 20) spokenCameras.remove(it.camera.id) }
+        }
         val toPin = loc.coord.distanceTo(destination.location)
         // Near the pin only counts near the end of the route too: a route can pass right by the
         // place (or by it on the way to a stop) before looping round to its way in.
@@ -367,7 +385,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val parked = stoppedNearEnd?.let {
             (loc.timeMillis - it) / 1000.0 > (if (p.remainingMeters >= 150 && !nearPin) 180 else if (offRoad) 20 else 90)
         } ?: false
-        if (p.arrived || parked || (route.mode == TravelMode.DRIVE && toPin < 40 && nearPin)) {
+        if (p.arrived || parked || (route.mode == TravelMode.DRIVE && toPin < 40 && nearPin && p.remainingMeters < max(80.0, toPin * 2.5))) {
             arrived = true
             // Warnings end with the trip: no camera card or glow left on the arrived screen.
             cameraAhead = null; wazeAhead = null; averageCheck = null; glowPassed = null
@@ -381,12 +399,12 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                 delay(180_000)
                 if (arrived && !stopped) onFinished?.invoke()
             }
-            return
+            return true
         }
         if (p.offsetMeters < 40) joinedRoute = true
         if (p.offRoute && !estimated && !rerouting && (toPin > 150 || !nearPin) && (joinedRoute || p.offsetMeters > 400) && since(lastReroute) > 8) {
             reroute(loc)
-            return
+            return true
         }
         if (DemoScript.active && p.nextIndex != tracedNext) {
             tracedNext = p.nextIndex
@@ -410,6 +428,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             speeding.update(if (loc.speedKnown) loc.speed * 3.6 else null, speedLimitKmh, loc.timeMillis / 1000.0)) {
             speak("You're over the speed limit.", alert = true)
         }
+        return true
     }
 
     /** A stop picked on the way (search along the route): go there first, then on. */
@@ -1132,6 +1151,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 
     /** Drives [fresh] from here on: a reroute, or a faster way found on the way. */
     private fun adopt(fresh: Route) {
+        // A route picked by hand (other routes, the faster one) while a reroute was still loading:
+        // that reroute's answer is for the route being left, so it mustn't replace this one.
+        rerouteRequest++
+        rerouting = false
         // The other ways on the map were worked out for the route being left.
         closeChoices()
         // A reroute while the faster route card was up: that offer started from somewhere else.

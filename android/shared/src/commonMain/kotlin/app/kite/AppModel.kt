@@ -391,7 +391,7 @@ class AppModel {
         results = emptyList()
         notice = null
         searching = true
-        query = "Opening link…"
+        query = tr("Opening link…")
         searchTask = scope.launch {
             val target = try { MapLinks.resolve(text) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // A newer search (or X) took over while the link was loading: leave its box and spinner alone.
@@ -631,9 +631,16 @@ class AppModel {
 
     // Directions
 
+    /** What belonged to the last route plan (a tapped road, its Waze icons, a live camera card) goes with it. */
+    private fun forgetRoutePlan() {
+        avoidAsk = null; avoidFailed = null; routeReports = emptyList()
+        liveCam = null; liveCamRoute = emptyList()
+    }
+
     fun openDirections(place: Place) {
         if (resumeOffer != null) dismissResume()
         autoStart = false
+        forgetRoutePlan()
         directions = DirectionsState(destination = place, mode = settings.defaultMode)
         // Map first (Matteo, 2026-11-22): the panel starts small, showing just the picked route and Go.
         detent = SheetDetent.PEEK
@@ -642,6 +649,7 @@ class AppModel {
 
     fun closeDirections() {
         autoStart = false
+        forgetRoutePlan()
         directions = null
         showSteps = false
         selected?.let { select(it) }
@@ -725,6 +733,8 @@ class AppModel {
     /** "Avoid Bassett Avenue?" after tapping the planned route. */
     var avoidAsk by mutableStateOf<AvoidAsk?>(null)
     var avoidBusy by mutableStateOf(false)
+    /** "Couldn't find a way round X", shown on the route screen itself (the map's notice sits under it). */
+    var avoidFailed by mutableStateOf<String?>(null)
     var pickingOrigin by mutableStateOf(false)
     /** Waze reports found along the route being planned, shown as icons on it before you go. */
     var routeReports by mutableStateOf<List<WazeAlert>>(emptyList())
@@ -750,6 +760,7 @@ class AppModel {
     fun avoidRoad() {
         val ask = avoidAsk ?: return
         avoidAsk = null
+        avoidFailed = null
         val d = directions ?: return
         val r = d.route ?: return
         if (r.polyline.size < 2) return
@@ -766,7 +777,7 @@ class AppModel {
             avoidBusy = false
             if (directions?.destination?.id != destId || routesRequest != asked) return@launch
             if (found == null) {
-                notice = "Couldn't find a way round $name."
+                avoidFailed = tr("Couldn't find a way round %s", if (ask.road == null) tr("that road") else name) + "."
                 return@launch
             }
             if (directions?.mode != TravelMode.DRIVE) return@launch
@@ -953,10 +964,13 @@ class AppModel {
     // Navigation
 
     fun startNavigation() {
+        // A quick double tap on Go (the route screen stays tappable while it slides away) mustn't start a second trip.
+        if (nav != null) return
         val d = directions ?: return
         val route = d.route ?: return
         if (d.previewOnly) return
         if (!d.transit) lastMode = d.mode
+        forgetRoutePlan()
         endCruise()
         val n = Navigator(route, d.destination, d.stops, scope)
         // Roads tapped away on the plan stay avoided when the way is worked out again on the drive.
@@ -1049,7 +1063,8 @@ class AppModel {
     private fun locationChanged(f: Fix) {
         if (location.reducedAccuracy || f.accuracy > 200) areaRisk = null
         val n = nav ?: run { cruiseCheck(f); followBrowse(f, entering = false); return }
-        n.handle(f)
+        // A rough spot the trip set aside (GPS gap): the arrow stays with the trip's own estimate.
+        if (!n.handle(f)) return
         followCamera(n, f, animated = true)
         tripCheck(n)
         driveNote(n)

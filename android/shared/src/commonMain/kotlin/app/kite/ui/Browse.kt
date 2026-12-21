@@ -164,7 +164,8 @@ fun BrowseOverlay(model: AppModel) {
             focus.clearFocus(); focused = false
             // Backed out before searching: nothing is shown, so the words go too.
             if (model.results.isEmpty() && model.selected == null && !model.searching) model.query = ""
-        } else model.clearSearch()
+        } else if (model.selected != null && model.results.isNotEmpty()) model.closePlace()   // a place opened from a list: back to the list
+        else model.clearSearch()
     }
 }
 

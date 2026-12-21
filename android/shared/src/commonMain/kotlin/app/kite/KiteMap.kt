@@ -66,6 +66,9 @@ class KiteMap(private val model: AppModel) {
     private var lastRouteKey = ""
     private var frames: CoroutineScope? = null
     private var drawing: Job? = null
+    /** The route layers' own opacities, taken before a draw-in hid them; kept while draws follow each other. */
+    private var restOpacity: Map<String, Any?>? = null
+    private var drawGen = 0
     private var drawnRoute = ""
     /** Kite's teal on the map (your circle, the destination ring): bright at night, deeper by day. */
     private val routeFrom get() = if (dark) 0x6AD2C0L else 0x19B5A2L
@@ -158,7 +161,10 @@ class KiteMap(private val model: AppModel) {
                         ?.takeIf { Json.obj(it) != null }?.let { Disk.write(cache, it) }
                 }
             }
-            for (attempt in 0 until 20) {
+            // No style anywhere (a first launch with no signal): keep trying, at most every half
+            // minute, so the map comes up whenever the signal does rather than never.
+            var attempt = 0
+            while (true) {
                 if (base != null) break
                 val fresh = withContext(Dispatchers.Default) {
                     runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
@@ -167,7 +173,12 @@ class KiteMap(private val model: AppModel) {
                     ?: Disk.read(cache)?.let { Json.obj(it) }
                     ?: OfflineMaps.keptStyle()?.let { Json.obj(it) }
                 if (base != null) break
-                delay(min(30_000L, 2_000L * (attempt + 1)))
+                attempt++
+                // Back sooner once the phone says it's online again.
+                val wait = min(30_000L, 2_000L * attempt)
+                val wasOnline = Connectivity.online
+                var waited = 0L
+                while (waited < wait && !(Connectivity.online && !wasOnline)) { delay(500); waited += 500 }
             }
             val online = Connectivity.online
             // With offline maps on the phone, the map asks for the same issue of tiles they hold.
@@ -1112,11 +1123,21 @@ class KiteMap(private val model: AppModel) {
                     stop(at + 0.02f, color(c(routeFill, 0f))), stop(1, color(c(routeFill, 0f))))))
             }
         }
+        // A second route within the half second of the first's draw-in: the layers are still hidden
+        // (the first's clean-up hasn't run yet), so their real opacities are the ones taken before.
+        val before = restOpacity.takeIf { drawing?.isActive == true }
         drawing?.cancel()
         val scope = frames
-        if (scope == null) { paint(1f); return }
+        if (scope == null) {
+            paint(1f)
+            before?.let { b -> extras.forEach { id -> (b[id] as? PropertyValue<*>)?.let { style.getLayer(id)?.setProperties(it) } } }
+            restOpacity = null
+            return
+        }
         // The edge and glow are set again by the next redraw; here they only wait for the line.
-        val shown = extras.associateWith { id -> style.getLayer(id)?.lineOpacity }
+        val shown = before ?: extras.associateWith { id -> style.getLayer(id)?.lineOpacity }
+        restOpacity = shown
+        val gen = ++drawGen
         extras.forEach { style.getLayer(it)?.setProperties(lineOpacity(0f)) }
         paint(0f)
         drawing = scope.launch {
@@ -1129,8 +1150,12 @@ class KiteMap(private val model: AppModel) {
                     delay(16)
                 }
             } finally {
-                paint(1f)
-                extras.forEach { id -> shown[id]?.let { style.getLayer(id)?.setProperties(it) } }
+                // Only the latest draw puts things back (an older one cancelled runs this late).
+                if (gen == drawGen) {
+                    paint(1f)
+                    extras.forEach { id -> (shown[id] as? PropertyValue<*>)?.let { style.getLayer(id)?.setProperties(it) } }
+                    restOpacity = null
+                }
             }
         }
     }

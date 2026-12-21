@@ -290,6 +290,8 @@ object PlaceCodec {
     fun fromMap(m: Map<String, Any?>): Place? {
         val lat = m["lat"].num() ?: return null
         val lng = m["lng"].num() ?: return null
+        // A damaged or hand-edited backup: a spot off the globe would upset the map at every launch.
+        if (app.kite.core.MapLinks.valid(lat, lng) == null) return null
         return Place(
             id = m["id"].text() ?: return null, name = m["name"].text() ?: "", location = LatLng(lat, lng),
             source = m["source"].text() ?: "osm", category = m["category"].text(), address = m["address"].text(),

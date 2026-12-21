@@ -1,3 +1,4 @@
+import ActivityKit
 import KiteShared
 import SwiftUI
 import UIKit
@@ -12,7 +13,14 @@ struct KiteApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
-        if #available(iOS 16.2, *) { LiveTurns.shared.bridge = LiveTurn() }
+        if #available(iOS 16.2, *) {
+            LiveTurns.shared.bridge = LiveTurn()
+            // A turn card left on the lock screen by a drive that ended with Kite (a crash, or iOS
+            // freeing memory): no trip is going yet at launch, so none should be showing.
+            for a in Activity<NavActivityAttributes>.activities {
+                Task { await a.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
         // Smart search's "This phone" choice: Apple's on-device model, where the iPhone has it.
         PhoneAi.shared.bridge = PhoneAI()
         // Google reviews in another language, translated on the iPhone (Apple's Translation).

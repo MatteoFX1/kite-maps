@@ -14,7 +14,7 @@ final class LiveTurn: NSObject, LiveTurnBridge {
         end()
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         activity = try? Activity.request(attributes: NavActivityAttributes(destination: destination),
-                                         content: ActivityContent(state: Self.content(state), staleDate: nil))
+                                         content: ActivityContent(state: Self.content(state), staleDate: Date().addingTimeInterval(120)))
     }
 
     func update(state: TurnState) {

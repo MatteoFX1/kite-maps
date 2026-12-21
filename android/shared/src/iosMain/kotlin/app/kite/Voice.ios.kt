@@ -100,7 +100,12 @@ actual object Speech {
     }
 
     actual fun speak(text: String, urgent: Boolean) {
-        if (urgent) synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+        if (urgent) {
+            synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+            // Lines still queued are dropped without a word back from iOS: start the count again,
+            // or it never gets back to 0 and the music stays turned down for the rest of the drive.
+            speaking = 0
+        }
         session(true)
         speaking++
         val v = voice()

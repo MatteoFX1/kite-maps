@@ -180,7 +180,7 @@ private fun DrivesPage(model: AppModel) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else " · ended early"), fontSize = KType.subheadline, color = Vela.muted(dark))
+                                Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else tr(" · ended early")), name = true, fontSize = KType.subheadline, color = Vela.muted(dark))
                             }
                             Text("${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                         }
@@ -486,9 +486,11 @@ private fun DrivingSettings(openVoice: () -> Unit) {
         else "The next turn in a notification while you drive. Turned off, Android still shows one small silent line while Kite is guiding you.") {
         ToggleRow("Notifications", Icons.Filled.Notifications, 0x7C3AED, s.notifications) { s.notifications = it }
     }
-    SettingsGroup(footer = "With Kite open and no route, the driving view comes up by itself once you're going faster than about 15 mph, " +
+    SettingsGroup(footer = ("With Kite open and no route, the driving view comes up by itself once you're going faster than about 15 mph, " +
         "with cameras, the speed limit and the road's name. It goes back to the map after a couple of minutes parked. " +
-        "Turn this off if you're often a passenger.") {
+        "Turn this off if you're often a passenger.").let { en ->
+            // The other languages already say 25 km/h; English on kilometres gets it too.
+            if (app.kite.core.I18n.lang == "en" && Fmt.metric) en.replace("15 mph", "25 km/h") else en }) {
         ToggleRow("Driving view when I set off", Icons.Filled.DirectionsCar, 0x0F766E, s.autoDrive) { s.autoDrive = it }
     }
     SettingsGroup("Voice") {

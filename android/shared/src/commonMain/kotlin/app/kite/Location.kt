@@ -134,6 +134,10 @@ object LocationService {
     /** Full-rate GPS for a drive (it keeps running with the screen off). */
     fun setNavigating(on: Boolean) {
         navigating = on
+        // A drive that ended with Kite out of sight (arrived with the phone locked): GPS off, as on leaving Kite.
+        if (!on && !visible) { stop(); return }
+        // (and a drive started straight after, from out of sight, turns it back on)
+        if (on && !started) { start(); return }
         if (started) request()
         compass()
     }

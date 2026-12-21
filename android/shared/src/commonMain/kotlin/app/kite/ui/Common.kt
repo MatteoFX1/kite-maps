@@ -332,8 +332,8 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
                 Text("Carry on to", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark))
                 Text(trip.destination.name + "?", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, lineHeight = 26.sp, name = true)
-                if (trip.stops.isNotEmpty()) Text("via ${trip.stops.joinToString(", ") { it.name }}", fontSize = 15.sp, color = Vela.muted(dark),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (trip.stops.isNotEmpty()) Text(tr("via %s", trip.stops.joinToString(", ") { placeName(it.name) }), fontSize = 15.sp, color = Vela.muted(dark),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
             }
             CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = app.kite.core.tr("Not now") }, onClick = onClose)
         }
@@ -347,11 +347,14 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
 
 @Composable
 fun NoticeBanner(text: String, dismiss: () -> Unit) {
-    Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(12.dp),
+    // The close button gets a full finger-sized spot; the row keeps its old look around the text.
+    Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(Icons.Outlined.Info, null, tint = secondaryText, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = KType.footnote, color = primaryText, modifier = Modifier.weight(1f))
-        Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(18.dp).clickable(onClick = dismiss))
+        Icon(Icons.Outlined.Info, null, tint = secondaryText, modifier = Modifier.padding(top = 12.dp).size(18.dp))
+        Text(text, fontSize = KType.footnote, color = primaryText, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = dismiss), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(18.dp))
+        }
     }
 }
 

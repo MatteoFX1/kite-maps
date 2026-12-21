@@ -22,7 +22,8 @@ object Backup {
 
     /** What a backup file holds, or null when [text] isn't one of Kite's. */
     fun decode(text: String): Contents? {
-        val m = Json.obj(text) ?: return null
+        // Saved again in Notepad and the like: a byte-order mark in front.
+        val m = Json.obj(text.removePrefix("\uFEFF")) ?: return null
         if (m["file"].text() != MARK) return null
         val raw = m["settings"].asMap() ?: return null
         val out = linkedMapOf<String, Any>()
