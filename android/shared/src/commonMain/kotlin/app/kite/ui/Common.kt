@@ -370,8 +370,9 @@ fun StatusCards(offlineShown: Boolean = false) {
             "Turn on Location on this phone to see where you are and get directions.", "Turn on") {
             Phone.openLocationSettings()
         }
-        loc.authorized && loc.reducedAccuracy -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Precise location is off",
-            "Allow precise location for Kite in Settings to improve your position.", "Settings") { LocationService.openSettings() }
+        loc.authorized && loc.reducedAccuracy && !StatusCardsState.preciseClosed -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B),
+            "Precise location is off", "Allow precise location for Kite in Settings to improve your position.", "Settings",
+            close = { StatusCardsState.preciseClosed = true }) { LocationService.openSettings() }
         loc.authorized && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
             "GPS accuracy is about ${fix.accuracy.toInt()} m. Move outdoors for a better fix.", null) {}
         !Connectivity.online && !offlineShown -> StatusCard(Icons.Filled.WifiOff, Color(0xFFF59E0B), "No internet connection",
@@ -379,8 +380,12 @@ fun StatusCards(offlineShown: Boolean = false) {
     }
 }
 
+/** The "Precise location is off" card can be closed; it comes back on the next launch. */
+object StatusCardsState { var preciseClosed by androidx.compose.runtime.mutableStateOf(false) }
+
 @Composable
-private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: String, button: String?, action: () -> Unit) {
+private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: String, button: String?,
+                       close: (() -> Unit)? = null, action: () -> Unit) {
     val dark = LocalDark.current
     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -395,6 +400,11 @@ private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: S
             Box(Modifier.height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+            }
+        }
+        if (close != null) {
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = close), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(18.dp))
             }
         }
     }
