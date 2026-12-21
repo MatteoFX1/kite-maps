@@ -1090,7 +1090,7 @@ class KiteMap(private val model: AppModel) {
         val list = if (showList) model.visibleResults else emptyList()
         val target = model.nav?.destination ?: model.directions?.destination ?: model.selected
         val stops = model.nav?.stops ?: model.directions?.stops ?: emptyList()
-        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}|${I18n.lang}"
+        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.directions?.origin?.id ?: ""}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}|${I18n.lang}"
         if (key == lastResultsKey) return
         lastResultsKey = key
         setShape(style, "vela-results", list.mapIndexedNotNull { i, p ->
@@ -1101,11 +1101,19 @@ class KiteMap(private val model: AppModel) {
         })
         val sel = mutableListOf<Feature>()
         if (target != null) {
-            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to app.kite.ui.placeName(target.name))))
-            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to app.kite.ui.placeName(stop.name)))) }
             val d = model.directions
             val me = model.userLatLng
-            if (d != null && !d.reversed && model.nav == null && me != null) sel.add(point(me, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to "")))
+            if (d != null && d.reversed && model.nav == null) {
+                // Start and end swapped: the place is where the trip starts, and the flag goes where you are.
+                sel.add(point(target.location, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to app.kite.ui.placeName(target.name))))
+                if (me != null) sel.add(point(me, mapOf("id" to "dest-me", "icon" to "pin-dest", "anchor" to "bottom", "label" to "")))
+            } else {
+                sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || d != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to app.kite.ui.placeName(target.name))))
+                // From somewhere else (Start from…): the start dot there, not where you are.
+                val from = d?.origin?.location ?: me
+                if (d != null && model.nav == null && from != null) sel.add(point(from, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to "")))
+            }
+            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to app.kite.ui.placeName(stop.name)))) }
         }
         setShape(style, "vela-selected", sel)
     }

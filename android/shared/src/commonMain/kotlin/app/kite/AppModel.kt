@@ -267,6 +267,9 @@ class AppModel {
         get() {
             val m = map ?: return Pair(userLatLng ?: LatLng(51.5074, -0.1278), null)
             val c = m.cameraPosition.target
+            // Searched right after launch, before the map has gone to you: near you, not the London start view.
+            val me = userLatLng
+            if (me != null && c.distanceTo(LatLng(51.5074, -0.1278)) < 5 && me.distanceTo(LatLng(51.5074, -0.1278)) > 5_000) return Pair(me, null)
             val b = m.visibleBounds ?: return Pair(c, null)
             val span = LatLng(b.latitudeSouth, b.longitudeWest).distanceTo(LatLng(b.latitudeNorth, b.longitudeEast)) / 1.4
             return Pair(c, if (span.isFinite() && span > 0) span else null)
