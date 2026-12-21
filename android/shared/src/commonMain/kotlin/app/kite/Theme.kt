@@ -429,7 +429,7 @@ fun PillButton(title: String, icon: ImageVector, filled: Boolean = false, modifi
     ) {
         val c = if (filled) Vela.onAccent(dark) else Vela.onTonal(dark)
         Icon(icon, null, tint = c, modifier = Modifier.size(20.dp))
-        Text(title, color = c, fontWeight = FontWeight.Bold, fontSize = KType.body, maxLines = 1)
+        Text(title, color = c, fontWeight = FontWeight.Bold, fontSize = KType.body, maxLines = 1, fitLine = true)
     }
 }
 

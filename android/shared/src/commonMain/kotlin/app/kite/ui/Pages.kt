@@ -911,7 +911,7 @@ private fun LayerTile(title: String, on: Boolean, icon: @Composable () -> Unit, 
         // One long word ("Verkehrsmeldungen") can't break: a size smaller so it isn't cut at the edge.
         val longest = app.kite.core.tr(title).split(' ').maxOf { it.length }
         Text(title, fontSize = if (longest > 13) 11.sp else KType.caption, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Vela.accent(dark) else primaryText,
-            textAlign = TextAlign.Center, maxLines = 2)
+            textAlign = TextAlign.Center, maxLines = 2, fitWords = true)
     }
 }
 

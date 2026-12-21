@@ -920,9 +920,12 @@ fun PickerPage(title: String, close: () -> Unit, content: @Composable ColumnScop
         val dark = LocalDark.current
         Column(Modifier.fillMaxSize().background(Vela.ground(dark)).systemBarsPadding().imePadding()) {
             Box(Modifier.fillMaxWidth().height(56.dp)) {
+                // Each keeps its own part of the bar, so big text can't run "Cancel" into the title.
                 Text("Cancel", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.align(Alignment.CenterStart)
-                    .padding(start = 8.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp))
-                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
+                    .padding(start = 8.dp).widthIn(max = 104.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp),
+                    maxLines = 1, fitLine = true)
+                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, fitLine = true,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 112.dp))
             }
             content()
         }

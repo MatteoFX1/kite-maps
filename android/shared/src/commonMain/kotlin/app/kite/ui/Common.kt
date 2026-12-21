@@ -387,6 +387,8 @@ object StatusCardsState { var preciseClosed by androidx.compose.runtime.mutableS
 private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: String, button: String?,
                        close: (() -> Unit)? = null, action: () -> Unit) {
     val dark = LocalDark.current
+    // At big text sizes too, else the text beside the button wraps to six short lines.
+    val under = close != null || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
@@ -396,14 +398,14 @@ private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: S
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = primaryText)
             Text(detail, fontSize = 15.sp, color = Vela.muted(dark))
             // With a close button the action button goes under the text, so the text keeps its width.
-            if (button != null && close != null) {
+            if (button != null && under) {
                 Box(Modifier.padding(top = 10.dp).height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action)
                     .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                     Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
                 }
             }
         }
-        if (button != null && close == null) {
+        if (button != null && !under) {
             Box(Modifier.height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
