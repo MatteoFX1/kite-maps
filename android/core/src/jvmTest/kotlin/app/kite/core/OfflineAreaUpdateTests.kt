@@ -3,7 +3,7 @@ package app.kite.core
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class OfflineAreaTests {
+class OfflineAreaUpdateTests {
     private val first = OfflineArea("a1", "Hampshire", 50.7, -1.9, 51.4, -0.7, 1_000L, "20261214_190122_pt")
 
     @Test fun neverUpdatedKeepsItsOwnTime() {
