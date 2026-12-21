@@ -281,6 +281,10 @@ object OfflineMaps {
                                 // A dropped connection stops a download: try again by itself a minute later.
                                 if (row.state == State.ERROR && was != State.ERROR) this@OfflineMaps.scope?.launch { delay(60_000); if (live[pack]?.state == State.ERROR) { resumed.add(pack); runCatching { st.resume(pack) } } }
                                 if (row.state == State.DONE && was != null && was != State.DONE) { keepStyle(); this@OfflineMaps.scope?.launch { runCatching { settle(st) } } }
+                                // Seen done for the first time this launch: once every pack has said how it is,
+                                // tidy again. The tidy-up at Ready runs before any pack has said, so an update
+                                // whose old copies were being removed when Kite closed was never finished.
+                                if (row.state == State.DONE && was == null) settleSoon(st)
                             }
                         }
                     }
@@ -542,6 +546,9 @@ object OfflineMaps {
     /** The newest copy of each area that isn't in [issue] yet (and isn't already being fetched in it). */
     private fun toRenew(issue: String): List<Row> = newest(rows).filter { it.area.tiles != issue }
 
+    /** A row removed since the list was read (its copy deleted, or its whole area being removed). */
+    private fun gone(row: Row) = live[row.pack] == null || row.area.group?.let { it in AppSettings.offlineRemoving } == true
+
     private val settling = Mutex()
     /** Set while [updateAll] is making the new copies, one after another. */
     private var renewing = false
@@ -563,6 +570,14 @@ object OfflineMaps {
         for ((_, a) in behind) runCatching { renew(st, a, target); made++ }.onFailure { if (it is CancellationException) throw it }
         klog("KiteTrace", "offline: update cut short, $made of ${behind.size} missing copies made in $target")
         return made > 0
+    }
+
+    private var settleJob: kotlinx.coroutines.Job? = null
+
+    /** [settle] once the packs have stopped reporting in (a launch reports them all at once). */
+    private fun settleSoon(st: OfflineStorage) {
+        settleJob?.cancel()
+        settleJob = scope?.launch { delay(3_000); runCatching { settle(st) } }
     }
 
     /**
@@ -593,8 +608,8 @@ object OfflineMaps {
         // Every copy done but not all in one issue: an update cut short (Kite closed part way). Offer it again.
         if (allDone && only == null) { AppSettings.offlineRelabelled = true; needsUpdate = true }
         if (!allDone || only == null) return@withLock
-        var replaced = 0
-        for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
+        // The map moves to the new issue first, then the old copies go: the other way round, Kite closed
+        // part way through the deletes left the map asking for an issue some of whose pieces were gone.
         if (only != AppSettings.offlineIssue) {
             AppSettings.offlineIssue = only
             needsUpdate = false
@@ -602,6 +617,8 @@ object OfflineMaps {
             // The map on screen still asks for the old issue, whose copies go now: tie it to the new one.
             runCatching { onIssueChanged?.invoke(only) }
         }
+        var replaced = 0
+        for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
         if (replaced > 0) {
             klog("KiteTrace", "offline: $replaced old copies replaced by their update")
             // Their room is given back now, not left as spare cache the map adds up at every launch.
@@ -729,10 +746,15 @@ object OfflineMaps {
             var made = 0
             renewing = true
             try {
-                for (row in all) runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+                for (row in all) {
+                    // Removed while the update was starting (it takes seconds for a big area): not fetched again.
+                    if (gone(row)) continue
+                    runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+                }
             } finally { renewing = false }
-            if (made == 0) return "The update couldn't start. Try again in a moment."
-            for (w in wholes(all)) scope?.launch { fetchCameras(w) }
+            val kept = all.filter { !gone(it) }
+            if (made == 0) return if (kept.isEmpty()) null else "The update couldn't start. Try again in a moment."
+            for (w in wholes(kept)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
