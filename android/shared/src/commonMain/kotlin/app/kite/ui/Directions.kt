@@ -327,6 +327,14 @@ internal fun bigTimeSize(text: String, base: Int) = when {
     else -> (base * 0.62).sp
 }
 
+/** The big trip time, which is huge already: kept at its own size with the phone's biggest text, so "37 min" keeps its "min". */
+@Composable
+internal fun bigTimeSizeFit(text: String, base: Int): androidx.compose.ui.unit.TextUnit {
+    val scale = LocalDensity.current.fontScale
+    val s = bigTimeSize(text, base)
+    return if (scale > 1f) (s.value / scale).sp else s
+}
+
 /** The picked route, small: its time big, the road it takes, when you'd arrive and how far. */
 @Composable
 private fun PickedRoute(r: Route) {
@@ -334,7 +342,7 @@ private fun PickedRoute(r: Route) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             val time = tr(Fmt.duration(r.durationSeconds))
-            Text(time, fontSize = bigTimeSize(time, 40), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+            Text(time, fontSize = bigTimeSizeFit(time, 40), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                 maxLines = 1, lineHeight = 44.sp)
             Text(r.summary?.let { tr("via %s", viaText(it)) } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -343,14 +351,15 @@ private fun PickedRoute(r: Route) {
         }
         Column(Modifier.widthIn(max = 150.dp), horizontalAlignment = Alignment.End) {
             val day = Fmt.arrivalDay(r.durationSeconds)
-            if (day.isEmpty()) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            // With big text the time and "arrive" go on two lines rather than "10:47 pm arri…".
+            if (day.isEmpty() && LocalDensity.current.fontScale <= 1.15f) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
                 Text(tr("arrive"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             } else {
                 // "arrive tomorrow" on a trip that runs past midnight: on its own line, so with a
                 // 12-hour clock ("12:22 AM") and a long word ("Ankunft morgen") the trip time keeps its room.
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
-                Text(tr("arrive %s", day), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                Text(if (day.isEmpty()) tr("arrive") else tr("arrive %s", day), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             }
             if (r.summary != null) Text(Fmt.distance(r.distanceMeters), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1)
@@ -430,7 +439,7 @@ fun TripHeader(model: AppModel) {
                     }
                     r != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val time = tr(Fmt.duration(r.durationSeconds))
-                        Text(time, fontSize = bigTimeSize(time, 44), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+                        Text(time, fontSize = bigTimeSizeFit(time, 44), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                             maxLines = 1, lineHeight = 48.sp)
                         Text("${Fmt.distance(r.distanceMeters)} · arrive ${Fmt.arrival(r.durationSeconds)}", fontSize = 17.sp,
                             fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
