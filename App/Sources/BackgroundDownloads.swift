@@ -84,10 +84,10 @@ final class BackgroundDownloads: NSObject, DownloadKeeper {
             self.task = t
             t.progress.totalUnitCount = 100
             t.progress.completedUnitCount = Int64(self.percent)
-            t.expirationHandler = { [weak self] in
+            t.expirationHandler = { [weak self, weak t] in
                 // Stopped from the lock screen, or iOS needed the room: it picks up next time Kite opens.
                 // iOS stops an app whose expired task is never marked done.
-                t.setTaskCompleted(success: false)
+                t?.setTaskCompleted(success: false)
                 self?.task = nil
                 self?.submitted = false
                 self?.declined = true

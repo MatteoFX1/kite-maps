@@ -36,7 +36,7 @@ struct NavLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.instruction).font(.system(size: 20, weight: .bold)).lineLimit(1)
-                        Text([s.road, "Arrive \(s.arrival)"].compactMap { $0 }.joined(separator: " · "))
+                        Text([s.road, s.arrival].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 15, weight: .medium))
                             .foregroundColor(.secondary)
                             .lineLimit(1)
@@ -47,7 +47,7 @@ struct NavLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: s.symbol).font(.system(size: 16, weight: .bold)).foregroundColor(teal)
             } compactTrailing: {
-                Text(s.arrived ? "Here" : s.distance).font(.system(size: 15, weight: .bold)).monospacedDigit()
+                Text(s.distance).font(.system(size: 15, weight: .bold)).monospacedDigit()
             } minimal: {
                 Image(systemName: s.symbol).font(.system(size: 15, weight: .bold)).foregroundColor(teal)
             }
@@ -74,7 +74,7 @@ struct LockScreenTurn: View {
                     }
                     Text(state.instruction).font(.system(size: 20, weight: .bold)).lineLimit(1)
                 }
-                Text([state.road, state.arrived ? destination : "Arrive \(state.arrival)"].compactMap { $0 }.joined(separator: " · "))
+                Text([state.road, state.arrived ? destination : state.arrival].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.white.opacity(0.75))
                     .lineLimit(1)

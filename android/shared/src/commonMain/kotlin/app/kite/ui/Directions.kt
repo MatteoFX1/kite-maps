@@ -197,7 +197,7 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
                 Text("Avoid", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Vela.onAccent(dark))
             }
         }
-        model.avoidFailed != null -> Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).glass(RoundedCornerShape(27.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        model.avoidFailed != null && state.mode == TravelMode.DRIVE && !state.transit -> Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).glass(RoundedCornerShape(27.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(22.dp))
             Text(model.avoidFailed ?: "", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
@@ -216,7 +216,7 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
             Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(18.dp))
             Text("Avoiding ${avoidNames(state.avoidNames)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.undoAvoid() }.padding(horizontal = 6.dp, vertical = 12.dp))
+            Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.undoAvoid() }.padding(horizontal = 6.dp, vertical = 10.dp))
         }
     }
 }
@@ -958,7 +958,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                 Icon(if (note == "Main entrance") Icons.Filled.DoorFront else Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(20.dp))
                 Text(if (note == "Main entrance") "Going to the main entrance" else "Parking at $note", fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.endAt(null, null) }.padding(horizontal = 6.dp, vertical = 12.dp))
+                Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.endAt(null, null) }.padding(horizontal = 6.dp, vertical = 10.dp))
             }
         } else {
             door?.let { dr ->
@@ -1039,7 +1039,7 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
         job = scope.launch {
             val r = withContext(Dispatchers.IO) { PlaceSearch.search(q, mid, span, !s.noGoogle) }
             if (query.trim() != q) return@launch
-            found = r.places.take(30)
+            found = r.places.distinctBy { it.id }.take(30)
             searching = false
         }
     }

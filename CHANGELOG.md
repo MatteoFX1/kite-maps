@@ -26,7 +26,11 @@ the middle number for big milestones.
   route only passes by the pin; roundabouts in France on a trip from the UK go the right way;
   traffic colours stay on the route after switching routes quickly; Android's back goes from a
   place to its results; the last route's road question, camera card and Waze icons don't carry
-  into the next one; more of the route screen is translated; bigger close buttons.
+  into the next one; more of the route screen is translated; bigger close buttons. The driving
+  view with no route now warns of Waze cameras whichever way you drive, tries again soon when
+  the camera servers don't answer, says when you're over the limit (if that's switched on),
+  drops an old speed limit after 1.5 km with no fresh one, and ends by itself when you park
+  underground. Android Auto and the iPhone lock screen follow Kite's language.
 
 ## 0.9.0 (iPhone and Android)
 

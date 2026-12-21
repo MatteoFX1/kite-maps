@@ -214,6 +214,7 @@ class AppModel {
         settings.trip = null
         selected = null
         results = emptyList()
+        forgetRoutePlan()
         directions = DirectionsState(destination = t.destination, mode = TravelMode.entries.firstOrNull { it.raw == t.mode } ?: TravelMode.DRIVE,
             stops = t.stops)
         detent = SheetDetent.PEEK
@@ -227,6 +228,7 @@ class AppModel {
         resumeOffer = null
         selected = null
         results = emptyList()
+        forgetRoutePlan()
         directions = DirectionsState(destination = place, mode = TravelMode.DRIVE)
         detent = SheetDetent.PEEK
         autoStart = true
@@ -393,7 +395,8 @@ class AppModel {
         searching = true
         query = tr("Opening link…")
         searchTask = scope.launch {
-            val target = try { MapLinks.resolve(text) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // "Nothing is sent to Google": a short Google link is read as it is, not followed through Google.
+            val target = try { MapLinks.resolve(text, offline = settings.noGoogle) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // A newer search (or X) took over while the link was loading: leave its box and spinner alone.
             ensureActive()
             searching = false
@@ -656,6 +659,7 @@ class AppModel {
     }
 
     fun reverseDirections() {
+        avoidAsk = null; avoidFailed = null
         edit { it.copy(reversed = !it.reversed, routes = emptyMap(), selected = 0, trips = null, trip = 0,
             avoid = emptyList(), avoidNames = emptyList(), beforeAvoid = null) }
         loadAllModes()

@@ -256,7 +256,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         } ?: ""
         speak("Starting route to ${destination.name}. $firstWords")
         // That was the heads-up for the first step: not again a moment later, but still the turn itself.
-        if (first != null && first.type != ManeuverType.ARRIVE && first.alongMeters < 1500) {
+        if (first != null && first.alongMeters < 1500) {
             val i = route0.maneuvers.indexOf(first)
             if (i >= 0) spokenStage[i] = if (first.alongMeters < 40) 3 else if (first.alongMeters < 300) 2 else 1
         }
@@ -348,9 +348,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         // A rough phone-mast or Wi-Fi spot (hundreds of metres out, no speed) in a tunnel or GPS gap: not
         // trusted while a proper fix was had in the last three minutes, so the tunnel estimate carries on
         // and a bad spot can't make Kite reroute. Walking and cycling take what there is.
-        if (!estimated && route.mode == TravelMode.DRIVE && loc.accuracy > 65 && lastPreciseMs > 0 &&
-            elapsedRealtime() - lastPreciseMs < 180_000) return false
-        if (!estimated && loc.accuracy <= 65) lastPreciseMs = elapsedRealtime()
+        // (Only in a real gap, and only spots with no speed: a slow, rough GPS fix in a city or car park still counts.)
+        if (!estimated && route.mode == TravelMode.DRIVE && !loc.speedKnown && loc.accuracy >= 50 && lastPreciseMs > 0 &&
+            (estimating || elapsedRealtime() - realFixMs > 3_000) && elapsedRealtime() - lastPreciseMs < 180_000) return false
+        if (!estimated && loc.speedKnown && loc.accuracy < 50) lastPreciseMs = elapsedRealtime()
         // Where the tunnel estimate had got to: if the car turns out to be behind it, what the estimate
         // "passed" is still ahead and gets its warnings again.
         val estimatedTo = if (!estimated && estimating) progress?.alongMeters else null

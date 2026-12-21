@@ -47,10 +47,11 @@ object TurnStates {
         }
         return TurnState(title, text,
             symbol = m?.let { symbol(it.type) } ?: "arrow.up",
-            distance = p?.let { Fmt.distance(it.distanceToNext) } ?: "",
+            // Ready-made words for the lock screen, in Kite's language (the widget has no translations of its own).
+            distance = if (n.arrived) tr("Here") else p?.let { Fmt.distance(it.distanceToNext) } ?: "",
             instruction = app.kite.core.I18n.places(tr(if (n.arrived) "You've arrived" else Banner.headline(m))),
             road = if (n.arrived) null else m?.road,
-            arrival = Fmt.arrival(left),
+            arrival = tr("Arrive %s", Fmt.arrival(left)),
             arrived = n.arrived,
             type = if (n.arrived) ManeuverType.ARRIVE else m?.type ?: ManeuverType.STRAIGHT)
     }
