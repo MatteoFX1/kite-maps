@@ -69,7 +69,14 @@ fun DirectionsOverlay(model: AppModel) {
         Box(Modifier.align(Alignment.BottomCenter)) {
             BottomSheet(model.detent, { model.detent = it }, full, tripPeek(d),
                 topClearance = statusTop + 6.dp + (if (d != null && slimTrip(d)) 0.dp else cardHeight + 16.dp),
-                header = { TripHeader(model) }, content = { TripBody(model) })
+                header = {
+                    // The route card's time and Go stay readable at the phone's biggest text sizes: words grow up to
+                    // about a third bigger here, so the time, "min" and Go keep their room on a small phone.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.35f))) {
+                        TripHeader(model)
+                    }
+                }, content = { TripBody(model) })
         }
         if (d != null) {
             // The plain trip keeps the top of the map clear: its from/to row is in the island (see TripHeader).
@@ -491,7 +498,12 @@ private fun RowScope.ModeTile(icon: ImageVector, on: Boolean, loading: Boolean, 
         .tap(onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(24.dp))
         if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = fg)
-        else Text(time ?: "–", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
+        // "1 Std. 1 Min." doesn't fit a quarter of the row on one line: two lines, a touch smaller, rather than cut.
+        else {
+            val t = tr(time ?: "–")
+            Text(t, fontSize = if (t.length > 8) 14.sp else 16.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 2, lineHeight = 16.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp), name = true)
+        }
     }
 }
 
@@ -1068,7 +1080,8 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
             val mine0 = listOfNotNull(s.home?.let { it to Icons.Filled.Home }, s.work?.let { it to Icons.Filled.Work }) +
                 s.saved.take(12).map { it to Icons.Filled.Bookmark }
             // The same place can be home, work and saved at once: list it once (a repeated key crashes the list).
-            val mine = mine0.distinctBy { it.first.id }
+            // ...and not the place the trip already goes to.
+            val mine = mine0.distinctBy { it.first.id }.filter { it.first.id != model.directions?.destination?.id }
             if (mine.isNotEmpty() && found.isEmpty()) {
                 item { SectionTitle("Your places") }
                 items(mine, key = { "mine-" + it.first.id }) { (p, icon) ->

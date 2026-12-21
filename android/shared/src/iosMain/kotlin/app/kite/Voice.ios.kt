@@ -34,7 +34,13 @@ actual object Speech {
             if (pick != null) return pick
         }
         val pref = prefs.firstOrNull() ?: "en-GB"
-        return if (pref.startsWith("en")) pref else if (Fmt.yards) "en-GB" else "en-US"
+        // Plain "en" (no country) or an English the phone has no voice for: the phone's country decides,
+        // so a British iPhone gets Daniel rather than America's Samantha.
+        val country = systemCountry()
+        val voices = AVSpeechSynthesisVoice.speechVoices().mapNotNull { (it as? AVSpeechSynthesisVoice)?.language }
+        if (pref.startsWith("en") && pref.contains('-') && pref in voices) return pref
+        if (pref.startsWith("en") && country.isNotEmpty() && "en-$country" in voices) return "en-$country"
+        return if (Fmt.yards) "en-GB" else "en-US"
     }
 
     private fun voice(): AVSpeechSynthesisVoice? {

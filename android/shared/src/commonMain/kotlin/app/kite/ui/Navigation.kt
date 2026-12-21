@@ -137,7 +137,10 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         AlertEdgeGlow(nav)
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
         Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The banner and warnings get whatever room is left above the speed and trip bar, and scroll
+            // inside it when there's too little (a small phone, very big text): End trip always stays on screen.
+            Box(Modifier.weight(1f).fillMaxWidth().fromTop()) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(top = 4.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (nav.arrived) {
                     ArrivedCard(nav.destination.name, if (nav.route.mode == TravelMode.DRIVE) ({ model.saveParking() }) else null,
                         note = if (nav.wazeWarned > 0) "Waze drivers warned you about ${nav.wazeWarned} report${if (nav.wazeWarned == 1) "" else "s"} on the way" else null,
@@ -219,7 +222,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            }
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().popIn(), verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val limitDrop = nav.limitDropAhead
