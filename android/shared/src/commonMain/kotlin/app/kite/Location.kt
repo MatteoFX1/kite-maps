@@ -86,7 +86,8 @@ object LocationService {
 
     private fun handle(f: Fix, fromGps: Boolean) {
         if (simulating) return
-        if (elapsedRealtime() - f.elapsedMs > 120_000) return
+        // Approximate location only: the phone answers rarely (every ~10 min), so an older fix still beats none.
+        if (elapsedRealtime() - f.elapsedMs > (if (reducedAccuracy) 600_000 else 120_000)) return
         // A network fix is only taken while GPS hasn't given anything for a while.
         val prev = last
         if (!fromGps && prev != null && prev.accuracy < f.accuracy && f.elapsedMs - prev.elapsedMs < 10_000) return
@@ -128,7 +129,9 @@ object LocationService {
         compass()
         // At most 2 minutes old: an older one is somewhere already left.
         val best = GpsHardware.lastKnown()
-        if (best != null && last == null && elapsedRealtime() - best.elapsedMs < 2 * 60_000) last = best
+        // (approximate location only: up to 10 minutes, it only says roughly where you are anyway)
+        val maxAge = if (reducedAccuracy) 10 * 60_000 else 2 * 60_000
+        if (best != null && last == null && elapsedRealtime() - best.elapsedMs < maxAge) { last = best; if (reducedAccuracy) onUpdate?.invoke(best) }
     }
 
     /** Full-rate GPS for a drive (it keeps running with the screen off). */
