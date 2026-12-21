@@ -744,16 +744,23 @@ object OfflineMaps {
 
     fun retry(row: Row) { resumed.add(row.pack); runCatching { storage?.resume(row.pack) } }
 
-    suspend fun remove(row: Row) {
+    /** Returns false when a copy couldn't be deleted (or the map's store isn't open yet), so a group removal is finished later. */
+    suspend fun remove(row: Row): Boolean {
+        val st = storage
+        var gone = st != null
         // Every copy of the area: an update under way holds a second one.
-        for (r in rows.filter { it.area.id == row.area.id && it.pack != row.pack }) { runCatching { storage?.delete(r.pack) }; live.remove(r.pack) }
-        runCatching { storage?.delete(row.pack) }
+        for (r in rows.filter { it.area.id == row.area.id && it.pack != row.pack }) {
+            if (st == null || runCatching { st.delete(r.pack) }.isFailure) gone = false
+            live.remove(r.pack)
+        }
+        if (st == null || runCatching { st.delete(row.pack) }.isFailure) gone = false
         Disk.delete(cameraFile(row.area.id))
         AppSettings.offlineAreas = AppSettings.offlineAreas - row.area.id
         live.remove(row.pack)
         publish()
         if (live.isEmpty()) { AppSettings.offlineIssue = ""; needsUpdate = false }
         loadCameras()
+        return gone
     }
 
     /** Removes a download, every piece of it if it was fetched in parts. */
@@ -763,8 +770,10 @@ object OfflineMaps {
         // Kept until every piece is gone, so a removal cut short (Kite closed part way) is finished next time.
         AppSettings.offlineRemoving = (AppSettings.offlineRemoving + groups).distinct()
         groups.forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
-        for (r in rows) remove(r)
-        AppSettings.offlineRemoving = AppSettings.offlineRemoving - groups.toSet()
+        // A group with a piece that wouldn't go stays on the list: settle() deletes the rest next launch,
+        // instead of finishCutShort() fetching the removed area again.
+        val stuck = rows.filterNot { remove(it) }.mapNotNull { it.area.group }.toSet()
+        AppSettings.offlineRemoving = AppSettings.offlineRemoving - (groups.toSet() - stuck)
         // The room it took is given back now, not left as spare cache the map adds up at every launch.
         storage?.let { st -> tidySoon(st, force = true) }
     }
