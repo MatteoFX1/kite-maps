@@ -132,14 +132,16 @@ actual object Speech {
     actual fun voices(done: (List<VoiceOption>?) -> Unit) = voices(done, 0)
 
     /**
-     * The speech app may still be starting: wait for it up to about 10 seconds (starting it only once), then
-     * give up with null. Also null straight away when it says it has no voice at all.
+     * The speech app may still be starting: wait for it up to about 30 seconds (starting it only once), then
+     * give up with null. Also null straight away when it says it has no voice at all. Not 10 seconds: just
+     * after a cold start Google's speech app can take over 10 seconds to list its voices, and the page
+     * then said "Couldn't load the phone's voices" although they were on their way.
      */
     private fun voices(done: (List<VoiceOption>?) -> Unit, tries: Int) {
         val t = tts
         if (t == null || !ready) {
             if (tries == 0) { gaveUp = false; warmUp() }
-            if (gaveUp || tries >= 25) { done(null); return }
+            if (gaveUp || tries >= 75) { done(null); return }
             main.postDelayed({ voices(done, tries + 1) }, 400); return
         }
         // Asked again each time the page opens (on the worker, not while driving): a voice downloaded

@@ -522,7 +522,11 @@ private fun VoiceSettings() {
     val dark = LocalDark.current
     var loaded by remember { mutableStateOf(false) }
     var voices by remember { mutableStateOf<List<VoiceOption>?>(null) }
-    LaunchedEffect(Unit) { Voice.voices { voices = it; loaded = true } }
+    // Asked again each time Kite comes back on screen ("Get more voices", or the phone's Settings on the
+    // iPhone, then back here: the new voice shows), and every few seconds while the list couldn't be had.
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(Kite.foregrounds, attempt) { Voice.voices { voices = it; loaded = true } }
+    LaunchedEffect(voices, loaded) { if (loaded && voices == null) { delay(5_000); attempt++ } }
     val list = voices
     // A picked voice that's gone from the phone (or speaks another language now) counts as Automatic.
     // Nothing is ticked until the list is in, so a picked voice never shows as Automatic for a moment.

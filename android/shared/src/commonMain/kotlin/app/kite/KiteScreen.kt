@@ -107,6 +107,7 @@ object Kite {
     /** Kite is on screen again. */
     fun foreground() {
         visible = true
+        foregrounds++
         LocationService.visible = true
         LocationService.refreshPermission()
         Fmt.h24 = LocalFormat.is24Hour
@@ -114,6 +115,13 @@ object Kite {
 
     /** The one map object, made the first time the phone or a car's screen needs it. */
     fun mapFor(model: AppModel): KiteMap = model.kiteMap ?: KiteMap(model).also { DemoScript.kite = it; model.kiteMap = it }
+
+    /**
+     * Counts each time Kite comes back on screen, for pages that read something from the phone that may have
+     * changed meanwhile (the Voice page: a voice downloaded in the phone's settings).
+     */
+    var foregrounds by mutableStateOf(0)
+        private set
 
     /** Whether the phone's own screen is showing Kite. */
     var visible = false
