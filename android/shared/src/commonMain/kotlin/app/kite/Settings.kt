@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineDone", "offlineShown")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineCompleted", "offlineShown")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -195,8 +195,8 @@ object AppSettings {
      * Android its first word after a relaunch can be a part count: without this a finished area went
      * back to "Updating 0%" and was fetched over again.
      */
-    var offlineDone: List<String> by Pref("offlineDone", { p -> p.getString("offlineDone")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
-        { e, v -> e.putString("offlineDone", Json.write(v)) })
+    var offlineDone: List<String> by Pref("offlineCompleted", { p -> p.getString("offlineCompleted")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineCompleted", Json.write(v)) })
     /** The highest percent each area's bar has shown for the issue it's fetching, "key/issue=percent", so it never steps back across launches. */
     var offlineShown: List<String> by Pref("offlineShown", { p -> p.getString("offlineShown")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineShown", Json.write(v)) })
