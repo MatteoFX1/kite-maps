@@ -231,7 +231,10 @@ object OfflineMaps {
         if (!MapStoreIndex.ready) null else runCatching { DefaultMapRuntime.instance.offlineStorage }.getOrNull()
     /** A message while the downloads on the phone aren't all listed yet ([rows] would miss the older ones), else null. */
     private fun listed(): String? {
-        val packs = (storage?.state?.value as? OfflineStorageState.Ready)?.packs ?: return notReady()
+        val state = storage?.state?.value ?: return notReady()
+        if (state is OfflineStorageState.Failed) return "Offline maps couldn't start on this phone."
+        // Still opening the store (a few seconds after the index): not a failure, just not yet.
+        val packs = (state as? OfflineStorageState.Ready)?.packs ?: return "Kite is still getting the map ready. Try again in a moment."
         return if (packs.any { it !in live && runCatching { OfflineArea.decode(it.metadata.value) }.getOrNull() != null }) "Kite is still getting the map ready. Try again in a moment." else null
     }
     private fun notReady(): String =
@@ -283,6 +286,8 @@ object OfflineMaps {
             }
         }
         scope.launch { loadCameras() }
+        // The phone's "downloading" / "waiting for signal" line follows the signal.
+        scope.launch { androidx.compose.runtime.snapshotFlow { Connectivity.online }.collect { publish() } }
     }
 
     /**
@@ -307,7 +312,9 @@ object OfflineMaps {
         // ask the phone to keep Kite running (on iPhone that showed a download's progress at launch).
         // A download stopped by lost signal counts too: it tries again by itself, and Kite must stay running for that.
         val going = rows.filter { it.state == State.DOWNLOADING || it.state == State.ERROR || ((it.state == State.WAITING || it.state == State.PAUSED) && it.pack in resumed) }
-        val waiting = going.isNotEmpty() && going.all { it.state == State.ERROR }
+        // With no signal the engine keeps retrying (rows flip back to "downloading"), so the phone's own
+        // signal decides too.
+        val waiting = going.isNotEmpty() && (going.all { it.state == State.ERROR } || !Connectivity.online)
         val active = going.isNotEmpty()
         val names = going.map { it.area.group ?: it.area.id }.distinct()
         // The pieces of the downloads still going, done ones included, so the bar doesn't jump back.
