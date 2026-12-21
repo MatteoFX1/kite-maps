@@ -14,6 +14,10 @@ the middle number for big milestones.
   one again under the new date, leaving the map blank with no signal; downloads hit by this are
   put right by themselves and offered an update). Your old copy stays until the update is done,
   sizes and progress are counted properly, and a removal cut short finishes next time.
+- **Clearer Offline maps page:** each area keeps its place and says what it's doing (starting,
+  downloading, updating, waiting for signal, removing, ready), with its size and the map's date.
+  Lost signal shows in calm amber and carries on by itself; "Update my areas" only shows when
+  there's a newer map.
 
 ## 0.9.0 (iPhone and Android)
 

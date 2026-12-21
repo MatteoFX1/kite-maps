@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,16 +40,9 @@ fun SettingsNextRow(title: String, detail: String?, icon: ImageVector, color: Lo
     }
 }
 
-/** Settings › Offline maps: the areas on the phone, how far each download has got, and a way to add one. */
+/** A clear note first: offline areas hold the map and cameras, not routes (people expected routes to work too). */
 @Composable
-fun OfflineSettings(model: AppModel) {
-    val dark = LocalDark.current
-    val rows = OfflineMaps.rows
-    var message by remember { mutableStateOf<String?>(null) }
-    var removing by remember { mutableStateOf<OfflineEntry?>(null) }
-    var updating by remember { mutableStateOf(false) }
-
-    // A clear note first: offline areas hold the map and cameras, not routes (people expected routes to work too).
+internal fun OfflineRoutesNote(dark: Boolean) {
     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth()
         .background(Color(if (dark) 0x33FFC400 else 0x26FFB000), RoundedCornerShape(14.dp))
         .border(1.dp, Color(if (dark) 0x66FFC400 else 0x66E0A000), RoundedCornerShape(14.dp))
@@ -59,7 +53,28 @@ fun OfflineSettings(model: AppModel) {
             Text("Offline maps show the map, where you are and the cameras. Finding a new route still needs signal.", fontSize = KType.footnote, color = secondaryText)
         }
     }
-    SettingsGroup(footer = "With no signal, Kite still shows the map and the cameras inside the areas you keep.") {
+}
+
+/** Settings › Offline maps: the areas on the phone, each in one steady row that says what it's doing. */
+@Composable
+fun OfflineSettings(model: AppModel) {
+    var removingNow by remember { mutableStateOf(emptySet<String>()) }
+    val page = offlinePageState(removingNow)
+    OfflineSettingsView(model, page) { v ->
+        removingNow = removingNow + v.key
+        model.scope.launch { OfflineMaps.remove(v.rows); removingNow = removingNow - v.key }
+    }
+}
+
+@Composable
+fun OfflineSettingsView(model: AppModel, page: OfflinePageState, remove: (OfflineView) -> Unit = {}) {
+    val dark = LocalDark.current
+    var message by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf<OfflineView?>(null) }
+    var starting by remember { mutableStateOf(false) }
+
+    OfflineRoutesNote(dark)
+    SettingsGroup {
         SettingsNextRow("Download an area", "Choose it on the map", Icons.Filled.Download, 0x0F766E) {
             message = null
             OfflineMaps.picking = true
@@ -68,48 +83,156 @@ fun OfflineSettings(model: AppModel) {
     }
     (if (OfflineMaps.broken) "Offline maps couldn't start on this phone." else message)?.let { Text(it, fontSize = KType.footnote, color = if (dark) Vela.closedDark else Vela.closed, modifier = Modifier.padding(horizontal = 16.dp)) }
 
-    if (rows.isNotEmpty()) {
-        SettingsGroup("On this phone") {
-            OfflineEntry.of(rows).forEachIndexed { i, entry ->
+    if (page.areas.isNotEmpty()) {
+        SettingsGroup("On this phone", footer = offlineFooter(page)) {
+            page.areas.forEachIndexed { i, v ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = 16.dp))
-                Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).tap { entry.rows.filter { it.state == OfflineMaps.State.ERROR }.forEach { OfflineMaps.retry(it) } }
-                    .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(entry.name, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, name = true)
-                        val status = when (entry.state) {
-                            OfflineMaps.State.DONE -> "Ready · ${OfflineMath.size(entry.bytes)}"
-                            OfflineMaps.State.DOWNLOADING -> "Downloading · ${entry.percent}%" +
-                                (if (entry.rows.size > 1) " · ${OfflineMath.size(entry.bytes)}" else "")
-                            OfflineMaps.State.ERROR -> "Stopped. Tap to carry on"
-                            else -> "Starting"
-                        }
-                        Text(status, fontSize = KType.footnote, color = if (entry.state == OfflineMaps.State.ERROR) (if (dark) Vela.closedDark else Vela.closed) else secondaryText)
-                        if (entry.state != OfflineMaps.State.DONE) LinearProgressIndicator(progress = { entry.percent / 100f },
-                            modifier = Modifier.fillMaxWidth().padding(end = 8.dp).height(6.dp).clip(CircleShape), color = Vela.accent(dark), trackColor = secondaryText.copy(alpha = 0.2f), gapSize = 0.dp, drawStopIndicator = {})
-                    }
-                    Box(Modifier.size(52.dp).clip(CircleShape).tap { removing = entry }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Delete, "Remove", tint = secondaryText)
-                    }
-                }
+                SteadyRow(v, dark) { asking = v }
             }
         }
-        SettingsGroup(footer = if (OfflineMaps.needsUpdate) "The map has changed since these were downloaded. Update them when you're on Wi-Fi."
-            else "The map is refreshed about once a week. Update fetches your areas again, best on Wi-Fi.") {
-            SettingsNextRow(if (updating) "Starting the update" else "Update my areas", null, Icons.Filled.Refresh, 0x0284C7) {
-                if (updating) return@SettingsNextRow
-                updating = true
-                model.scope.launch { message = OfflineMaps.updateAll(); updating = false }
+        // Only when there's really something to fetch, and nothing else is going on.
+        if (page.updateOffered && !page.busy) SettingsGroup {
+            SettingsNextRow(if (starting) "Starting…" else "Update my areas", "A newer map is ready. Best on Wi-Fi.", Icons.Filled.Refresh, 0x0284C7) {
+                if (starting) return@SettingsNextRow
+                starting = true
+                model.scope.launch { message = OfflineMaps.updateAll(); starting = false }
             }
         }
     }
 
-    removing?.let { entry ->
-        AlertDialog(onDismissRequest = { removing = null },
-            title = { Text("Remove ${entry.name}?") },
+    asking?.let { v ->
+        AlertDialog(onDismissRequest = { asking = null },
+            title = { Text("Remove ${v.name}?") },
             text = { Text("The map of this area will need signal again.") },
-            confirmButton = { TextButton({ removing = null; model.scope.launch { OfflineMaps.remove(entry.rows) } }) { Text("Remove") } },
-            dismissButton = { TextButton({ removing = null }) { Text("Keep") } })
+            confirmButton = { TextButton({ asking = null; remove(v) }) { Text("Remove") } },
+            dismissButton = { TextButton({ asking = null }) { Text("Keep") } })
     }
+}
+
+/** One area: the same height and place whatever it's doing. */
+@Composable
+private fun SteadyRow(v: OfflineView, dark: Boolean, askRemove: () -> Unit) {
+    val amber = Vela.warnText(dark)
+    val size = OfflineMath.size(v.total)
+    val (status, color) = when (v.phase) {
+        OfflinePhase.STARTING -> "Starting…" to secondaryText
+        OfflinePhase.DOWNLOADING -> tr("Downloading · %s% · %s", v.percent, ofTotal(v.have, v.total)) to secondaryText
+        OfflinePhase.UPDATING -> tr("Updating · %s% · map still works offline", v.percent) to secondaryText
+        OfflinePhase.REMOVING -> "Removing…" to secondaryText
+        OfflinePhase.WAITING -> "Waiting for signal · carries on by itself" to amber
+        OfflinePhase.READY -> (v.mapDate?.let { tr("Ready · %s · map from %s", size, it) } ?: tr("Ready · %s", size)) to secondaryText
+    }
+    Row(Modifier.fillMaxWidth().height(76.dp).alpha(if (v.phase == OfflinePhase.REMOVING) 0.5f else 1f)
+        .padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(v.name, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, name = true, modifier = Modifier.weight(1f, fill = false))
+                // The size stays in view while the line under it is busy saying something else.
+                if (v.phase != OfflinePhase.READY && v.phase != OfflinePhase.DOWNLOADING)
+                    Text("  $size", fontSize = KType.footnote, color = secondaryText, maxLines = 1)
+            }
+            Text(status, fontSize = KType.footnote, color = color, maxLines = 1)
+            // The bar's room is kept even when there's no bar, so rows never change height.
+            Box(Modifier.fillMaxWidth().padding(end = 8.dp).height(4.dp)) {
+                val bar = when (v.phase) { OfflinePhase.DOWNLOADING, OfflinePhase.UPDATING -> Vela.accent(dark); OfflinePhase.WAITING -> amber; else -> null }
+                if (bar != null) LinearProgressIndicator(progress = { v.percent / 100f }, modifier = Modifier.fillMaxSize().clip(CircleShape),
+                    color = bar, trackColor = secondaryText.copy(alpha = 0.2f), gapSize = 0.dp, drawStopIndicator = {})
+            }
+        }
+        Box(Modifier.size(52.dp).clip(CircleShape).then(if (v.phase == OfflinePhase.REMOVING) Modifier else Modifier.tap(askRemove)), contentAlignment = Alignment.Center) {
+            if (v.phase != OfflinePhase.REMOVING) Icon(Icons.Filled.Delete, "Remove", tint = secondaryText)
+        }
+    }
+}
+
+/** One plain line under the list about what's going on. */
+private fun offlineFooter(page: OfflinePageState): String {
+    val phases = page.areas.map { it.phase }.toSet()
+    return when {
+        OfflinePhase.WAITING in phases -> "No signal at the moment. Kite carries on by itself when it's back."
+        OfflinePhase.REMOVING in phases -> "The space it took is given back once it's gone."
+        OfflinePhase.UPDATING in phases -> "Your current map keeps working offline until the update is done."
+        OfflinePhase.DOWNLOADING in phases || OfflinePhase.STARTING in phases -> "It carries on while you use Kite and with the phone locked. Best on Wi-Fi."
+        page.updateOffered -> "The map has changed since these were downloaded."
+        else -> "With no signal, Kite still shows the map and the cameras inside these areas."
+    }
+}
+
+/** What one area is doing, as the Offline maps page tells it. */
+enum class OfflinePhase { STARTING, DOWNLOADING, UPDATING, REMOVING, WAITING, READY }
+
+/** One area on the Offline maps page: always in the same place, with its size known. */
+class OfflineView(
+    val key: String, val name: String, val phase: OfflinePhase,
+    /** The download's (or, while updating, the new copy's) percent: it never goes backwards. */
+    val percent: Int,
+    /** On the phone so far, and the whole area once done. */
+    val have: Long, val total: Long,
+    /** The day the map it holds was made, as "14 Dec" (null if unknown). */
+    val mapDate: String?,
+    /** How many pieces it is, for "Updating 46 areas". */
+    val pieces: Int = 1,
+    internal val rows: List<OfflineMaps.Row> = emptyList(),
+) { val busy get() = phase != OfflinePhase.READY }
+
+/** Everything the Offline maps page shows. */
+class OfflinePageState(val areas: List<OfflineView>, val updateOffered: Boolean) {
+    val busy get() = areas.any { it.busy }
+}
+
+private val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+/** "20261214_190122_pt" → "14 Dec" (the month in the phone's language). */
+internal fun mapDay(issue: String?): String? {
+    val d = issue?.takeIf { it.length >= 8 && it.take(8).all(Char::isDigit) } ?: return null
+    val m = d.substring(4, 6).toIntOrNull() ?: return null
+    val month = months.getOrNull(m - 1) ?: return null
+    val day = d.substring(6, 8).trimStart('0')
+    // No "%s %s" pattern in the tables: it would match any two words. German writes "14. Dez".
+    return if (I18n.lang == "de") "$day. ${tr(month)}" else "$day ${tr(month)}"
+}
+
+/** "0.9 / 2.2 GB", or "34 / 68 MB" (decimal comma and "Go" where the language uses them; no words to translate). */
+internal fun ofTotal(have: Long, total: Long): String {
+    val whole = OfflineMath.size(total)
+    val part = if (total >= 1_000_000_000) fmt("%.1f", have / 1e9).let { if (I18n.lang == "en") it else it.replace('.', ',') }
+        else "${have / 1_000_000}"
+    return "$part / $whole"
+}
+
+/** The highest percent each area has shown, so a bar never steps back when pieces are counted again. */
+private val shownPercent = mutableMapOf<String, Int>()
+
+/** The page's state from the downloads on the phone. */
+internal fun offlinePageState(removingNow: Set<String>): OfflinePageState {
+    val rows = OfflineMaps.rows
+    val removing = AppSettings.offlineRemoving.toSet()
+    val groups = rows.groupBy { it.area.group ?: ("one:" + it.area.id) }
+        // In the order they were first downloaded: an update's newer copy doesn't move the area.
+        .entries.sortedBy { (_, list) -> list.minOf { it.area.madeAt } }
+    val areas = groups.map { (key, list) ->
+        val entry = OfflineEntry(list[0].area.name, list)
+        val newest = OfflineMaps.newest(list)
+        val updating = list.size > newest.size
+        val whole = newest.firstNotNullOfOrNull { it.area.whole }?.takeIf { it.size == 4 }
+        val estimate = if (whole != null) OfflineMath.bytes(whole[0], whole[1], whole[2], whole[3])
+            else newest.sumOf { OfflineMath.bytes(it.area.south, it.area.west, it.area.north, it.area.east) }
+        val phase = when {
+            key in removingNow || list.any { it.area.group != null && it.area.group in removing } -> OfflinePhase.REMOVING
+            entry.state == OfflineMaps.State.DONE -> OfflinePhase.READY
+            entry.state == OfflineMaps.State.ERROR || !Connectivity.online -> OfflinePhase.WAITING
+            updating -> OfflinePhase.UPDATING
+            entry.bytes == 0L && entry.percent == 0 -> OfflinePhase.STARTING
+            else -> OfflinePhase.DOWNLOADING
+        }
+        // A fresh start (a new update) begins again from nought; otherwise only ever up.
+        val pk = key + "/" + newest.maxOf { it.area.madeAt }
+        val percent = if (phase == OfflinePhase.READY) 100 else maxOf(shownPercent[pk] ?: 0, entry.percent).also { shownPercent[pk] = it }
+        val have = if (updating) newest.filter { it.area.madeAt > list.minOf { r -> r.area.madeAt } }.let { OfflineMaps.bytesOf(it) } else entry.bytes
+        OfflineView(key, entry.name, phase, percent, have,
+            total = if (phase == OfflinePhase.READY) entry.bytes else maxOf(estimate, entry.bytes),
+            mapDate = mapDay(newest.firstNotNullOfOrNull { it.area.tiles }), pieces = newest.size, rows = list)
+    }
+    return OfflinePageState(areas, OfflineMaps.needsUpdate)
 }
 
 /** What the list shows: one download, with every piece of a big one as one line. */
