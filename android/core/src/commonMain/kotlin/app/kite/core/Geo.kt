@@ -27,10 +27,6 @@ object Geo {
         doubleArrayOf(49.15, -2.27, 49.27, -2.00),   // Jersey (no outline of its own, and France is 20 km off)
         doubleArrayOf(49.40, -2.70, 49.75, -2.15),   // Guernsey, Sark and Alderney
         doubleArrayOf(17.6, -78.5, 18.6, -76.1),     // Jamaica
-        // The Channel Islands keep left, but have no outline of their own and lie south of the Britain box.
-        doubleArrayOf(49.16, -2.26, 49.27, -2.0),    // Jersey
-        doubleArrayOf(49.40, -2.70, 49.52, -2.33),   // Guernsey, Herm, Sark
-        doubleArrayOf(49.69, -2.25, 49.75, -2.14),   // Alderney
         // Northern Cyprus keeps left too; the CY outline covers only the south.
         doubleArrayOf(35.0, 32.7, 35.7, 34.6),       // Cyprus, north
         doubleArrayOf(13.0, -59.7, 13.4, -59.4),     // Barbados
