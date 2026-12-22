@@ -876,6 +876,7 @@ fun WazeInfoToast(model: AppModel, info: WazeAlert) {
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 64.dp)) { WazeInfoCard(info) { model.wazeInfo = null } }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WazeInfoCard(alert: WazeAlert, close: () -> Unit) {
     Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.Top,
@@ -884,13 +885,14 @@ fun WazeInfoCard(alert: WazeAlert, close: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(alert.title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText)
             Text(listOfNotNull(alert.street, alert.reportedText).joinToString(" · "), fontSize = KType.subheadline, color = secondaryText)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Wraps at big text sizes, else "via Waze" got squeezed to one letter a line.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (alert.thumbsUp > 0) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ThumbUp, null, tint = secondaryText, modifier = Modifier.size(12.dp))
                     Text("${alert.thumbsUp} confirmed", fontSize = KType.caption, color = secondaryText)
                 }
                 // Waze's 0-10 trust in the report, as five dots.
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     repeat(5) { i ->
                         Box(Modifier.size(6.dp).clip(CircleShape).background(if (i < (alert.reliability + 1) / 2) hex(MapIcons.wazeColor(alert.kind)) else secondaryText.copy(alpha = 0.25f)))
                     }

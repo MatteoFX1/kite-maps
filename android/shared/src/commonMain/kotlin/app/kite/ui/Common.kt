@@ -135,20 +135,23 @@ fun BottomSheet(
     val dark = LocalDark.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
+    // Never up over the card kept clear above it (a route with stops, or big text, made that card tall
+    // enough to hide the trip's time under it).
+    val ceiling = with(density) { if (topClearance > 0.dp) containerHeight.toPx() - topClearance.toPx() else containerHeight.toPx() * 0.96f }
     fun height(d: SheetDetent): Float = with(density) {
-        when (d) {
+        minOf(ceiling, when (d) {
             SheetDetent.PEEK -> peekHeight.toPx()
             SheetDetent.HALF -> containerHeight.toPx() * 0.46f
             SheetDetent.FULL -> if (topClearance > 0.dp) containerHeight.toPx() - topClearance.toPx() else containerHeight.toPx() * 0.94f
-        }
+        })
     }
     var drag by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     val target = height(detent) - drag
     val animated by animateFloatAsState(target, if (dragging) spring(stiffness = Spring.StiffnessHigh * 4) else
         spring(dampingRatio = 0.85f, stiffness = 380f), label = "sheet")
-    val top = with(density) { containerHeight.toPx() * 0.96f }
-    val current = animated.coerceIn(with(density) { peekHeight.toPx() } * 0.8f, top)
+    val top = minOf(ceiling, with(density) { containerHeight.toPx() * 0.96f })
+    val current = animated.coerceIn(minOf(top, with(density) { peekHeight.toPx() } * 0.8f), top)
 
     fun settle(velocity: Float) {
         val end = height(detent) - drag - velocity * 0.18f
