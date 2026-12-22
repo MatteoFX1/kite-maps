@@ -863,7 +863,8 @@ class AppModel {
                     ok.await().also { coroutineContext.cancelChildren() }
                 }
             } == true
-            if (answered) reachable = true
+            // The internet answers: only the route server is slow, so the "signal looks weak" hint goes again.
+            if (answered) { reachable = true; if (routesRequest == req) edit { it.copy(slow = false) } }
             val m = directions?.mode ?: return@launch
             if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
             klog("KiteTrace", "routes: no answer from the internet after 16 s, showing No signal")
