@@ -51,7 +51,12 @@ actual fun klog(tag: String, message: String) { Log.i(tag, message) }
  */
 actual fun systemCountry(): String =
     android.content.res.Resources.getSystem().configuration.locales.get(0)?.country?.takeIf { it.isNotEmpty() }
-        ?: Locale.getDefault().country
+        ?: Locale.getDefault().country.takeIf { it.isNotEmpty() }
+        // A language with no country picked ("English" alone): the SIM's country, so miles and mph stay right.
+        ?: runCatching {
+            val t = AndroidHost.app.getSystemService(android.telephony.TelephonyManager::class.java)
+            (t?.simCountryIso?.takeIf { it.isNotEmpty() } ?: t?.networkCountryIso)?.uppercase()
+        }.getOrNull().orEmpty()
 
 actual val isIos: Boolean = false
 
@@ -67,3 +72,8 @@ actual fun keepScreenOn(on: Boolean) {
     val w = AndroidHost.activity?.window ?: return
     if (on) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 }
+
+actual fun backgroundWork(): () -> Unit = {}
+
+// Android's clean-up doesn't wait for the background (its map is fine while it runs).
+actual fun watchAppHidden(onChange: (Boolean) -> Unit) {}

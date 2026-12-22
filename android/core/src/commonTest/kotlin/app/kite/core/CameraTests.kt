@@ -228,6 +228,18 @@ class CameraTests {
         assertEquals(48.28, Overpass.britishLimit(48.28032, eastleigh)!!, 0.01)
         assertEquals(80.0, Overpass.britishLimit(80.0, eastleigh))
         assertNull(Overpass.britishLimit(null, eastleigh))
+        // France's unitless limits stay km/h right by the Channel (break-it 2026-12-21).
+        assertEquals(50.0, Overpass.britishLimit(50.0, ll(50.95, 1.86)), "Calais")
+        assertEquals(70.0, Overpass.britishLimit(70.0, ll(49.92, 1.08)), "Dieppe")
+        assertEquals(50.0, Overpass.britishLimit(50.0, ll(49.18, -0.37)), "Caen")
+        // mph places the old box left out.
+        assertEquals(48.28, Overpass.britishLimit(30.0, ll(50.118, -5.537))!!, 0.01, "Penzance")
+        assertEquals(48.28, Overpass.britishLimit(30.0, ll(54.597, -5.930))!!, 0.01, "Belfast")
+        assertEquals(48.28, Overpass.britishLimit(30.0, ll(51.125, 1.31))!!, 0.01, "Dover")
+        assertEquals(48.28, Overpass.britishLimit(30.0, ll(49.19, -2.11))!!, 0.01, "St Helier")
+        assertTrue(Geo.drivesOnLeft(ll(49.19, -2.11)), "St Helier drives on the left")
+        assertTrue(Geo.drivesOnLeft(ll(49.455, -2.536)), "St Peter Port drives on the left")
+        assertFalse(Geo.drivesOnLeft(ll(49.64, -1.62)), "Cherbourg keeps right")
     }
 
     @Test fun limitCarriesAlongTheSameRoad() {

@@ -58,3 +58,17 @@ actual fun matchSystemLook(dark: Boolean?) {
         for (w in ws.windows) (w as? UIWindow)?.overrideUserInterfaceStyle = style
     }
 }
+
+actual fun backgroundWork(): () -> Unit {
+    val app = UIApplication.sharedApplication
+    var id = platform.UIKit.UIBackgroundTaskInvalid
+    val end = { if (id != platform.UIKit.UIBackgroundTaskInvalid) { app.endBackgroundTask(id); id = platform.UIKit.UIBackgroundTaskInvalid } }
+    id = app.beginBackgroundTaskWithName("Kite map tidy") { end() }
+    return { platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { end() } }
+}
+
+actual fun watchAppHidden(onChange: (Boolean) -> Unit) {
+    val centre = NSNotificationCenter.defaultCenter
+    centre.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { _ -> onChange(true) }
+    centre.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { _ -> onChange(false) }
+}

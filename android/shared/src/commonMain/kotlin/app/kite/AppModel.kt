@@ -197,6 +197,7 @@ class AppModel {
     private var searchTask: Job? = null
 
     init {
+        app.kite.core.RouteAvoid.ferries = { settings.avoidFerries }
         // The country outlines (which country a spot is in) are read now, away from the screen's thread.
         scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { Countries.warm() } }
         location.onUpdate = { locationChanged(it) }
@@ -214,6 +215,7 @@ class AppModel {
         settings.trip = null
         selected = null
         results = emptyList()
+        forgetRoutePlan()
         directions = DirectionsState(destination = t.destination, mode = TravelMode.entries.firstOrNull { it.raw == t.mode } ?: TravelMode.DRIVE,
             stops = t.stops)
         detent = SheetDetent.PEEK
@@ -227,6 +229,7 @@ class AppModel {
         resumeOffer = null
         selected = null
         results = emptyList()
+        forgetRoutePlan()
         directions = DirectionsState(destination = place, mode = TravelMode.DRIVE)
         detent = SheetDetent.PEEK
         autoStart = true
@@ -265,6 +268,9 @@ class AppModel {
         get() {
             val m = map ?: return Pair(userLatLng ?: LatLng(51.5074, -0.1278), null)
             val c = m.cameraPosition.target
+            // Searched right after launch, before the map has gone to you: near you, not the London start view.
+            val me = userLatLng
+            if (me != null && c.distanceTo(LatLng(51.5074, -0.1278)) < 5 && me.distanceTo(LatLng(51.5074, -0.1278)) > 5_000) return Pair(me, null)
             val b = m.visibleBounds ?: return Pair(c, null)
             val span = LatLng(b.latitudeSouth, b.longitudeWest).distanceTo(LatLng(b.latitudeNorth, b.longitudeEast)) / 1.4
             return Pair(c, if (span.isFinite() && span > 0) span else null)
@@ -391,9 +397,10 @@ class AppModel {
         results = emptyList()
         notice = null
         searching = true
-        query = "Opening link…"
+        query = tr("Opening link…")
         searchTask = scope.launch {
-            val target = try { MapLinks.resolve(text) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            // "Nothing is sent to Google": a short Google link is read as it is, not followed through Google.
+            val target = try { MapLinks.resolve(text, offline = settings.noGoogle) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
             // A newer search (or X) took over while the link was loading: leave its box and spinner alone.
             ensureActive()
             searching = false
@@ -631,9 +638,16 @@ class AppModel {
 
     // Directions
 
+    /** What belonged to the last route plan (a tapped road, its Waze icons, a live camera card) goes with it. */
+    private fun forgetRoutePlan() {
+        avoidAsk = null; avoidFailed = null; routeReports = emptyList()
+        liveCam = null; liveCamRoute = emptyList()
+    }
+
     fun openDirections(place: Place) {
         if (resumeOffer != null) dismissResume()
         autoStart = false
+        forgetRoutePlan()
         directions = DirectionsState(destination = place, mode = settings.defaultMode)
         // Map first (Matteo, 2026-11-22): the panel starts small, showing just the picked route and Go.
         detent = SheetDetent.PEEK
@@ -642,12 +656,14 @@ class AppModel {
 
     fun closeDirections() {
         autoStart = false
+        forgetRoutePlan()
         directions = null
         showSteps = false
         selected?.let { select(it) }
     }
 
     fun reverseDirections() {
+        avoidAsk = null; avoidFailed = null
         edit { it.copy(reversed = !it.reversed, routes = emptyMap(), selected = 0, trips = null, trip = 0,
             avoid = emptyList(), avoidNames = emptyList(), beforeAvoid = null) }
         loadAllModes()
@@ -725,6 +741,8 @@ class AppModel {
     /** "Avoid Bassett Avenue?" after tapping the planned route. */
     var avoidAsk by mutableStateOf<AvoidAsk?>(null)
     var avoidBusy by mutableStateOf(false)
+    /** "Couldn't find a way round X", shown on the route screen itself (the map's notice sits under it). */
+    var avoidFailed by mutableStateOf<String?>(null)
     var pickingOrigin by mutableStateOf(false)
     /** Waze reports found along the route being planned, shown as icons on it before you go. */
     var routeReports by mutableStateOf<List<WazeAlert>>(emptyList())
@@ -750,6 +768,7 @@ class AppModel {
     fun avoidRoad() {
         val ask = avoidAsk ?: return
         avoidAsk = null
+        avoidFailed = null
         val d = directions ?: return
         val r = d.route ?: return
         if (r.polyline.size < 2) return
@@ -766,7 +785,7 @@ class AppModel {
             avoidBusy = false
             if (directions?.destination?.id != destId || routesRequest != asked) return@launch
             if (found == null) {
-                notice = "Couldn't find a way round $name."
+                avoidFailed = tr("Couldn't find a way round %s", if (ask.road == null) tr("that road") else name) + "."
                 return@launch
             }
             if (directions?.mode != TravelMode.DRIVE) return@launch
@@ -827,16 +846,30 @@ class AppModel {
         // A phone can say it's online with almost no signal (one bar, a dead car park, Wi-Fi with no
         // internet): then the answers just don't come. After 10 s the card says the signal looks weak.
         edit { it.copy(slow = false) }
+        // Set once the check below hears the internet answer: a slow route then isn't "No signal".
+        var reachable = false
         scope.launch {
             delay(10_000)
             if (routesRequest != req || directions?.mode !in (directions?.loading ?: emptySet())) return@launch
             edit { it.copy(slow = true) }
             // Then a tiny check that the internet answers at all. Nothing within 6 s: say "No signal"
             // now rather than spin on, and look again by itself every 15 s.
-            val answered = app.kite.core.deadline(6.0) { app.kite.core.Http.getOrNull("https://routing.openstreetmap.de/") } != null
+            // Two servers Kite uses anyway, asked at once: one slow or busy server alone isn't "No signal".
+            val answered = app.kite.core.deadline(8.0) {
+                coroutineScope {
+                    val ok = CompletableDeferred<Boolean>()
+                    val probes = listOf("https://routing.openstreetmap.de/", "https://tiles.openfreemap.org/")
+                        .map { u -> launch { if (app.kite.core.Http.getOrNull(u) != null) ok.complete(true) } }
+                    launch { probes.joinAll(); ok.complete(false) }
+                    ok.await().also { coroutineContext.cancelChildren() }
+                }
+            } == true
+            // The internet answers: only the route server is slow, so the "signal looks weak" hint goes again.
+            klog("KiteTrace", "routes: internet check after 10 s: ${if (answered) "answered" else "no answer in 8 s"}")
+            if (answered) { reachable = true; if (routesRequest == req) edit { it.copy(slow = false) } }
             val m = directions?.mode ?: return@launch
             if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
-            klog("KiteTrace", "routes: no answer from the internet after 16 s, showing No signal")
+            klog("KiteTrace", "routes: no answer from the internet after 18 s, showing No signal")
             edit { it.copy(loading = it.loading - m, errors = it.errors + (m to NO_SIGNAL_TEXT), slow = false) }
             val id = d.destination.id
             delay(15_000)
@@ -857,13 +890,15 @@ class AppModel {
                         Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                     }.getOrElse { Directions.Result(emptyList(), it.message) }
                 } ?: Directions.Result(emptyList(), null).also { timedOut = true }
-                val noSignal = r.routes.isEmpty() && r.reason == null && (timedOut || !Connectivity.online || looksOffline(r.error))
+                val noSignal = r.routes.isEmpty() && r.reason == null && ((timedOut && !reachable) || !Connectivity.online || looksOffline(r.error))
                 if (m == d.mode) first.complete(Unit)
                 klog("KiteTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
                 if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
                 edit {
                     var e = it.errors
                     // Why, when Kite can tell (too far, no road all the way, offline); otherwise the plain words.
+                    // Routes after all (the "No signal" check gave up first on a slow answer): that word goes.
+                    if (r.routes.isNotEmpty()) e = e - m
                     if (r.routes.isEmpty()) e = e + (m to if (noSignal) NO_SIGNAL_TEXT else Connectivity.explain(r.reason
                         ?: if (r.error == "No route found.") "No route found." else "Couldn't get a route just now. Try again in a moment."))
                     // The fastest first, so it's the one picked (a bike route marked "Slower route" was picked
@@ -935,7 +970,9 @@ class AppModel {
         val all = if (nav == null) d.current.flatMap { it.polyline } else r.polyline
         // The slim one-row top bar when there are no stops and you start where you are; the full box otherwise.
         val top = if (d.stops.isEmpty() && d.origin == null) 120 else 170 + d.stops.size * 42
-        frame(all.ifEmpty { r.polyline }, bottomFraction = 0.34f, top = top)
+        // The pins too (the flag where you are on a swapped trip sits a little off the road's end).
+        val pins = listOfNotNull(if (d.reversed) userLatLng else null, d.origin?.location, d.destination.location)
+        frame(all.ifEmpty { r.polyline } + pins, bottomFraction = 0.34f, top = top)
     }
 
     /** Police risk within about a kilometre of you, from remembered and live Waze police reports. */
@@ -953,10 +990,13 @@ class AppModel {
     // Navigation
 
     fun startNavigation() {
+        // A quick double tap on Go (the route screen stays tappable while it slides away) mustn't start a second trip.
+        if (nav != null) return
         val d = directions ?: return
         val route = d.route ?: return
         if (d.previewOnly) return
         if (!d.transit) lastMode = d.mode
+        forgetRoutePlan()
         endCruise()
         val n = Navigator(route, d.destination, d.stops, scope)
         // Roads tapped away on the plan stay avoided when the way is worked out again on the drive.
@@ -1049,7 +1089,8 @@ class AppModel {
     private fun locationChanged(f: Fix) {
         if (location.reducedAccuracy || f.accuracy > 200) areaRisk = null
         val n = nav ?: run { cruiseCheck(f); followBrowse(f, entering = false); return }
-        n.handle(f)
+        // A rough spot the trip set aside (GPS gap): the arrow stays with the trip's own estimate.
+        if (!n.handle(f)) return
         followCamera(n, f, animated = true)
         tripCheck(n)
         driveNote(n)

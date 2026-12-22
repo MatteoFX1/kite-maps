@@ -3,6 +3,55 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.9.1 (iPhone and Android)
+
+- **Choose Kite's voice:** Settings › Driving › Voice lists every voice on your phone for the
+  language Kite speaks. Tap one to hear a short sample and use it for directions and warnings.
+  "Automatic" (the best-sounding voice, as before) stays the default. Asked for on GitHub (#103).
+- **Faster map start:** removed offline maps no longer leave gigabytes behind that slowed every
+  launch, and with a big area downloaded the streets show much sooner (about 2 seconds on iPhone).
+- **Offline maps fixes:** "Update my areas" really fetches the new map now (it could fetch the old
+  one again under the new date, leaving the map blank with no signal; downloads hit by this are
+  put right by themselves and offered an update). Your old copy stays until the update is done,
+  sizes and progress are counted properly, and a removal cut short finishes next time.
+- **Clearer Offline maps page:** each area keeps its place and says what it's doing (starting,
+  downloading, updating, waiting for signal, removing, ready), with its size and the map's date.
+  Lost signal shows in calm amber and carries on by itself; "Update my areas" only shows when
+  there's a newer map.
+- **Whole-app check fixes:** near Calais, Boulogne and Dieppe French speed limits are no longer
+  read as mph (and Cornwall, Northern Ireland and the Channel Islands now are); the Channel
+  Islands drive on the left; no crash adding a stop when a place is both saved and home; a
+  double tap on Go starts one trip, not two; no false reroute from a rough phone-mast fix in a
+  tunnel, and turns and cameras after a tunnel are still spoken; arrival isn't called when the
+  route only passes by the pin; roundabouts in France on a trip from the UK go the right way;
+  traffic colours stay on the route after switching routes quickly; Android's back goes from a
+  place to its results; the last route's road question, camera card and Waze icons don't carry
+  into the next one; more of the route screen is translated; bigger close buttons. The driving
+  view with no route now warns of Waze cameras whichever way you drive, tries again soon when
+  the camera servers don't answer, says when you're over the limit (if that's switched on),
+  drops an old speed limit after 1.5 km with no fresh one, and ends by itself when you park
+  underground. Android Auto and the iPhone lock screen follow Kite's language.
+- **Ferries:** a route that takes a ferry says so on the route card ("Ferry crossing on this
+  route", with a reminder to book), and the crossing is in the steps. New **Avoid ferries** option
+  next to Avoid tolls, in the route menu and Settings › Driving (an island with no road keeps its ferry).
+- **Speed limit signs look like the country you're in:** the round mph sign in Britain, round km/h
+  signs in Europe (even with Kite on miles), the white US sign only in the US.
+- **Closing-time warnings use the place's own time zone** abroad ("Closes at 18:30 local time"),
+  on your phone's 12 or 24 hour clock.
+- **Times in Kite's language** ("9:41 p. m." in Spanish), "1 review" instead of "1 reviews", Siri
+  and Shortcuts phrases in all 5 languages, Google's ferry and "Exit at junction" steps translated.
+- **Biggest text sizes:** words shrink to fit instead of breaking or being cut, all over the app
+  (trip sheet, buttons, settings, place cards, driving screen); End trip and Go always stay on
+  screen; a route with many stops keeps the trip time and Go in view; the last Settings row clears
+  the tab bar.
+- **More fixes:** "No signal" no longer shows when only the route server is slow; Android phones
+  with only approximate location show your dot; the "Precise location is off" card can be closed;
+  swapped trips put their pins the right way round; San Marino isn't Italy and Northern Cyprus
+  keeps left; no vignette note for a short town drive in Austria or Switzerland; more translations.
+- **iPhone map no longer goes blank while Kite tidies its storage** after a big offline update:
+  the tidy-up waits until Kite is in the background.
+- Unused code removed (nothing you see changes).
+
 ## 0.9.0 (iPhone and Android)
 
 Kite works abroad now, not just in the UK.

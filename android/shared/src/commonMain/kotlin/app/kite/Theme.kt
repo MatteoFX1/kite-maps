@@ -89,9 +89,7 @@ val Rounded: FontFamily
 
 /** Text sizes matching iOS's at the "xLarge" type size the iPhone app never goes below. */
 object KType {
-    val largeTitle = 36.sp
     val title = 30.sp
-    val title2 = 24.sp
     val title3 = 22.sp
     val headline = 19.sp
     val body = 19.sp
@@ -429,7 +427,7 @@ fun PillButton(title: String, icon: ImageVector, filled: Boolean = false, modifi
     ) {
         val c = if (filled) Vela.onAccent(dark) else Vela.onTonal(dark)
         Icon(icon, null, tint = c, modifier = Modifier.size(20.dp))
-        Text(title, color = c, fontWeight = FontWeight.Bold, fontSize = KType.body, maxLines = 1)
+        Text(title, color = c, fontWeight = FontWeight.Bold, fontSize = KType.body, maxLines = 1, fitLine = true)
     }
 }
 

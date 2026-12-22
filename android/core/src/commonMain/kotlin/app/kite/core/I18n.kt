@@ -126,6 +126,8 @@ object I18n {
         }
         // "Opens 9 am Mon" (a 12-hour phone): the time is one blank, the day the other.
         opensAt.matchEntire(s)?.let { m -> t["Opens %s %s"]?.let { return fill(it, listOf(m.groupValues[1], find(m.groupValues[2], depth + 1) ?: m.groupValues[2])) } }
+        // "Closes 05:00 Tue", "Opens 09:00 Mon" (a 24-hour phone, or closing after midnight): the day stayed English.
+        atDay.matchEntire(s)?.let { m -> t["${m.groupValues[1]} %s %s"]?.let { return fill(it, listOf(m.groupValues[2], find(m.groupValues[3], depth + 1) ?: m.groupValues[3])) } }
         match(s, depth)?.let { return it }
         if (first != null && first.isLowerCase()) match(first.uppercase() + s.substring(1), depth)?.let { return lowerFirst(it) }
         // "At the roundabout, take the 2nd exit." (a pattern, with the line's full stop), and
@@ -187,6 +189,7 @@ object I18n {
         return null
     }
 
+    private val atDay = Regex("""(Opens|Closes) (\d{1,2}(?::\d{2})?(?:[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?)?) (Mon|Tue|Wed|Thu|Fri|Sat|Sun)""")
     private val opensAt = Regex("""Opens (\d{1,2}(?::\d{2})?[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?) (\S+)""")
 
     private val namedExit = mapOf("es" to "Toma la salida %s", "fr" to "Prenez la sortie %s", "it" to "Prendi l'uscita %s",

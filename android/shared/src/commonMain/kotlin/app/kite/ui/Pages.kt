@@ -177,12 +177,16 @@ private fun DrivesPage(model: AppModel) {
                 items(drives, key = { it.startMillis }) { d ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Vela.surface(dark)).tap { open = if (open == d) null else d }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // At big text sizes the time and miles go under the date, so the place's name keeps the width.
+                        val stacked = LocalDensity.current.fontScale > 1.15f
+                        val length = "${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}"
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else " · ended early"), fontSize = KType.subheadline, color = Vela.muted(dark))
+                                Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = if (stacked) 2 else 1, overflow = TextOverflow.Ellipsis)
+                                Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else tr(" · ended early")), name = true, fontSize = KType.subheadline, color = Vela.muted(dark))
+                                if (stacked) Text(length, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                             }
-                            Text("${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
+                            if (!stacked) Text(length, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                         }
                         if (open == d) {
                             DriveSummary(d)
@@ -280,10 +284,10 @@ private fun SavedRow(p: Place, icon: ImageVector, color: Color, distance: String
 
 private enum class SettingsScreen(val title: String) {
     MENU("Settings"), DRIVING("Driving"), CAMERAS("Cameras"), WAZE("Road alerts"), LIVECAMS("Live cameras"), MAP("Map"),
-    PLACES("Home and work"), OFFLINE("Offline maps"), SMART("Smart search"), BACKUP("Backup and import"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences");
+    PLACES("Home and work"), OFFLINE("Offline maps"), SMART("Smart search"), BACKUP("Backup and import"), PRIVACY("Privacy"), ABOUT("About"), DIAGNOSTICS("Diagnostics"), CREDITS("Credits and licences"), VOICE("Voice");
 
     /** Where the back button goes. */
-    val parent: SettingsScreen get() = if (this == DIAGNOSTICS || this == CREDITS) ABOUT else MENU
+    val parent: SettingsScreen get() = when (this) { DIAGNOSTICS, CREDITS -> ABOUT; VOICE -> DRIVING; else -> MENU }
 }
 
 /** The Settings page of the dock: a short menu like Waze's, each row opening a page with its switches. */
@@ -294,10 +298,12 @@ fun SettingsPage(model: AppModel) {
         "wazesettings" -> SettingsScreen.WAZE
         "diagnostics" -> SettingsScreen.DIAGNOSTICS
         "mapsettings" -> SettingsScreen.MAP
-        "offlinesettings" -> SettingsScreen.OFFLINE
+        "offlinesettings", "offlinedl", "offlinerm" -> SettingsScreen.OFFLINE
         "smartsettings" -> SettingsScreen.SMART
         "backupsettings" -> SettingsScreen.BACKUP
         "credits" -> SettingsScreen.CREDITS
+        "voicesettings" -> SettingsScreen.VOICE
+        "drivingsettings" -> SettingsScreen.DRIVING
         else -> SettingsScreen.MENU
     }) }
     var homeSeen by remember { mutableStateOf(model.settingsHome) }
@@ -325,16 +331,18 @@ fun SettingsPage(model: AppModel) {
                         if (!bigText) Text(screen.parent.title, fontSize = KType.body, color = Vela.accentText(dark), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                     }
                     Text(screen.title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fitLine = true,
                         modifier = Modifier.align(Alignment.Center).padding(horizontal = if (bigText) 56.dp else 108.dp))
                 }
             }
             AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "settings") { sc ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 120.dp),
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding()
+                    // Room for the floating tab bar, which grows with the text size: the last row (Which voice) sat under it on a small phone.
+                    .padding(bottom = 140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (sc) {
                         SettingsScreen.MENU -> SettingsMenu { screen = it }
-                        SettingsScreen.DRIVING -> DrivingSettings()
+                        SettingsScreen.DRIVING -> DrivingSettings { screen = SettingsScreen.VOICE }
                         SettingsScreen.CAMERAS -> CameraSettings()
                         SettingsScreen.WAZE -> WazeSettings()
                         SettingsScreen.LIVECAMS -> LiveCamSettings()
@@ -347,6 +355,7 @@ fun SettingsPage(model: AppModel) {
                         SettingsScreen.ABOUT -> AboutSettings({ screen = SettingsScreen.DIAGNOSTICS }, { screen = SettingsScreen.CREDITS })
                         SettingsScreen.CREDITS -> CreditsSettings()
                         SettingsScreen.DIAGNOSTICS -> DiagnosticsSettings(model)
+                        SettingsScreen.VOICE -> VoiceSettings()
                     }
                 }
             }
@@ -376,7 +385,7 @@ fun SettingLabel(title: String, icon: ImageVector?, color: Long, modifier: Modif
         if (icon != null) Box(Modifier.size(29.dp).clip(RoundedCornerShape(7.dp)).background(hex(color)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
-        Text(title, fontSize = KType.body, color = primaryText)
+        Text(title, fontSize = KType.body, color = primaryText, fitWords = true)
     }
 }
 
@@ -468,7 +477,7 @@ private fun SettingsMenu(open: (SettingsScreen) -> Unit) {
 }
 
 @Composable
-private fun DrivingSettings() {
+private fun DrivingSettings(openVoice: () -> Unit) {
     val s = AppSettings
     SettingsGroup {
         PickRow("Default travel mode", Icons.Filled.DirectionsCar, 0x2563EB, s.defaultMode, TravelMode.entries.toList(), { it.label }) { s.defaultMode = it }
@@ -478,15 +487,19 @@ private fun DrivingSettings() {
         RowDivider()
         ToggleRow("Avoid ${Fmt.motorways}", Icons.Filled.AddRoad, 0x1D4ED8, s.avoidHighways) { s.avoidHighways = it }
         RowDivider()
+        ToggleRow("Avoid ferries", Icons.Filled.DirectionsBoat, 0x0891B2, s.avoidFerries) { s.avoidFerries = it }
+        RowDivider()
         ToggleRow("My car meets clean air zone rules", Icons.Filled.Eco, 0x16A34A, s.cleanCar) { s.cleanCar = it }
     }
     SettingsGroup(footer = if (isIos) "The next turn on the lock screen and in the Dynamic Island while you drive."
         else "The next turn in a notification while you drive. Turned off, Android still shows one small silent line while Kite is guiding you.") {
         ToggleRow("Notifications", Icons.Filled.Notifications, 0x7C3AED, s.notifications) { s.notifications = it }
     }
-    SettingsGroup(footer = "With Kite open and no route, the driving view comes up by itself once you're going faster than about 15 mph, " +
+    SettingsGroup(footer = ("With Kite open and no route, the driving view comes up by itself once you're going faster than about 15 mph, " +
         "with cameras, the speed limit and the road's name. It goes back to the map after a couple of minutes parked. " +
-        "Turn this off if you're often a passenger.") {
+        "Turn this off if you're often a passenger.").let { en ->
+            // The other languages already say 25 km/h; English on kilometres gets it too.
+            if (app.kite.core.I18n.lang == "en" && Fmt.metric) en.replace("15 mph", "25 km/h") else en }) {
         ToggleRow("Driving view when I set off", Icons.Filled.DirectionsCar, 0x0F766E, s.autoDrive) { s.autoDrive = it }
     }
     SettingsGroup("Voice") {
@@ -494,6 +507,76 @@ private fun DrivingSettings() {
             // Switched here it means everything or nothing: "Alerts only" is the drive screen's button.
             s.voice = it; s.voiceAlertsOnly = false
         }
+        RowDivider()
+        // Which of the phone's voices speaks (0.9.1, GitHub #103). The row shows the one picked, from
+        // Settings: opening this page doesn't start the phone's speech app.
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(openVoice).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SettingLabel("Which voice", Icons.Filled.RecordVoiceOver, 0x0284C7, Modifier.weight(1f))
+            // A picked voice that's gone from the phone (or came from another phone in a backup) is
+            // spoken as Automatic, so the row says Automatic too.
+            // The phone may not have said yet (Android's speech app still starting): asked again for a while.
+            var there by remember(s.voiceId) { mutableStateOf(Voice.installed(s.voiceId)) }
+            LaunchedEffect(s.voiceId) { var n = 0; while (there == null && s.voiceId.isNotEmpty() && n++ < 60) { delay(500); there = Voice.installed(s.voiceId) } }
+            val shown = s.voiceName.takeIf { s.voiceId.isNotEmpty() && it.startsWith("${I18n.lang}|") && there != false }?.substringAfter('|')
+            if (shown != null)
+                Text(shown, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp).padding(start = 8.dp), name = true)
+            else Text("Automatic", color = secondaryText, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = secondaryText)
+        }
+    }
+}
+
+/**
+ * Settings › Driving › Voice (0.9.1, GitHub #103): which of the phone's own voices Kite speaks with.
+ * Only voices for the language Kite speaks in are listed. Tapping one picks it and plays a short sample.
+ */
+@Composable
+private fun VoiceSettings() {
+    val s = AppSettings
+    val dark = LocalDark.current
+    var loaded by remember { mutableStateOf(false) }
+    var voices by remember { mutableStateOf<List<VoiceOption>?>(null) }
+    // Asked again each time Kite comes back on screen ("Get more voices", or the phone's Settings on the
+    // iPhone, then back here: the new voice shows), and every few seconds while the list couldn't be had.
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(Kite.foregrounds, attempt) { Voice.voices { voices = it; loaded = true } }
+    LaunchedEffect(voices, loaded) { if (loaded && voices == null) { delay(5_000); attempt++ } }
+    val list = voices
+    // A picked voice that's gone from the phone (or speaks another language now) counts as Automatic.
+    // Nothing is ticked until the list is in, so a picked voice never shows as Automatic for a moment.
+    val current = if (!loaded) null else s.voiceId.takeIf { id -> list?.any { it.id == id } == true } ?: ""
+    @Composable
+    fun row(id: String, name: String, detail: String?, isName: Boolean, label: String = name) {
+        val on = id == current
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).tap { Voice.pick(id, label) }.semantics { selected = on }
+            .padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, fontSize = KType.body, color = primaryText, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, name = isName)
+                if (detail != null) Text(detail, fontSize = KType.subheadline, color = secondaryText, name = true)
+            }
+            if (on) Icon(Icons.Filled.Check, null, tint = Vela.accentText(dark), modifier = Modifier.padding(start = 8.dp).size(24.dp))
+        }
+    }
+    SettingsGroup(footer = "Tap a voice to hear it. Automatic picks the best-sounding voice on this phone.") {
+        row("", app.kite.core.tr("Automatic"), app.kite.core.tr("The best-sounding voice"), false)
+        when {
+            !loaded -> { HorizontalDivider(Modifier.padding(start = 14.dp)); Text("Loading voices…", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            list == null -> { HorizontalDivider(Modifier.padding(start = 14.dp)); Text("Couldn't load the phone's voices. Try again in a moment.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            list.isEmpty() -> { HorizontalDivider(Modifier.padding(start = 14.dp)); Text("No other voices on this phone for the language Kite speaks.", fontSize = KType.body, color = secondaryText, modifier = Modifier.padding(14.dp)) }
+            else -> list.forEach { v ->
+                HorizontalDivider(Modifier.padding(start = 14.dp))
+                // "English (United Kingdom) · Premium": the country comes from the phone, already in its language.
+                val q = when (v.quality) { 2 -> app.kite.core.tr("Premium"); 1 -> app.kite.core.tr("Enhanced"); else -> null }
+                row(v.id, v.name, listOfNotNull(v.accent, q).joinToString(" · "), true, v.label)
+            }
+        }
+    }
+    // The iPhone has no link straight to its voice downloads, so it says where they are.
+    if (isIos) Text("To download more voices, search for “Voices” in the iPhone's Settings (under General › Read & Speak, or Accessibility › Spoken Content on older iPhones), then come back here.",
+        fontSize = KType.caption, color = secondaryText, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp))
+    else SettingsGroup(footer = "Opens the phone's text-to-speech settings, where you can download more voices.") {
+        Text("Get more voices", fontSize = KType.body, color = Vela.accentText(dark),
+            modifier = Modifier.fillMaxWidth().tap { Voice.openSettings() }.padding(horizontal = 14.dp, vertical = 14.dp))
     }
 }
 
@@ -846,7 +929,7 @@ private fun LayerTile(title: String, on: Boolean, icon: @Composable () -> Unit, 
         // One long word ("Verkehrsmeldungen") can't break: a size smaller so it isn't cut at the edge.
         val longest = app.kite.core.tr(title).split(' ').maxOf { it.length }
         Text(title, fontSize = if (longest > 13) 11.sp else KType.caption, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Vela.accent(dark) else primaryText,
-            textAlign = TextAlign.Center, maxLines = 2)
+            textAlign = TextAlign.Center, maxLines = 2, fitWords = true)
     }
 }
 

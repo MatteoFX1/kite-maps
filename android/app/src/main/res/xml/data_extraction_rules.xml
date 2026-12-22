@@ -10,6 +10,7 @@
         <exclude domain="file" path="kite-map.db-wal" />
         <exclude domain="file" path="kite-map.db-shm" />
         <exclude domain="file" path="offline-style.json" />
+        <exclude domain="file" path="translate/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="secrets.xml" />
@@ -19,5 +20,6 @@
         <exclude domain="file" path="kite-map.db-wal" />
         <exclude domain="file" path="kite-map.db-shm" />
         <exclude domain="file" path="offline-style.json" />
+        <exclude domain="file" path="translate/" />
     </device-transfer>
 </data-extraction-rules>

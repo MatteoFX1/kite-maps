@@ -317,9 +317,20 @@ object Overpass {
         return if (abs(kmh - n) < 0.01 && n.toInt() % 10 == 0 && n in 10.0..70.0) n * 1.609344 else kmh
     }
 
-    /** England, Wales and Scotland, roughly (Ireland, north and south, left out). */
-    fun inGreatBritain(p: LatLng): Boolean =
-        p.lat in 49.8..61.0 && p.lng in -8.0..2.0 && !(p.lat < 55.4 && p.lng < -5.4)
+    /**
+     * Where limits are signed in mph: Great Britain, Northern Ireland, the Isle of Man and the Channel
+     * Islands. A quick box first; near France's coast and in the west (Cornwall, Northern Ireland, not
+     * the Republic) the country's outline decides, so Calais's unitless "50" stays 50 km/h.
+     * At sea or on islands with no outline (Jersey, Guernsey, Scilly) it counts as British.
+     */
+    fun inGreatBritain(p: LatLng): Boolean {
+        if (p.lat !in 49.1..61.0 || p.lng !in -8.3..2.0) return false
+        val nearFrance = p.lat < 51.3 && p.lng > -2.8
+        val west = p.lat < 55.4 && p.lng < -5.4
+        if (!nearFrance && !west) return true
+        val c = Countries.at(p)
+        return c == null || c == "GB"
+    }
 
     /** Limits set by law for a kind of road, in km/h (OSM's implicit maxspeed values, checked against each country's highway code). */
     private val lawLimits = mapOf(

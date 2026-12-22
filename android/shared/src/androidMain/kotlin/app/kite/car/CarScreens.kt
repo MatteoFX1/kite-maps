@@ -148,21 +148,21 @@ class CarHomeScreen(context: CarContext, private val model: AppModel) : Screen(c
         }
     }
 
-    private fun button(title: String, onClick: () -> Unit) = Action.Builder().setTitle(title).setOnClickListener(onClick).build()
+    private fun button(title: String, onClick: () -> Unit) = Action.Builder().setTitle(app.kite.core.tr(title)).setOnClickListener(onClick).build()
 
     override fun onGetTemplate(): Template {
         val t = NavigationTemplate.Builder()
         val n = model.nav
         when {
             n != null && n.arrived -> {
-                t.setNavigationInfo(MessageInfo.Builder("You have arrived").setText(n.destination.name).build())
+                t.setNavigationInfo(MessageInfo.Builder(app.kite.core.tr("You have arrived")).setText(n.destination.name).build())
                 t.setActionStrip(ActionStrip.Builder().addAction(button("Done") { model.endNavigation() }).build())
             }
             n != null -> {
                 val p = n.progress
                 val next = p?.nextIndex?.let { n.route.maneuvers.getOrNull(it) }
                 if (p != null && next != null && !n.rerouting) {
-                    val step = Step.Builder(next.instruction).setManeuver(CarTurn.maneuver(next, app.kite.core.Geo.drivesOnLeft(next.location)))
+                    val step = Step.Builder(app.kite.core.tr(app.kite.core.SpokenText.forScreen(next.instruction))).setManeuver(CarTurn.maneuver(next, app.kite.core.Geo.drivesOnLeft(next.location)))
                     next.road?.takeIf { it.isNotBlank() }?.let { step.setRoad(it) }
                     t.setNavigationInfo(RoutingInfo.Builder().setCurrentStep(step.build(), CarDistance.of(p.distanceToNext)).build())
                 } else {
@@ -173,7 +173,7 @@ class CarHomeScreen(context: CarContext, private val model: AppModel) : Screen(c
                     t.setDestinationTravelEstimate(TravelEstimate.Builder(CarDistance.of(p.remainingMeters),
                         DateTimeWithZone.create(ZonedDateTime.now().plusSeconds(seconds))).setRemainingTimeSeconds(seconds).build())
                 }
-                t.setActionStrip(ActionStrip.Builder().addAction(button("End") { model.endNavigation() }).build())
+                t.setActionStrip(ActionStrip.Builder().addAction(button("End trip") { model.endNavigation() }).build())
             }
             model.directions != null -> {
                 // A place was picked: the route is being worked out and the trip starts by itself.
@@ -187,7 +187,7 @@ class CarHomeScreen(context: CarContext, private val model: AppModel) : Screen(c
 }
 
 private fun placeRow(p: Place, title: String = p.name, onClick: () -> Unit): Row {
-    val row = Row.Builder().setTitle(title.ifBlank { "Place" }).setOnClickListener(onClick)
+    val row = Row.Builder().setTitle(title.ifBlank { app.kite.core.tr("Place") }).setOnClickListener(onClick)
     (if (title == p.name) p.address else p.name)?.takeIf { it.isNotBlank() }?.let { row.addText(it) }
     return row.build()
 }
@@ -203,14 +203,14 @@ class CarPlacesScreen(context: CarContext, private val model: AppModel) : Screen
             n++
             list.addItem(placeRow(p, title) { model.driveTo(p); screenManager.popToRoot() })
         }
-        s.home?.let { add(it, "Home") }
-        s.work?.let { add(it, "Work") }
+        s.home?.let { add(it, app.kite.core.tr("Home")) }
+        s.work?.let { add(it, app.kite.core.tr("Work")) }
         val seen = HashSet<String>()
         (s.saved + s.recentPlaces).forEach { if (seen.add(it.id)) add(it) }
-        if (n == 0) list.setNoItemsMessage("No saved places yet. Save Home, Work or a place in Kite on the phone, or use Search.")
+        if (n == 0) list.setNoItemsMessage(app.kite.core.tr("No saved places yet. Save Home, Work or a place in Kite on the phone, or use Search."))
         @Suppress("DEPRECATION")
-        return ListTemplate.Builder().setSingleList(list.build()).setTitle("Where to?").setHeaderAction(Action.BACK)
-            .setActionStrip(ActionStrip.Builder().addAction(Action.Builder().setTitle("Search").setOnClickListener { screenManager.push(CarSearchScreen(carContext, model)) }.build()).build())
+        return ListTemplate.Builder().setSingleList(list.build()).setTitle(app.kite.core.tr("Where to?")).setHeaderAction(Action.BACK)
+            .setActionStrip(ActionStrip.Builder().addAction(Action.Builder().setTitle(app.kite.core.tr("Search")).setOnClickListener { screenManager.push(CarSearchScreen(carContext, model)) }.build()).build())
             .build()
     }
 }
@@ -248,15 +248,15 @@ class CarSearchScreen(context: CarContext, private val model: AppModel) : Screen
         val t = SearchTemplate.Builder(object : SearchTemplate.SearchCallback {
             override fun onSearchTextChanged(searchText: String) = search(searchText, 700)
             override fun onSearchSubmitted(searchText: String) = search(searchText, 0)
-        }).setHeaderAction(Action.BACK).setShowKeyboardByDefault(true).setSearchHint("Search for a place")
+        }).setHeaderAction(Action.BACK).setShowKeyboardByDefault(true).setSearchHint(app.kite.core.tr("Search for a place"))
         if (loading) t.setLoading(true) else {
             val list = ItemList.Builder()
             results.forEach { p ->
-                val row = Row.Builder().setTitle(p.name.ifBlank { "Place" }).setOnClickListener { model.driveTo(p); screenManager.popToRoot() }
+                val row = Row.Builder().setTitle(p.name.ifBlank { app.kite.core.tr("Place") }).setOnClickListener { model.driveTo(p); screenManager.popToRoot() }
                 listOfNotNull(p.distanceMeters?.let { Fmt.distance(it) }, p.address).joinToString(" · ").takeIf { it.isNotBlank() }?.let { row.addText(it) }
                 list.addItem(row.build())
             }
-            if (results.isEmpty()) list.setNoItemsMessage(if (asked.length < 2) "Type a place or an address" else "Nothing found for \"$asked\"")
+            if (results.isEmpty()) list.setNoItemsMessage(if (asked.length < 2) app.kite.core.tr("Type a place or an address") else app.kite.core.tr("Nothing found for \"%s\"", asked))
             t.setItemList(list.build())
         }
         return t.build()

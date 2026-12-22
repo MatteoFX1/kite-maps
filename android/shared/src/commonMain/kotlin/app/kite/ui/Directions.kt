@@ -69,7 +69,14 @@ fun DirectionsOverlay(model: AppModel) {
         Box(Modifier.align(Alignment.BottomCenter)) {
             BottomSheet(model.detent, { model.detent = it }, full, tripPeek(d),
                 topClearance = statusTop + 6.dp + (if (d != null && slimTrip(d)) 0.dp else cardHeight + 16.dp),
-                header = { TripHeader(model) }, content = { TripBody(model) })
+                header = {
+                    // The route card's time and Go stay readable at the phone's biggest text sizes: words grow up to
+                    // about a third bigger here, so the time, "min" and Go keep their room on a small phone.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.35f))) {
+                        TripHeader(model)
+                    }
+                }, content = { TripBody(model) })
         }
         if (d != null) {
             // The plain trip keeps the top of the map clear: its from/to row is in the island (see TripHeader).
@@ -95,7 +102,10 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
         Box(Modifier.size(48.dp).clip(CircleShape).tap { model.closeDirections() }, contentAlignment = Alignment.Center) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = primaryText, modifier = Modifier.size(26.dp))
         }
-        Column(Modifier.weight(1f)) {
+        // At most about two fifths of the screen, scrolling past that: four stops on a small phone hid
+        // the trip's time and Go under it.
+        val maxH = with(LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * 0.4f).toDp() }
+        Column(Modifier.weight(1f).heightIn(max = maxH.coerceAtLeast(200.dp)).verticalScroll(rememberScrollState())) {
             if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
             state.stops.forEachIndexed { i, stop ->
                 HorizontalDivider(Modifier.padding(start = 30.dp))
@@ -105,7 +115,9 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
                     }
                     Text(stop.name, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
-                    Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.removeStop(i) })
+                    Box(Modifier.size(46.dp).clip(CircleShape).tap { model.removeStop(i) }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
             HorizontalDivider(Modifier.padding(start = 30.dp))
@@ -139,10 +151,10 @@ private fun SlimEndpoints(model: AppModel, state: DirectionsState) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = primaryText, modifier = Modifier.size(26.dp))
         }
         Column(Modifier.weight(1f).tap { model.pickingOrigin = true }, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Text(if (state.reversed) "From ${state.destination.name}" else "From your location", fontSize = 14.sp,
-                fontWeight = FontWeight.Medium, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (state.reversed) "Your location" else state.destination.name, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-                color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (state.reversed) tr("From %s", placeName(state.destination.name)) else tr("From your location"), fontSize = 14.sp,
+                fontWeight = FontWeight.Medium, color = secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
+            Text(if (state.reversed) tr("Your location") else placeName(state.destination.name), fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
         }
         if (!state.transit) {
             Box(Modifier.size(48.dp).clip(CircleShape).tap { model.addingStop = true }, contentAlignment = Alignment.Center) {
@@ -167,8 +179,9 @@ private fun OriginRow(model: AppModel, state: DirectionsState) {
         Text(state.origin?.name ?: "Your location", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).tap { model.pickingOrigin = true }, name = true)
         if (state.origin != null) {
-            Icon(Icons.Filled.Close, "Start from your location", tint = secondaryText,
-                modifier = Modifier.size(20.dp).clip(CircleShape).tap { model.setOrigin(null) })
+            Box(Modifier.size(46.dp).clip(CircleShape).tap { model.setOrigin(null) }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Start from your location", tint = secondaryText, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -186,12 +199,21 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(22.dp))
             // Two lines rather than a cut-off name ("Avoid Russell Boule…").
-            Text("Avoid ${ask.road ?: "this road"}?", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
+            Text(tr("Avoid %s?", ask.road ?: tr("that road")), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("Cancel", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.tap { model.avoidAsk = null }.padding(6.dp))
+            Text("Cancel", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = secondaryText, modifier = Modifier.heightIn(min = 46.dp).tap { model.avoidAsk = null }.padding(horizontal = 8.dp, vertical = 12.dp))
             Box(Modifier.height(40.dp).clip(CircleShape).background(Vela.accent(dark)).tap { model.avoidRoad() }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text("Avoid", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Vela.onAccent(dark))
+            }
+        }
+        model.avoidFailed != null && state.mode == TravelMode.DRIVE && !state.transit -> Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).glass(RoundedCornerShape(27.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(22.dp))
+            Text(model.avoidFailed ?: "", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, lineHeight = 20.sp,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Box(Modifier.size(46.dp).clip(CircleShape).tap { model.avoidFailed = null }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Close", tint = secondaryText, modifier = Modifier.size(20.dp))
             }
         }
         model.avoidBusy -> Row(Modifier.height(46.dp).glass(CircleShape).padding(horizontal = 16.dp),
@@ -204,7 +226,7 @@ fun AvoidRoadCard(model: AppModel, state: DirectionsState) {
             Icon(Icons.Filled.Block, null, tint = Vela.closed, modifier = Modifier.size(18.dp))
             Text("Avoiding ${avoidNames(state.avoidNames)}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = primaryText,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.undoAvoid() })
+            Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.undoAvoid() }.padding(horizontal = 6.dp, vertical = 10.dp))
         }
     }
 }
@@ -221,7 +243,7 @@ fun avoidNames(list: List<String>): String {
 private fun Endpoint(icon: ImageVector, color: Color, text: String) {
     Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
     }
 }
 
@@ -236,7 +258,15 @@ fun delayColor(r: Route, dark: Boolean): Color = when (r.delayLevel) {
 fun closingWarning(d: DirectionsState): ClosingCheck.Warning? {
     val r = d.route ?: return null
     if (d.transit || d.previewOnly) return null
-    val now = kotlin.time.Clock.System.now().toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+    // The place's hours are in its own time: a shop in Paris shuts at its 6 pm, not a UK phone's.
+    // Where Kite doesn't know the place's zone, the phone's is only trusted for a place nearby (same zone,
+    // almost surely); a far one gets no warning rather than one hours out.
+    val zone = PlaceZone.known(d.destination.location) ?: run {
+        val here = LocationService.last ?: return null
+        if (app.kite.core.LatLng(here.lat, here.lng).distanceTo(d.destination.location) > 250_000) return null
+        kotlinx.datetime.TimeZone.currentSystemDefault()
+    }
+    val now = kotlin.time.Clock.System.now().toLocalDateTime(zone)
     return ClosingCheck.warning(d.destination.statusText, now.hour * 60 + now.minute, r.durationSeconds)
 }
 
@@ -272,6 +302,8 @@ private fun RouteOptionsButton(model: AppModel) {
                 onClick = { s.avoidTolls = !s.avoidTolls; model.reloadRoutes() })
             DropdownMenuItem(text = { Text("Avoid ${Fmt.motorways}") }, trailingIcon = { Checkbox(s.avoidHighways, null) },
                 onClick = { s.avoidHighways = !s.avoidHighways; model.reloadRoutes() })
+            DropdownMenuItem(text = { Text("Avoid ferries") }, trailingIcon = { Checkbox(s.avoidFerries, null) },
+                onClick = { s.avoidFerries = !s.avoidFerries; model.reloadRoutes() })
         }
     }
 }
@@ -293,9 +325,27 @@ private fun ClosingLine(d: DirectionsState) {
     val red = if (dark) Vela.closedDark else Vela.closed
     Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Schedule, null, tint = red, modifier = Modifier.size(20.dp))
-        Text(if (w.before) "Closes at ${w.closes}, before you arrive" else "Closes at ${w.closes}, just after you arrive",
-            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = red, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A place in another time zone: its closing time is its own, beside an arrival time on the phone's clock.
+        val time = if (w.minutes >= 0) clockAt(w.minutes) else w.closes
+        val closes = if (otherZone(d)) "$time local time" else time
+        Text(if (w.before) "Closes at $closes, before you arrive" else "Closes at $closes, just after you arrive",
+            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = red, maxLines = 1, overflow = TextOverflow.Ellipsis, fitLine = true)
     }
+}
+
+private fun otherZone(d: DirectionsState): Boolean = runCatching {
+    val zone = PlaceZone.known(d.destination.location) ?: return false
+    val at = kotlin.time.Clock.System.now()
+    at.toLocalDateTime(zone) != at.toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+}.getOrDefault(false)
+
+/** A time of day on the phone's 12 or 24 hour clock, in Kite's language ("17:30", "5:30 pm", "5:30 p. m."). */
+private fun clockAt(minutes: Int): String {
+    val h = (minutes / 60) % 24; val m = minutes % 60
+    if (LocalFormat.is24Hour) return "$h:${m.toString().padStart(2, '0')}"
+    val marks = LocalFormat.amPm
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    return "$h12:${m.toString().padStart(2, '0')} " + (marks.getOrNull(if (h < 12) 0 else 1) ?: if (h < 12) "am" else "pm")
 }
 
 /** Traffic is worth a mention only when it's slowing this route down. */
@@ -308,6 +358,14 @@ internal fun bigTimeSize(text: String, base: Int) = when {
     else -> (base * 0.62).sp
 }
 
+/** The big trip time, which is huge already: kept at its own size with the phone's biggest text, so "37 min" keeps its "min". */
+@Composable
+internal fun bigTimeSizeFit(text: String, base: Int): androidx.compose.ui.unit.TextUnit {
+    val scale = LocalDensity.current.fontScale
+    val s = bigTimeSize(text, base)
+    return if (scale > 1f) (s.value / scale).sp else s
+}
+
 /** The picked route, small: its time big, the road it takes, when you'd arrive and how far. */
 @Composable
 private fun PickedRoute(r: Route) {
@@ -315,7 +373,7 @@ private fun PickedRoute(r: Route) {
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             val time = tr(Fmt.duration(r.durationSeconds))
-            Text(time, fontSize = bigTimeSize(time, 40), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+            Text(time, fontSize = bigTimeSizeFit(time, 40), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                 maxLines = 1, lineHeight = 44.sp)
             Text(r.summary?.let { tr("via %s", viaText(it)) } ?: Fmt.distance(r.distanceMeters), fontSize = 17.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -324,14 +382,15 @@ private fun PickedRoute(r: Route) {
         }
         Column(Modifier.widthIn(max = 150.dp), horizontalAlignment = Alignment.End) {
             val day = Fmt.arrivalDay(r.durationSeconds)
-            if (day.isEmpty()) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            // With big text the time and "arrive" go on two lines rather than "10:47 pm arri…".
+            if (day.isEmpty() && LocalDensity.current.fontScale <= 1.15f) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
                 Text(tr("arrive"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             } else {
                 // "arrive tomorrow" on a trip that runs past midnight: on its own line, so with a
                 // 12-hour clock ("12:22 AM") and a long word ("Ankunft morgen") the trip time keeps its room.
                 Text(Fmt.arrivalTime(r.durationSeconds), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
-                Text(tr("arrive %s", day), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                Text(if (day.isEmpty()) tr("arrive") else tr("arrive %s", day), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
             }
             if (r.summary != null) Text(Fmt.distance(r.distanceMeters), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                 color = Vela.muted(dark), maxLines = 1)
@@ -354,11 +413,11 @@ private fun ModeButton(model: AppModel, d: DirectionsState) {
         DropdownMenu(menu, { menu = false }) {
             fun time(m: TravelMode) = if (m in d.loading) "…" else d.routes[m]?.firstOrNull()?.let { Fmt.shortDuration(it.durationSeconds) } ?: "–"
             TravelMode.entries.forEach { m ->
-                DropdownMenuItem(text = { Text("${modeName(m)} · ${time(m)}") }, leadingIcon = { Icon(modeIcon(m), null) },
+                DropdownMenuItem(text = { Text(tr(modeName(m)) + " · " + tr(time(m)), name = true) }, leadingIcon = { Icon(modeIcon(m), null) },
                     trailingIcon = { if (!d.transit && m == d.mode) Icon(Icons.Filled.Check, null) },
                     onClick = { menu = false; model.setMode(m) })
             }
-            DropdownMenuItem(text = { Text("Public transport" + ((d.pickedTrip ?: d.trips?.firstOrNull())?.let { " · ${Fmt.shortDuration(it.durationSeconds)}" } ?: "")) },
+            DropdownMenuItem(text = { Text(tr("Public transport") + ((d.pickedTrip ?: d.trips?.firstOrNull())?.let { " · " + tr(Fmt.shortDuration(it.durationSeconds)) } ?: ""), name = true) },
                 leadingIcon = { Icon(Icons.Filled.Tram, null) }, trailingIcon = { if (d.transit) Icon(Icons.Filled.Check, null) },
                 onClick = { menu = false; model.showTransit() })
             if (!d.transit) {
@@ -367,6 +426,8 @@ private fun ModeButton(model: AppModel, d: DirectionsState) {
                     onClick = { s.avoidTolls = !s.avoidTolls; model.reloadRoutes() })
                 DropdownMenuItem(text = { Text("Avoid ${Fmt.motorways}") }, trailingIcon = { Checkbox(s.avoidHighways, null) },
                     onClick = { s.avoidHighways = !s.avoidHighways; model.reloadRoutes() })
+                DropdownMenuItem(text = { Text("Avoid ferries") }, trailingIcon = { Checkbox(s.avoidFerries, null) },
+                    onClick = { s.avoidFerries = !s.avoidFerries; model.reloadRoutes() })
             }
         }
     }
@@ -411,7 +472,7 @@ fun TripHeader(model: AppModel) {
                     }
                     r != null -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val time = tr(Fmt.duration(r.durationSeconds))
-                        Text(time, fontSize = bigTimeSize(time, 44), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
+                        Text(time, fontSize = bigTimeSizeFit(time, 44), fontWeight = FontWeight.ExtraBold, color = delayColor(r, dark),
                             maxLines = 1, lineHeight = 48.sp)
                         Text("${Fmt.distance(r.distanceMeters)} · arrive ${Fmt.arrival(r.durationSeconds)}", fontSize = 17.sp,
                             fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -479,7 +540,12 @@ private fun RowScope.ModeTile(icon: ImageVector, on: Boolean, loading: Boolean, 
         .tap(onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(24.dp))
         if (loading) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = fg)
-        else Text(time ?: "–", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 1)
+        // "1 Std. 1 Min." doesn't fit a quarter of the row on one line: two lines, a touch smaller, rather than cut.
+        else {
+            val t = tr(time ?: "–")
+            Text(t, fontSize = if (t.length > 8) 14.sp else 16.sp, fontWeight = FontWeight.Bold, color = fg, maxLines = 2, lineHeight = 16.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp), name = true)
+        }
     }
 }
 
@@ -565,22 +631,28 @@ fun RouteCharges(route: Route) {
     LaunchedEffect(route.id, clean) {
         val countries = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
         var home = withContext(Dispatchers.Default) {
-            RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
+            (if (takesFerry(route)) listOf(FERRY_NOTE) else emptyList()) +
+                RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
         }
         if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
         // With Avoid tolls on, the route may keep off a country's motorways altogether (Munich to Venice
         // over the Brenner pass road): then that country's vignette isn't needed. Kept if the map doesn't answer.
-        if (AppSettings.avoidTolls && RouteChargesDemo.charges.isEmpty()) {
+        // Also checked, Avoid tolls or not, when the route spends under 40 km in the country: a drive across
+        // Vienna or Zurich on town streets needs no vignette, and the simplified outlines put border towns
+        // like Konstanz or Freilassing a little inside Switzerland or Austria.
+        if (home.any { it.vignette } && RouteChargesDemo.charges.isEmpty()) {
             val codeOf = Abroad.vignetteCodes()
             val notNeeded = home.filter { it.vignette }.filter { v ->
                 val code = codeOf[v.name] ?: return@filter false
                 val parts = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, setOf(code)) }
+                val km = parts.sumOf { p -> p.zipWithNext { a, b -> a.distanceTo(b) }.sum() } / 1000
+                if (!AppSettings.avoidTolls && km >= 40) return@filter false
                 var uses: Boolean? = false
                 for (part in parts.take(6)) {
                     val u = withContext(Dispatchers.IO) { Valhalla.usesMotorwayOrToll(part) }
                     if (u != false) { uses = u; break }
                 }
-                klog("KiteTrace", "vignette ${v.name} with Avoid tolls on: motorways ${uses ?: "no answer"}")
+                klog("KiteTrace", "vignette ${v.name} (${km.toInt()} km in it, Avoid tolls ${AppSettings.avoidTolls}): motorways ${uses ?: "no answer"}")
                 uses == false
             }.map { it.name }
             if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }
@@ -614,11 +686,12 @@ fun RouteCharges(route: Route) {
     Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(when { c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette && c.note != AUSTRIA_SECTION_TOLL -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
-                tint = if (c.zone) Color(0xFF15803D) else Color(0xFFE37400), modifier = Modifier.size(28.dp))
+            Icon(when { c.ferry -> Icons.Filled.DirectionsBoat; c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette && c.note != AUSTRIA_SECTION_TOLL -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
+                tint = if (c.zone) Color(0xFF15803D) else if (c.ferry) Vela.routeBlue else Color(0xFFE37400), modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
                 Text(buildAnnotatedString {
+                    if (c.ferry) append(tr("Ferry crossing on this route")) else
                     append(tr(when { c.ztl -> "Limited traffic zone on this route: %s"; c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
                     if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", I18n.price(it))) } }
                 }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText)
@@ -887,9 +960,12 @@ fun PickerPage(title: String, close: () -> Unit, content: @Composable ColumnScop
         val dark = LocalDark.current
         Column(Modifier.fillMaxSize().background(Vela.ground(dark)).systemBarsPadding().imePadding()) {
             Box(Modifier.fillMaxWidth().height(56.dp)) {
+                // Each keeps its own part of the bar, so big text can't run "Cancel" into the title.
                 Text("Cancel", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.align(Alignment.CenterStart)
-                    .padding(start = 8.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp))
-                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
+                    .padding(start = 8.dp).widthIn(max = 104.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp),
+                    maxLines = 1, fitLine = true)
+                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, fitLine = true,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 112.dp))
             }
             content()
         }
@@ -946,7 +1022,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
                 Icon(if (note == "Main entrance") Icons.Filled.DoorFront else Icons.Filled.LocalParking, null, tint = Vela.routeBlue, modifier = Modifier.size(20.dp))
                 Text(if (note == "Main entrance") "Going to the main entrance" else "Parking at $note", fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                     color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.endAt(null, null) })
+                Text("Undo", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Vela.accentText(dark), modifier = Modifier.tap { model.endAt(null, null) }.padding(horizontal = 6.dp, vertical = 10.dp))
             }
         } else {
             door?.let { dr ->
@@ -1027,7 +1103,7 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
         job = scope.launch {
             val r = withContext(Dispatchers.IO) { PlaceSearch.search(q, mid, span, !s.noGoogle) }
             if (query.trim() != q) return@launch
-            found = r.places.take(30)
+            found = r.places.distinctBy { it.id }.take(30)
             searching = false
         }
     }
@@ -1053,8 +1129,11 @@ fun StopPicker(model: AppModel, origin: Boolean = false) {
                     }
                 }
             }
-            val mine = listOfNotNull(s.home?.let { it to Icons.Filled.Home }, s.work?.let { it to Icons.Filled.Work }) +
+            val mine0 = listOfNotNull(s.home?.let { it to Icons.Filled.Home }, s.work?.let { it to Icons.Filled.Work }) +
                 s.saved.take(12).map { it to Icons.Filled.Bookmark }
+            // The same place can be home, work and saved at once: list it once (a repeated key crashes the list).
+            // ...and not the place the trip already goes to.
+            val mine = mine0.distinctBy { it.first.id }.filter { it.first.id != model.directions?.destination?.id }
             if (mine.isNotEmpty() && found.isEmpty()) {
                 item { SectionTitle("Your places") }
                 items(mine, key = { "mine-" + it.first.id }) { (p, icon) ->

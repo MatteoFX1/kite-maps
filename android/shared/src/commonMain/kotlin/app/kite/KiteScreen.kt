@@ -54,6 +54,7 @@ import org.maplibre.compose.overlay.attributions
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
+import kotlinx.coroutines.launch
 
 /** Kite's start-up, the same on both phones; each phone's own shell calls [start] first thing. */
 object Kite {
@@ -69,15 +70,36 @@ object Kite {
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
         OfficialCameras.file = cacheDir() + "/official-cameras.json"
+        val budget = runCatching { OfflineMaps.cacheBudget() }.getOrNull()
+        if (budget != null) { OfflineMaps.budgetRaised(); klog("KiteTrace", "offline: starting with room for leftovers (${budget / 1048576} MB)") }
         // The heat map's tiles come from Kite itself (see HighwayHeat), so the map must know before it starts.
         runCatching {
             DefaultMapRuntime.configure {
-                resourceProvider = HighwayHeat.provider
+                // Also the style each offline download is made from (OfflineMaps.styleProvider).
+                resourceProvider = org.maplibre.compose.resource.MapResourceProvider(
+                    accepts = { HighwayHeat.provider.accepts(it) || OfflineMaps.styleProvider.accepts(it) },
+                    load = { if (it.url.startsWith("${OfflineMaps.STYLE_SCHEME}://")) OfflineMaps.styleProvider.load(it) else HighwayHeat.provider.load(it) })
                 // Offline maps live with the map's own store: kept where the phone won't clear it.
-                runCatching { keepMapStore(this, OfflineMaps.storePath) }
+                runCatching { keepMapStore(this, OfflineMaps.storePath, budget) }
             }
         }
-        OfflineMaps.start(model.scope)
+        // Before the map engine opens a big store: the index that keeps it quick to start, made off the
+        // main thread while the map waits behind its cover (MapStoreIndex.ready).
+        // The iPhone's map clean-up waits for Kite to go into the background (OfflineMaps.onHidden).
+        watchAppHidden { OfflineMaps.hidden = it }
+        OfflineMaps.busy = { model.nav != null || LocationService.last?.let { it.ageMs < 30_000 && it.speed > 3.0 } == true }
+        val labelled = AppSettings.offlineIssue
+        if (runCatching { MapStoreIndex.worthChecking(OfflineMaps.storePath, labelled) }.getOrDefault(false)) {
+            MapStoreIndex.holdMap()
+            model.scope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { MapStoreIndex.prepare(OfflineMaps.storePath, labelled) }
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    runCatching { MapStoreIndex.applyHeld() }
+                    MapStoreIndex.releaseMap()
+                    OfflineMaps.start(model.scope)
+                }
+            }
+        } else OfflineMaps.start(model.scope)
         Connectivity.start()
         LocationService.refreshPermission()
         Voice.warmUp()
@@ -87,6 +109,7 @@ object Kite {
     /** Kite is on screen again. */
     fun foreground() {
         visible = true
+        foregrounds++
         LocationService.visible = true
         LocationService.refreshPermission()
         Fmt.h24 = LocalFormat.is24Hour
@@ -94,6 +117,13 @@ object Kite {
 
     /** The one map object, made the first time the phone or a car's screen needs it. */
     fun mapFor(model: AppModel): KiteMap = model.kiteMap ?: KiteMap(model).also { DemoScript.kite = it; model.kiteMap = it }
+
+    /**
+     * Counts each time Kite comes back on screen, for pages that read something from the phone that may have
+     * changed meanwhile (the Voice page: a voice downloaded in the phone's settings).
+     */
+    var foregrounds by mutableStateOf(0)
+        private set
 
     /** Whether the phone's own screen is showing Kite. */
     var visible = false
@@ -192,10 +222,13 @@ fun KiteScreen(model: AppModel = Kite.model) {
                 CompositionLocalProvider(LocalIsland provides IslandHost(this@SharedTransitionLayout, this)) {
                     when (showing) {
                         // On its way out the trip may already be gone: then there's nothing left to draw.
-                        Over.DRIVE -> model.nav?.let { NavigationOverlay(model, it) }
-                        Over.CRUISE -> model.cruise?.let { CruiseOverlay(model, it) }
-                        Over.ROUTE -> DirectionsOverlay(model)
-                        Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else BrowseOverlay(model)
+                        // The driving screen's words are big already: the phone's largest text sizes grow them at most a
+                        // third more, so the turn, the ETA's units and the warnings still fit a small phone.
+                        Over.DRIVE -> model.nav?.let { n -> CappedText { NavigationOverlay(model, n) } }
+                        Over.CRUISE -> model.cruise?.let { c -> CappedText { CruiseOverlay(model, c) } }
+                        // The route and place cards too (their Go and Directions buttons must stay whole on a small phone).
+                        Over.ROUTE -> CappedText { DirectionsOverlay(model) }
+                        Over.MAP -> if (OfflineMaps.picking) OfflinePicker(model) else CappedText { BrowseOverlay(model) }
                         Over.SAVED -> SavedPage(model)
                         Over.SETTINGS -> SettingsPage(model)
                     }
@@ -213,12 +246,14 @@ fun KiteScreen(model: AppModel = Kite.model) {
     }
 
     model.surveillanceInfo?.let { cam ->
-        val details = listOfNotNull(cam.operatorName?.let { "Operator: $it" }, cam.manufacturer?.let { "Manufacturer: $it" },
-            cam.surveillance?.let { "Watches: $it" }, cam.mount?.let { "Mount: $it" }, cam.direction?.let { "Direction: $it" }).joinToString("\n")
+        // Each line translated on its own: joined first, two or more lines were looked up as one and stayed English.
+        val tr = { p: String, v: String -> app.kite.core.tr(p, v) }
+        val details = listOfNotNull(cam.operatorName?.let { tr("Operator: %s", it) }, cam.manufacturer?.let { tr("Manufacturer: %s", it) },
+            cam.surveillance?.let { tr("Watches: %s", it) }, cam.mount?.let { tr("Mount: %s", it) }, cam.direction?.let { tr("Direction: %s", it) }).joinToString("\n")
         AlertDialog(onDismissRequest = { model.surveillanceInfo = null },
             confirmButton = { TextButton({ model.surveillanceInfo = null }) { Text("OK") } },
             title = { Text(if (cam.isALPR) "Plate reader" else "Surveillance camera") },
-            text = { Text(details.ifEmpty { "Details not mapped in OpenStreetMap." }) })
+            text = { Text(details.ifEmpty { app.kite.core.tr("Details not mapped in OpenStreetMap.") }, name = true) })
     }
     if (model.showLayers) LayersSheet(model.wazeLiveCount) { model.showLayers = false }
     if (model.addingStop) StopPicker(model)
@@ -272,6 +307,9 @@ fun KiteMapEffects(model: AppModel, kiteMap: KiteMap) {
 /** The map itself: Kite's style on MapLibre, with taps, long presses and camera moves handed to [kiteMap]. */
 @Composable
 fun KiteMapView(model: AppModel, kiteMap: KiteMap, modifier: Modifier) {
+    // The store's index is still being made (once, for a big offline store): the map engine mustn't
+    // open the store yet, so the map's cover shows until it's done.
+    if (!MapStoreIndex.ready) { Box(modifier) { MapCover(visible = true) }; return }
     val density = LocalDensity.current.density
     remember(density) { MapIcons.density = density; 0 }
     LaunchedEffect(Unit) { kiteMap.buildStyle() }
@@ -357,4 +395,13 @@ private fun MapCredits(modifier: Modifier, dock: Boolean) {
         AttributionDefaults.button { open = !open }
         if (open) AttributionLinks(credits, Modifier.padding(end = 16.dp, top = 8.dp, bottom = 8.dp))
     }
+}
+
+/** The phone's text size, but at most about a third bigger than normal: for the map's cards, which have to fit round the map. */
+@androidx.compose.runtime.Composable
+fun CappedText(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    if (density.fontScale <= 1.35f) { content(); return }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+        androidx.compose.ui.unit.Density(density.density, 1.35f), content = content)
 }

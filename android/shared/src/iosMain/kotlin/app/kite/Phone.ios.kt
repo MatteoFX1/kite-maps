@@ -142,7 +142,25 @@ actual object LocalFormat {
     private val dateAndTime by lazy { formatter(NSDateFormatterMediumStyle, NSDateFormatterShortStyle) }
     private fun date(ms: Long) = NSDate.dateWithTimeIntervalSince1970(ms / 1000.0)
 
-    actual fun time(epochMillis: Long): String = timeOnly.stringFromDate(date(epochMillis))
+    /** Kite in another language than the phone's: times in Kite's language, with the phone's 12 or 24 hours ("5:30 p. m."). */
+    private var kiteTime: Pair<String, NSDateFormatter>? = null
+    private fun kiteFormat(): NSDateFormatter? {
+        val lang = app.kite.core.I18n.lang
+        val phone = NSLocale.autoupdatingCurrentLocale.languageCode
+        if (lang == phone) return null
+        val id = lang + (NSLocale.autoupdatingCurrentLocale.countryCode?.let { "_$it" } ?: "")
+        val h24 = is24Hour
+        val key = id + h24
+        kiteTime?.let { if (it.first == key) return it.second }
+        val l = NSLocale(localeIdentifier = id)
+        val f = NSDateFormatter().apply {
+            locale = l
+            dateFormat = NSDateFormatter.dateFormatFromTemplate(if (h24) "Hmm" else "hmma", 0u, l) ?: "HH:mm"
+        }
+        kiteTime = key to f
+        return f
+    }
+    actual fun time(epochMillis: Long): String = (kiteFormat() ?: timeOnly).stringFromDate(date(epochMillis))
     actual fun dateTime(epochMillis: Long): String = dateAndTime.stringFromDate(date(epochMillis))
     // The phone's grouping ("18 994", "18.994") but always 0-9 digits: Kite's text is in a language
     // that writes them, even on a phone set to Arabic.
@@ -153,7 +171,7 @@ actual object LocalFormat {
         }
     }
     actual fun count(n: Int): String = counter.stringFromNumber(NSNumber(int = n)) ?: n.toString()
-    actual val amPm: List<String> get() = listOf(timeOnly.AMSymbol, timeOnly.PMSymbol)
+    actual val amPm: List<String> get() = (kiteFormat() ?: timeOnly).let { listOf(it.AMSymbol, it.PMSymbol) }
     actual val is24Hour: Boolean
         get() = NSDateFormatter.dateFormatFromTemplate("j", 0u, NSLocale.autoupdatingCurrentLocale)?.contains("a") != true
 }

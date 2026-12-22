@@ -1,0 +1,6 @@
+"Take me home with ${applicationName}" = "Portami a casa con ${applicationName}";
+"${applicationName} directions home" = "${applicationName} percorso verso casa";
+"Take me to work with ${applicationName}" = "Portami al lavoro con ${applicationName}";
+"${applicationName} directions to work" = "${applicationName} percorso verso il lavoro";
+"Find my car with ${applicationName}" = "Trova la mia auto con ${applicationName}";
+"Where did I park in ${applicationName}" = "Dove ho parcheggiato in ${applicationName}";

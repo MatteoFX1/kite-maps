@@ -28,16 +28,18 @@ object Roundabouts {
         val data = fetch(spots) ?: return null to true
         val ways = parse(data)
         if (ways.isEmpty()) return null to false
-        return applyWays(route, ways, Geo.drivesOnLeft(spots[0])) to false
+        return applyWays(route, ways, null) to false
     }
 
-    fun applyWays(route: Route, ways: List<Way>, clockwise: Boolean): Route? {
+    /** [clockwise] null: each roundabout's own side of the road (a trip from Kent into France changes over). */
+    fun applyWays(route: Route, ways: List<Way>, clockwise0: Boolean?): Route? {
         val r = route.deep()
         val cum = Geo.cumulative(route.polyline)
         var changed = false
         for (i in r.maneuvers.indices) {
             val m = r.maneuvers[i]
             if (m.type != ManeuverType.ROUNDABOUT) continue
+            val clockwise = clockwise0 ?: Geo.drivesOnLeft(m.location)
             if (m.leavesRoundabout) {
                 if (i > 0 && r.maneuvers[i - 1].type == ManeuverType.ROUNDABOUT) {
                     r.maneuvers[i - 1].roundabout?.let { prev ->
@@ -267,9 +269,9 @@ object Roundabouts {
         val r = route.deep()
         val cum = Geo.cumulative(route.polyline)
         val total = cum.last()
-        val clockwise = Geo.drivesOnLeft(route.polyline[0])
         var changed = false
         for ((id, at) in minis) {
+            val clockwise = Geo.drivesOnLeft(at)
             val p = Geo.project(at, route.polyline, cum)
             if (!(p.offset < 15 && p.along > 20 && p.along < total - 30)) continue
             val s = miniShape(id, at, ways, route.polyline, cum, p.along, clockwise) ?: continue

@@ -335,6 +335,4 @@ object MapIcons {
         cv.drawRoundRect(r, 11.5f, 11.5f, paint(stroke, Fill.STROKE, edge))
     }
 
-    /** The puck again, for after a light/dark switch. */
-    fun swapPuck(style: Style, dark: Boolean) { style.addImage("puck", puck(dark)) }
 }

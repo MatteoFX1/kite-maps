@@ -80,7 +80,12 @@ actual object GpsHardware {
     actual fun request(intervalMs: Long, navigating: Boolean, onFix: (Fix, Boolean) -> Unit) {
         this.onFix = onFix
         runCatching { lm.removeUpdates(listener) }
-        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+        // Approximate location only: Android's own fused provider too, which answers coarse-only apps where
+        // GPS and the network provider can stay silent.
+        val coarseOnly = ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER) +
+            (if (coarseOnly && Build.VERSION.SDK_INT >= 31) listOf(LocationManager.FUSED_PROVIDER) else emptyList())
+        for (p in providers) {
             if (runCatching { lm.isProviderEnabled(p) }.getOrDefault(false) || p == LocationManager.GPS_PROVIDER) {
                 runCatching { lm.requestLocationUpdates(p, intervalMs, 0f, listener, Looper.getMainLooper()) }
             }
@@ -91,7 +96,8 @@ actual object GpsHardware {
 
     @SuppressLint("MissingPermission")
     actual fun lastKnown(): Fix? {
-        val best = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
+        val best = (listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER) +
+            (if (Build.VERSION.SDK_INT >= 31) listOf(LocationManager.FUSED_PROVIDER) else emptyList()))
             .mapNotNull { p -> runCatching { lm.getLastKnownLocation(p) }.getOrNull() }
             .maxByOrNull { it.elapsedRealtimeNanos } ?: return null
         return Fix(best.latitude, best.longitude, best.accuracy.toDouble(), -1.0, -1.0, best.altitude, best.time, takenAt(best))
@@ -167,10 +173,21 @@ actual object NetworkWatch {
         fun now() = cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         onChange(now())
         val main = android.os.Handler(Looper.getMainLooper())
+        // Follows the phone's default network itself. Reading activeNetwork inside onLost could still
+        // name the network just lost, so Kite stayed "online" with Wi-Fi and data off (emulator, 2026-12-21).
+        // Internet capability only, not "validated": GrapheneOS can turn the connectivity check off.
+        var current: Network? = null
         cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { main.post { onChange(true) } }
-            // Wi-Fi to mobile data can report the old network lost after the new one is up.
-            override fun onLost(network: Network) { main.post { onChange(now()) } }
+            override fun onAvailable(network: Network) {
+                val has = cm.getNetworkCapabilities(network)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                main.post { current = network; onChange(has) }
+            }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                val has = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                main.post { if (network == current) onChange(has) }
+            }
+            // Wi-Fi to mobile data can report the old network lost after the new one is up: only the current one counts.
+            override fun onLost(network: Network) { main.post { if (network == current || current == null) { current = null; onChange(false) } } }
         })
     }
 }

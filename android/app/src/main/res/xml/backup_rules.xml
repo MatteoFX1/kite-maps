@@ -2,7 +2,7 @@
 <!-- What the phone's own backup leaves out (Android 11 and older; data_extraction_rules.xml says
      the same for newer phones). Settings, saved places and drives are still backed up.
      Left out: the protected store (your Google key), the anonymous road alerts sign-in, and the
-     downloaded offline maps, which are far too big for a backup and can be downloaded again. -->
+     downloaded offline maps and review translators, which are far too big for a backup and can be downloaded again. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="secrets.xml" />
     <exclude domain="sharedpref" path="kite.xml" />
@@ -11,4 +11,5 @@
     <exclude domain="file" path="kite-map.db-wal" />
     <exclude domain="file" path="kite-map.db-shm" />
     <exclude domain="file" path="offline-style.json" />
+    <exclude domain="file" path="translate/" />
 </full-backup-content>

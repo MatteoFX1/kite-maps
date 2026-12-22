@@ -19,14 +19,19 @@ data class OfflineArea(
     val parts: Int = 0,
     /** On a piece: the whole download's box (south, west, north, east), to work out the missing pieces. */
     val whole: List<Double>? = null,
+    /** When the area was first downloaded (0 if never updated): an update's new copy keeps the area's place in the list. */
+    val firstAt: Long = 0,
 ) {
+    /** When the area was first downloaded, whatever updates it has had since. */
+    val since get() = if (firstAt > 0) firstAt else madeAt
     fun contains(p: LatLng) = p.lat in south..north && p.lng in west..east
     val center get() = LatLng((south + north) / 2, (west + east) / 2)
 
     fun encode(): ByteArray = Json.write(mapOf("kite" to 1, "id" to id, "name" to name, "s" to south, "w" to west, "n" to north, "e" to east,
         "at" to madeAt, "tiles" to tiles, "group" to group)
         + (if (parts > 0) mapOf("parts" to parts) else emptyMap())
-        + (if (whole != null && whole.size == 4) mapOf("whole" to whole) else emptyMap())).encodeToByteArray()
+        + (if (whole != null && whole.size == 4) mapOf("whole" to whole) else emptyMap())
+        + (if (firstAt > 0) mapOf("first" to firstAt) else emptyMap())).encodeToByteArray()
 
     companion object {
         fun decode(bytes: ByteArray?): OfflineArea? {
@@ -34,7 +39,8 @@ data class OfflineArea(
             return OfflineArea(m["id"].text() ?: return null, m["name"].text() ?: "Offline area",
                 m["s"].num() ?: return null, m["w"].num() ?: return null, m["n"].num() ?: return null, m["e"].num() ?: return null,
                 m["at"].long() ?: 0, m["tiles"].text(), m["group"].text(),
-                m["parts"].num()?.toInt() ?: 0, m["whole"].asList()?.mapNotNull { it.num() }?.takeIf { it.size == 4 })
+                m["parts"].num()?.toInt() ?: 0, m["whole"].asList()?.mapNotNull { it.num() }?.takeIf { it.size == 4 },
+                m["first"].long() ?: 0)
         }
     }
 }
@@ -103,7 +109,8 @@ object OfflineMath {
     fun bytes(south: Double, west: Double, north: Double, east: Double): Long {
         val deep = pieces(south, west, north, east).sumOf { b -> (12..maxZoom).sumOf { tilesAt(b[0], b[1], b[2], b[3], it) } }
         val perTile = if (deep <= mostTiles) bytesPerDeepTile
-            else maxOf(9_500.0, bytesPerDeepTile * kotlin.math.sqrt(mostTiles.toDouble() / deep)).toLong()
+            // Floor measured on a whole-UK download (2026-12-20: ~2.05 GB on the phone, 9,500 had said 3.1 GB).
+            else maxOf(6_300.0, bytesPerDeepTile * kotlin.math.sqrt(mostTiles.toDouble() / deep)).toLong()
         return fixedBytes + deep * perTile
     }
 

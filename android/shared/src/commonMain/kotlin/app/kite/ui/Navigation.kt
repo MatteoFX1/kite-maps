@@ -137,7 +137,10 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
         AlertEdgeGlow(nav)
         // One column, so however many warnings are up, they push the map buttons down rather than cover them.
         Column(Modifier.fillMaxSize().systemBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.padding(horizontal = 12.dp).padding(top = 4.dp).fromTop().animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The banner and warnings get whatever room is left above the speed and trip bar, and scroll
+            // inside it when there's too little (a small phone, very big text): End trip always stays on screen.
+            Box(Modifier.weight(1f).fillMaxWidth().fromTop()) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(top = 4.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (nav.arrived) {
                     ArrivedCard(nav.destination.name, if (nav.route.mode == TravelMode.DRIVE) ({ model.saveParking() }) else null,
                         note = if (nav.wazeWarned > 0) "Waze drivers warned you about ${nav.wazeWarned} report${if (nav.wazeWarned == 1) "" else "s"} on the way" else null,
@@ -219,7 +222,7 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            }
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().popIn(), verticalAlignment = Alignment.Bottom) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val limitDrop = nav.limitDropAhead
@@ -301,9 +304,12 @@ fun TripSheet(title: String, button: String, close: () -> Unit, content: @Compos
         val dark = LocalDark.current
         Column(Modifier.fillMaxSize().background(Vela.ground(dark)).systemBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(56.dp)) {
-                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
-                Text(button, fontSize = KType.body, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark), modifier = Modifier.align(Alignment.CenterEnd)
-                    .padding(end = 8.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp))
+                // Each keeps its own part of the bar, so big text can't run the title into "Done".
+                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, fitLine = true,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 112.dp))
+                Text(button, fontSize = KType.body, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark), maxLines = 1, fitLine = true,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                    .padding(end = 8.dp).widthIn(max = 104.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp))
             }
             content()
         }
@@ -318,7 +324,7 @@ private fun RowScope.TripAction(icon: ImageVector, title: String, onClick: () ->
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
         Icon(icon, null, tint = primaryText, modifier = Modifier.size(26.dp))
         // Two lines, all three the same height: "Chercher sur le trajet" was cut to "Chercher sur le".
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, textAlign = TextAlign.Center)
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, textAlign = TextAlign.Center, fitWords = true)
     }
 }
 
@@ -405,7 +411,8 @@ fun InstructionBanner(nav: Navigator) {
                 val parts = Banner.split(head)
                 if (parts != null) {
                     // "At the end of the road, turn left" small, the road you turn onto big, like Waze.
-                    Text(parts.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Two lines if it must: "Restez à gauche à l'embranchement" was cut on a small phone.
+                    Text(parts.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
                     Text(parts.second, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                 } else {
                     Text(app.kite.core.I18n.places(tr(head)), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
@@ -509,7 +516,28 @@ fun NextLimitTile(drop: LimitDrop) {
     }
 }
 
-/** The posted limit: a US-style white sign in miles, a round red-ringed one in kilometers or in Britain. */
+/** Which country's road signs to draw: the country you're in, looked up at most every half kilometre. */
+object SignCountry {
+    /** Countries whose limits are posted in mph. */
+    val mph = setOf("GB", "US", "IM", "JE", "GG", "PR", "VI", "GU", "AS", "MP", "LR", "BS", "BZ", "KY", "VG", "TC", "AI", "MS",
+        "AG", "DM", "GD", "KN", "LC", "VC", "WS", "FK")
+    /** Countries with the white rectangular US-style sign. */
+    val usStyle = setOf("US", "PR", "VI", "GU", "AS", "MP", "LR")
+    private var at: LatLng? = null
+    private var code: String? = null
+    fun now(): String? {
+        val p = LocationService.last?.coord ?: return null
+        if (!Countries.ready) return null
+        val was = at
+        if (was == null || was.distanceTo(p) > 500) {
+            at = p
+            code = runCatching { Countries.at(p) }.getOrNull()
+        }
+        return code
+    }
+}
+
+/** The posted limit: drawn like the signs of the country you're in (see [SignCountry]). */
 @Composable
 fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
     if (kmh >= Overpass.NO_LIMIT_FROM) {
@@ -527,15 +555,21 @@ fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
         }
         return
     }
-    if (Fmt.metric || Fmt.yards) {
-        val n = if (Fmt.metric) kmh.roundToInt() else Fmt.postedMph(kmh)
+    // The sign looks like the ones on the road you're on: round with mph in Britain, round with km/h in
+    // France, the white US one in the US, whatever the phone's own region or units say. Out of the
+    // outlines (at sea, or far away) it goes by the phone's units as before.
+    val road = SignCountry.now()
+    val usSign = road?.let { it in SignCountry.usStyle } ?: !(Fmt.metric || Fmt.yards)
+    val inMph = road?.let { it in SignCountry.mph } ?: !Fmt.metric
+    if (!usSign) {
+        val n = if (!inMph) kmh.roundToInt() else Fmt.postedMph(kmh)
         Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
             .border(size * 0.11f, hex(0xD93025), CircleShape), contentAlignment = Alignment.Center) {
             Text("$n", fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.ExtraBold, color = Color.Black)
         }
     } else {
         // OSM limits in the US are mapped in mph; round back to the posted number.
-        val mph = Fmt.postedMph(kmh)
+        val mph = if (inMph) Fmt.postedMph(kmh) else kmh.roundToInt()
         Column(Modifier.size(size * 0.86f, size * 1.07f).shadow(5.dp, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))
             .background(Color.White).padding(2.dp).border(2.dp, Color.Black, RoundedCornerShape(5.dp)),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -573,7 +607,7 @@ fun FasterRouteCard(offer: FasterOffer, onKeep: () -> Unit, onTake: () -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Faster route · saves ${offer.minutes} min", fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+                overflow = TextOverflow.Ellipsis, fitLine = true)
             // A countdown, so it's clear how long there is to keep yours.
             var secs by remember(offer) { mutableStateOf(max(0L, (offer.untilMillis - nowMillis() + 999) / 1000)) }
             LaunchedEffect(offer) { while (secs > 0) { delay(1000); secs = max(0L, (offer.untilMillis - nowMillis() + 999) / 1000) } }
@@ -601,10 +635,12 @@ fun FasterRouteCard(offer: FasterOffer, onKeep: () -> Unit, onTake: () -> Unit) 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.chip(dark)).tap(onKeep), contentAlignment = Alignment.Center) {
-                Text("Keep mine", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText)
+                Text("Keep mine", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onTake), contentAlignment = Alignment.Center) {
-                Text("Take it", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+                Text("Take it", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark), maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
         }
     }
@@ -622,10 +658,12 @@ fun EndTripCard(destination: String, onKeep: () -> Unit, onEnd: () -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onKeep), contentAlignment = Alignment.Center) {
-                Text("Keep going", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+                Text("Keep going", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark), maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.closed).tap(onEnd), contentAlignment = Alignment.Center) {
-                Text("End trip", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("End trip", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
         }
     }
@@ -644,7 +682,8 @@ fun TripBar(nav: Navigator, onEnd: () -> Unit, onSteps: () -> Unit) {
         }
         // One slim line: when you get there in teal, then the minutes and miles left.
         // The arrival time turns orange (or red) when traffic is making you late.
-        val arrive = arrivalParts(remaining)
+        // Just the time on this slim line (a "tomorrow" in front pushed the miles off); the full words are spoken.
+        val arrive = arrivalParts(remaining, withDay = false)
         val left = timeParts(remaining)
         val dist = distanceParts(meters)
         val spoken = "Arrive at ${Fmt.arrival(remaining)}, ${Fmt.duration(remaining)}, ${Fmt.distance(meters)} to go"
@@ -674,8 +713,8 @@ fun TripBar(nav: Navigator, onEnd: () -> Unit, onSteps: () -> Unit) {
 }
 
 /** "9:18" and " pm" (nothing on a 24 hour clock), so the time stays big and the pm small. */
-internal fun arrivalParts(s: Double): Pair<String, String> {
-    val full = Fmt.arrival(s)
+internal fun arrivalParts(s: Double, withDay: Boolean = true): Pair<String, String> {
+    val full = if (withDay) Fmt.arrival(s) else Fmt.arrivalTime(s)
     val syms = LocalFormat.amPm
     for (sym in syms) if (sym.isNotEmpty() && full.contains(sym)) {
         return full.replace(sym, "").trim { it.isWhitespace() || it == '\u202F' || it == '\u00A0' } to " " + sym.lowercase()
@@ -865,6 +904,7 @@ fun WazeInfoToast(model: AppModel, info: WazeAlert) {
     Box(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 64.dp)) { WazeInfoCard(info) { model.wazeInfo = null } }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WazeInfoCard(alert: WazeAlert, close: () -> Unit) {
     Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(18.dp)).padding(14.dp), verticalAlignment = Alignment.Top,
@@ -873,13 +913,14 @@ fun WazeInfoCard(alert: WazeAlert, close: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(alert.title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText)
             Text(listOfNotNull(alert.street, alert.reportedText).joinToString(" · "), fontSize = KType.subheadline, color = secondaryText)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Wraps at big text sizes, else "via Waze" got squeezed to one letter a line.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (alert.thumbsUp > 0) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.ThumbUp, null, tint = secondaryText, modifier = Modifier.size(12.dp))
                     Text("${alert.thumbsUp} confirmed", fontSize = KType.caption, color = secondaryText)
                 }
                 // Waze's 0-10 trust in the report, as five dots.
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     repeat(5) { i ->
                         Box(Modifier.size(6.dp).clip(CircleShape).background(if (i < (alert.reliability + 1) / 2) hex(MapIcons.wazeColor(alert.kind)) else secondaryText.copy(alpha = 0.25f)))
                     }
@@ -1017,16 +1058,6 @@ fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
     }
 }
 
-/** The aircraft card made small, for when the screen is already full of warnings. */
-@Composable
-fun AircraftChip(aircraft: PoliceAircraft, meters: Double) {
-    Row(Modifier.height(40.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(aircraftBlue).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(if (aircraft.helicopter) Icons.Filled.Toys else Icons.Filled.Flight, null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Text("${aircraft.title} · ${Fmt.distance(meters)}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
-    }
-}
-
 /** A police plane or helicopter nearby: what, how far, how high. */
 @Composable
 fun AircraftCard(aircraft: PoliceAircraft, meters: Double) {
@@ -1161,8 +1192,9 @@ fun AlongRouteSheet(nav: Navigator, close: () -> Unit) {
                     Row(Modifier.fillMaxWidth().tap { nav.addStop(p); close() }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(p.name, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
-                            Text(listOfNotNull(p.rating?.let { Fmt.rating(it) + " ★" }, p.statusText?.let { Fmt.clock(it) }).joinToString("  "), fontSize = KType.caption,
-                                color = secondaryText, maxLines = 1)
+                            // Each part of "Open · Closes 22:00" on its own, as StatusText does: looked up whole with the rating it stayed English.
+                            Text(listOfNotNull(p.rating?.let { Fmt.rating(it) + " ★" }, p.statusText?.let { s -> Fmt.clock(s).split(" · ").joinToString(" · ") { app.kite.core.tr(it) } }).joinToString("  "), fontSize = KType.caption,
+                                color = secondaryText, maxLines = 1, name = true)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             detour[p.id]?.let { e ->

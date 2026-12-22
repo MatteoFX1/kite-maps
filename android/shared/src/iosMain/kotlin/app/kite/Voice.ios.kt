@@ -34,15 +34,64 @@ actual object Speech {
             if (pick != null) return pick
         }
         val pref = prefs.firstOrNull() ?: "en-GB"
-        return if (pref.startsWith("en")) pref else if (Fmt.yards) "en-GB" else "en-US"
+        // Plain "en" (no country) or an English the phone has no voice for: the phone's country decides,
+        // so a British iPhone gets Daniel rather than America's Samantha.
+        val country = systemCountry()
+        val voices = AVSpeechSynthesisVoice.speechVoices().mapNotNull { (it as? AVSpeechSynthesisVoice)?.language }
+        if (pref.startsWith("en") && pref.contains('-') && pref in voices) return pref
+        if (pref.startsWith("en") && country.isNotEmpty() && "en-$country" in voices) return "en-$country"
+        return if (Fmt.yards) "en-GB" else "en-US"
     }
 
     private fun voice(): AVSpeechSynthesisVoice? {
         val lang = language()
+        // The one picked in Settings (0.9.1), while it's still installed and speaks the words' language
+        // (any country of it: an Australian voice reads English words fine).
+        picked(lang)?.let { return it }
         // The best-sounding voice installed for that language.
         val all = AVSpeechSynthesisVoice.speechVoices().mapNotNull { it as? AVSpeechSynthesisVoice }.filter { it.language == lang }
         return all.maxByOrNull { it.quality } ?: AVSpeechSynthesisVoice.voiceWithLanguage(lang)
     }
+
+    private fun base(lang: String) = lang.substringBefore('-').lowercase()
+
+    private fun picked(lang: String): AVSpeechSynthesisVoice? {
+        val id = AppSettings.voiceId.takeIf { it.isNotEmpty() } ?: return null
+        return AVSpeechSynthesisVoice.voiceWithIdentifier(id)?.takeIf { base(it.language) == base(lang) }
+    }
+
+    /**
+     * Apple's joke voices (Bubbles, Zarvox, Bad News...), the old Mac ones, and the Eloquence set (Grandma,
+     * Rocko, Eddy...: eight more for every country, made for screen readers): not for directions.
+     */
+    private fun novelty(v: AVSpeechSynthesisVoice) = "speech.synthesis.voice." in v.identifier || ".eloquence." in v.identifier
+
+    actual fun voices(done: (List<VoiceOption>?) -> Unit) {
+        val lang = language()
+        val here = NSLocale.currentLocale
+        val list = AVSpeechSynthesisVoice.speechVoices().mapNotNull { it as? AVSpeechSynthesisVoice }
+            .filter { base(it.language) == base(lang) && !novelty(it) }
+            // The words' own country first ("en-GB" for a UK phone), then the nicest, then by name.
+            .sortedWith(compareBy<AVSpeechSynthesisVoice>({ if (it.language == lang) 0 else 1 }, { it.language }, { -qual(it) }, { it.name }))
+            .map { v ->
+                VoiceOption(v.identifier, v.name, here.localizedStringForLocaleIdentifier(v.language) ?: v.language, qual(v))
+            }
+        done(list)
+    }
+
+    private fun qual(v: AVSpeechSynthesisVoice) = when (v.quality) {
+        AVSpeechSynthesisVoiceQualityPremium -> 2
+        AVSpeechSynthesisVoiceQualityEnhanced -> 1
+        else -> 0
+    }
+
+    /** Apple's voice is chosen afresh for each sentence, so there's nothing to set up. */
+    actual fun voiceChanged(then: () -> Unit) = then()
+
+    actual fun voiceInstalled(id: String): Boolean? =
+        AVSpeechSynthesisVoice.voiceWithIdentifier(id)?.let { base(it.language) == base(language()) } ?: false
+
+    actual val voiceInUse: String get() = voice()?.identifier ?: "none"
 
     actual fun warmUp(voiceMissing: (Boolean) -> Unit) {
         voiceMissing(AVSpeechSynthesisVoice.speechVoices().none { (it as? AVSpeechSynthesisVoice)?.language?.let { l -> l.startsWith("en") || l.startsWith(app.kite.core.I18n.lang) } == true })
@@ -60,7 +109,12 @@ actual object Speech {
     }
 
     actual fun speak(text: String, urgent: Boolean) {
-        if (urgent) synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+        if (urgent) {
+            synth.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
+            // Lines still queued are dropped without a word back from iOS: start the count again,
+            // or it never gets back to 0 and the music stays turned down for the rest of the drive.
+            speaking = 0
+        }
         session(true)
         speaking++
         val v = voice()

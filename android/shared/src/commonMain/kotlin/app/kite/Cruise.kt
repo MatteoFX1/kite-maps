@@ -34,11 +34,15 @@ class Cruise(private val scope: CoroutineScope) {
     private var askedAt = 0L
     private var askedFrom: LatLng? = null
     private var asking = false
+    /** Where the car was when the road matcher last answered. */
+    private var answeredAt: LatLng? = null
     private val cameras = HashMap<Long, RoadCamera>()
     private var camerasFrom: LatLng? = null
     private var camerasLoading = false
+    private var camerasRetryAt = 0L
     /** The cameras already spoken about: said again on a later pass (there and back), not on the same one. */
     private val warned = SpokenCameras()
+    private val speeding = SpeedingAlerts()
     private var cameraId: Long? = null
     private var stoppedSince: Long? = null
     private var waze: List<WazeAlert> = emptyList()
@@ -56,9 +60,28 @@ class Cruise(private val scope: CoroutineScope) {
         Voice.stop()
     }
 
+    /** When the last fix good enough to use came, and how fast the car was then. */
+    private var goodFixMs = elapsedRealtime()
+    private var goodFixSpeed = 0.0
+
+    init {
+        // Parked underground or in a garage, GPS stops or turns rough, so the parked check above never
+        // runs: no good fix for 3 minutes after stopping, or 5 minutes at all, also ends the view
+        // (otherwise the screen stays on and GPS runs in a pocket).
+        scope.launch {
+            while (!stopped) {
+                kotlinx.coroutines.delay(15_000)
+                if (stopped) break
+                val quiet = elapsedRealtime() - goodFixMs
+                if (quiet > 300_000 || (goodFixSpeed < 3 && quiet > 180_000)) { onParked?.invoke(); break }
+            }
+        }
+    }
+
     /** Every GPS fix while the driving view is up. */
     fun handle(f: Fix) {
         if (stopped || f.accuracy < 0 || f.accuracy > 65) return
+        goodFixMs = elapsedRealtime(); goodFixSpeed = if (f.speedKnown) f.speed else 0.0
         fix = f
         speedMps = max(0.0, f.speed)
         // Parked: two minutes under walking pace ends it (a red light or a queue is shorter than that).
@@ -78,6 +101,10 @@ class Cruise(private val scope: CoroutineScope) {
         checkCameras(f)
         loadWaze(f)
         checkWaze(f)
+        // "Say when I'm over the speed limit" counts here too, as on a trip (same timing and calm-down).
+        val s = AppSettings
+        if (s.speedingAlert && speeding.update(if (f.speedKnown) f.speed * 3.6 else null, limitKmh, f.timeMillis / 1000.0) &&
+            s.voice && !Voice.onCall) Voice.say("You're over the speed limit.")
     }
 
     /** Asks the road matcher every few seconds while moving (and never two at once). */
@@ -85,10 +112,14 @@ class Cruise(private val scope: CoroutineScope) {
         val now = nowMillis()
         if (asking || trace.size < 3 || now - askedAt < 4_000) return
         if (askedFrom?.let { it.distanceTo(f.coord) <= 40 } == true) return
+        // A slow server is fine for a stretch, but 1.5 km on from the last answer the limit may well
+        // have changed (out of town onto a faster road): no sign rather than an old one.
+        if (limitKmh != null && answeredAt?.let { it.distanceTo(f.coord) > 1_500 } == true) { limitKmh = null; road = null; ref = null }
         asking = true
         askedAt = now
         askedFrom = f.coord
         val points = trace.map { it.coord }
+        val from = f.coord
         scope.launch {
             val here = runCatching { Valhalla.here(points) }.getOrNull()
             asking = false
@@ -97,6 +128,7 @@ class Cruise(private val scope: CoroutineScope) {
             road = here.road
             ref = here.ref
             limitKmh = here.kmh
+            answeredAt = from
         }
     }
 
@@ -105,6 +137,7 @@ class Cruise(private val scope: CoroutineScope) {
         val s = AppSettings
         if (!s.speedCameras || camerasLoading) return
         if (camerasFrom?.let { it.distanceTo(f.coord) <= 3_000 } == true) return
+        if (elapsedRealtime() < camerasRetryAt) return
         camerasLoading = true
         camerasFrom = f.coord
         val dLat = 0.045
@@ -112,15 +145,21 @@ class Cruise(private val scope: CoroutineScope) {
         WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         scope.launch {
             val found = runCatching { Overpass.cameras(f.lat - dLat, f.lng - dLng, f.lat + dLat, f.lng + dLng, speed = true, plate = false) }.getOrNull()
-            val line = listOf(LatLng(f.lat - dLat, f.lng), LatLng(f.lat + dLat, f.lng))
-            val fromWaze = if (s.wazeCamerasOn) runCatching { WazeCameras.along(line) }.getOrNull() else null
+            // Waze's cameras over the whole square, not just a north-south line through the car
+            // (that kept only those within 150 m of it, so driving east or west missed most of them).
+            val s0 = f.lat - dLat; val n0 = f.lat + dLat; val w0 = f.lng - dLng; val e0 = f.lng + dLng
+            val fromWaze = if (s.wazeCamerasOn) runCatching {
+                WazeCameras.load(s0, w0, n0, e0)
+                WazeCameras.shared.known().filter { it.location.lat in s0..n0 && it.location.lng in w0..e0 }
+            }.getOrNull() else null
             // Spain's official cameras with Waze off too, as on a route (Waze's list holds them when it's on).
             val box = listOf(LatLng(f.lat - dLat, f.lng - dLng), LatLng(f.lat + dLat, f.lng - dLng), LatLng(f.lat + dLat, f.lng + dLng),
                 LatLng(f.lat - dLat, f.lng + dLng), LatLng(f.lat - dLat, f.lng - dLng))
             val official = if (!s.wazeCamerasOn) runCatching { OfficialCameras.along(box, meters = 5_100.0) }.getOrNull() else null
             camerasLoading = false
             // Nothing from any source (OpenStreetMap, Waze, Spain's list): try again from here, a little further on.
-            if (found == null && fromWaze.isNullOrEmpty() && official.isNullOrEmpty()) { camerasFrom = f.coord; return@launch }
+            // (from the next fix, not 3 km on: half a minute's wait so a server that's down isn't hammered).
+            if (found == null && fromWaze.isNullOrEmpty() && official.isNullOrEmpty()) { camerasFrom = null; camerasRetryAt = elapsedRealtime() + 30_000; return@launch }
             for (c in WazeCameras.merge(found ?: emptyList(), (fromWaze ?: emptyList()) + (official ?: emptyList()))) cameras[c.id] = c
         }
     }

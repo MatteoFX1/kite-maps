@@ -18,13 +18,15 @@ data class LatLng(val lat: Double, val lng: Double) {
 /** Where a point falls on a line: meters along it, and how far off it. */
 data class Projection(val along: Double, val offset: Double)
 
-/** Swift's truncatingRemainder: keeps the sign of the dividend, like Kotlin's %. */
-fun Double.rem360(): Double = this % 360.0
 
 object Geo {
     /** Left-hand islands in the Caribbean and the Atlantic, some inside other countries' outlines. */
     private val islands = arrayOf(
+        doubleArrayOf(49.15, -2.27, 49.27, -2.00),   // Jersey (no outline of its own, and France is 20 km off)
+        doubleArrayOf(49.40, -2.70, 49.75, -2.15),   // Guernsey, Sark and Alderney
         doubleArrayOf(17.6, -78.5, 18.6, -76.1),     // Jamaica
+        // Northern Cyprus keeps left too; the CY outline covers only the south.
+        doubleArrayOf(35.0, 32.7, 35.7, 34.6),       // Cyprus, north
         doubleArrayOf(13.0, -59.7, 13.4, -59.4),     // Barbados
         doubleArrayOf(10.0, -62.0, 11.4, -60.5),     // Trinidad and Tobago
         doubleArrayOf(23.3, -79.6, 27.3, -74.0),     // the Bahamas

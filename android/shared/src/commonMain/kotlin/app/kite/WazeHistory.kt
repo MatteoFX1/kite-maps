@@ -90,9 +90,11 @@ object WazeHistory {
     private val writer = Dispatchers.IO.limitedParallelism(1)
 
     private fun save() {
-        val data = Json.write(sightings.map { mapOf("id" to it.id, "lat" to it.lat, "lng" to it.lng, "t" to it.t) })
+        // Up to 6,000 reports: the file is made off the screen's thread (a list taken as it is now).
+        val snap = sightings.toList()
         CoroutineScope(writer).launch {
             runCatching {
+                val data = Json.write(snap.map { mapOf("id" to it.id, "lat" to it.lat, "lng" to it.lng, "t" to it.t) })
                 Disk.write(file, data.encodeToByteArray())
             }
         }

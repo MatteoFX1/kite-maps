@@ -33,7 +33,7 @@ object AppSettings {
 
     private val all = mutableListOf<Pref<*>>()
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
-    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas")
+    private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineCompleted", "offlineShown")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
@@ -98,6 +98,14 @@ object AppSettings {
     var voice by bool("voice", true)
     /** The voice button's middle setting, "Alerts only": remembered with `voice`, so the next drive starts the same. */
     var voiceAlertsOnly by bool("voiceAlertsOnly")
+    /**
+     * The voice picked in Settings › Driving › Voice (0.9.1): Apple's voice identifier, or the Android speech
+     * app's voice name. Empty = Automatic, the best-sounding one. A voice that is gone, or speaks another
+     * language than the one Kite speaks in now, counts as Automatic.
+     */
+    var voiceId: String by Pref("voiceId", { p -> p.getString("voiceId") ?: "" }, { e, v -> if (v.isEmpty()) e.remove("voiceId") else e.putString("voiceId", v) })
+    /** The picked voice's name for the Driving page's row, so that page needn't ask the phone for its voices. */
+    var voiceName: String by Pref("voiceName", { p -> p.getString("voiceName") ?: "" }, { e, v -> if (v.isEmpty()) e.remove("voiceName") else e.putString("voiceName", v) })
     var traffic by bool("traffic", true)
     /** The next turn on the lock screen while driving (the iPhone's Live Activity, Android's notification). */
     var notifications by bool("notifications", true)
@@ -107,6 +115,7 @@ object AppSettings {
     var transitLines by bool("transitLines")
     var avoidTolls by bool("avoidTolls")
     var avoidHighways by bool("avoidHighways")
+    var avoidFerries by bool("avoidFerries")
     /** "Use Kite without Google": search and routes from open data only. */
     var noGoogle by bool("noGoogle")
     var speedCameras by bool("speedCameras", true)
@@ -170,6 +179,28 @@ object AppSettings {
     var offlineIssue: String by Pref("offlineIssue", { it.getString("offlineIssue") ?: "" }, { e, v -> e.putString("offlineIssue", v) })
     /** An issue of the map's tiles the server was found to have dropped (the map then uses the newest). */
     var offlineIssueGone: String by Pref("offlineIssueGone", { it.getString("offlineIssueGone") ?: "" }, { e, v -> e.putString("offlineIssueGone", v) })
+    /**
+     * Big downloads being removed (0.9.1): kept so a removal cut short by closing Kite is finished next
+     * time, instead of the missing pieces being fetched again.
+     */
+    var offlineRemoving: List<String> by Pref("offlineRemoving", { p -> p.getString("offlineRemoving")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineRemoving", Json.write(v)) })
+    /** When the map's store last had its leftover space given back (0.9.1), so it's done at most weekly. */
+    var offlineTidied by int("offlineTidiedDay", 0)
+    /** What the downloads take, in MB, as last seen: lets the next launch tell leftovers from downloads before they're listed. */
+    var offlineKeptMb by int("offlineKeptMb", 0)
+    /** Downloads were found holding an older issue than they said (0.9.1 repair): keep offering the update until one is made. */
+    var offlineRelabelled by bool("offlineRelabelled")
+    /**
+     * Download copies the map engine has said are complete, as "id@madeAt=bytes/tileBytes" (0.9.1). On
+     * Android its first word after a relaunch can be a part count: without this a finished area went
+     * back to "Updating 0%" and was fetched over again.
+     */
+    var offlineDone: List<String> by Pref("offlineCompleted", { p -> p.getString("offlineCompleted")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineCompleted", Json.write(v)) })
+    /** The highest percent each area's bar has shown for the issue it's fetching, "key/issue=percent", so it never steps back across launches. */
+    var offlineShown: List<String> by Pref("offlineShown", { p -> p.getString("offlineShown")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("offlineShown", Json.write(v)) })
     var offlineAreas: List<String> by Pref("offlineAreas", { p -> p.getString("offlineAreas")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("offlineAreas", Json.write(v)) })
     var home: Place? by place("home")
@@ -260,6 +291,8 @@ object PlaceCodec {
     fun fromMap(m: Map<String, Any?>): Place? {
         val lat = m["lat"].num() ?: return null
         val lng = m["lng"].num() ?: return null
+        // A damaged or hand-edited backup: a spot off the globe would upset the map at every launch.
+        if (app.kite.core.MapLinks.valid(lat, lng) == null) return null
         return Place(
             id = m["id"].text() ?: return null, name = m["name"].text() ?: "", location = LatLng(lat, lng),
             source = m["source"].text() ?: "osm", category = m["category"].text(), address = m["address"].text(),

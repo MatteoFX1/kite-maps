@@ -2,6 +2,7 @@ package app.kite.map
 
 import app.kite.core.Json
 import app.kite.core.LatLng
+import app.kite.core.OfflineMath
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import org.maplibre.compose.map.MapState
@@ -156,7 +157,6 @@ open class Layer internal constructor(val id: String, val type: String, source: 
 
 class LineLayer(id: String, source: String) : Layer(id, "line", source)
 class SymbolLayer(id: String, source: String) : Layer(id, "symbol", source)
-class FillLayer(id: String, source: String) : Layer(id, "fill", source)
 class CircleLayer(id: String, source: String) : Layer(id, "circle", source)
 class HeatmapLayer(id: String, source: String) : Layer(id, "heatmap", source)
 class RasterLayer(id: String, source: String) : Layer(id, "raster", source)
@@ -185,7 +185,6 @@ fun lineOpacity(e: Expression) = p<Float>("line-opacity", e)
 fun lineCap(v: String) = p<String>("line-cap", v)
 fun lineJoin(v: String) = p<String>("line-join", v)
 fun lineBlur(v: Float) = p<Float>("line-blur", v)
-fun lineTranslate(v: Array<Float>) = p<Array<Float>>("line-translate", v)
 fun lineDasharray(v: Array<Float>) = p<Array<Float>>("line-dasharray", v)
 fun lineGradient(e: Expression) = p<String>("line-gradient", e)
 fun fillColor(c: Int) = colour("fill-color", c)
@@ -208,7 +207,6 @@ fun iconImage(v: String) = p<String>("icon-image", v)
 fun iconImage(e: Expression) = p<String>("icon-image", e)
 fun iconAllowOverlap(v: Boolean) = p<Boolean>("icon-allow-overlap", v)
 fun iconIgnorePlacement(v: Boolean) = p<Boolean>("icon-ignore-placement", v)
-fun iconKeepUpright(v: Boolean) = p<Boolean>("icon-keep-upright", v)
 fun iconSize(v: Float) = p<Float>("icon-size", v)
 fun iconSize(e: Expression) = p<Float>("icon-size", e)
 fun iconOpacity(v: Float) = p<Float>("icon-opacity", v)
@@ -251,9 +249,6 @@ fun symbolSortKey(e: Expression) = p<Float>("symbol-sort-key", e)
 // GeoJSON
 
 class Feature internal constructor(val geometry: Map<String, Any?>, val properties: MutableMap<String, Any?> = linkedMapOf()) {
-    fun addStringProperty(k: String, v: String) { properties[k] = v }
-    fun addNumberProperty(k: String, v: Number) { properties[k] = v }
-    fun addBooleanProperty(k: String, v: Boolean) { properties[k] = v }
     fun json(): Map<String, Any?> = mapOf("type" to "Feature", "geometry" to geometry, "properties" to properties)
 
     companion object {
@@ -343,6 +338,22 @@ class Style(base: Map<String, Any?>) {
     fun addImage(id: String, image: ImageBitmap) {
         images[id] = image
         map?.let { m -> runCatching { m.style.images.set(id, ResolvedStyleImage(PreparedImage.fromBitmap(image))) } }
+    }
+
+    /**
+     * Ties the base map's tiles to one [issue] (as offline downloads hold), whether they came from the
+     * "newest" file or an issue already. True when that changed anything.
+     */
+    fun pinTiles(issue: String): Boolean {
+        val id = baseSources.entries.firstOrNull { (_, v) ->
+            val m = v as? Map<*, *> ?: return@firstOrNull false
+            (m["url"] as? String)?.trimEnd('/') == OfflineMath.planet ||
+                ((m["tiles"] as? List<*>)?.firstOrNull() as? String)?.startsWith(OfflineMath.planet + "/") == true
+        }?.key ?: return false
+        val src = (OfflineMath.pinned(mapOf("sources" to mapOf(id to mapOf("url" to OfflineMath.planet))), issue)?.get("sources") as? Map<*, *>)?.get(id) ?: return false
+        if (baseSources[id] == src) return false
+        baseSources[id] = src
+        return true
     }
 
     /** The style as JSON text, for the map to load. */

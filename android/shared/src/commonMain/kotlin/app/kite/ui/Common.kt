@@ -135,20 +135,23 @@ fun BottomSheet(
     val dark = LocalDark.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
+    // Never up over the card kept clear above it (a route with stops, or big text, made that card tall
+    // enough to hide the trip's time under it).
+    val ceiling = with(density) { if (topClearance > 0.dp) containerHeight.toPx() - topClearance.toPx() else containerHeight.toPx() * 0.96f }
     fun height(d: SheetDetent): Float = with(density) {
-        when (d) {
+        minOf(ceiling, when (d) {
             SheetDetent.PEEK -> peekHeight.toPx()
             SheetDetent.HALF -> containerHeight.toPx() * 0.46f
             SheetDetent.FULL -> if (topClearance > 0.dp) containerHeight.toPx() - topClearance.toPx() else containerHeight.toPx() * 0.94f
-        }
+        })
     }
     var drag by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     val target = height(detent) - drag
     val animated by animateFloatAsState(target, if (dragging) spring(stiffness = Spring.StiffnessHigh * 4) else
         spring(dampingRatio = 0.85f, stiffness = 380f), label = "sheet")
-    val top = with(density) { containerHeight.toPx() * 0.96f }
-    val current = animated.coerceIn(with(density) { peekHeight.toPx() } * 0.8f, top)
+    val top = minOf(ceiling, with(density) { containerHeight.toPx() * 0.96f })
+    val current = animated.coerceIn(minOf(top, with(density) { peekHeight.toPx() } * 0.8f), top)
 
     fun settle(velocity: Float) {
         val end = height(detent) - drag - velocity * 0.18f
@@ -332,8 +335,8 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
                 Text("Carry on to", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark))
                 Text(trip.destination.name + "?", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, lineHeight = 26.sp, name = true)
-                if (trip.stops.isNotEmpty()) Text("via ${trip.stops.joinToString(", ") { it.name }}", fontSize = 15.sp, color = Vela.muted(dark),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (trip.stops.isNotEmpty()) Text(tr("via %s", trip.stops.joinToString(", ") { placeName(it.name) }), fontSize = 15.sp, color = Vela.muted(dark),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
             }
             CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = app.kite.core.tr("Not now") }, onClick = onClose)
         }
@@ -347,11 +350,14 @@ fun ResumeCard(trip: SavedTrip, onGo: () -> Unit, onClose: () -> Unit) {
 
 @Composable
 fun NoticeBanner(text: String, dismiss: () -> Unit) {
-    Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(12.dp),
+    // The close button gets a full finger-sized spot; the row keeps its old look around the text.
+    Row(Modifier.padding(horizontal = 12.dp).fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(start = 12.dp, end = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(Icons.Outlined.Info, null, tint = secondaryText, modifier = Modifier.size(18.dp))
-        Text(text, fontSize = KType.footnote, color = primaryText, modifier = Modifier.weight(1f))
-        Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(18.dp).clickable(onClick = dismiss))
+        Icon(Icons.Outlined.Info, null, tint = secondaryText, modifier = Modifier.padding(top = 12.dp).size(18.dp))
+        Text(text, fontSize = KType.footnote, color = primaryText, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClick = dismiss), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -367,18 +373,25 @@ fun StatusCards(offlineShown: Boolean = false) {
             "Turn on Location on this phone to see where you are and get directions.", "Turn on") {
             Phone.openLocationSettings()
         }
-        loc.authorized && loc.reducedAccuracy -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Precise location is off",
-            "Allow precise location for Kite in Settings to improve your position.", "Settings") { LocationService.openSettings() }
-        loc.authorized && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
+        loc.authorized && loc.reducedAccuracy && !StatusCardsState.preciseClosed -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B),
+            "Precise location is off", "Allow precise location for Kite in Settings to improve your position.", "Settings",
+            close = { StatusCardsState.preciseClosed = true }) { LocationService.openSettings() }
+        loc.authorized && !loc.reducedAccuracy && fix != null && fix.accuracy > 200 -> StatusCard(Icons.Filled.MyLocation, Color(0xFFF59E0B), "Location is uncertain",
             "GPS accuracy is about ${fix.accuracy.toInt()} m. Move outdoors for a better fix.", null) {}
         !Connectivity.online && !offlineShown -> StatusCard(Icons.Filled.WifiOff, Color(0xFFF59E0B), "No internet connection",
             "Search, routes and live traffic need one. The map you've already seen still works.", null) {}
     }
 }
 
+/** The "Precise location is off" card can be closed; it comes back on the next launch. */
+object StatusCardsState { var preciseClosed by androidx.compose.runtime.mutableStateOf(false) }
+
 @Composable
-private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: String, button: String?, action: () -> Unit) {
+private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: String, button: String?,
+                       close: (() -> Unit)? = null, action: () -> Unit) {
     val dark = LocalDark.current
+    // At big text sizes too, else the text beside the button wraps to six short lines.
+    val under = close != null || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
@@ -387,25 +400,25 @@ private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: S
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = primaryText)
             Text(detail, fontSize = 15.sp, color = Vela.muted(dark))
+            // With a close button the action button goes under the text, so the text keeps its width.
+            if (button != null && under) {
+                Box(Modifier.padding(top = 10.dp).height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action)
+                    .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                    Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+                }
+            }
         }
-        if (button != null) {
+        if (button != null && !under) {
             Box(Modifier.height(44.dp).clip(CircleShape).background(Vela.accent(dark)).clickable(onClick = action).padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center) {
                 Text(button, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
             }
         }
-    }
-}
-
-/** Red-and-gray needle pointing north. */
-@Composable
-fun CompassNeedle(heading: Double, onClick: () -> Unit) {
-    val gray = secondaryText
-    Box(Modifier.size(48.dp).glass(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(9.dp, 25.dp).rotate(-heading.toFloat())) {
-            val w = size.width; val h = size.height
-            drawPath(Path().apply { moveTo(w / 2, 0f); lineTo(w, h / 2); lineTo(0f, h / 2); close() }, Color(0xFFEA4335))
-            drawPath(Path().apply { moveTo(0f, h / 2); lineTo(w, h / 2); lineTo(w / 2, h); close() }, gray)
+        if (close != null) {
+            Box(Modifier.align(Alignment.Top).size(48.dp).clip(CircleShape).clickable(onClickLabel = "Dismiss", onClick = close),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Close, "Dismiss", tint = primaryText, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -456,7 +469,7 @@ fun PlaceTile(model: AppModel, icon: ImageVector, color: Color, title: String, p
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
                 val d = place?.let { p -> model.userLatLng?.distanceTo(p.location) }
                 Text(d?.let { Fmt.distance(it) } ?: if (place == null) "Tap to set" else "Tap to go",
-                    fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                    fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, fitLine = true)
             }
         }
         DropdownMenu(menu, { menu = false }) {

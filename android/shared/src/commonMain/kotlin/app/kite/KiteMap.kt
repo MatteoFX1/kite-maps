@@ -3,6 +3,7 @@ package app.kite
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import app.kite.core.*
 import app.kite.map.*
 import app.kite.map.Expression.Companion.any
@@ -65,6 +66,9 @@ class KiteMap(private val model: AppModel) {
     private var lastRouteKey = ""
     private var frames: CoroutineScope? = null
     private var drawing: Job? = null
+    /** The route layers' own opacities, taken before a draw-in hid them; kept while draws follow each other. */
+    private var restOpacity: Map<String, Any?>? = null
+    private var drawGen = 0
     private var drawnRoute = ""
     /** Kite's teal on the map (your circle, the destination ring): bright at night, deeper by day. */
     private val routeFrom get() = if (dark) 0x6AD2C0L else 0x19B5A2L
@@ -146,8 +150,10 @@ class KiteMap(private val model: AppModel) {
             // The copy saved last time (or the one kept with the offline maps) is used straight
             // away, so the map never waits on the internet to start; a fresh copy is fetched
             // alongside for next time.
+            // With no signal, the copy kept with the downloads comes first: it names the same lettering and
+            // signs they hold, where a newer saved copy may point at ones that were never downloaded.
             var base: Map<String, Any?>? = withContext(Dispatchers.Default) {
-                (Disk.read(cache) ?: OfflineMaps.keptStyle())?.let { Json.obj(it) }
+                (if (Connectivity.online) Disk.read(cache) ?: OfflineMaps.keptStyle() else OfflineMaps.keptStyle() ?: Disk.read(cache))?.let { Json.obj(it) }
             }
             if (base != null) {
                 scope.launch(Dispatchers.Default) {
@@ -155,7 +161,10 @@ class KiteMap(private val model: AppModel) {
                         ?.takeIf { Json.obj(it) != null }?.let { Disk.write(cache, it) }
                 }
             }
-            for (attempt in 0 until 20) {
+            // No style anywhere (a first launch with no signal): keep trying, at most every half
+            // minute, so the map comes up whenever the signal does rather than never.
+            var attempt = 0
+            while (true) {
                 if (base != null) break
                 val fresh = withContext(Dispatchers.Default) {
                     runCatching { Http.get(STYLE_URL).takeIf { it.code == 200 }?.body }.getOrNull()
@@ -164,7 +173,12 @@ class KiteMap(private val model: AppModel) {
                     ?: Disk.read(cache)?.let { Json.obj(it) }
                     ?: OfflineMaps.keptStyle()?.let { Json.obj(it) }
                 if (base != null) break
-                delay(min(30_000L, 2_000L * (attempt + 1)))
+                attempt++
+                // Back sooner once the phone says it's online again.
+                val wait = min(30_000L, 2_000L * attempt)
+                val wasOnline = Connectivity.online
+                var waited = 0L
+                while (waited < wait && !(Connectivity.online && !wasOnline)) { delay(500); waited += 500 }
             }
             val online = Connectivity.online
             // With offline maps on the phone, the map asks for the same issue of tiles they hold.
@@ -179,8 +193,30 @@ class KiteMap(private val model: AppModel) {
             repaint(force = true)
             if (DemoScript.slowLoadMs > 0) delay(DemoScript.slowLoadMs)
             baseStyle = BaseStyle.Json(st.json())
+            OfflineMaps.onIssueChanged = { pinTiles(it) }
+            if (!pinWatch) {
+                pinWatch = true
+                // Signal gone: the downloads are all there is, so the map must ask for their issue.
+                scope.launch { snapshotFlow { Connectivity.online }.collect { on -> if (!on) pinTiles(AppSettings.offlineIssue) } }
+            }
         }
     }
+
+    /**
+     * Ties the map on screen to the downloads' [issue] without a restart: when an update replaces the
+     * old copies, or the signal goes (the map may have been asking for the newest issue). Reloads the
+     * style only when its tiles really change.
+     */
+    fun pinTiles(issue: String) {
+        if (issue.isEmpty()) return
+        val st = style ?: return
+        if (!st.pinTiles(issue)) return
+        klog("KiteTrace", "offline: map tied to $issue")
+        st.detach()
+        styleReady = false
+        baseStyle = BaseStyle.Json(st.json())
+    }
+    private var pinWatch = false
 
     /** Whether [b] is Kite's own style (built), not the empty one shown while it's fetched. */
     fun isKiteStyle(b: BaseStyle) = style != null && b === baseStyle && b !== emptyStyle
@@ -1054,7 +1090,7 @@ class KiteMap(private val model: AppModel) {
         val list = if (showList) model.visibleResults else emptyList()
         val target = model.nav?.destination ?: model.directions?.destination ?: model.selected
         val stops = model.nav?.stops ?: model.directions?.stops ?: emptyList()
-        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}|${I18n.lang}"
+        val key = "${list.joinToString(",") { it.id }}|${target?.id ?: ""}|${model.directions?.reversed ?: false}|${model.directions?.origin?.id ?: ""}|${model.nav == null}|${model.directions == null}|${stops.joinToString(",") { it.id }}|${I18n.lang}"
         if (key == lastResultsKey) return
         lastResultsKey = key
         setShape(style, "vela-results", list.mapIndexedNotNull { i, p ->
@@ -1065,11 +1101,19 @@ class KiteMap(private val model: AppModel) {
         })
         val sel = mutableListOf<Feature>()
         if (target != null) {
-            sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || model.directions != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to app.kite.ui.placeName(target.name))))
-            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to app.kite.ui.placeName(stop.name)))) }
             val d = model.directions
             val me = model.userLatLng
-            if (d != null && !d.reversed && model.nav == null && me != null) sel.add(point(me, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to "")))
+            if (d != null && d.reversed && model.nav == null) {
+                // Start and end swapped: the place is where the trip starts, and the flag goes where you are.
+                sel.add(point(target.location, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to app.kite.ui.placeName(target.name))))
+                if (me != null) sel.add(point(me, mapOf("id" to "dest-me", "icon" to "pin-dest", "anchor" to "bottom", "label" to "")))
+            } else {
+                sel.add(point(target.location, mapOf("id" to target.id, "icon" to (if (model.nav != null || d != null) "pin-dest" else "pin-selected"), "anchor" to "bottom", "label" to app.kite.ui.placeName(target.name))))
+                // From somewhere else (Start from…): the start dot there, not where you are.
+                val from = d?.origin?.location ?: me
+                if (d != null && model.nav == null && from != null) sel.add(point(from, mapOf("id" to "origin", "icon" to "pin-origin", "anchor" to "center", "label" to "")))
+            }
+            stops.forEachIndexed { i, stop -> sel.add(point(stop.location, mapOf("id" to "stop$i", "icon" to "pin-stop", "anchor" to "center", "label" to app.kite.ui.placeName(stop.name)))) }
         }
         setShape(style, "vela-selected", sel)
     }
@@ -1087,11 +1131,21 @@ class KiteMap(private val model: AppModel) {
                     stop(at + 0.02f, color(c(routeFill, 0f))), stop(1, color(c(routeFill, 0f))))))
             }
         }
+        // A second route within the half second of the first's draw-in: the layers are still hidden
+        // (the first's clean-up hasn't run yet), so their real opacities are the ones taken before.
+        val before = restOpacity.takeIf { drawing?.isActive == true }
         drawing?.cancel()
         val scope = frames
-        if (scope == null) { paint(1f); return }
+        if (scope == null) {
+            paint(1f)
+            before?.let { b -> extras.forEach { id -> (b[id] as? PropertyValue<*>)?.let { style.getLayer(id)?.setProperties(it) } } }
+            restOpacity = null
+            return
+        }
         // The edge and glow are set again by the next redraw; here they only wait for the line.
-        val shown = extras.associateWith { id -> style.getLayer(id)?.lineOpacity }
+        val shown = before ?: extras.associateWith { id -> style.getLayer(id)?.lineOpacity }
+        restOpacity = shown
+        val gen = ++drawGen
         extras.forEach { style.getLayer(it)?.setProperties(lineOpacity(0f)) }
         paint(0f)
         drawing = scope.launch {
@@ -1104,8 +1158,12 @@ class KiteMap(private val model: AppModel) {
                     delay(16)
                 }
             } finally {
-                paint(1f)
-                extras.forEach { id -> shown[id]?.let { style.getLayer(id)?.setProperties(it) } }
+                // Only the latest draw puts things back (an older one cancelled runs this late).
+                if (gen == drawGen) {
+                    paint(1f)
+                    extras.forEach { id -> (shown[id] as? PropertyValue<*>)?.let { style.getLayer(id)?.setProperties(it) } }
+                    restOpacity = null
+                }
             }
         }
     }

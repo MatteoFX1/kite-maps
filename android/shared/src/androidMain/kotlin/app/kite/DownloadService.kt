@@ -26,12 +26,11 @@ class DownloadService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Offline map downloads", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while an offline map downloads"
-                setShowBadge(false)
-            })
-        }
+        // Made (or renamed) every time, so the names in Android's settings follow Kite's language.
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, app.kite.core.tr("Offline map downloads"), NotificationManager.IMPORTANCE_LOW).apply {
+            description = app.kite.core.tr("Shown while an offline map downloads")
+            setShowBadge(false)
+        })
         val foreground = runCatching {
             ServiceCompat.startForeground(this, ID, build(this),
                 if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0)
@@ -69,6 +68,7 @@ class DownloadService : Service() {
         private var running = false
         private var percent = 0
         private var detail = ""
+        private var title = ""
 
         private fun build(c: Context): Notification {
             val launch = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
@@ -76,7 +76,7 @@ class DownloadService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             return NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(DriveService.notificationIcon)
-                .setContentTitle("Downloading offline map")
+                .setContentTitle(title.ifEmpty { app.kite.core.tr("Downloading offline map") })
                 .setContentText(detail)
                 .setProgress(100, percent, false)
                 .setContentIntent(open)
@@ -86,8 +86,8 @@ class DownloadService : Service() {
                 .build()
         }
 
-        fun update(c: Context, active: Boolean, percent: Int, detail: String) {
-            this.percent = percent; this.detail = detail
+        fun update(c: Context, active: Boolean, percent: Int, title: String, detail: String) {
+            this.percent = percent; this.detail = detail; this.title = title
             if (!active) {
                 if (!running) return
                 running = false
@@ -105,4 +105,4 @@ class DownloadService : Service() {
 }
 
 internal actual fun keepDownloading(active: Boolean, percent: Int, title: String, detail: String) =
-    DownloadService.update(AndroidHost.app, active, percent, detail)
+    DownloadService.update(AndroidHost.app, active, percent, title, detail)
