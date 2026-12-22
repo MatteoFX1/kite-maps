@@ -378,7 +378,7 @@ fun SettingLabel(title: String, icon: ImageVector?, color: Long, modifier: Modif
         if (icon != null) Box(Modifier.size(29.dp).clip(RoundedCornerShape(7.dp)).background(hex(color)), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
-        Text(title, fontSize = KType.body, color = primaryText)
+        Text(title, fontSize = KType.body, color = primaryText, fitWords = true)
     }
 }
 

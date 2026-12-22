@@ -607,10 +607,12 @@ fun FasterRouteCard(offer: FasterOffer, onKeep: () -> Unit, onTake: () -> Unit) 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.chip(dark)).tap(onKeep), contentAlignment = Alignment.Center) {
-                Text("Keep mine", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText)
+                Text("Keep mine", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onTake), contentAlignment = Alignment.Center) {
-                Text("Take it", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+                Text("Take it", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark), maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
         }
     }
@@ -628,10 +630,12 @@ fun EndTripCard(destination: String, onKeep: () -> Unit, onEnd: () -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.accent(dark)).tap(onKeep), contentAlignment = Alignment.Center) {
-                Text("Keep going", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
+                Text("Keep going", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark), maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
             Box(Modifier.weight(1f).height(60.dp).clip(CircleShape).background(Vela.closed).tap(onEnd), contentAlignment = Alignment.Center) {
-                Text("End trip", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("End trip", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, fitLine = true,
+                    modifier = Modifier.padding(horizontal = 12.dp))
             }
         }
     }
