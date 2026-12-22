@@ -2,6 +2,9 @@ package app.kite.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -55,20 +58,24 @@ fun Text(
             softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style)
         return
     }
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
-        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val base = style.merge(TextStyle(fontSize = fontSize, fontWeight = fontWeight, fontStyle = fontStyle, fontFamily = fontFamily, letterSpacing = letterSpacing))
-        val room = constraints.maxWidth
-        val size = if (!constraints.hasBoundedWidth || !base.fontSize.isSp) base.fontSize else {
-            val parts = if (fitLine) listOf(shown) else shown.split(' ', '\n').filter { it.isNotEmpty() }
-            val widest = parts.maxOfOrNull { measurer.measure(it, base, maxLines = 1, softWrap = false).size.width } ?: 0
-            // A hair of room to spare: measuring and drawing can round differently.
-            if (widest <= room) base.fontSize else (base.fontSize.value * room / (widest * 1.03f)).coerceAtLeast(base.fontSize.value * 0.6f).sp
-        }
-        androidx.compose.material3.Text(shown, Modifier, color, fontSize = size, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
-            letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
-            softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style)
+    // The width on offer is read while laying out and the size worked out from it on the next pass: no
+    // subcomposition, so it also works inside rows that ask for their children's natural height.
+    var room by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val base = style.merge(TextStyle(fontSize = fontSize, fontWeight = fontWeight, fontStyle = fontStyle, fontFamily = fontFamily, letterSpacing = letterSpacing))
+    val size = if (room <= 0 || !base.fontSize.isSp) base.fontSize else {
+        val parts = if (fitLine) listOf(shown) else shown.split(' ', '\n').filter { it.isNotEmpty() }
+        val widest = parts.maxOfOrNull { measurer.measure(it, base, maxLines = 1, softWrap = false).size.width } ?: 0
+        // A hair of room to spare: measuring and drawing can round differently.
+        if (widest <= room) base.fontSize else (base.fontSize.value * room / (widest * 1.04f)).coerceAtLeast(base.fontSize.value * 0.4f).sp
     }
+    androidx.compose.material3.Text(shown, modifier.layout { m, c ->
+        if (c.hasBoundedWidth && c.maxWidth != room) room = c.maxWidth
+        val p = m.measure(c)
+        layout(p.width, p.height) { p.place(0, 0) }
+    }, color, fontSize = size, fontStyle = fontStyle, fontWeight = fontWeight, fontFamily = fontFamily,
+        letterSpacing = letterSpacing, textDecoration = textDecoration, textAlign = textAlign, lineHeight = lineHeight, overflow = overflow,
+        softWrap = softWrap, maxLines = maxLines, minLines = minLines, onTextLayout = onTextLayout, style = style)
 }
 
 /** Names Kite gives places itself, which do follow the phone's language. */
