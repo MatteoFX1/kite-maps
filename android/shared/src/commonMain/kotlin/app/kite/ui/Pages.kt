@@ -481,6 +481,8 @@ private fun DrivingSettings(openVoice: () -> Unit) {
         RowDivider()
         ToggleRow("Avoid ${Fmt.motorways}", Icons.Filled.AddRoad, 0x1D4ED8, s.avoidHighways) { s.avoidHighways = it }
         RowDivider()
+        ToggleRow("Avoid ferries", Icons.Filled.DirectionsBoat, 0x0891B2, s.avoidFerries) { s.avoidFerries = it }
+        RowDivider()
         ToggleRow("My car meets clean air zone rules", Icons.Filled.Eco, 0x16A34A, s.cleanCar) { s.cleanCar = it }
     }
     SettingsGroup(footer = if (isIos) "The next turn on the lock screen and in the Dynamic Island while you drive."

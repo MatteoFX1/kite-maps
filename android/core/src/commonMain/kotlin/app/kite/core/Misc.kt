@@ -481,6 +481,7 @@ object Valhalla {
         val auto = buildMap<String, Any?> {
             if (avoidTolls) put("use_tolls", 0.0)
             if (avoidHighways) put("use_highways", 0.0)
+            if (RouteAvoid.ferries()) put("use_ferry", 0.0)
         }
         return buildMap {
             put("locations", (listOf(from) + via + listOf(to)).map { mapOf("lat" to it.lat, "lon" to it.lng) })

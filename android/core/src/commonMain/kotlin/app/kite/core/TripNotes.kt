@@ -50,7 +50,9 @@ data class RoadCharge(val name: String, val note: String, val zone: Boolean = fa
     /** A pass to buy for a country's motorways ([name] is the country), not a charge for one road. */
     val vignette: Boolean = false,
     /** An Italian-style limited traffic zone (ZTL): cameras fine cars without a permit. */
-    val ztl: Boolean = false)
+    val ztl: Boolean = false,
+    /** A ferry crossing on the route (not a charge as such, but booked and paid for like one). */
+    val ferry: Boolean = false)
 
 /**
  * Britain's pay-later road charges. A short fixed list, not looked up live: each is a spot in the

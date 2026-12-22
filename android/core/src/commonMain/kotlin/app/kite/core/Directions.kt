@@ -21,6 +21,22 @@ object GoogleJSON {
  * Google `/maps/preview/directions` request (port of Vela's DirectionsPb). Routes are at
  * `root[0][1]`; route geometry at `root[0][7][i]` as E7 deltas.
  */
+/** Avoid ferries, read by every route request (the app points it at its setting at launch). */
+object RouteAvoid {
+    var ferries: () -> Boolean = { false }
+}
+
+/** Whether [route] takes a ferry: a step the router marked as one, or Google's own ferry step. */
+fun takesFerry(route: Route): Boolean = route.maneuvers.any {
+    it.ferry || it.instruction.contains("ferry", ignoreCase = true) || (it.road?.let { r -> ferryLine.matches(r) } == true)
+}
+
+/** Google names a crossing by its two ports: "Holyhead, UK - Dublin, IE". */
+private val ferryLine = Regex(""".+, [A-Z]{2} - .+, [A-Z]{2}""")
+
+/** The route card's note for a ferry crossing, shown like the road charges. */
+val FERRY_NOTE = RoadCharge("Ferry crossing", "This route takes a ferry. Book a crossing before you go, and check the sailing times.", ferry = true)
+
 object DirectionsPb {
     const val template = "!1m4!3m2!3d{OLAT}!4d{OLNG}!6e2!1m4!3m2!3d{DLAT}!4d{DLNG}!6e2!3m12!1m3!1d24960.741896132306" +
         "!2d-121.7527808!3d38.554674999999996!2m3!1f0.0!2f0.0!3f0.0!3m2!1i1024!2i768!4f13.1!6m56!1m" +
@@ -55,12 +71,13 @@ object DirectionsPb {
             val span = max((n - s) * 111_320, (e - w) * 111_320 * cos(lat * PI / 180))
             pb = pb.replaceRange(m.range, "!3m12!1m3!1d${max(span * 1.35, 1500.0).plain()}!2d${lng.plain()}!3d${lat.plain()}")
         }
-        if (mode == TravelMode.DRIVE && (avoidHighways || avoidTolls)) {
+        val ferries = RouteAvoid.ferries()
+        if (mode == TravelMode.DRIVE && (avoidHighways || avoidTolls || ferries)) {
             val key = "!6m56!1m5!18b1!30b1!31m1!1b1!34e1!2m4"
             val i = pb.indexOf(key)
             if (i >= 0) {
-                val flags = (if (avoidHighways) "!1b1" else "") + (if (avoidTolls) "!2b1" else "")
-                val added = (if (avoidHighways) 1 else 0) + (if (avoidTolls) 1 else 0)
+                val flags = (if (avoidHighways) "!1b1" else "") + (if (avoidTolls) "!2b1" else "") + (if (ferries) "!3b1" else "")
+                val added = (if (avoidHighways) 1 else 0) + (if (avoidTolls) 1 else 0) + (if (ferries) 1 else 0)
                 pb = pb.substring(0, i) + "!6m${56 + added}!1m5!18b1!30b1!31m1!1b1!34e1!2m${4 + added}$flags" + pb.substring(i + key.length)
             }
         }

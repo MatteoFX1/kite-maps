@@ -43,5 +43,8 @@ internal object TrEs {
         "Arrive %s\u0001Llegada %s",
         "Here\u0001Aquí",
         "Closes %s %s\u0001Cierra %2\$s a las %1\$s",
+        "Ferry crossing\u0001Travesía en ferri",
+        "Ferry crossing on this route\u0001Travesía en ferri en esta ruta",
+        "This route takes a ferry. Book a crossing before you go, and check the sailing times.\u0001Esta ruta incluye un ferri. Reserva la travesía antes de salir y consulta los horarios.",
     ).joinToString("\u0002")
 }

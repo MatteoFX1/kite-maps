@@ -115,6 +115,7 @@ object AppSettings {
     var transitLines by bool("transitLines")
     var avoidTolls by bool("avoidTolls")
     var avoidHighways by bool("avoidHighways")
+    var avoidFerries by bool("avoidFerries")
     /** "Use Kite without Google": search and routes from open data only. */
     var noGoogle by bool("noGoogle")
     var speedCameras by bool("speedCameras", true)

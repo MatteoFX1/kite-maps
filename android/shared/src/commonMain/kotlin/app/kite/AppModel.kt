@@ -197,6 +197,7 @@ class AppModel {
     private var searchTask: Job? = null
 
     init {
+        app.kite.core.RouteAvoid.ferries = { settings.avoidFerries }
         // The country outlines (which country a spot is in) are read now, away from the screen's thread.
         scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { Countries.warm() } }
         location.onUpdate = { locationChanged(it) }

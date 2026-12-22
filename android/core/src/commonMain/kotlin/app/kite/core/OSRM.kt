@@ -159,8 +159,12 @@ object OSRM {
                     val mt = maneuverType(type, modifier, Geo.drivesOnLeft(at))
                     val signs = Signs(step["destinations"] as? String, step["exits"] as? String, maneuvers.lastOrNull()?.road)
                     val exit = m["exit"].int()
-                    val man = Maneuver(mt, instruction(type, modifier, stepRoad, exit, mode, signs), at,
-                        min(along, cum.last()), dist, stepRoad)
+                    // A ferry crossing says so (the open router marks the step's mode), in the steps and on the route card.
+                    val ferry = step["mode"] == "ferry"
+                    // One "Take the ferry" per crossing: the steps after it on the boat only carry the name.
+                    val onBoat = ferry && maneuvers.lastOrNull()?.ferry == true
+                    val man = Maneuver(if (ferry) ManeuverType.STRAIGHT else mt, if (ferry) "Take the ferry" else instruction(type, modifier, stepRoad, exit, mode, signs), at,
+                        min(along, cum.last()), dist, stepRoad, ferry = ferry)
                     man.lanes = lanes(step)
                     man.exit = exit
                     if (type == "roundabout" || type == "rotary") {
@@ -181,7 +185,8 @@ object OSRM {
                         }
                     }
                     if (type == "merge" && modifier != null) mergeSides[maneuvers.size] = modifier
-                    if ((type == "new name" || type == "continue") && (modifier ?: "straight") == "straight") nameOnly.add(maneuvers.size)
+                    if (onBoat) nameOnly.add(maneuvers.size)
+                    if (!ferry && (type == "new name" || type == "continue") && (modifier ?: "straight") == "straight") nameOnly.add(maneuvers.size)
                     maneuvers.add(man)
                     along += dist
                 }
@@ -576,7 +581,10 @@ object Directions {
         // island with no ferry), it snaps the end to its nearest road, and Southampton to Davis came
         // back as 1,280 miles to Cabo da Roca in Portugal. A route that stops miles short isn't one.
         val open = o.getOrNull()
-        open?.filter { reaches(it.polyline, a, b) }?.let { if (it.isNotEmpty()) return@withContext Result(it.map { r -> StepMerge.tidy(r.maneuvers); Roundabouts.settle(r) }) }
+        // Avoid ferries: the open router can't be told to, so its ferry routes go when there's another way.
+        open?.filter { reaches(it.polyline, a, b) }
+            ?.let { all -> if (RouteAvoid.ferries() && mode == TravelMode.DRIVE) all.filter { !takesFerry(it) }.ifEmpty { all } else all }
+            ?.let { if (it.isNotEmpty()) return@withContext Result(it.map { r -> StepMerge.tidy(r.maneuvers); Roundabouts.settle(r) }) }
         o.exceptionOrNull()?.let { err = it.message }
         Result(emptyList(), err ?: "No route found.", noRouteReason(a, b, mode, open))
     }

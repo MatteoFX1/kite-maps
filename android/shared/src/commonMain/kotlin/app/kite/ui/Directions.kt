@@ -294,6 +294,8 @@ private fun RouteOptionsButton(model: AppModel) {
                 onClick = { s.avoidTolls = !s.avoidTolls; model.reloadRoutes() })
             DropdownMenuItem(text = { Text("Avoid ${Fmt.motorways}") }, trailingIcon = { Checkbox(s.avoidHighways, null) },
                 onClick = { s.avoidHighways = !s.avoidHighways; model.reloadRoutes() })
+            DropdownMenuItem(text = { Text("Avoid ferries") }, trailingIcon = { Checkbox(s.avoidFerries, null) },
+                onClick = { s.avoidFerries = !s.avoidFerries; model.reloadRoutes() })
         }
     }
 }
@@ -601,7 +603,8 @@ fun RouteCharges(route: Route) {
     LaunchedEffect(route.id, clean) {
         val countries = withContext(Dispatchers.Default) { Abroad.countries(route.polyline) }
         var home = withContext(Dispatchers.Default) {
-            RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
+            (if (takesFerry(route)) listOf(FERRY_NOTE) else emptyList()) +
+                RoadCharges.on(route.polyline) + CleanAirZones.on(route.polyline, clean) + Abroad.vignettes(countries) + EuroZones.on(route.polyline)
         }
         if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
         // With Avoid tolls on, the route may keep off a country's motorways altogether (Munich to Venice
@@ -655,11 +658,12 @@ fun RouteCharges(route: Route) {
     Column(Modifier.onSizeChanged { chargesHeight = with(density) { it.height.toDp() } }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
     charges.forEach { c ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Vela.chip(dark)).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(when { c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette && c.note != AUSTRIA_SECTION_TOLL -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
-                tint = if (c.zone) Color(0xFF15803D) else Color(0xFFE37400), modifier = Modifier.size(28.dp))
+            Icon(when { c.ferry -> Icons.Filled.DirectionsBoat; c.zone -> Icons.Filled.Eco; c.price?.startsWith("£") != false && !c.vignette && c.note != AUSTRIA_SECTION_TOLL -> Icons.Filled.CurrencyPound; else -> Icons.Filled.Toll }, null,
+                tint = if (c.zone) Color(0xFF15803D) else if (c.ferry) Vela.routeBlue else Color(0xFFE37400), modifier = Modifier.size(28.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 // The price in heavier type, so "£3.50 a car" stands out on the line.
                 Text(buildAnnotatedString {
+                    if (c.ferry) append(tr("Ferry crossing on this route")) else
                     append(tr(when { c.ztl -> "Limited traffic zone on this route: %s"; c.zone -> "Clean air zone on this route: %s"; c.vignette -> "Vignette needed: %s"; else -> "Charge on this route: %s" }, tr(c.name)))
                     if (!c.zone) c.price?.let { append("\u00A0· "); withStyle(SpanStyle(fontWeight = FontWeight.Black)) { append(tr(if (c.vignette) "from %s" else "%s a car", I18n.price(it))) } }
                 }, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = primaryText)

@@ -95,6 +95,8 @@ data class Maneuver(
     var silent: Boolean = false,
     /** A slip road Google names without saying which side it leaves on. */
     var sideUnknown: Boolean = false,
+    /** The step is a ferry crossing. */
+    var ferry: Boolean = false,
 )
 
 /** The posted limit from [startMeters] on, in km/h; null where it isn't mapped. */

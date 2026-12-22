@@ -43,5 +43,8 @@ internal object TrFr {
         "Arrive %s\u0001Arrivée %s",
         "Here\u0001Arrivé",
         "Closes %s %s\u0001Ferme %2\$s à %1\$s",
+        "Ferry crossing\u0001Traversée en ferry",
+        "Ferry crossing on this route\u0001Traversée en ferry sur ce trajet",
+        "This route takes a ferry. Book a crossing before you go, and check the sailing times.\u0001Ce trajet prend un ferry. Réservez la traversée avant de partir et vérifiez les horaires.",
     ).joinToString("\u0002")
 }

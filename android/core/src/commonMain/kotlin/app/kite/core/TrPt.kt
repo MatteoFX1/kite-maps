@@ -43,5 +43,8 @@ internal object TrPt {
         "Arrive %s\u0001Chegada %s",
         "Here\u0001Aqui",
         "Closes %s %s\u0001Fecha %2\$s às %1\$s",
+        "Ferry crossing\u0001Travessia de ferry",
+        "Ferry crossing on this route\u0001Travessia de ferry neste percurso",
+        "This route takes a ferry. Book a crossing before you go, and check the sailing times.\u0001Este percurso inclui um ferry. Reserve a travessia antes de partir e consulte os horários.",
     ).joinToString("\u0002")
 }
