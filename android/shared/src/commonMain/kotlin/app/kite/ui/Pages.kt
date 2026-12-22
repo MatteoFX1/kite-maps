@@ -327,7 +327,7 @@ fun SettingsPage(model: AppModel) {
                         if (!bigText) Text(screen.parent.title, fontSize = KType.body, color = Vela.accentText(dark), maxLines = 1, modifier = Modifier.padding(start = 4.dp))
                     }
                     Text(screen.title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, fitLine = true,
                         modifier = Modifier.align(Alignment.Center).padding(horizontal = if (bigText) 56.dp else 108.dp))
                 }
             }

@@ -479,7 +479,7 @@ fun PlaceTile(model: AppModel, icon: ImageVector, color: Color, title: String, p
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1)
                 val d = place?.let { p -> model.userLatLng?.distanceTo(p.location) }
                 Text(d?.let { Fmt.distance(it) } ?: if (place == null) "Tap to set" else "Tap to go",
-                    fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1)
+                    fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Vela.muted(dark), maxLines = 1, fitLine = true)
             }
         }
         DropdownMenu(menu, { menu = false }) {
