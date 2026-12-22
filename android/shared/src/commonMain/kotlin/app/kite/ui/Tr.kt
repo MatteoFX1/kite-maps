@@ -71,7 +71,10 @@ fun Text(
         // proportional guess still came out a letter too wide. A hair of room to spare for rounding.
         var sp = base.fontSize.value
         val floor = sp * 0.4f
-        while (sp > floor && widest(sp) * 1.03f > room) sp = max(floor, sp * 0.93f)
+        // And the whole text within its lines: "Auf der Route suchen" lost "suchen" on two lines.
+        fun tooTall(sp: Float) = maxLines != Int.MAX_VALUE && !fitLine && measurer.measure(shown, base.copy(fontSize = sp.sp),
+            maxLines = maxLines, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room)).hasVisualOverflow
+        while (sp > floor && (widest(sp) * 1.03f > room || tooTall(sp))) sp = max(floor, sp * 0.93f)
         sp.sp
     }
     androidx.compose.material3.Text(shown, modifier.layout { m, c ->
