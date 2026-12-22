@@ -503,6 +503,9 @@ object Directions {
         if (useGoogle) {
             try {
                 var g = GoogleClient.shared.directions(a, b, mode, avoidHighways, avoidTolls, via).toMutableList()
+                // Avoid ferries: Google has no such switch for these requests, so its ferry routes go when it
+                // also has a way by road (an island with no bridge keeps its ferry).
+                if (RouteAvoid.ferries() && mode == TravelMode.DRIVE) g.filter { !takesFerry(it) }.let { if (it.isNotEmpty()) g = it.toMutableList() }
                 if (heading != null) {
                     var ahead = g.filter { !startsBehind(it.polyline, heading) }
                     if (ahead.isEmpty() && (avoidHighways || avoidTolls)) ahead = g
