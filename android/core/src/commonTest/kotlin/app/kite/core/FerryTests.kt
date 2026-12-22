@@ -29,6 +29,9 @@ class FerryTests {
         val was = I18n.lang
         try {
             I18n.lang = "de"
+            I18n.lang = "fr"
+            assertEquals("Prenez la sortie 4", I18n.tr("Exit at junction 4"))
+            I18n.lang = "de"
             assertEquals("Nimm die Fähre Holyhead, UK - Dublin, IE", I18n.tr("Take the Holyhead, UK - Dublin, IE ferry"))
         } finally { I18n.lang = was }
     }
