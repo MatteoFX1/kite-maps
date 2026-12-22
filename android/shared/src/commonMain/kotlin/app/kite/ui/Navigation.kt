@@ -411,7 +411,8 @@ fun InstructionBanner(nav: Navigator) {
                 val parts = Banner.split(head)
                 if (parts != null) {
                     // "At the end of the road, turn left" small, the road you turn onto big, like Waze.
-                    Text(parts.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Two lines if it must: "Restez à gauche à l'embranchement" was cut on a small phone.
+                    Text(parts.first, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Vela.muted(dark), maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp)
                     Text(parts.second, fontSize = 21.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
                 } else {
                     Text(app.kite.core.I18n.places(tr(head)), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)

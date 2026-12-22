@@ -177,12 +177,16 @@ private fun DrivesPage(model: AppModel) {
                 items(drives, key = { it.startMillis }) { d ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Vela.surface(dark)).tap { open = if (open == d) null else d }.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // At big text sizes the time and miles go under the date, so the place's name keeps the width.
+                        val stacked = LocalDensity.current.fontScale > 1.15f
+                        val length = "${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}"
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(d.to.ifBlank { "Drive" }, fontSize = KType.body, fontWeight = FontWeight.Bold, color = primaryText, maxLines = if (stacked) 2 else 1, overflow = TextOverflow.Ellipsis)
                                 Text(LocalFormat.dateTime(d.startMillis) + (if (d.arrived) "" else tr(" · ended early")), name = true, fontSize = KType.subheadline, color = Vela.muted(dark))
+                                if (stacked) Text(length, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                             }
-                            Text("${tr(Fmt.duration(d.seconds.toDouble()))} · ${Fmt.distance(d.meters)}", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
+                            if (!stacked) Text(length, fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = primaryText)
                         }
                         if (open == d) {
                             DriveSummary(d)
