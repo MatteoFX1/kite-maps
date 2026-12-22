@@ -401,6 +401,8 @@ private fun ModeButton(model: AppModel, d: DirectionsState) {
                     onClick = { s.avoidTolls = !s.avoidTolls; model.reloadRoutes() })
                 DropdownMenuItem(text = { Text("Avoid ${Fmt.motorways}") }, trailingIcon = { Checkbox(s.avoidHighways, null) },
                     onClick = { s.avoidHighways = !s.avoidHighways; model.reloadRoutes() })
+                DropdownMenuItem(text = { Text("Avoid ferries") }, trailingIcon = { Checkbox(s.avoidFerries, null) },
+                    onClick = { s.avoidFerries = !s.avoidFerries; model.reloadRoutes() })
             }
         }
     }

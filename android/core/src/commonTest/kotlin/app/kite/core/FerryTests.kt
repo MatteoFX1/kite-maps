@@ -25,4 +25,11 @@ class FerryTests {
                 .let { (it["auto"] as Map<*, *>)["use_ferry"] })
         } finally { RouteAvoid.ferries = { false } }
     }
+    @Test fun googleFerryStepTranslated() {
+        val was = I18n.lang
+        try {
+            I18n.lang = "de"
+            assertEquals("Nimm die Fähre Holyhead, UK - Dublin, IE", I18n.tr("Take the Holyhead, UK - Dublin, IE ferry"))
+        } finally { I18n.lang = was }
+    }
 }
