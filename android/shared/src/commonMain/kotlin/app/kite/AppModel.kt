@@ -845,6 +845,8 @@ class AppModel {
         // A phone can say it's online with almost no signal (one bar, a dead car park, Wi-Fi with no
         // internet): then the answers just don't come. After 10 s the card says the signal looks weak.
         edit { it.copy(slow = false) }
+        // Set once the check below hears the internet answer: a slow route then isn't "No signal".
+        var reachable = false
         scope.launch {
             delay(10_000)
             if (routesRequest != req || directions?.mode !in (directions?.loading ?: emptySet())) return@launch
@@ -861,6 +863,7 @@ class AppModel {
                     ok.await().also { coroutineContext.cancelChildren() }
                 }
             } == true
+            if (answered) reachable = true
             val m = directions?.mode ?: return@launch
             if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
             klog("KiteTrace", "routes: no answer from the internet after 16 s, showing No signal")
@@ -884,7 +887,7 @@ class AppModel {
                         Directions.routes(from, to, m, hw, tolls, google, via, if (m == TravelMode.DRIVE) heading else null, alternatives = true)
                     }.getOrElse { Directions.Result(emptyList(), it.message) }
                 } ?: Directions.Result(emptyList(), null).also { timedOut = true }
-                val noSignal = r.routes.isEmpty() && r.reason == null && (timedOut || !Connectivity.online || looksOffline(r.error))
+                val noSignal = r.routes.isEmpty() && r.reason == null && ((timedOut && !reachable) || !Connectivity.online || looksOffline(r.error))
                 if (m == d.mode) first.complete(Unit)
                 klog("KiteTrace", "routes $m: ${r.routes.size} in ${nowMillis() - started} ms (${Directions.note(m)})")
                 if (directions?.destination?.id != d.destination.id || routesRequest != req) return@launch
