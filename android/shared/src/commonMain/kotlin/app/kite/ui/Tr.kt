@@ -2,6 +2,7 @@ package app.kite.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlin.math.max
 import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -65,9 +66,13 @@ fun Text(
     val base = style.merge(TextStyle(fontSize = fontSize, fontWeight = fontWeight, fontStyle = fontStyle, fontFamily = fontFamily, letterSpacing = letterSpacing))
     val size = if (room <= 0 || !base.fontSize.isSp) base.fontSize else {
         val parts = if (fitLine) listOf(shown) else shown.split(' ', '\n').filter { it.isNotEmpty() }
-        val widest = parts.maxOfOrNull { measurer.measure(it, base, maxLines = 1, softWrap = false).size.width } ?: 0
-        // A hair of room to spare: measuring and drawing can round differently.
-        if (widest <= room) base.fontSize else (base.fontSize.value * room / (widest * 1.04f)).coerceAtLeast(base.fontSize.value * 0.4f).sp
+        fun widest(sp: Float) = parts.maxOfOrNull { measurer.measure(it, base.copy(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width } ?: 0
+        // Step down until it really fits: Android grows big text sizes less than in proportion, so one
+        // proportional guess still came out a letter too wide. A hair of room to spare for rounding.
+        var sp = base.fontSize.value
+        val floor = sp * 0.4f
+        while (sp > floor && widest(sp) * 1.03f > room) sp = max(floor, sp * 0.93f)
+        sp.sp
     }
     androidx.compose.material3.Text(shown, modifier.layout { m, c ->
         if (c.hasBoundedWidth && c.maxWidth != room) room = c.maxWidth

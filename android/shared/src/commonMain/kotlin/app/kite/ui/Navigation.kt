@@ -304,9 +304,12 @@ fun TripSheet(title: String, button: String, close: () -> Unit, content: @Compos
         val dark = LocalDark.current
         Column(Modifier.fillMaxSize().background(Vela.ground(dark)).systemBarsPadding()) {
             Box(Modifier.fillMaxWidth().height(56.dp)) {
-                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, modifier = Modifier.align(Alignment.Center))
-                Text(button, fontSize = KType.body, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark), modifier = Modifier.align(Alignment.CenterEnd)
-                    .padding(end = 8.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp))
+                // Each keeps its own part of the bar, so big text can't run the title into "Done".
+                Text(title, fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText, maxLines = 1, fitLine = true,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 112.dp))
+                Text(button, fontSize = KType.body, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark), maxLines = 1, fitLine = true,
+                    modifier = Modifier.align(Alignment.CenterEnd)
+                    .padding(end = 8.dp).widthIn(max = 104.dp).clip(RoundedCornerShape(8.dp)).tap(close).padding(horizontal = 10.dp, vertical = 8.dp))
             }
             content()
         }
