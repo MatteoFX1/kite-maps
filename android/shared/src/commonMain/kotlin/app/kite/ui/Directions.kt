@@ -102,7 +102,10 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
         Box(Modifier.size(48.dp).clip(CircleShape).tap { model.closeDirections() }, contentAlignment = Alignment.Center) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = primaryText, modifier = Modifier.size(26.dp))
         }
-        Column(Modifier.weight(1f)) {
+        // At most about two fifths of the screen, scrolling past that: four stops on a small phone hid
+        // the trip's time and Go under it.
+        val maxH = with(LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * 0.4f).toDp() }
+        Column(Modifier.weight(1f).heightIn(max = maxH.coerceAtLeast(200.dp)).verticalScroll(rememberScrollState())) {
             if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
             state.stops.forEachIndexed { i, stop ->
                 HorizontalDivider(Modifier.padding(start = 30.dp))
