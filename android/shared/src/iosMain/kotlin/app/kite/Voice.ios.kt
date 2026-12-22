@@ -88,6 +88,9 @@ actual object Speech {
     /** Apple's voice is chosen afresh for each sentence, so there's nothing to set up. */
     actual fun voiceChanged(then: () -> Unit) = then()
 
+    actual fun voiceInstalled(id: String): Boolean? =
+        AVSpeechSynthesisVoice.voiceWithIdentifier(id)?.let { base(it.language) == base(language()) } ?: false
+
     actual val voiceInUse: String get() = voice()?.identifier ?: "none"
 
     actual fun warmUp(voiceMissing: (Boolean) -> Unit) {

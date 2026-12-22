@@ -116,10 +116,19 @@ var before = k.order.length;
     var t = (s.textContent || '').trim();
     if (!date && t.length < 30 && /^(edited\s+)?(an?|\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i.test(t)) date = t;
   });
-  [].slice.call(c.querySelectorAll('span')).forEach(function (s) {
+  // The review's own text box first (Google's class for it). Only without one, the longest span: there,
+  // short lines with "stars" or "... ago" are the rating and date. Leaving out every span that said
+  // "stars" dropped reviews like "Only 3 stars for the service..." and showed the dining notes under them
+  // ("Recommendation for vegetarians", "1 person, 2 people, 3-4 people...") as the review.
+  var own = c.querySelector('.wiI7pd');
+  if (own) text = (own.textContent || '').trim();
+  else [].slice.call(c.querySelectorAll('span')).forEach(function (s) {
     if (s.childElementCount > 1) return;
     var t = (s.textContent || '').trim();
-    if (t.length > text.length && t.length > 12 && t !== author && !/^(local guide|see more|more|like|share|response from)/i.test(t) && !/\bstars?\b/i.test(t) && !/\bago$/.test(t)) text = t;
+    var short = t.length < 40;
+    if (t.length > text.length && t.length > 12 && t !== author && !/^(local guide|see more|more|like|share|response from)/i.test(t) &&
+        !(short && /\bstars?\b/i.test(t)) && !(short && /\bago$/.test(t)) && !/\b\d\+? (person|people)\b.*,/i.test(t) &&
+        !/^(recommendation for|meal type|price per person|group size|wait time|parking|dietary|recommended dishes|vegetarian)/i.test(t)) text = t;
   });
   text = text.replace(/\s*(…|\.\.\.)?\s*More$/, '');
   if (!id || !author || !text) return;

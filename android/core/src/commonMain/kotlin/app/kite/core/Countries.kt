@@ -20,8 +20,12 @@ object Countries {
 
     private val shapes: List<Shape> by lazy {
         CountryShapes.all.map { (code, s) -> Shape(code, s.split(' ').map(::decode).filter { it.size >= 6 }) }
+            // The small countries first: Italy's simplified outline takes in San Marino, and the first match wins.
+            .sortedBy { if (it.code in small) 0 else 1 }
             .also { ready = true }
     }
+
+    private val small = setOf("SM", "MC", "LI", "AD", "LU", "MT")
 
     /** True once the outlines are read (a fifth of a second on a phone): [warm] does it in the background. */
     @kotlin.concurrent.Volatile var ready = false; private set

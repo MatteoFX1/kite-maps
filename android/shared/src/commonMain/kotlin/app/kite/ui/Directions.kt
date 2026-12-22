@@ -603,17 +603,22 @@ fun RouteCharges(route: Route) {
         if (home.isNotEmpty() || RouteChargesDemo.charges.isEmpty()) charges = home
         // With Avoid tolls on, the route may keep off a country's motorways altogether (Munich to Venice
         // over the Brenner pass road): then that country's vignette isn't needed. Kept if the map doesn't answer.
-        if (AppSettings.avoidTolls && RouteChargesDemo.charges.isEmpty()) {
+        // Also checked, Avoid tolls or not, when the route spends under 40 km in the country: a drive across
+        // Vienna or Zurich on town streets needs no vignette, and the simplified outlines put border towns
+        // like Konstanz or Freilassing a little inside Switzerland or Austria.
+        if (home.any { it.vignette } && RouteChargesDemo.charges.isEmpty()) {
             val codeOf = Abroad.vignetteCodes()
             val notNeeded = home.filter { it.vignette }.filter { v ->
                 val code = codeOf[v.name] ?: return@filter false
                 val parts = withContext(Dispatchers.Default) { Abroad.stretchesIn(route.polyline, setOf(code)) }
+                val km = parts.sumOf { p -> p.zipWithNext { a, b -> a.distanceTo(b) }.sum() } / 1000
+                if (!AppSettings.avoidTolls && km >= 40) return@filter false
                 var uses: Boolean? = false
                 for (part in parts.take(6)) {
                     val u = withContext(Dispatchers.IO) { Valhalla.usesMotorwayOrToll(part) }
                     if (u != false) { uses = u; break }
                 }
-                klog("KiteTrace", "vignette ${v.name} with Avoid tolls on: motorways ${uses ?: "no answer"}")
+                klog("KiteTrace", "vignette ${v.name} (${km.toInt()} km in it, Avoid tolls ${AppSettings.avoidTolls}): motorways ${uses ?: "no answer"}")
                 uses == false
             }.map { it.name }
             if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }

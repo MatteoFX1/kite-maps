@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.kite.*
@@ -108,7 +109,12 @@ fun PlaceBody(model: AppModel, place: Place) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 tabs.forEachIndexed { i, (id, label) ->
                     // No tick: with it "Rezensionen" broke over two lines.
-                    SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, tabs.size), icon = {}) { Text(label, maxLines = 1, softWrap = false) }
+                    SegmentedButton(tab == id, { tab = id }, SegmentedButtonDefaults.itemShape(i, tabs.size), icon = {}) {
+                        // Shrunk a little when it doesn't fit: the iPhone cut "Rezensionen" to "Rezensioner".
+                        var scale by remember(label) { mutableStateOf(1f) }
+                        Text(label, maxLines = 1, softWrap = false, fontSize = LocalTextStyle.current.fontSize.let { if (it.isSpecified) it * scale else it },
+                            onTextLayout = { if (it.hasVisualOverflow && scale > 0.7f) scale -= 0.05f })
+                    }
                 }
             }
         }
@@ -133,7 +139,7 @@ private fun PlaceActions(model: AppModel, place: Place, driveSeconds: Double?, m
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(when (mode) { TravelMode.DRIVE -> Icons.Filled.DirectionsCar; TravelMode.BIKE -> Icons.AutoMirrored.Filled.DirectionsBike
                     TravelMode.WALK -> Icons.AutoMirrored.Filled.DirectionsWalk }, null, tint = primaryText, modifier = Modifier.size(20.dp))
-                Text(app.kite.core.tr(when (mode) { TravelMode.DRIVE -> "%s drive"; TravelMode.BIKE -> "%s cycle"; TravelMode.WALK -> "%s walk" }, Fmt.duration(it)),
+                Text(app.kite.core.tr(when (mode) { TravelMode.DRIVE -> "%s drive"; TravelMode.BIKE -> "%s cycle"; TravelMode.WALK -> "%s walk" }, app.kite.core.tr(Fmt.duration(it))),
                     fontWeight = FontWeight.Bold, color = primaryText)
             }
         }

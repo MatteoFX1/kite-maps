@@ -107,6 +107,7 @@ object Kite {
     /** Kite is on screen again. */
     fun foreground() {
         visible = true
+        foregrounds++
         LocationService.visible = true
         LocationService.refreshPermission()
         Fmt.h24 = LocalFormat.is24Hour
@@ -114,6 +115,13 @@ object Kite {
 
     /** The one map object, made the first time the phone or a car's screen needs it. */
     fun mapFor(model: AppModel): KiteMap = model.kiteMap ?: KiteMap(model).also { DemoScript.kite = it; model.kiteMap = it }
+
+    /**
+     * Counts each time Kite comes back on screen, for pages that read something from the phone that may have
+     * changed meanwhile (the Voice page: a voice downloaded in the phone's settings).
+     */
+    var foregrounds by mutableStateOf(0)
+        private set
 
     /** Whether the phone's own screen is showing Kite. */
     var visible = false
@@ -236,12 +244,14 @@ fun KiteScreen(model: AppModel = Kite.model) {
     }
 
     model.surveillanceInfo?.let { cam ->
-        val details = listOfNotNull(cam.operatorName?.let { "Operator: $it" }, cam.manufacturer?.let { "Manufacturer: $it" },
-            cam.surveillance?.let { "Watches: $it" }, cam.mount?.let { "Mount: $it" }, cam.direction?.let { "Direction: $it" }).joinToString("\n")
+        // Each line translated on its own: joined first, two or more lines were looked up as one and stayed English.
+        val tr = { p: String, v: String -> app.kite.core.tr(p, v) }
+        val details = listOfNotNull(cam.operatorName?.let { tr("Operator: %s", it) }, cam.manufacturer?.let { tr("Manufacturer: %s", it) },
+            cam.surveillance?.let { tr("Watches: %s", it) }, cam.mount?.let { tr("Mount: %s", it) }, cam.direction?.let { tr("Direction: %s", it) }).joinToString("\n")
         AlertDialog(onDismissRequest = { model.surveillanceInfo = null },
             confirmButton = { TextButton({ model.surveillanceInfo = null }) { Text("OK") } },
             title = { Text(if (cam.isALPR) "Plate reader" else "Surveillance camera") },
-            text = { Text(details.ifEmpty { "Details not mapped in OpenStreetMap." }) })
+            text = { Text(details.ifEmpty { app.kite.core.tr("Details not mapped in OpenStreetMap.") }, name = true) })
     }
     if (model.showLayers) LayersSheet(model.wazeLiveCount) { model.showLayers = false }
     if (model.addingStop) StopPicker(model)

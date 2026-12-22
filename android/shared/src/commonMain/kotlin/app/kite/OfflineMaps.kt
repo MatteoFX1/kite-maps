@@ -281,6 +281,10 @@ object OfflineMaps {
                                 // A dropped connection stops a download: try again by itself a minute later.
                                 if (row.state == State.ERROR && was != State.ERROR) this@OfflineMaps.scope?.launch { delay(60_000); if (live[pack]?.state == State.ERROR) { resumed.add(pack); runCatching { st.resume(pack) } } }
                                 if (row.state == State.DONE && was != null && was != State.DONE) { keepStyle(); this@OfflineMaps.scope?.launch { runCatching { settle(st) } } }
+                                // Seen done for the first time this launch: once every pack has said how it is,
+                                // tidy again. The tidy-up at Ready runs before any pack has said, so an update
+                                // whose old copies were being removed when Kite closed was never finished.
+                                if (row.state == State.DONE && was == null) settleSoon(st)
                             }
                         }
                     }
@@ -542,6 +546,12 @@ object OfflineMaps {
     /** The newest copy of each area that isn't in [issue] yet (and isn't already being fetched in it). */
     private fun toRenew(issue: String): List<Row> = newest(rows).filter { it.area.tiles != issue }
 
+    /** A row removed since the list was read (its copy deleted, or its whole area being removed). */
+    private fun gone(row: Row) = live[row.pack] == null || removalKey(row.area) in AppSettings.offlineRemoving
+
+    /** What [AppSettings.offlineRemoving] holds for an area: its group for a big one in pieces, else its own id. */
+    private fun removalKey(a: OfflineArea) = a.group ?: a.id
+
     private val settling = Mutex()
     /** Set while [updateAll] is making the new copies, one after another. */
     private var renewing = false
@@ -556,13 +566,21 @@ object OfflineMaps {
     private suspend fun carryOnUpdate(st: OfflineStorage, newest: Collection<Pair<OfflinePack, OfflineArea>>): Boolean {
         if (renewing || carriedOn || !Connectivity.online) return false
         val target = newest.mapNotNull { it.second.tiles }.maxOrNull() ?: return false
-        val behind = newest.filter { it.second.tiles != target && it.second.group !in AppSettings.offlineRemoving }
+        val behind = newest.filter { it.second.tiles != target && removalKey(it.second) !in AppSettings.offlineRemoving }
         if (behind.isEmpty()) return false
         carriedOn = true
         var made = 0
         for ((_, a) in behind) runCatching { renew(st, a, target); made++ }.onFailure { if (it is CancellationException) throw it }
         klog("KiteTrace", "offline: update cut short, $made of ${behind.size} missing copies made in $target")
         return made > 0
+    }
+
+    private var settleJob: kotlinx.coroutines.Job? = null
+
+    /** [settle] once the packs have stopped reporting in (a launch reports them all at once). */
+    private fun settleSoon(st: OfflineStorage) {
+        settleJob?.cancel()
+        settleJob = scope?.launch { delay(3_000); runCatching { settle(st) } }
     }
 
     /**
@@ -574,8 +592,8 @@ object OfflineMaps {
         val areas = packs.mapNotNull { p -> runCatching { OfflineArea.decode(p.metadata.value) }.getOrNull()?.let { p to it } }
         val removing = AppSettings.offlineRemoving
         if (removing.isNotEmpty()) {
-            val left = areas.filter { it.second.group in removing }
-            val stuck = left.filter { (p, _) -> runCatching { st.delete(p) }.isFailure }.mapNotNull { it.second.group }.distinct()
+            val left = areas.filter { removalKey(it.second) in removing }
+            val stuck = left.filter { (p, _) -> runCatching { st.delete(p) }.isFailure }.map { removalKey(it.second) }.distinct()
             // A piece that wouldn't go keeps its group on the list, so it isn't filled back in next launch.
             AppSettings.offlineRemoving = stuck
             if (left.isNotEmpty()) { klog("KiteTrace", "offline: finished removing ${left.size} pieces"); tidySoon(st, force = true); return@withLock }
@@ -593,8 +611,8 @@ object OfflineMaps {
         // Every copy done but not all in one issue: an update cut short (Kite closed part way). Offer it again.
         if (allDone && only == null) { AppSettings.offlineRelabelled = true; needsUpdate = true }
         if (!allDone || only == null) return@withLock
-        var replaced = 0
-        for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
+        // The map moves to the new issue first, then the old copies go: the other way round, Kite closed
+        // part way through the deletes left the map asking for an issue some of whose pieces were gone.
         if (only != AppSettings.offlineIssue) {
             AppSettings.offlineIssue = only
             needsUpdate = false
@@ -602,6 +620,8 @@ object OfflineMaps {
             // The map on screen still asks for the old issue, whose copies go now: tie it to the new one.
             runCatching { onIssueChanged?.invoke(only) }
         }
+        var replaced = 0
+        for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
         if (replaced > 0) {
             klog("KiteTrace", "offline: $replaced old copies replaced by their update")
             // Their room is given back now, not left as spare cache the map adds up at every launch.
@@ -729,10 +749,15 @@ object OfflineMaps {
             var made = 0
             renewing = true
             try {
-                for (row in all) runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+                for (row in all) {
+                    // Removed while the update was starting (it takes seconds for a big area): not fetched again.
+                    if (gone(row)) continue
+                    runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
+                }
             } finally { renewing = false }
-            if (made == 0) return "The update couldn't start. Try again in a moment."
-            for (w in wholes(all)) scope?.launch { fetchCameras(w) }
+            val kept = all.filter { !gone(it) }
+            if (made == 0) return if (kept.isEmpty()) null else "The update couldn't start. Try again in a moment."
+            for (w in wholes(kept)) scope?.launch { fetchCameras(w) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -768,12 +793,15 @@ object OfflineMaps {
         val groups = rows.mapNotNull { it.area.group }.distinct()
         healed.addAll(groups)
         // Kept until every piece is gone, so a removal cut short (Kite closed part way) is finished next time.
-        AppSettings.offlineRemoving = (AppSettings.offlineRemoving + groups).distinct()
+        // A small area (one piece, no group) by its own id: closing Kite while it was being deleted
+        // brought it back as Ready next launch.
+        val keys = rows.map { removalKey(it.area) }.distinct()
+        AppSettings.offlineRemoving = (AppSettings.offlineRemoving + keys).distinct()
         groups.forEach { g -> Disk.delete(cameraFile(g)); AppSettings.offlineAreas = AppSettings.offlineAreas - g }
         // A group with a piece that wouldn't go stays on the list: settle() deletes the rest next launch,
         // instead of finishCutShort() fetching the removed area again.
-        val stuck = rows.filterNot { remove(it) }.mapNotNull { it.area.group }.toSet()
-        AppSettings.offlineRemoving = AppSettings.offlineRemoving - (groups.toSet() - stuck)
+        val stuck = rows.filterNot { remove(it) }.map { removalKey(it.area) }.toSet()
+        AppSettings.offlineRemoving = AppSettings.offlineRemoving - (keys.toSet() - stuck)
         // The room it took is given back now, not left as spare cache the map adds up at every launch.
         storage?.let { st -> tidySoon(st, force = true) }
     }

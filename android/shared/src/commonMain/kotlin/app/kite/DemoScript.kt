@@ -51,7 +51,9 @@ object DemoScript {
         // "+voice": the voice list's last voice is picked once Kite's speech is ready (it says the sample,
         // silently, so the log shows which voice it's in); without it every run starts on Automatic.
         val pickVoice = base.endsWith("+voice")
-        val s = base.removeSuffix("+voice").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
+        // "+voicegone": a picked voice that isn't on this phone (removed, or from another phone's backup).
+        val goneVoice = base.endsWith("+voicegone")
+        val s = base.removeSuffix("+voicegone").removeSuffix("+voice").removeSuffix("+offline").removeSuffix("+gap").removeSuffix("+faketr").removeSuffix("+slowmap").removeSuffix("+slowload").removeSuffix("+mapnocams")
         app.kite.core.Http.demoOffline = offline
         if (offline) Connectivity.online = false
         if (gap) model.scope.launch {
@@ -72,6 +74,10 @@ object DemoScript {
         st.driveLook = MapLook.TILTED
         st.mapZoom = if (s == "closer") MapZoom.CLOSER else if (s == "wider") MapZoom.WIDER else MapZoom.NORMAL
         AppSettings.voiceId = ""; AppSettings.voiceName = ""
+        if (goneVoice) {
+            AppSettings.voiceId = "com.example.voice.gone"; AppSettings.voiceName = "${app.kite.core.I18n.lang}|Gone Voice"
+            model.scope.launch { delay(8_000); klog("KiteVoice", "picked voice on this phone: ${Voice.installed(AppSettings.voiceId)}") }
+        }
         if (pickVoice) model.scope.launch {
             delay(3_000)
             Voice.voices { list ->
@@ -193,6 +199,13 @@ object DemoScript {
         // On the SS12 just south of the Brenner Pass, on to Venice avoiding tolls (the open router's A22 runs close by).
         "brenner" to TestDrive(LatLng(46.99987, 11.50311), Place("demo-venice", "Venezia Piazzale Roma", LatLng(45.4381, 12.3185), "demo"), heading = 210.0),
         "londonrome" to TestDrive(LatLng(51.5072, -0.1276), Place("demo-rome", "Roma Termini", LatLng(41.9010, 12.5016), "demo")),
+        // Border checks (overnight break-it run): a town drive inside Konstanz (Germany, on the Swiss border),
+        // a short drive across Vienna on town streets (no vignette needed), Strasbourg over the Rhine to
+        // Kehl, and Dover to Calais (the ferry or the tunnel).
+        "konstanz" to TestDrive(LatLng(47.6589, 9.1773), Place("demo-konstanznord", "Konstanz Petershausen", LatLng(47.6740, 9.1790), "demo")),
+        "viennatown" to TestDrive(LatLng(48.1966, 16.3378), Place("demo-stephansdom", "Stephansdom", LatLng(48.2085, 16.3721), "demo")),
+        "strasbourgkehl" to TestDrive(LatLng(48.5846, 7.7507), Place("demo-kehl", "Kehl Bahnhof", LatLng(48.5765, 7.8203), "demo")),
+        "dovercalais" to TestDrive(LatLng(51.1279, 1.3134), Place("demo-calais", "Calais Ville", LatLng(50.9513, 1.8587), "demo")),
     )
 
     private suspend fun longDrive(model: AppModel, what: String) {
@@ -358,6 +371,23 @@ object DemoScript {
             }
             "pickhome" -> { model.picking = PickKind.HOME; return }
             // Choosing an area for an offline map, over Reading.
+            // Offline checks (overnight break-it run): "offlinedl" downloads a small box of central Reading,
+            // "offlinerm" removes every download; both then show the Offline maps page. Kill Kite right
+            // after "removed" in the log to check a removal cut short is finished next launch.
+            "offlinedl", "offlinerm" -> {
+                model.tab = AppTab.SETTINGS
+                for (i in 0 until 30) { if (OfflineMaps.rows.isNotEmpty() || i > 8) break; delay(1000) }
+                if (step == "offlinedl") {
+                    val e = OfflineMaps.download("Reading centre", 51.448, -0.985, 51.462, -0.955)
+                    klog("KiteTrace", "offline demo: download ${e ?: "started"}")
+                } else {
+                    val r = OfflineMaps.rows
+                    klog("KiteTrace", "offline demo: removing ${r.size} rows (${r.map { it.area.name }.distinct()})")
+                    OfflineMaps.remove(r)
+                    klog("KiteTrace", "offline demo: removed")
+                }
+                return
+            }
             "offlinepick" -> { delay(3000); center(model, 51.4543, -0.9731, 10.5); OfflineMaps.picking = true; return }
             // A wish typed into the search box: the "Ask" row shows at the top of the list.
             "smartask" -> { model.query = "quiet cafe with parking open now"; return }
@@ -371,7 +401,7 @@ object DemoScript {
                 }
                 model.tab = AppTab.SAVED; model.showDrives = true; return
             }
-            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits", "voicesettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
+            "settings", "wazesettings", "diagnostics", "offlinesettings", "smartsettings", "backupsettings", "credits", "voicesettings", "drivingsettings" -> { if (step == "wazesettings") st.waze = true; model.tab = AppTab.SETTINGS; return }
             "transit" -> {
                 // Reading to London Paddington: trains.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")
