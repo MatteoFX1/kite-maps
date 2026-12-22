@@ -1058,16 +1058,6 @@ fun AlsoAheadPill(nav: Navigator, alerts: List<NavAlert>, onTap: () -> Unit) {
     }
 }
 
-/** The aircraft card made small, for when the screen is already full of warnings. */
-@Composable
-fun AircraftChip(aircraft: PoliceAircraft, meters: Double) {
-    Row(Modifier.height(40.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(aircraftBlue).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(if (aircraft.helicopter) Icons.Filled.Toys else Icons.Filled.Flight, null, tint = Color.White, modifier = Modifier.size(20.dp))
-        Text("${aircraft.title} · ${Fmt.distance(meters)}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
-    }
-}
-
 /** A police plane or helicopter nearby: what, how far, how high. */
 @Composable
 fun AircraftCard(aircraft: PoliceAircraft, meters: Double) {

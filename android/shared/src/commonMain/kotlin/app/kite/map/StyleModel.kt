@@ -157,7 +157,6 @@ open class Layer internal constructor(val id: String, val type: String, source: 
 
 class LineLayer(id: String, source: String) : Layer(id, "line", source)
 class SymbolLayer(id: String, source: String) : Layer(id, "symbol", source)
-class FillLayer(id: String, source: String) : Layer(id, "fill", source)
 class CircleLayer(id: String, source: String) : Layer(id, "circle", source)
 class HeatmapLayer(id: String, source: String) : Layer(id, "heatmap", source)
 class RasterLayer(id: String, source: String) : Layer(id, "raster", source)
@@ -186,7 +185,6 @@ fun lineOpacity(e: Expression) = p<Float>("line-opacity", e)
 fun lineCap(v: String) = p<String>("line-cap", v)
 fun lineJoin(v: String) = p<String>("line-join", v)
 fun lineBlur(v: Float) = p<Float>("line-blur", v)
-fun lineTranslate(v: Array<Float>) = p<Array<Float>>("line-translate", v)
 fun lineDasharray(v: Array<Float>) = p<Array<Float>>("line-dasharray", v)
 fun lineGradient(e: Expression) = p<String>("line-gradient", e)
 fun fillColor(c: Int) = colour("fill-color", c)
@@ -209,7 +207,6 @@ fun iconImage(v: String) = p<String>("icon-image", v)
 fun iconImage(e: Expression) = p<String>("icon-image", e)
 fun iconAllowOverlap(v: Boolean) = p<Boolean>("icon-allow-overlap", v)
 fun iconIgnorePlacement(v: Boolean) = p<Boolean>("icon-ignore-placement", v)
-fun iconKeepUpright(v: Boolean) = p<Boolean>("icon-keep-upright", v)
 fun iconSize(v: Float) = p<Float>("icon-size", v)
 fun iconSize(e: Expression) = p<Float>("icon-size", e)
 fun iconOpacity(v: Float) = p<Float>("icon-opacity", v)
@@ -252,9 +249,6 @@ fun symbolSortKey(e: Expression) = p<Float>("symbol-sort-key", e)
 // GeoJSON
 
 class Feature internal constructor(val geometry: Map<String, Any?>, val properties: MutableMap<String, Any?> = linkedMapOf()) {
-    fun addStringProperty(k: String, v: String) { properties[k] = v }
-    fun addNumberProperty(k: String, v: Number) { properties[k] = v }
-    fun addBooleanProperty(k: String, v: Boolean) { properties[k] = v }
     fun json(): Map<String, Any?> = mapOf("type" to "Feature", "geometry" to geometry, "properties" to properties)
 
     companion object {

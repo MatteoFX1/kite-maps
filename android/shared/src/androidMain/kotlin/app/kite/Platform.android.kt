@@ -72,3 +72,5 @@ actual fun keepScreenOn(on: Boolean) {
     val w = AndroidHost.activity?.window ?: return
     if (on) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 }
+
+actual fun backgroundWork(): () -> Unit = {}

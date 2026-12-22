@@ -336,7 +336,9 @@ fun SettingsPage(model: AppModel) {
                 }
             }
             AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "settings") { sc ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 120.dp),
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding()
+                    // Room for the floating tab bar, which grows with the text size: the last row (Which voice) sat under it on a small phone.
+                    .padding(bottom = 140.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (sc) {
                         SettingsScreen.MENU -> SettingsMenu { screen = it }

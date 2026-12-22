@@ -18,8 +18,6 @@ data class LatLng(val lat: Double, val lng: Double) {
 /** Where a point falls on a line: meters along it, and how far off it. */
 data class Projection(val along: Double, val offset: Double)
 
-/** Swift's truncatingRemainder: keeps the sign of the dividend, like Kotlin's %. */
-fun Double.rem360(): Double = this % 360.0
 
 object Geo {
     /** Left-hand islands in the Caribbean and the Atlantic, some inside other countries' outlines. */

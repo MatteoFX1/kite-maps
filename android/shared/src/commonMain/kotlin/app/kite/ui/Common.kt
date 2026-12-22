@@ -423,19 +423,6 @@ private fun StatusCard(icon: ImageVector, color: Color, title: String, detail: S
     }
 }
 
-/** Red-and-gray needle pointing north. */
-@Composable
-fun CompassNeedle(heading: Double, onClick: () -> Unit) {
-    val gray = secondaryText
-    Box(Modifier.size(48.dp).glass(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(9.dp, 25.dp).rotate(-heading.toFloat())) {
-            val w = size.width; val h = size.height
-            drawPath(Path().apply { moveTo(w / 2, 0f); lineTo(w, h / 2); lineTo(0f, h / 2); close() }, Color(0xFFEA4335))
-            drawPath(Path().apply { moveTo(0f, h / 2); lineTo(w, h / 2); lineTo(w / 2, h); close() }, gray)
-        }
-    }
-}
-
 /**
  * The map's view button: "3D", "2D", or a compass needle for north up. It shows the view the map is in
  * now, and a tap goes on to the next one. The needle turns with the map, so it always points north.

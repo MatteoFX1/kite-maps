@@ -691,6 +691,10 @@ object OfflineMaps {
      */
     private fun tidySoon(st: OfflineStorage, force: Boolean) {
         tidyForce = tidyForce || force
+        // iPhone: the map engine also reads the ONLINE map through the same store, so a clean-up while
+        // Kite is on screen blanked the map for its whole run (27 s after a UK update, Mac 2026-12-21).
+        // There it waits until Kite goes into the background, where nobody sees the map (onHidden).
+        if (isIos) { tidyPending = st; if (hidden) onHidden(); return }
         if (tidyWait?.isActive == true) return
         tidyWait = scope?.launch {
             var calm = 0
@@ -728,6 +732,22 @@ object OfflineMaps {
         } finally { tidying = false }
     }
     private var tidying = false
+
+    private var tidyPending: OfflineStorage? = null
+
+    /** Set by the app: false while Kite is on screen. */
+    var hidden = false
+        set(v) { field = v; if (v) onHidden() }
+
+    /** iPhone: Kite just left the screen. A waiting clean-up runs now, with the extra time iOS gives an app that asks. */
+    private fun onHidden() {
+        val st = tidyPending ?: return
+        if (tidying || runCatching { busy() }.getOrDefault(true)) return
+        tidyPending = null
+        val f = tidyForce; tidyForce = false
+        val done = backgroundWork()
+        scope?.launch { try { runCatching { tidy(st, f) } } finally { done() } } ?: done()
+    }
 
     /** One area per download: a single box as it is, the pieces of a big one as their whole (named by the group). */
     private fun wholes(list: List<Row>): List<OfflineArea> = list.groupBy { it.area.group ?: it.area.id }.map { (key, part) ->

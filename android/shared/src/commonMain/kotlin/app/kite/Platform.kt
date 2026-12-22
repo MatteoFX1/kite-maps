@@ -120,3 +120,6 @@ fun toRadians(deg: Double): Double = deg * kotlin.math.PI / 180.0
 
 /** A folder for files Kite keeps (police history...); not cleared by the phone. */
 expect fun filesDir(): String
+
+/** Asks the phone for a little time to finish work after the app leaves the screen (iPhone); call the result when done. */
+expect fun backgroundWork(): () -> Unit

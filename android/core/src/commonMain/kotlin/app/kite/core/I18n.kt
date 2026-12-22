@@ -251,16 +251,6 @@ object I18n {
             "Nimm", "Nutze", "Folge", "Fahr", "Fahre", "Bleib", "Bleibe", "Verlasse", "Biege", "Halte", "Einfädeln", "Wende", "Zahle")
     }
 
-    /** A table as stored in TrEs and the rest: entries split by \u0002, English and translation by \u0001. */
-    internal fun parseTable(data: String): Map<String, String> {
-        val out = HashMap<String, String>(1400)
-        for (e in data.split('\u0002')) {
-            val i = e.indexOf('\u0001')
-            if (i > 0) out[e.substring(0, i)] = e.substring(i + 1)
-        }
-        return out
-    }
-
     /** Fills %s blanks in order, or %1$s, %2$s… where a language puts them in another order. */
     fun fill(p: String, args: List<String>): String {
         val sb = StringBuilder()

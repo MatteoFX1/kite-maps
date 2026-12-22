@@ -318,10 +318,17 @@ private fun ClosingLine(d: DirectionsState) {
     val red = if (dark) Vela.closedDark else Vela.closed
     Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Schedule, null, tint = red, modifier = Modifier.size(20.dp))
-        Text(if (w.before) "Closes at ${w.closes}, before you arrive" else "Closes at ${w.closes}, just after you arrive",
-            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = red, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A place in another time zone: its closing time is its own, beside an arrival time on the phone's clock.
+        val closes = if (otherZone(d)) "${w.closes} local time" else w.closes
+        Text(if (w.before) "Closes at $closes, before you arrive" else "Closes at $closes, just after you arrive",
+            fontSize = 17.sp, fontWeight = FontWeight.Bold, color = red, maxLines = 1, overflow = TextOverflow.Ellipsis, fitLine = true)
     }
 }
+
+private fun otherZone(d: DirectionsState): Boolean = runCatching {
+    val at = kotlin.time.Clock.System.now()
+    at.toLocalDateTime(PlaceZone.of(d.destination.location)) != at.toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+}.getOrDefault(false)
 
 /** Traffic is worth a mention only when it's slowing this route down. */
 fun slowNow(r: Route): Boolean = r.mode == TravelMode.DRIVE && r.trafficSeconds != null && r.delayLevel > 0
