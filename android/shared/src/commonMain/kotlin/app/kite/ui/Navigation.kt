@@ -515,7 +515,28 @@ fun NextLimitTile(drop: LimitDrop) {
     }
 }
 
-/** The posted limit: a US-style white sign in miles, a round red-ringed one in kilometers or in Britain. */
+/** Which country's road signs to draw: the country you're in, looked up at most every half kilometre. */
+object SignCountry {
+    /** Countries whose limits are posted in mph. */
+    val mph = setOf("GB", "US", "IM", "JE", "GG", "PR", "VI", "GU", "AS", "MP", "LR", "BS", "BZ", "KY", "VG", "TC", "AI", "MS",
+        "AG", "DM", "GD", "KN", "LC", "VC", "WS", "FK")
+    /** Countries with the white rectangular US-style sign. */
+    val usStyle = setOf("US", "PR", "VI", "GU", "AS", "MP", "LR")
+    private var at: LatLng? = null
+    private var code: String? = null
+    fun now(): String? {
+        val p = LocationService.last?.coord ?: return null
+        if (!Countries.ready) return null
+        val was = at
+        if (was == null || was.distanceTo(p) > 500) {
+            at = p
+            code = runCatching { Countries.at(p) }.getOrNull()
+        }
+        return code
+    }
+}
+
+/** The posted limit: drawn like the signs of the country you're in (see [SignCountry]). */
 @Composable
 fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
     if (kmh >= Overpass.NO_LIMIT_FROM) {
@@ -533,15 +554,21 @@ fun SpeedLimitSign(kmh: Double, size: Dp = 56.dp) {
         }
         return
     }
-    if (Fmt.metric || Fmt.yards) {
-        val n = if (Fmt.metric) kmh.roundToInt() else Fmt.postedMph(kmh)
+    // The sign looks like the ones on the road you're on: round with mph in Britain, round with km/h in
+    // France, the white US one in the US, whatever the phone's own region or units say. Out of the
+    // outlines (at sea, or far away) it goes by the phone's units as before.
+    val road = SignCountry.now()
+    val usSign = road?.let { it in SignCountry.usStyle } ?: !(Fmt.metric || Fmt.yards)
+    val inMph = road?.let { it in SignCountry.mph } ?: !Fmt.metric
+    if (!usSign) {
+        val n = if (!inMph) kmh.roundToInt() else Fmt.postedMph(kmh)
         Box(Modifier.size(size).shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White)
             .border(size * 0.11f, hex(0xD93025), CircleShape), contentAlignment = Alignment.Center) {
             Text("$n", fontSize = (size.value * 0.4f).sp, fontWeight = FontWeight.ExtraBold, color = Color.Black)
         }
     } else {
         // OSM limits in the US are mapped in mph; round back to the posted number.
-        val mph = Fmt.postedMph(kmh)
+        val mph = if (inMph) Fmt.postedMph(kmh) else kmh.roundToInt()
         Column(Modifier.size(size * 0.86f, size * 1.07f).shadow(5.dp, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))
             .background(Color.White).padding(2.dp).border(2.dp, Color.Black, RoundedCornerShape(5.dp)),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
