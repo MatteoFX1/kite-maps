@@ -258,7 +258,8 @@ fun delayColor(r: Route, dark: Boolean): Color = when (r.delayLevel) {
 fun closingWarning(d: DirectionsState): ClosingCheck.Warning? {
     val r = d.route ?: return null
     if (d.transit || d.previewOnly) return null
-    val now = kotlin.time.Clock.System.now().toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+    // The place's hours are in its own time: a shop in Paris shuts at its 6 pm, not a UK phone's.
+    val now = kotlin.time.Clock.System.now().toLocalDateTime(PlaceZone.of(d.destination.location))
     return ClosingCheck.warning(d.destination.statusText, now.hour * 60 + now.minute, r.durationSeconds)
 }
 

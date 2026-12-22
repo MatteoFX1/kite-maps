@@ -118,3 +118,31 @@ object Countries {
         return out.toDoubleArray()
     }
 }
+
+/**
+ * The time zone a place keeps, for comparing its opening hours (which are in its own local time) with
+ * now: from its country where the whole country keeps one zone. Elsewhere (the US, Canada, Mexico,
+ * Portugal's islands, the sea), the phone's own zone.
+ */
+object PlaceZone {
+    private val byCountry = mapOf(
+        "GB" to "Europe/London", "IE" to "Europe/Dublin", "IS" to "Atlantic/Reykjavik",
+        "FR" to "Europe/Paris", "DE" to "Europe/Berlin", "IT" to "Europe/Rome", "ES" to "Europe/Madrid", "NL" to "Europe/Amsterdam",
+        "BE" to "Europe/Brussels", "LU" to "Europe/Luxembourg", "CH" to "Europe/Zurich", "AT" to "Europe/Vienna", "LI" to "Europe/Vaduz",
+        "MC" to "Europe/Monaco", "AD" to "Europe/Andorra", "SM" to "Europe/San_Marino", "MT" to "Europe/Malta",
+        "DK" to "Europe/Copenhagen", "NO" to "Europe/Oslo", "SE" to "Europe/Stockholm", "PL" to "Europe/Warsaw", "CZ" to "Europe/Prague",
+        "SK" to "Europe/Bratislava", "HU" to "Europe/Budapest", "SI" to "Europe/Ljubljana", "HR" to "Europe/Zagreb", "BA" to "Europe/Sarajevo",
+        "RS" to "Europe/Belgrade", "ME" to "Europe/Podgorica", "MK" to "Europe/Skopje", "AL" to "Europe/Tirane", "XK" to "Europe/Belgrade",
+        "FI" to "Europe/Helsinki", "EE" to "Europe/Tallinn", "LV" to "Europe/Riga", "LT" to "Europe/Vilnius", "RO" to "Europe/Bucharest",
+        "BG" to "Europe/Sofia", "GR" to "Europe/Athens", "CY" to "Asia/Nicosia", "MD" to "Europe/Chisinau", "UA" to "Europe/Kyiv",
+        "BY" to "Europe/Minsk", "TR" to "Europe/Istanbul",
+    )
+
+    fun of(p: LatLng): kotlinx.datetime.TimeZone {
+        // Spain's Canary Islands and Portugal's Azores keep their own hour.
+        if (p.lat < 30.0 && p.lng < -12.0) return runCatching { kotlinx.datetime.TimeZone.of("Atlantic/Canary") }.getOrDefault(kotlinx.datetime.TimeZone.currentSystemDefault())
+        val code = if (Countries.ready) Countries.at(p) else null
+        val id = byCountry[code] ?: return kotlinx.datetime.TimeZone.currentSystemDefault()
+        return runCatching { kotlinx.datetime.TimeZone.of(id) }.getOrDefault(kotlinx.datetime.TimeZone.currentSystemDefault())
+    }
+}

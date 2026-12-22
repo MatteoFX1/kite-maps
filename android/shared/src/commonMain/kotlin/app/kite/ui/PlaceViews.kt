@@ -426,7 +426,7 @@ fun ReviewsList(place: Place) {
                     Text(Fmt.rating(rating), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = primaryText)
                     // The same stars as the top of the card, halves and all, so 3.4 looks the same in both places.
                     Stars(rating, 16.dp)
-                    place.reviewCount?.let { Text(tr("%s reviews", LocalFormat.count(it)), fontSize = KType.caption, color = secondaryText) }
+                    place.reviewCount?.let { Text(if (it == 1) tr("1 review") else tr("%s reviews", LocalFormat.count(it)), fontSize = KType.caption, color = secondaryText) }
                 }
                 if (stars != null) StarBars(stars, Modifier.weight(1f))
             }

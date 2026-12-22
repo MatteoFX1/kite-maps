@@ -46,5 +46,6 @@ internal object TrIt {
         "Ferry crossing\u0001Traversata in traghetto",
         "Ferry crossing on this route\u0001Traversata in traghetto su questo percorso",
         "This route takes a ferry. Book a crossing before you go, and check the sailing times.\u0001Questo percorso prende un traghetto. Prenota la traversata prima di partire e controlla gli orari.",
+        "1 review\u00011 recensione",
     ).joinToString("\u0002")
 }

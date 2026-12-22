@@ -46,5 +46,6 @@ internal object TrDe {
         "Ferry crossing\u0001Fährüberfahrt",
         "Ferry crossing on this route\u0001Fährüberfahrt auf dieser Route",
         "This route takes a ferry. Book a crossing before you go, and check the sailing times.\u0001Diese Route nutzt eine Fähre. Buch die Überfahrt vorher und prüf die Abfahrtszeiten.",
+        "1 review\u00011 Rezension",
     ).joinToString("\u0002")
 }

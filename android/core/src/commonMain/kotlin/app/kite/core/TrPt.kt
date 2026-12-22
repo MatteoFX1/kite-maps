@@ -46,5 +46,6 @@ internal object TrPt {
         "Ferry crossing\u0001Travessia de ferry",
         "Ferry crossing on this route\u0001Travessia de ferry neste percurso",
         "This route takes a ferry. Book a crossing before you go, and check the sailing times.\u0001Este percurso inclui um ferry. Reserve a travessia antes de partir e consulte os horários.",
+        "1 review\u00011 avaliação",
     ).joinToString("\u0002")
 }
