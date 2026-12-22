@@ -31,6 +31,26 @@ the middle number for big milestones.
   the camera servers don't answer, says when you're over the limit (if that's switched on),
   drops an old speed limit after 1.5 km with no fresh one, and ends by itself when you park
   underground. Android Auto and the iPhone lock screen follow Kite's language.
+- **Ferries:** a route that takes a ferry says so on the route card ("Ferry crossing on this
+  route", with a reminder to book), and the crossing is in the steps. New **Avoid ferries** option
+  next to Avoid tolls, in the route menu and Settings › Driving (an island with no road keeps its ferry).
+- **Speed limit signs look like the country you're in:** the round mph sign in Britain, round km/h
+  signs in Europe (even with Kite on miles), the white US sign only in the US.
+- **Closing-time warnings use the place's own time zone** abroad ("Closes at 18:30 local time"),
+  on your phone's 12 or 24 hour clock.
+- **Times in Kite's language** ("9:41 p. m." in Spanish), "1 review" instead of "1 reviews", Siri
+  and Shortcuts phrases in all 5 languages, Google's ferry and "Exit at junction" steps translated.
+- **Biggest text sizes:** words shrink to fit instead of breaking or being cut, all over the app
+  (trip sheet, buttons, settings, place cards, driving screen); End trip and Go always stay on
+  screen; a route with many stops keeps the trip time and Go in view; the last Settings row clears
+  the tab bar.
+- **More fixes:** "No signal" no longer shows when only the route server is slow; Android phones
+  with only approximate location show your dot; the "Precise location is off" card can be closed;
+  swapped trips put their pins the right way round; San Marino isn't Italy and Northern Cyprus
+  keeps left; no vignette note for a short town drive in Austria or Switzerland; more translations.
+- **iPhone map no longer goes blank while Kite tidies its storage** after a big offline update:
+  the tidy-up waits until Kite is in the background.
+- Unused code removed (nothing you see changes).
 
 ## 0.9.0 (iPhone and Android)
 
