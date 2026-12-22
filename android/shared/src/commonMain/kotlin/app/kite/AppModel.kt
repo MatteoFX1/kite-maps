@@ -851,7 +851,16 @@ class AppModel {
             edit { it.copy(slow = true) }
             // Then a tiny check that the internet answers at all. Nothing within 6 s: say "No signal"
             // now rather than spin on, and look again by itself every 15 s.
-            val answered = app.kite.core.deadline(6.0) { app.kite.core.Http.getOrNull("https://routing.openstreetmap.de/") } != null
+            // Two servers Kite uses anyway, asked at once: one slow or busy server alone isn't "No signal".
+            val answered = app.kite.core.deadline(6.0) {
+                coroutineScope {
+                    val ok = CompletableDeferred<Boolean>()
+                    val probes = listOf("https://routing.openstreetmap.de/", "https://tiles.openfreemap.org/")
+                        .map { u -> launch { if (app.kite.core.Http.getOrNull(u) != null) ok.complete(true) } }
+                    launch { probes.joinAll(); ok.complete(false) }
+                    ok.await().also { coroutineContext.cancelChildren() }
+                }
+            } == true
             val m = directions?.mode ?: return@launch
             if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
             klog("KiteTrace", "routes: no answer from the internet after 16 s, showing No signal")
@@ -882,6 +891,8 @@ class AppModel {
                 edit {
                     var e = it.errors
                     // Why, when Kite can tell (too far, no road all the way, offline); otherwise the plain words.
+                    // Routes after all (the "No signal" check gave up first on a slow answer): that word goes.
+                    if (r.routes.isNotEmpty()) e = e - m
                     if (r.routes.isEmpty()) e = e + (m to if (noSignal) NO_SIGNAL_TEXT else Connectivity.explain(r.reason
                         ?: if (r.error == "No route found.") "No route found." else "Couldn't get a route just now. Try again in a moment."))
                     // The fastest first, so it's the one picked (a bike route marked "Slower route" was picked
