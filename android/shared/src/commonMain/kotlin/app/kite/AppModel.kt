@@ -854,7 +854,7 @@ class AppModel {
             // Then a tiny check that the internet answers at all. Nothing within 6 s: say "No signal"
             // now rather than spin on, and look again by itself every 15 s.
             // Two servers Kite uses anyway, asked at once: one slow or busy server alone isn't "No signal".
-            val answered = app.kite.core.deadline(6.0) {
+            val answered = app.kite.core.deadline(8.0) {
                 coroutineScope {
                     val ok = CompletableDeferred<Boolean>()
                     val probes = listOf("https://routing.openstreetmap.de/", "https://tiles.openfreemap.org/")
@@ -864,10 +864,11 @@ class AppModel {
                 }
             } == true
             // The internet answers: only the route server is slow, so the "signal looks weak" hint goes again.
+            klog("KiteTrace", "routes: internet check after 10 s: ${if (answered) "answered" else "no answer in 8 s"}")
             if (answered) { reachable = true; if (routesRequest == req) edit { it.copy(slow = false) } }
             val m = directions?.mode ?: return@launch
             if (answered || routesRequest != req || m !in (directions?.loading ?: emptySet())) return@launch
-            klog("KiteTrace", "routes: no answer from the internet after 16 s, showing No signal")
+            klog("KiteTrace", "routes: no answer from the internet after 18 s, showing No signal")
             edit { it.copy(loading = it.loading - m, errors = it.errors + (m to NO_SIGNAL_TEXT), slow = false) }
             val id = d.destination.id
             delay(15_000)
