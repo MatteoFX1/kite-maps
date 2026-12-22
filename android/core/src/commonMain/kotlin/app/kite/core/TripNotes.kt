@@ -6,7 +6,7 @@ package app.kite.core
  */
 object ClosingCheck {
     /** [closes]: the closing time as the place's own line writes it. [before]: already shut on arriving (else it shuts within 15 minutes after). */
-    data class Warning(val closes: String, val before: Boolean)
+    data class Warning(val closes: String, val before: Boolean, /** Minutes after midnight (24:00 = midnight). */ val minutes: Int = -1)
 
     private val re = Regex("""closes(?:\s+soon)?[^0-9a-z]*(?:at\s+)?((\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?|midnight|noon)""", RegexOption.IGNORE_CASE)
 
@@ -39,8 +39,8 @@ object ClosingCheck {
         // "Closes 1 am" read at 10 in the evening is tomorrow's 1 am.
         if (close <= nowMinutes) close += 24 * 60
         val arrive = nowMinutes + travelSeconds / 60
-        if (arrive >= close) return Warning(c.first, true)
-        if (arrive > close - 15) return Warning(c.first, false)
+        if (arrive >= close) return Warning(c.first, true, c.second)
+        if (arrive > close - 15) return Warning(c.first, false, c.second)
         return null
     }
 }

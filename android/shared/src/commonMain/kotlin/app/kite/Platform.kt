@@ -123,3 +123,9 @@ expect fun filesDir(): String
 
 /** Asks the phone for a little time to finish work after the app leaves the screen (iPhone); call the result when done. */
 expect fun backgroundWork(): () -> Unit
+
+/**
+ * Tells [onChange] when the whole app goes into the background (true) and comes back (false). Not
+ * screen by screen: Kite's own web pages (a place's site, its reviews) leave the app where it is.
+ */
+expect fun watchAppHidden(onChange: (Boolean) -> Unit)

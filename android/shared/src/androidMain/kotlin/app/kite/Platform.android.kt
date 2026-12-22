@@ -74,3 +74,6 @@ actual fun keepScreenOn(on: Boolean) {
 }
 
 actual fun backgroundWork(): () -> Unit = {}
+
+// Android's clean-up doesn't wait for the background (its map is fine while it runs).
+actual fun watchAppHidden(onChange: (Boolean) -> Unit) {}

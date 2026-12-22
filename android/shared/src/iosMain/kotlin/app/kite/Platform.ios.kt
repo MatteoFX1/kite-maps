@@ -66,3 +66,9 @@ actual fun backgroundWork(): () -> Unit {
     id = app.beginBackgroundTaskWithName("Kite map tidy") { end() }
     return { platform.darwin.dispatch_async(platform.darwin.dispatch_get_main_queue()) { end() } }
 }
+
+actual fun watchAppHidden(onChange: (Boolean) -> Unit) {
+    val centre = NSNotificationCenter.defaultCenter
+    centre.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { _ -> onChange(true) }
+    centre.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { _ -> onChange(false) }
+}

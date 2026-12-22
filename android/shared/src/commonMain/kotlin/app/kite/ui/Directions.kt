@@ -259,7 +259,14 @@ fun closingWarning(d: DirectionsState): ClosingCheck.Warning? {
     val r = d.route ?: return null
     if (d.transit || d.previewOnly) return null
     // The place's hours are in its own time: a shop in Paris shuts at its 6 pm, not a UK phone's.
-    val now = kotlin.time.Clock.System.now().toLocalDateTime(PlaceZone.of(d.destination.location))
+    // Where Kite doesn't know the place's zone, the phone's is only trusted for a place nearby (same zone,
+    // almost surely); a far one gets no warning rather than one hours out.
+    val zone = PlaceZone.known(d.destination.location) ?: run {
+        val here = LocationService.last ?: return null
+        if (app.kite.core.LatLng(here.lat, here.lng).distanceTo(d.destination.location) > 250_000) return null
+        kotlinx.datetime.TimeZone.currentSystemDefault()
+    }
+    val now = kotlin.time.Clock.System.now().toLocalDateTime(zone)
     return ClosingCheck.warning(d.destination.statusText, now.hour * 60 + now.minute, r.durationSeconds)
 }
 
@@ -319,16 +326,27 @@ private fun ClosingLine(d: DirectionsState) {
     Row(Modifier.height(22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Schedule, null, tint = red, modifier = Modifier.size(20.dp))
         // A place in another time zone: its closing time is its own, beside an arrival time on the phone's clock.
-        val closes = if (otherZone(d)) "${w.closes} local time" else w.closes
+        val time = if (w.minutes >= 0) clockAt(w.minutes) else w.closes
+        val closes = if (otherZone(d)) "$time local time" else time
         Text(if (w.before) "Closes at $closes, before you arrive" else "Closes at $closes, just after you arrive",
             fontSize = 17.sp, fontWeight = FontWeight.Bold, color = red, maxLines = 1, overflow = TextOverflow.Ellipsis, fitLine = true)
     }
 }
 
 private fun otherZone(d: DirectionsState): Boolean = runCatching {
+    val zone = PlaceZone.known(d.destination.location) ?: return false
     val at = kotlin.time.Clock.System.now()
-    at.toLocalDateTime(PlaceZone.of(d.destination.location)) != at.toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+    at.toLocalDateTime(zone) != at.toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
 }.getOrDefault(false)
+
+/** A time of day on the phone's 12 or 24 hour clock, in Kite's language ("17:30", "5:30 pm", "5:30 p. m."). */
+private fun clockAt(minutes: Int): String {
+    val h = (minutes / 60) % 24; val m = minutes % 60
+    if (LocalFormat.is24Hour) return "$h:${m.toString().padStart(2, '0')}"
+    val marks = LocalFormat.amPm
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    return "$h12:${m.toString().padStart(2, '0')} " + (marks.getOrNull(if (h < 12) 0 else 1) ?: if (h < 12) "am" else "pm")
+}
 
 /** Traffic is worth a mention only when it's slowing this route down. */
 fun slowNow(r: Route): Boolean = r.mode == TravelMode.DRIVE && r.trafficSeconds != null && r.delayLevel > 0

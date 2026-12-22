@@ -17,8 +17,8 @@ class TripNotesTests {
     }
 
     @Test fun closesBeforeArrival() {
-        assertEquals(ClosingCheck.Warning("5 pm", true), ClosingCheck.warning("Open · Closes 5 pm", 16 * 60 + 30, 40.0 * 60))
-        assertEquals(ClosingCheck.Warning("5 pm", false), ClosingCheck.warning("Open · Closes 5 pm", 16 * 60 + 30, 20.0 * 60))
+        assertEquals(ClosingCheck.Warning("5 pm", true, 17 * 60), ClosingCheck.warning("Open · Closes 5 pm", 16 * 60 + 30, 40.0 * 60))
+        assertEquals(ClosingCheck.Warning("5 pm", false, 17 * 60), ClosingCheck.warning("Open · Closes 5 pm", 16 * 60 + 30, 20.0 * 60))
         assertNull(ClosingCheck.warning("Open · Closes 10 pm", 16 * 60 + 30, 40.0 * 60))
         assertNull(ClosingCheck.warning("Open · Closes 1 am", 22 * 60, 20.0 * 60))
         assertEquals(true, ClosingCheck.warning("Open · Closes 1 am", 22 * 60, 4.0 * 3600)?.before)

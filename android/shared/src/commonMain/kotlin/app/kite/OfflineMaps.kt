@@ -741,12 +741,20 @@ object OfflineMaps {
 
     /** iPhone: Kite just left the screen. A waiting clean-up runs now, with the extra time iOS gives an app that asks. */
     private fun onHidden() {
-        val st = tidyPending ?: return
-        if (tidying || runCatching { busy() }.getOrDefault(true)) return
-        tidyPending = null
-        val f = tidyForce; tidyForce = false
+        if (tidyPending == null || tidying || runCatching { busy() }.getOrDefault(true)) return
         val done = backgroundWork()
-        scope?.launch { try { runCatching { tidy(st, f) } } finally { done() } } ?: done()
+        val job = scope?.launch {
+            try {
+                // A quick look at another app and straight back: not long enough to start.
+                delay(3_000)
+                val st = tidyPending
+                if (!hidden || st == null || tidying) return@launch
+                tidyPending = null
+                val f = tidyForce; tidyForce = false
+                runCatching { tidy(st, f) }
+            } finally { done() }
+        }
+        if (job == null) done()
     }
 
     /** One area per download: a single box as it is, the pieces of a big one as their whole (named by the group). */

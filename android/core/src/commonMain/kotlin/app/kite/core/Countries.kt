@@ -135,14 +135,24 @@ object PlaceZone {
         "RS" to "Europe/Belgrade", "ME" to "Europe/Podgorica", "MK" to "Europe/Skopje", "AL" to "Europe/Tirane", "XK" to "Europe/Belgrade",
         "FI" to "Europe/Helsinki", "EE" to "Europe/Tallinn", "LV" to "Europe/Riga", "LT" to "Europe/Vilnius", "RO" to "Europe/Bucharest",
         "BG" to "Europe/Sofia", "GR" to "Europe/Athens", "CY" to "Asia/Nicosia", "MD" to "Europe/Chisinau", "UA" to "Europe/Kyiv",
-        "BY" to "Europe/Minsk", "TR" to "Europe/Istanbul",
+        "BY" to "Europe/Minsk", "TR" to "Europe/Istanbul", "PT" to "Europe/Lisbon",
     )
 
-    fun of(p: LatLng): kotlinx.datetime.TimeZone {
-        // Spain's Canary Islands and Portugal's Azores keep their own hour.
-        if (p.lat < 30.0 && p.lng < -12.0) return runCatching { kotlinx.datetime.TimeZone.of("Atlantic/Canary") }.getOrDefault(kotlinx.datetime.TimeZone.currentSystemDefault())
-        val code = if (Countries.ready) Countries.at(p) else null
-        val id = byCountry[code] ?: return kotlinx.datetime.TimeZone.currentSystemDefault()
-        return runCatching { kotlinx.datetime.TimeZone.of(id) }.getOrDefault(kotlinx.datetime.TimeZone.currentSystemDefault())
+    private fun box(p: LatLng, s: Double, w: Double, n: Double, e: Double) = p.lat in s..n && p.lng in w..e
+
+    /**
+     * The place's own time zone, or null where Kite doesn't know it (outside Europe, or a country
+     * with several zones). Islands with their own hour first: the Canaries, Madeira and the Azores.
+     */
+    fun known(p: LatLng): kotlinx.datetime.TimeZone? {
+        val id = when {
+            box(p, 27.5, -18.3, 29.5, -13.3) -> "Atlantic/Canary"
+            box(p, 32.3, -17.4, 33.2, -16.2) -> "Atlantic/Madeira"
+            box(p, 36.8, -31.5, 39.8, -24.8) -> "Atlantic/Azores"
+            else -> byCountry[if (Countries.ready) Countries.at(p) else null] ?: return null
+        }
+        return runCatching { kotlinx.datetime.TimeZone.of(id) }.getOrNull()
     }
+
+    fun of(p: LatLng): kotlinx.datetime.TimeZone = known(p) ?: kotlinx.datetime.TimeZone.currentSystemDefault()
 }

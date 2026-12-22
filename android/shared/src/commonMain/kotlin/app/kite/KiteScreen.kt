@@ -85,6 +85,8 @@ object Kite {
         }
         // Before the map engine opens a big store: the index that keeps it quick to start, made off the
         // main thread while the map waits behind its cover (MapStoreIndex.ready).
+        // The iPhone's map clean-up waits for Kite to go into the background (OfflineMaps.onHidden).
+        watchAppHidden { OfflineMaps.hidden = it }
         OfflineMaps.busy = { model.nav != null || LocationService.last?.let { it.ageMs < 30_000 && it.speed > 3.0 } == true }
         val labelled = AppSettings.offlineIssue
         if (runCatching { MapStoreIndex.worthChecking(OfflineMaps.storePath, labelled) }.getOrDefault(false)) {
@@ -160,16 +162,6 @@ private enum class Over(val page: Boolean = false) { MAP, ROUTE, DRIVE, CRUISE, 
 @Composable
 fun KiteScreen(model: AppModel = Kite.model) {
     val s = AppSettings
-    // Some clean-up waits for Kite to leave the screen (OfflineMaps.onHidden).
-    val life = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(life) {
-        val watch = androidx.lifecycle.LifecycleEventObserver { _, e ->
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) OfflineMaps.hidden = true
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_START) OfflineMaps.hidden = false
-        }
-        life.addObserver(watch)
-        onDispose { life.removeObserver(watch) }
-    }
     // On the car's screen (Android Auto): the map is drawn there, so the phone shows a simple card instead.
     if (model.onCar) { OnCarScreen(model); return }
     val kiteMap = remember { Kite.mapFor(model) }
