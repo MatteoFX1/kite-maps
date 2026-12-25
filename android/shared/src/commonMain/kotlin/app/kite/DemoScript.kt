@@ -158,6 +158,11 @@ object DemoScript {
         "wales" to TestDrive(LatLng(51.4816, -3.1791), Place("demo-swansea", "Swansea", LatLng(51.6214, -3.9436), "demo")),
         // Edinburgh to Glasgow on the M8 (Scotland).
         "scotland" to TestDrive(LatLng(55.9533, -3.1883), Place("demo-glasgow", "Glasgow Central", LatLng(55.8591, -4.2581), "demo")),
+        // Eastleigh's roundabouts (0.9.2): the 1st exit onto Stoneham Lane that was drawn as straight on,
+        // then Mitchell Way and Wide Lane, for checking each roundabout's picture and lanes.
+        "eastleigh" to TestDrive(LatLng(50.9640, -1.3700), Place("demo-eastleigh", "Southampton Airport Parkway", LatLng(50.9507, -1.3634), "demo")),
+        // Hedge End and Windhover (0.9.2): roundabouts mapped in many pieces, a side road just past the give-way.
+        "hedgeend" to TestDrive(LatLng(50.9100, -1.2950), Place("demo-hedgeend", "Hamble Lane", LatLng(50.8900, -1.3300), "demo")),
         // Reading to Oxford on A roads: country roundabouts, villages, speed limit changes.
         "aroads" to TestDrive(LatLng(51.4543, -0.9731), Place("demo-oxford", "Oxford", LatLng(51.7520, -1.2577), "demo")),
         // Heathrow into central London: the A4, many lanes, ULEZ and the congestion charge zone.
