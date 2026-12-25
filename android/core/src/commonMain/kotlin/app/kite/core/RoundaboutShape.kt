@@ -105,6 +105,23 @@ data class RoundaboutShape(
         return if (leftTraffic) fromKerb else fromKerb.reversed()
     }
 
+    /**
+     * The same roundabout for the small picture: a road a few degrees past the way in (a slip road
+     * straight after the give-way line) is moved a little further round, so it doesn't sit on top of
+     * the way in and read as a U-turn. Order and everything past 40 degrees stay as they are.
+     */
+    fun forDrawing(): RoundaboutShape {
+        fun move(a: Double): Double {
+            val d = if (clockwise) a - 180 else 180 - a
+            val t = ((d % 360) + 360) % 360
+            if (t >= 40 || t < 0.5) return a
+            val t2 = 25 + t * 15 / 40
+            val b = if (clockwise) 180 + t2 else 180 - t2
+            return ((b % 360) + 360) % 360
+        }
+        return copy(exits = exits.map(::move), entriesOnly = entriesOnly.map(::move))
+    }
+
     companion object {
         /**
          * The lanes for roundabout step [m] by the rules above, with the router's lanes (from the same

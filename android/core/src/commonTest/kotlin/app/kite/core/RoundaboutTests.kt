@@ -219,6 +219,14 @@ class RoundaboutTests {
         assertEquals(listOf("right", "straight"), fr[1].indications)
     }
 
+    @Test fun exitJustPastTheWayInIsDrawnApart() {
+        val s = RoundaboutShape(listOf(187.0, 270.0, 0.0), 0, clockwise = true, complete = true).forDrawing()
+        assertTrue(s.turn(0) >= 25 && s.turn(0) < 40)
+        assertEquals(270.0, s.exits[1], 0.01)
+        val r = RoundaboutShape(listOf(173.0, 90.0), 0, clockwise = false, complete = true).forDrawing()
+        assertTrue(r.turn(0) >= 25 && r.turn(0) < 40)
+    }
+
     @Test fun firstExitJustPastTheWayInIsNotAFullCircle() {
         assertEquals(10.0, RoundaboutShape.full(10.0, 1), 0.01)
         assertEquals(370.0, RoundaboutShape.full(10.0, 2), 0.01)
