@@ -1207,6 +1207,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 /** Which lanes to use for a step, and the words for them. */
 object LaneGuide {
     fun lanes(m: Maneuver, leftTraffic: Boolean): Pair<List<Lane>, String>? {
+        // A roundabout's lanes by Kite's own rules for it, from where its exit really is.
+        if (m.type == ManeuverType.ROUNDABOUT && !m.leavesRoundabout && m.roundabout?.mini == false) return RoundaboutShape.lanesFor(m, leftTraffic)?.let { named(it) }
         if (m.lanes.size > 1) return named(m.lanes)
         val hint = m.laneHint
         if (hint != null && !hint.contains("any lane", ignoreCase = true) && m.type != ManeuverType.ROUNDABOUT) {

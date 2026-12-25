@@ -3,6 +3,16 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.9.2 (iPhone and Android)
+
+- **Roundabouts drawn as they really are:** each exit is shown where it meets the circle, so a
+  1st exit off to the left no longer looks like straight on. Big roundabouts mapped in many
+  pieces now come in whole (half of them were missing their far side, so Kite fell back on a
+  rough sketch), and a side road just past the give-way line counts as the 1st exit.
+- **Better roundabout lanes:** the 1st exit is the left lane (or the lanes with a left arrow
+  painted), straight on is the left lane or the left two, never all but one, and Kite no longer
+  adds a lane the road doesn't have.
+
 ## 0.9.1 (iPhone and Android)
 
 - **Choose Kite's voice:** Settings › Driving › Voice lists every voice on your phone for the

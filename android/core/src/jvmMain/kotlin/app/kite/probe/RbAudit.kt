@@ -56,7 +56,7 @@ suspend fun rbAudit(filter: String?) {
 }
 
 fun rbLanes(m: Maneuver): String? {
-    val l = if (m.lanes.size > 1) m.lanes else m.roundabout?.ruleLanes(Geo.drivesOnLeft(m.location), m.laneHint) ?: return null
-    val from = if (m.lanes.size > 1) "router" else if (m.roundabout?.entryArrows != null) "osm-arrows" else if (m.laneHint != null) "google-hint" else "rule"
+    val l = RoundaboutShape.lanesFor(m, Geo.drivesOnLeft(m.location)) ?: (if (m.lanes.size > 1) m.lanes else null) ?: return null
+    val from = if (m.roundabout == null && m.lanes.size > 1) "router" else if (m.roundabout?.entryArrows == null && m.lanes.size > 1) "router-arrows" else if (m.roundabout?.entryArrows != null) "osm-arrows" else if (m.laneHint != null) "google-hint" else "rule"
     return "[$from] " + l.joinToString(" ") { if (it.valid) "[*${it.indications.joinToString("/")}]" else "[${it.indications.joinToString("/")}]" }
 }

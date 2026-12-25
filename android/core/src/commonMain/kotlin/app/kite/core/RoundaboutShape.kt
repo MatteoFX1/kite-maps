@@ -48,23 +48,32 @@ data class RoundaboutShape(
         val far = if (leftTraffic) "right" else "left"
         if (hint != null) {
             val r = hintLanes(hint, n)
-            if (r != null) {
+            // Google's advice that needs more lanes than the map says the road has is for another road
+            // (it once made a 3-lane road into 4, "use the left 3"): the map's count stands.
+            // A count of 1 is often half a two-way road's lanes, with the widening at the give-way line
+            // not mapped: there Google's advice is believed.
+            if (r != null && (entryLanes == null || entryLanes <= 1 || r.second == n)) {
                 n = r.second
                 val picked = r.first
                 return (0 until n).map { k ->
                     val a = if (entryArrows?.size == n) entryArrows[k].split(";").map { if (it == "through") "straight" else it } else emptyList()
                     val ind = if (a.isNotEmpty() && !a.contains("none")) a
-                    else if (k == 0) listOf(near, "straight") else if (k == n - 1) listOf(far, "straight") else listOf("straight")
+                    else if (k == 0) listOf("left", "straight") else if (k == n - 1) listOf("right", "straight") else listOf("straight")
                     Lane(ind, k in picked)
                 }
             }
         }
         if (n <= 1) return null
         val arrows = entryArrows
+        // The 1st exit is the left lane's (the Highway Code's "left lane for the first exit"), and where
+        // the arrows are painted, the lanes with a left arrow, wherever the exit sits round the circle.
+        val first = taken == 0 && t <= 200
         if (arrows != null && arrows.size == n) {
-            val lanes = arrows.map { a ->
+            val turnsNear = setOf(near, "slight_$near", "sharp_$near")
+            val nearArrow = arrows.map { a -> a.split(";").any { it.trim() in turnsNear } }
+            val lanes = arrows.mapIndexed { k, a ->
                 val ind = a.split(";").filter { it.isNotEmpty() && it != "none" }
-                val ok = (if (ind.isEmpty()) listOf("through") else ind).any { d ->
+                val ok = if (first && nearArrow.any { it }) nearArrow[k] else (if (ind.isEmpty()) listOf("through") else ind).any { d ->
                     when {
                         d.endsWith(near) -> t <= 150
                         d == "through" -> t >= 120 && t <= 240
@@ -82,10 +91,11 @@ data class RoundaboutShape(
             if (lanes.any { it.valid }) return lanes
         }
         val good: IntRange = when {
+            first || t <= 135 -> 0..0
             t > 300 || (t > 200 && n < 3) -> (n - 1)..(n - 1)
             t > 200 -> (n / 2)..(n - 1)
-            t > 135 -> 0..maxOf(0, n - 2)
-            else -> 0..0
+            // Straight on: the left lane, or the left two on a wide road, never all but one of four.
+            else -> 0..minOf(1, n - 2)
         }
         val fromKerb = (0 until n).map { k ->
             val ind = if (k == 0) (if (n == 2) listOf(near, "straight") else listOf(near))
@@ -97,11 +107,31 @@ data class RoundaboutShape(
 
     companion object {
         /**
-         * [t] degrees round to the [nth] exit, read as nearly a full circle when it must be one: an
-         * exit pointing back along the way in, or a third or later exit that seems to sit just past
-         * the way in (it is the road you came on, reached by going all the way round).
+         * The lanes for roundabout step [m] by the rules above, with the router's lanes (from the same
+         * map's painted arrows) as the arrows when the map's own answer gave none. The router's own
+         * choice of lanes isn't used: it goes by the way the road heads after the exit, and gave a 1st
+         * exit that bends straight on the straight-on lanes ("left 3 of 4"). Null when it's not a
+         * roundabout with a picture.
          */
-        fun full(t: Double, nth: Int): Double = if (t < 15 || (nth >= 3 && t < 45)) min(t + 360, 375.0) else t
+        fun lanesFor(m: Maneuver, leftTraffic: Boolean): List<Lane>? {
+            val s = m.roundabout ?: return null
+            if (m.type != ManeuverType.ROUNDABOUT || m.leavesRoundabout || s.mini) return null
+            val routed = m.lanes
+            val use = if (s.entryArrows == null && routed.size > 1 && (s.entryLanes == null || s.entryLanes == routed.size)) {
+                s.copy(entryLanes = routed.size, entryArrows = routed.map { l ->
+                    l.indications.joinToString(";") { when (it) { "straight" -> "through"; "uturn" -> "reverse"; else -> it.replace(" ", "_") } }
+                })
+            } else s
+            return use.ruleLanes(leftTraffic, m.laneHint)
+        }
+
+        /**
+         * [t] degrees round to the [nth] exit, read as nearly a full circle when it must be one: an
+         * exit pointing back along the way in, or a second or later exit that seems to sit just past
+         * the way in (it is the road you came on, reached by going all the way round). A 1st exit a
+         * little way round is just that: a road straight after the give-way line.
+         */
+        fun full(t: Double, nth: Int): Double = if (t < 5 || (nth >= 2 && t < 15) || (nth >= 3 && t < 45)) min(t + 360, 375.0) else t
         /**
          * Which lanes, left to right, Google's lane advice means, out of [count] (raised when the advice
          * needs more). Null for "any lane" or words it doesn't know. Returns the lanes and the new count.
