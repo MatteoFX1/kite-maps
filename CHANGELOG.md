@@ -12,6 +12,9 @@ the middle number for big milestones.
 - **Better roundabout lanes:** the 1st exit is the left lane (or the lanes with a left arrow
   painted), straight on is the left lane or the left two, never all but one, and Kite no longer
   adds a lane the road doesn't have.
+- **When the roundabout map doesn't load** (bad signal, map server busy, or the map counts the
+  exits differently), the rough sketch now places your exit by where the route really goes round,
+  so a 1st exit no longer ends up on the right. Works for round, square and long roundabouts.
 
 ## 0.9.1 (iPhone and Android)
 
