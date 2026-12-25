@@ -848,7 +848,15 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     }
     var demoManeuver by mutableStateOf<Maneuver?>(null); private set
 
-    fun showDemoRoundabout() {
+    fun showDemoRoundabout(first: Boolean = false) {
+        // 0.9.2: a 1st exit well round to the left on a 3-lane road (Stoneham Lane, Eastleigh): the
+        // picture must point left and only the left lane light up.
+        if (first) {
+            demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 1st exit onto Stoneham Lane", LatLng(50.9591, -1.3718), 0.0, 300.0,
+                road = "Stoneham Lane", exit = 1, roundabout = RoundaboutShape(exits = listOf(233.0, 345.0, 75.0), taken = 0,
+                    clockwise = true, complete = true, entryLanes = 3))
+            return
+        }
         demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 6th exit onto M27", LatLng(50.87, -1.27), 0.0, 400.0,
             road = "M27", exit = 6, roundabout = RoundaboutShape(exits = listOf(262.0, 300.0, 338.0, 20.0, 62.0, 108.0), taken = 5,
                 entriesOnly = listOf(150.0), clockwise = true, complete = true))
