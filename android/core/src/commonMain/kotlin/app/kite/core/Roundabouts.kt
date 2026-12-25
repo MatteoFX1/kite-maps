@@ -50,7 +50,7 @@ object Roundabouts {
                 continue
             }
             val leave = leaving(ways, m.location, route.polyline, cum, m.alongMeters) ?: wayOff(r.maneuvers, i)
-            val out = ringPosition(route.polyline, cum, m.alongMeters, wayOff(r.maneuvers, i), clockwise)
+            val out = ringPosition(route.polyline, cum, m.alongMeters, wayOff(r.maneuvers, i), clockwise, m.location, r.maneuvers.getOrNull(i + 1)?.location)
                 ?: exitAngle(route.polyline, cum, m.alongMeters, leave)
             val s = shape(ways, m.location, route.polyline, cum, m.alongMeters, clockwise, m.exit)
             val sketch = m.roundabout
@@ -105,7 +105,7 @@ object Roundabouts {
                 continue
             }
             val off = wayOff(r.maneuvers, i)
-            val out = ringPosition(route.polyline, cum, m.alongMeters, off, Geo.drivesOnLeft(m.location))
+            val out = ringPosition(route.polyline, cum, m.alongMeters, off, Geo.drivesOnLeft(m.location), m.location, r.maneuvers.getOrNull(i + 1)?.location)
                 ?: exitAngle(route.polyline, cum, m.alongMeters, off) ?: continue
             val s = m.roundabout
             // A sketch that counts a different exit from the words is drawn again with the spoken count.
@@ -124,28 +124,61 @@ object Roundabouts {
      * isn't there or doesn't agree: the road's heading once off can be far from where it leaves, and a 1st
      * exit was drawn on the right. Null when the line doesn't go round the way traffic does.
      */
-    fun ringPosition(line: List<LatLng>, cum: DoubleArray, along: Double, leaving: Double?, clockwise: Boolean): Double? {
-        if (leaving == null || !(leaving >= along + 15) || leaving > along + 1500 || cum.isEmpty() || leaving > cum.last()) return null
-        val step = min(5.0, max(2.0, (leaving - along) / 40))
-        val pts = mutableListOf<LatLng>()
-        var d = along
-        while (d < leaving) { pts.add(Geo.point(line, d, cum)); d += step }
-        pts.add(Geo.point(line, leaving, cum))
+    fun ringPosition(
+        line: List<LatLng>, cum: DoubleArray, along: Double, leaving: Double?, clockwise: Boolean,
+        enter: LatLng? = null, exit: LatLng? = null,
+    ): Double? {
+        if (leaving == null || cum.isEmpty() || line.size < 2) return null
+        // The open router's step distances run a little long against the line (about 0.2%, so 60 m
+        // after 30 km): put the two step points back on the line where they really are.
+        val from = enter?.let { onLine(it, line, cum, along) } ?: along
+        val to = exit?.let { onLine(it, line, cum, leaving) } ?: leaving
+        if (!(to >= from + 15) || to > from + 1500 || to > cum.last() + 1) return null
+        // The line's own corners between the two points, thinned to 4 m apart: rounded coordinates
+        // wobble by a metre and would add up.
+        val pts = mutableListOf(Geo.point(line, from, cum))
+        for (k in line.indices) {
+            if (cum[k] <= from + 0.5 || cum[k] >= to - 0.5) continue
+            if (line[k].distanceTo(pts.last()) >= 4) pts.add(line[k])
+        }
+        val end = Geo.point(line, to, cum)
+        if (pts.size > 1 && end.distanceTo(pts.last()) < 4) pts.removeAt(pts.size - 1)
+        pts.add(end)
+        // A ring that is round: the angle round its middle, from where you join to where you leave.
+        if (pts.size >= 4) {
+            OSRM.fitCircle(pts)?.let { c ->
+                val r = pts.sumOf { it.distanceTo(c) } / pts.size
+                val worst = pts.maxOf { abs(it.distanceTo(c) - r) }
+                if (worst <= 0.1 * r + 1.5) {
+                    var swept = 0.0
+                    for (k in 1 until pts.size) swept += Geo.signedGap(Geo.bearing(c, pts[k - 1]), Geo.bearing(c, pts[k]))
+                    val travel = if (clockwise) swept else -swept
+                    if (travel in 10.0..400.0) return norm(if (clockwise) 180 + travel else 180 - travel)
+                    return null
+                }
+            }
+        }
+        // Any other shape (square, long): going round, the road turns by as much as you go round.
+        // Only the turning the way traffic goes counts: the turns in and out go the other way.
         var turned = 0.0
-        var last: Double? = null
-        var a = pts.first()
-        for (p in pts.drop(1)) {
-            if (a.distanceTo(p) < 1.5) continue
-            val h = Geo.bearing(a, p)
-            // Only the turning the way traffic goes round: the turns in and out at the give-way lines
-            // go the other way (left in the UK) and aren't part of the way round.
-            last?.let { val g = Geo.signedGap(it, h); turned += if (clockwise) max(0.0, g) else min(0.0, g) }
-            last = h
-            a = p
+        for (k in 1 until pts.size - 1) {
+            val g = Geo.signedGap(Geo.bearing(pts[k - 1], pts[k]), Geo.bearing(pts[k], pts[k + 1]))
+            turned += if (clockwise) max(0.0, g) else min(0.0, g)
         }
         val travel = if (clockwise) turned else -turned
         if (travel < 10 || travel > 400) return null
         return norm(if (clockwise) 180 + travel else 180 - travel)
+    }
+
+    /** Where [p] sits on [line], looking near [approx] meters along it (within 150 m and 1%). */
+    private fun onLine(p: LatLng, line: List<LatLng>, cum: DoubleArray, approx: Double): Double? {
+        val slack = 150 + approx * 0.01
+        var a = 0
+        while (a < line.size - 1 && cum[a + 1] < approx - slack) a++
+        var b = a
+        while (b < line.size - 1 && cum[b] < approx + slack) b++
+        val pr = Geo.project(p, line, cum, a, b)
+        return if (pr.offset <= 25) pr.along else null
     }
 
     /** [shape] with your exit turned to point at [out]; the other roads move round with it in the same order. */

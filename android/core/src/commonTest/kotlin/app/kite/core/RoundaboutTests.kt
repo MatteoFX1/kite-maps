@@ -266,6 +266,45 @@ class RoundaboutTests {
         assertNull(pos(listOf(xy(0.0, -40.0), xy(40.0, -40.0), xy(40.0, 0.0))))
     }
 
+    @Test fun ringPositionReadsRoundRingsFully() {
+        val c = LatLng(50.9, -1.4)
+        val k = cos(c.lat * PI / 180) * 111_320
+        fun xy(x: Double, y: Double) = LatLng(c.lat + y / 110_540, c.lng + x / k)
+        // A ring of [nodes] corners, radius 25 m, joined at the bottom (south) and gone round clockwise
+        // (UK) by [deg]; a road in from the south and out the way the exit points.
+        fun drive(nodes: Int, deg: Double, round: Boolean = false): List<LatLng> {
+            val ring = (0..(nodes * deg / 360).toInt()).map { n ->
+                val a = (180 + n * 360.0 / nodes) * PI / 180
+                xy(25 * sin(a), 25 * cos(a))
+            }.toMutableList()
+            if (abs((nodes * deg / 360) - (nodes * deg / 360).toInt()) > 1e-9) {
+                val a = (180 + deg) * PI / 180; ring.add(xy(25 * sin(a), 25 * cos(a)))
+            }
+            val out = (180 + deg) * PI / 180
+            val pts = listOf(xy(0.0, -80.0)) + ring + listOf(xy(80 * sin(out), 80 * cos(out)))
+            return if (round) pts.map { LatLng(kotlin.math.round(it.lat * 1e5) / 1e5, kotlin.math.round(it.lng * 1e5) / 1e5) } else pts
+        }
+        fun pos(pts: List<LatLng>, shift: Double = 0.0): Double? {
+            val cum = Geo.cumulative(pts)
+            // The roundabout step sits on the ring where you join; the "exit" step where you leave.
+            val enter = pts[1]
+            val exit = pts[pts.size - 2]
+            val a = Geo.project(enter, pts, cum).along
+            val b = Geo.project(exit, pts, cum).along
+            return Roundabouts.ringPosition(pts, cum, a + shift, b + shift, true, enter, exit)
+        }
+        for (nodes in listOf(8, 12, 16)) {
+            assertTrue(Roundabouts.angleGap(pos(drive(nodes, 180.0))!!, 0.0) < 8, "$nodes straight")
+            // (A quarter of an 8-corner ring is only 3 points: too few to tell a circle from a square.)
+            if (nodes > 8) assertTrue(Roundabouts.angleGap(pos(drive(nodes, 90.0))!!, 270.0) < 8, "$nodes 1st exit")
+        }
+        // Step distances that run late on the line (long open-router drives) don't move the exit.
+        assertTrue(Roundabouts.angleGap(pos(drive(16, 90.0), shift = 20.0)!!, 270.0) < 8)
+        // Google's line, rounded to about a metre, with a corner every 3 m.
+        val dense = pos(drive(52, 270.0, round = true))!!
+        assertTrue(Roundabouts.angleGap(dense, 90.0) < 12, "dense gave $dense")
+    }
+
     @Test fun firstExitJustPastTheWayInIsNotAFullCircle() {
         assertEquals(10.0, RoundaboutShape.full(10.0, 1), 0.01)
         assertEquals(370.0, RoundaboutShape.full(10.0, 2), 0.01)
