@@ -50,7 +50,8 @@ object Roundabouts {
                 continue
             }
             val leave = leaving(ways, m.location, route.polyline, cum, m.alongMeters) ?: wayOff(r.maneuvers, i)
-            val out = exitAngle(route.polyline, cum, m.alongMeters, leave)
+            val out = ringPosition(route.polyline, cum, m.alongMeters, wayOff(r.maneuvers, i), clockwise)
+                ?: exitAngle(route.polyline, cum, m.alongMeters, leave)
             val s = shape(ways, m.location, route.polyline, cum, m.alongMeters, clockwise, m.exit)
             val sketch = m.roundabout
             if (s != null && (m.exit == null || s.taken + 1 == m.exit)) {
@@ -103,13 +104,48 @@ object Roundabouts {
                 if (i > 0 && r.maneuvers[i - 1].type == ManeuverType.ROUNDABOUT) m.roundabout = r.maneuvers[i - 1].roundabout
                 continue
             }
-            val out = exitAngle(route.polyline, cum, m.alongMeters, wayOff(r.maneuvers, i)) ?: continue
+            val off = wayOff(r.maneuvers, i)
+            val out = ringPosition(route.polyline, cum, m.alongMeters, off, Geo.drivesOnLeft(m.location))
+                ?: exitAngle(route.polyline, cum, m.alongMeters, off) ?: continue
             val s = m.roundabout
             // A sketch that counts a different exit from the words is drawn again with the spoken count.
             m.roundabout = if (s != null && s.taken in s.exits.indices && angleGap(s.exits[s.taken], out) < 50 && (m.exit == null || s.taken + 1 == m.exit)) aim(s, out)
             else spread(out, m.exit ?: 1, Geo.drivesOnLeft(m.location))
         }
         return r
+    }
+
+    /**
+     * Where the route comes off the roundabout, read off the route line itself: how far it turns going
+     * round, from the way in ([along]) to the way off ([leaving], the "exit the roundabout" step), in the
+     * picture's angles (the way in at 180, straight across at 0). Going round any roundabout, round or
+     * square or long, the road turns by just as much as you go round it (counting only the turning the
+     * way traffic goes, so the turns in and out don't count). For when OpenStreetMap's layout
+     * isn't there or doesn't agree: the road's heading once off can be far from where it leaves, and a 1st
+     * exit was drawn on the right. Null when the line doesn't go round the way traffic does.
+     */
+    fun ringPosition(line: List<LatLng>, cum: DoubleArray, along: Double, leaving: Double?, clockwise: Boolean): Double? {
+        if (leaving == null || !(leaving >= along + 15) || leaving > along + 1500 || cum.isEmpty() || leaving > cum.last()) return null
+        val step = min(5.0, max(2.0, (leaving - along) / 40))
+        val pts = mutableListOf<LatLng>()
+        var d = along
+        while (d < leaving) { pts.add(Geo.point(line, d, cum)); d += step }
+        pts.add(Geo.point(line, leaving, cum))
+        var turned = 0.0
+        var last: Double? = null
+        var a = pts.first()
+        for (p in pts.drop(1)) {
+            if (a.distanceTo(p) < 1.5) continue
+            val h = Geo.bearing(a, p)
+            // Only the turning the way traffic goes round: the turns in and out at the give-way lines
+            // go the other way (left in the UK) and aren't part of the way round.
+            last?.let { val g = Geo.signedGap(it, h); turned += if (clockwise) max(0.0, g) else min(0.0, g) }
+            last = h
+            a = p
+        }
+        val travel = if (clockwise) turned else -turned
+        if (travel < 10 || travel > 400) return null
+        return norm(if (clockwise) 180 + travel else 180 - travel)
     }
 
     /** [shape] with your exit turned to point at [out]; the other roads move round with it in the same order. */

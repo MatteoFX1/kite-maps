@@ -227,6 +227,45 @@ class RoundaboutTests {
         assertTrue(r.turn(0) >= 25 && r.turn(0) < 40)
     }
 
+    @Test fun sketchGoesWhereTheLineLeavesTheCircle() {
+        // No map layout: the 1st exit leaves the circle a quarter of the way round (to the left), then
+        // the road bends back right. The picture goes by where it leaves the circle, not the bend.
+        val c = LatLng(50.87, -1.18)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val line = mutableListOf(at(180.0, 200.0), at(180.0, 25.0))
+        for (d in steps(190.0, 270.0, 10.0)) line.add(at(d, 25.0))
+        val off = at(270.0, 25.0)
+        line += listOf(at(275.0, 60.0), LatLng(at(275.0, 60.0).lat + 0.002, at(275.0, 60.0).lng + 0.001))
+        val cum = Geo.cumulative(line)
+        val inAt = cum[1]
+        val offAt = Geo.project(off, line, cum).along
+        val m = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 1st exit", at(180.0, 25.0), inAt, offAt - inAt, exit = 1)
+        val leave = Maneuver(ManeuverType.ROUNDABOUT, "Exit the roundabout", off, offAt, 300.0).also { it.leavesRoundabout = true }
+        val s = Roundabouts.settle(route(line, listOf(m, leave))).maneuvers[0].roundabout!!
+        assertTrue(s.turn(s.taken) in 70.0..110.0, "drawn at ${s.turn(s.taken)}")
+        assertEquals(listOf(true, false), s.copy(entryLanes = 2).ruleLanes(true)!!.map { it.valid })
+    }
+
+    @Test fun ringPositionWorksForSquaresAndOvals() {
+        val c = LatLng(51.5, -0.1)
+        val k = cos(c.lat * PI / 180) * 111_320
+        fun xy(x: Double, y: Double) = LatLng(c.lat + y / 110_540, c.lng + x / k)
+        fun pos(pts: List<LatLng>, cw: Boolean = true): Double? {
+            val cum = Geo.cumulative(pts)
+            return Roundabouts.ringPosition(pts, cum, 0.0, cum.last(), cw)
+        }
+        // A square gyratory, in at the middle of the south side, 1st exit at the middle of the west side: left.
+        assertEquals(270.0, pos(listOf(xy(0.0, -40.0), xy(-40.0, -40.0), xy(-40.0, 0.0)))!!, 3.0)
+        // The same driving on the right (anticlockwise): right.
+        assertEquals(90.0, pos(listOf(xy(0.0, -40.0), xy(40.0, -40.0), xy(40.0, 0.0)), cw = false)!!, 3.0)
+        // A long oval (200 by 80 m), straight across from one short side to the other: straight on.
+        val oval = steps(0.0, 180.0, 10.0).map { t -> val a = (180 + t) * PI / 180; xy(100 * sin(a), 40 * cos(a)) }
+        val o = pos(oval)!!
+        assertTrue(Roundabouts.angleGap(o, 0.0) < 8, "oval gave $o")
+        // Going the wrong way round isn't this roundabout.
+        assertNull(pos(listOf(xy(0.0, -40.0), xy(40.0, -40.0), xy(40.0, 0.0))))
+    }
+
     @Test fun firstExitJustPastTheWayInIsNotAFullCircle() {
         assertEquals(10.0, RoundaboutShape.full(10.0, 1), 0.01)
         assertEquals(370.0, RoundaboutShape.full(10.0, 2), 0.01)
