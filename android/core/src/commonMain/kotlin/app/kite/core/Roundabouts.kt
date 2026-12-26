@@ -591,7 +591,9 @@ object Roundabouts {
         for ((k, arm) in outArms.withIndex()) {
             var t = if (arm in own) farTravel(arm.far).let { if (it < 90) it + 360 else it } else farTravel(arm.far)
             if (k == 0 && t > 300 && arm !in own) t -= 360
-            val lo = (seen.lastOrNull() ?: 0.0) + 3
+            // Never on or behind the way in (a slip road that leaves straight back alongside the road
+            // in was drawn as a U-turn).
+            val lo = seen.lastOrNull()?.let { it + 3 } ?: 20.0
             if (t < lo) t = lo
             seen.add(t)
         }
