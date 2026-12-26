@@ -1,0 +1,50 @@
+{
+  "name": "Kite Maps",
+  "identifier": "app.kitemaps.ios.source",
+  "subtitle": "A free, open-source maps and sat nav app.",
+  "description": "The official source for Kite Maps: private maps and turn-by-turn navigation, built for driving.",
+  "iconURL": "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/icon.png",
+  "website": "https://github.com/MatteoFX1/kite-maps",
+  "tintColor": "#14857A",
+  "apps": [
+    {
+      "name": "Kite Maps",
+      "bundleIdentifier": "app.kitemaps.ios",
+      "developerName": "MatteoFX",
+      "subtitle": "Maps, search and turn-by-turn navigation.",
+      "localizedDescription": "Kite Maps is a free, open-source maps app: search places, get directions, voice navigation with speed cameras and lane guidance, live road alerts, offline maps, transit, Street View and more. No account and no tracking.",
+      "iconURL": "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/icon.png",
+      "tintColor": "#14857A",
+      "category": "navigation",
+      "screenshots": [
+        "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/screenshots/browse.jpg",
+        "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/screenshots/place.jpg",
+        "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/screenshots/directions.jpg",
+        "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/screenshots/nav.jpg",
+        "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/screenshots/camalert.jpg",
+        "https://raw.githubusercontent.com/MatteoFX1/kite-maps/main/docs/screenshots/transit.jpg"
+      ],
+      "versions": [
+        {
+          "version": "0.9.2",
+          "buildVersion": "651",
+          "date": "2026-12-26T10:43:36Z",
+          "localizedDescription": "Build 651. See what's new on GitHub: https://github.com/MatteoFX1/kite-maps/releases/tag/v0.9.2",
+          "downloadURL": "https://github.com/MatteoFX1/kite-maps/releases/download/v0.9.2/Kite.ipa",
+          "size": 26056936,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "Kite keeps guiding you with the screen off during navigation.",
+          "NSLocationWhenInUseUsageDescription": "Kite shows where you are on the map, finds places near you and guides you turn by turn.",
+          "NSMicrophoneUsageDescription": "Kite listens when you tap the microphone to search by voice.",
+          "NSSpeechRecognitionUsageDescription": "Kite turns what you say into a search."
+        }
+      }
+    }
+  ],
+  "news": []
+}
