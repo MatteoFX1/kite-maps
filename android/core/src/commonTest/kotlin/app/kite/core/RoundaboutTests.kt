@@ -88,6 +88,37 @@ class RoundaboutTests {
         assertEquals(1, s.ruleLane)
     }
 
+    @Test fun roadsReadFurtherOutKeepTheirOrder() {
+        // Ring r=60, nodes every 10 degrees. In from the south (180).
+        val c = LatLng(51.5, -0.1)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val ringIds = (1L..36L).toList() + 1L
+        val ringPts = (0 until 36).map { at(it * 10.0, 60.0) } + at(0.0, 60.0)
+        val ways = mutableListOf(Roundabouts.Way(100, ringIds, ringPts, mapOf("junction" to "roundabout", "highway" to "primary")))
+        fun node(deg: Double) = (deg / 10).toLong() + 1
+        // Your road in, and a straight road out at 0 and 90.
+        ways.add(Roundabouts.Way(200, listOf(node(180.0), 300), listOf(at(180.0, 60.0), at(180.0, 300.0)), mapOf("highway" to "primary")))
+        ways.add(Roundabouts.Way(201, listOf(node(0.0), 301), listOf(at(0.0, 60.0), at(0.0, 300.0)), mapOf("highway" to "primary")))
+        ways.add(Roundabouts.Way(202, listOf(node(90.0), 302), listOf(at(90.0, 60.0), at(90.0, 300.0)), mapOf("highway" to "primary")))
+        // A slanted exit touching at 200 and running round to 250 before it heads away.
+        ways.add(Roundabouts.Way(203, listOf(node(200.0), 303, 304), listOf(at(200.0, 60.0), at(225.0, 75.0), at(250.0, 200.0)), mapOf("highway" to "primary")))
+        // A short piece touching at 230, ending 5 m out, carried on by another piece straight out.
+        ways.add(Roundabouts.Way(204, listOf(node(230.0), 305), listOf(at(230.0, 60.0), at(230.0, 65.0)), mapOf("highway" to "primary")))
+        ways.add(Roundabouts.Way(205, listOf(305, 306), listOf(at(230.0, 65.0), at(230.0, 300.0)), mapOf("highway" to "primary")))
+        // A service road leaving at 280, running beside the circle to 320, then away.
+        ways.add(Roundabouts.Way(206, listOf(node(280.0), 307, 308), listOf(at(280.0, 60.0), at(320.0, 75.0), at(320.0, 300.0)), mapOf("highway" to "service")))
+        // The route takes the piece at 230: the 2nd road round.
+        val line = mutableListOf(at(180.0, 300.0), at(180.0, 60.0))
+        for (d in steps(190.0, 230.0, 10.0)) line.add(at(d, 60.0))
+        line.add(at(230.0, 300.0))
+        val cum = Geo.cumulative(line)
+        val along = Geo.project(at(180.0, 60.0), line, cum).along
+        val s = Roundabouts.shape(ways, at(180.0, 60.0), line, cum, along, true, 2)!!
+        assertEquals(1, s.taken, "exits ${s.exits}")
+        val t = s.exits.indices.map { s.turn(it) }
+        for (k in 1 until t.size) assertTrue(t[k] > t[k - 1], "order $t")
+    }
+
     @Test fun dualCarriagewayMerges() {
         val merged = Roundabouts.merge(listOf(
             Roundabouts.Arm(80.0, true, false, "A27"), Roundabouts.Arm(100.0, false, true, "A27"), Roundabouts.Arm(200.0, true, true, null)))
