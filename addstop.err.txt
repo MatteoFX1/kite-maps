@@ -1,0 +1,11 @@
+2026-12-25 23:53:15.346 Kite[77915:202256] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-25 23:53:15.351 Kite[77915:202256] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-25 23:53:16.792 Kite[77915:202331] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-25 23:53:16.793 Kite[77915:202257] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-25 23:53:29.292 Kite[77915:202046] KiteTrace: waze browse: live map failed, drivers' reports 1 (Waze: nothing; page: fetch HTTP 403 · pass no, ?)
+2026-12-25 23:53:35.617 Kite[77915:202046] KiteTrace: routes DRIVE: 1 in 793 ms (google 1 441, steps 1 788, open 788, plain 1 789, fitted 790, settled 790, )
+2026-12-25 23:53:35.964 Kite[77915:202046] KiteTrace: zones on route (try 1, 0 s): none
+2026-12-25 23:53:36.016 Kite[77915:202046] KiteTrace: routes WALK: 1 in 398 ms (open 195, google 1 223, steps 1 394, plain 1 394, fitted 395, settled 395, )
+2026-12-25 23:53:36.113 Kite[77915:202046] KiteTrace: routes BIKE: 1 in 495 ms (open 187, google 1 275, steps 1 487, plain 1 487, fitted 487, settled 487, )
+2026-12-25 23:53:39.727 Kite[77915:202046] KiteTrace: waze browse: live map failed, drivers' reports 1 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+2026-12-25 23:53:42.873 Kite[77915:202046] Unbalanced calls to begin/end appearance transitions for <KiteSharedandroidx.compose.ui.scene.ComposeLayersViewController24: 0x14c123400>.

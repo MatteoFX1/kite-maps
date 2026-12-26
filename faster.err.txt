@@ -1,0 +1,18 @@
+2026-12-25 23:56:47.852 Kite[85368:220634] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-25 23:56:47.862 Kite[85368:220634] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-25 23:56:48.728 Kite[85368:220636] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-25 23:56:48.803 Kite[85368:220715] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-25 23:56:58.214 Kite[85368:220467] KiteTrace: waze browse: live map failed, drivers' reports 41 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+2026-12-25 23:57:07.699 Kite[85368:220467] KiteTrace: routes DRIVE: 1 in 556 ms (google 1 270, open 555, steps 1 555, plain 1 555, fitted 556, settled 556, )
+2026-12-25 23:57:08.054 Kite[85368:220467] KiteTrace: zones on route (try 1, 0 s): none
+2026-12-25 23:57:08.055 Kite[85368:220467] KiteTrace: routes WALK: 1 in 356 ms (open 177, google 1 210, steps 1 353, plain 1 353, fitted 353, settled 353, )
+2026-12-25 23:57:08.149 Kite[85368:220467] KiteTrace: routes BIKE: 1 in 449 ms (open 178, google 1 273, steps 1 447, plain 1 448, fitted 449, settled 449, )
+2026-12-25 23:57:11.306 Kite[85368:220467] KiteTrace: waze browse: live map failed, drivers' reports 2 (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+2026-12-25 23:57:15.199 Kite[85368:220467] KiteTrace: say: Starting route to Fukumi Ramen - Davis. Head towards 3rd St.
+2026-12-25 23:57:15.320 Kite[85368:220467] KiteVoice: say: Starting route to Fukumi Ramen - Davis. Head towards 3rd St. | voice: com.apple.voice.super-compact.en-US.Samantha
+2026-12-25 23:57:15.332 Kite[85368:220467] KiteTrace: banner: Turn left onto 2nd St | type TURN_LEFT road 2nd St exit null lanes 0 hint null in 168 m
+2026-12-25 23:57:15.332 Kite[85368:220467] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 168 offRoute false speed 0
+2026-12-25 23:57:15.333 Kite[85368:220467] KiteTrace: say: In 600 feet, turn left onto 2nd St, then turn left onto Tim Spencer Alley
+2026-12-25 23:57:15.420 Kite[85368:220467] KiteVoice: say: In 600 feet, turn left onto 2nd St, then turn left onto Tim Spencer Alley | voice: com.apple.voice.super-compact.en-US.Samantha
+2026-12-25 23:57:15.966 Kite[85368:220467] KiteTrace: road data along route: 0 roads, 0 with no limit, 2 cameras, 0 stretches unanswered
+2026-12-25 23:57:49.558 Kite[85368:220467] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 168 offRoute false speed 0

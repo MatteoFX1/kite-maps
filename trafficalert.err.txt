@@ -1,0 +1,16 @@
+2026-12-25 23:46:29.217 Kite[63674:166295] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-25 23:46:29.223 Kite[63674:166295] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-25 23:46:30.034 Kite[63674:166296] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2026-12-25 23:46:30.164 Kite[63674:166400] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-25 23:46:49.382 Kite[63674:166199] KiteTrace: routes DRIVE: 1 in 887 ms (google 1 333, steps 1 885, open 885, plain 1 886, fitted 887, settled 887, )
+2026-12-25 23:46:49.651 Kite[63674:166199] KiteTrace: zones on route (try 1, 0 s): none
+2026-12-25 23:46:49.728 Kite[63674:166199] KiteTrace: routes WALK: 1 in 346 ms (open 180, google 1 204, steps 1 338, plain 1 338, fitted 338, settled 339, )
+2026-12-25 23:46:49.751 Kite[63674:166199] KiteTrace: routes BIKE: 1 in 368 ms (open 164, google 1 234, steps 1 368, plain 1 368, fitted 368, settled 368, )
+2026-12-25 23:46:56.546 Kite[63674:166199] KiteTrace: say: Starting route to Fukumi Ramen - Davis. Head towards 3rd St.
+2026-12-25 23:46:56.603 Kite[63674:166199] KiteVoice: say: Starting route to Fukumi Ramen - Davis. Head towards 3rd St. | voice: com.apple.voice.super-compact.en-US.Samantha
+2026-12-25 23:46:56.617 Kite[63674:166199] KiteTrace: banner: Turn left onto 2nd St | type TURN_LEFT road 2nd St exit null lanes 0 hint null in 168 m
+2026-12-25 23:46:56.617 Kite[63674:166199] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 168 offRoute false speed 0
+2026-12-25 23:46:56.617 Kite[63674:166199] KiteTrace: say: In 600 feet, turn left onto 2nd St, then turn left onto Tim Spencer Alley
+2026-12-25 23:46:56.726 Kite[63674:166199] KiteVoice: say: In 600 feet, turn left onto 2nd St, then turn left onto Tim Spencer Alley | voice: com.apple.voice.super-compact.en-US.Samantha
+2026-12-25 23:46:57.065 Kite[63674:166199] KiteTrace: road data along route: 0 roads, 0 with no limit, 2 cameras, 0 stretches unanswered
+2026-12-25 23:47:34.319 Kite[63674:166199] KiteTrace: at 38.54490,-121.74050 along 0 off 8 next 1 in 168 offRoute false speed 0
