@@ -9,7 +9,9 @@ the middle number for big milestones.
   circle where your exit really is, then points the way the slip road actually goes, like the line
   on the map (M271 to the A35 at Redbridge looked straight on while the road turns right).
 - **Pictures no longer come out turned:** Kite now takes the way in from where your route really
-  joins the circle. Before, a right turn could be drawn as straight on, on small roundabouts too.
+  joins the circle, draws each road where you'd see it rather than where it touches the circle, and
+  turns the picture when your road joins at a slant, so it matches the map ahead of you. Before, a
+  right turn could be drawn as straight on, on small roundabouts too.
 - **Tidier pictures:** slip roads side by side are drawn apart instead of in a bunch, and faint
   one-way roads in are left out where they'd sit on top of another road.
 - **Real layout even when the counts differ:** where Google and the map count exits differently,
