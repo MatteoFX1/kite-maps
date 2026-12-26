@@ -49,7 +49,27 @@ suspend fun rbAudit(filter: String?) {
         Triple("Belfast to Dundonald", LatLng(54.5970, -5.9300), LatLng(54.5930, -5.8100)),
         Triple("Calais to Coquelles (right-hand)", LatLng(50.9480, 1.8560), LatLng(50.9310, 1.8070)),
     )
-    val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more else more) else drives
+    // Big motorway junction roundabouts (Matteo, 2026-12-26: Stoneham, Redbridge).
+    val mj = listOf(
+        Triple("mj Matteo Redbridge M271 to A35 Totton", LatLng(50.9600, -1.4800), LatLng(50.9180, -1.4950)),
+        Triple("mj M3 J11 to Winchester", LatLng(51.0010, -1.3600), LatLng(51.0400, -1.3200)),
+        Triple("mj M27 J9 Whiteley", LatLng(50.8640, -1.1750), LatLng(50.8840, -1.2480)),
+        Triple("mj M27 J7 Hedge End", LatLng(50.9300, -1.3400), LatLng(50.9100, -1.2950)),
+        Triple("mj M40 J4 Handy Cross", LatLng(51.5950, -0.7800), LatLng(51.6280, -0.7500)),
+        Triple("mj M25 J9 Leatherhead", LatLng(51.3200, -0.3700), LatLng(51.2950, -0.3300)),
+        Triple("mj M4 J12 Theale", LatLng(51.4400, -1.1000), LatLng(51.4350, -1.0700)),
+        Triple("mj M1 J24 Kegworth", LatLng(52.8300, -1.2800), LatLng(52.8340, -1.2780)),
+        Triple("mj M62 J26 Chain Bar", LatLng(53.7480, -1.7500), LatLng(53.7600, -1.7300)),
+        Triple("mj M5 J16 Almondsbury", LatLng(51.5600, -2.5900), LatLng(51.5500, -2.5700)),
+        Triple("mj M6 J10 Walsall", LatLng(52.6000, -2.0300), LatLng(52.5900, -2.0050)),
+        Triple("mj M3 J4 Frimley", LatLng(51.3200, -0.7300), LatLng(51.3100, -0.7400)),
+        Triple("mj M27 J3 Nursling to Totton", LatLng(50.9500, -1.4300), LatLng(50.9300, -1.4700)),
+        Triple("mj M60 J1 Stockport", LatLng(53.4120, -2.1700), LatLng(53.4060, -2.1550)),
+        Triple("mj Stoneham from Eastleigh to M27 west", LatLng(50.9640, -1.3660), LatLng(50.9400, -1.4400)),
+        Triple("mj Stoneham from M27 east to Southampton", LatLng(50.9560, -1.3200), LatLng(50.9300, -1.3850)),
+    )
+    if (filter == "mj") { for ((name, from, to) in mj) { runDrive(name, from, to); delay(1500) }; println("LANECHECKS $laneChecks wrong $laneWrong"); return }
+    val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more + mj else more) else drives + mj
     for ((name, from, to) in list) {
         if (filter == "more" || filter == "all") { runDrive(name, from, to); delay(1500); continue }
         if (filter != null && !name.contains(filter)) continue
@@ -94,6 +114,18 @@ suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
             println("     picture=$src taken=${s?.let { it.taken + 1 }}/${s?.exits?.size}  drawnTurn=${s?.let { it.turn(it.taken).toInt() }}  osmRealTurn=${raw?.let { it.turn(it.taken).toInt() }} (osm exits ${raw?.exits?.size}, taken ${raw?.let { it.taken + 1 }})  lineOut=${out?.toInt()} ringPos=${Roundabouts.ringPosition(r.polyline, cum, m.alongMeters, Roundabouts.wayOff(r.maneuvers, i), left)?.let { (it - 180 + 360) % 360 }?.toInt()}")
             println("     routerLanes=${if (m.lanes.isEmpty()) "-" else m.lanes.joinToString("|") { (if (it.valid) "*" else "") + it.indications.joinToString("/") }}  hint=${m.laneHint ?: "-"}  osmEntry=${el?.first ?: "-"} arrows=${el?.second?.joinToString("|") ?: "-"}  valhallaLanes=${vEntry ?: "-"}  picLanes=${s?.entryLanes ?: "-"}")
             println("     SHOWN: ${lanesShown ?: "no lanes"}")
+            s?.let { sh ->
+                val inHd = if (m.alongMeters > 60) Geo.bearing(Geo.point(r.polyline, m.alongMeters - 60, cum), Geo.point(r.polyline, m.alongMeters - 5, cum)) else null
+                val outHd = Roundabouts.wayOff(r.maneuvers, i)?.let { o -> if (o + 60 < cum.last()) Geo.bearing(Geo.point(r.polyline, o + 5, cum), Geo.point(r.polyline, o + 60, cum)) else null }
+                val felt = if (inHd != null && outHd != null) Geo.signedGap(inHd, outHd).toInt() else null
+                println("     SHAPE exits=${sh.exits.map { it.toInt() }} entriesOnly=${sh.entriesOnly.map { it.toInt() }} taken=${sh.taken} inAt=${sh.inAt.toInt()} feltTurn=$felt (in ${inHd?.toInt()} out ${outHd?.toInt()}) outBend=${sh.outBend?.toInt()} BEND=${sh.outBend?.let { kotlin.math.abs(it) > 40 }}")
+                val dr = sh.forDrawing(); println("     DRAWN exits=${dr.exits.map { it.toInt() }} faint=${dr.entriesOnly.map { it.toInt() }}")
+                Roundabouts.wayOff(r.maneuvers, i)?.let { o ->
+                    val pts = generateSequence(maxOf(0.0, m.alongMeters - 150)) { it + 8 }.takeWhile { it < minOf(cum.last(), o + 150) }
+                        .map { Geo.point(r.polyline, it, cum) }.joinToString(" ") { "%.6f,%.6f".format(it.lat, it.lng) }
+                    println("     GEO along=${m.alongMeters.toInt()} off=${o.toInt()} start=${maxOf(0.0, m.alongMeters - 150).toInt()} $pts")
+                }
+            }
             val arrows = el?.second
             if (arrows != null && raw != null && (m.exit == null || raw.taken + 1 == m.exit)) {
                 val t = raw.turn(raw.taken)

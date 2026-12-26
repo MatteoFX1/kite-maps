@@ -1342,8 +1342,10 @@ fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, mo
         val c = Offset(w / 2, size.height / 2)
         val ring = w * 0.2f
         val edge = w * 0.47f
+        // Turned so the way in sits where you meet the circle as you see it (see RoundaboutShape.inAt).
+        val rot = l.inAt - 180
         fun pt(deg: Double, r: Float): Offset {
-            val a = toRadians(deg)
+            val a = toRadians(deg + rot)
             return Offset(c.x + (sin(a) * r).toFloat(), c.y - (cos(a) * r).toFloat())
         }
         val faint = ink.copy(alpha = 0.26f)
@@ -1362,15 +1364,30 @@ fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, mo
             val steps = max((sweep / 6).toInt(), 2)
             val sign = if (l.clockwise) 1 else -1
             for (i in 1..steps) { val p = pt(180 + sign * sweep * i / steps, ring); lineTo(p.x, p.y) }
-            val tip = pt(out, edge - w * 0.07f); lineTo(tip.x, tip.y)
         }
+        // Off the circle where the exit really is, then (when the road bends hard soon after, as slip
+        // roads at motorway junctions do) the way the road actually heads, like the line on the map.
+        val turnOff = l.outBend
+        val bend = turnOff != null && kotlin.math.abs(turnOff) > 40
+        // The bend was measured from where the exit really is, not where the picture moved it to.
+        val heading = (l.realOut ?: out) + (turnOff ?: 0.0)
+        val tip: Offset
+        val a: Double
+        if (bend) {
+            val knee = pt(out, ring + w * 0.09f)
+            path.lineTo(knee.x, knee.y)
+            a = toRadians(heading + rot)
+            tip = knee + Offset(sin(a).toFloat(), -cos(a).toFloat()) * (w * 0.05f)
+        } else {
+            a = toRadians(out + rot)
+            tip = pt(out, edge - w * 0.07f)
+        }
+        path.lineTo(tip.x, tip.y)
         drawPath(path, lit, style = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         // The arrowhead on the way out.
-        val tip = pt(out, edge - w * 0.07f)
-        val a = toRadians(out)
         val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())
         val side = Offset(-dir.y, dir.x)
-        val hw = w * 0.12f; val len = w * 0.14f
+        val hw = w * 0.12f; val len = if (bend) w * 0.12f else w * 0.14f
         val base = tip - dir * 2f
         val head = Path().apply {
             val nose = base + dir * len; moveTo(nose.x, nose.y)

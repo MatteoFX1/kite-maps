@@ -149,6 +149,9 @@ jobs:
       - name: Take screenshots
         run: |
           set -x
+          # The simulator sometimes drops a launch or a screen grab ("Timeout waiting for screen surfaces",
+          # "CoreSimulatorService: Connection interrupted"). Try such a step again instead of losing the whole run.
+          again() { "$@" && return 0; sleep 15; "$@" && return 0; sleep 30; "$@"; }
           DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; ph=[x for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')]; print(next((x['udid'] for x in ph if x['name'].endswith('Pro')), ph[0]['udid']))")
           xcrun simctl boot "$DEV"
           xcrun simctl bootstatus "$DEV" -b
@@ -160,83 +163,86 @@ jobs:
           for step in browse search place directions nav cameras layers transit board mine stops rail welcome camalert streetview wazelink googlelink listscroll wazealert trafficalert wazedemo wazetap wazeroute wazesettings wazemap wazeintro searchfocus settings saved pickhome locationoff longname longdir addstop allalerts endtrip resume charges faster browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask smartbutton backupsettings drives; do
             # The several-routes check drives Reading to Heathrow, so it starts in Reading; the rest start in Davis.
             case $step in routechoice|routepick) xcrun simctl location "$DEV" set 51.4545,-0.9781;; *) xcrun simctl location "$DEV" set 38.5449,-121.7405;; esac
-            xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$step.err.txt" "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process --stderr="$PWD/shots/$step.err.txt" "$DEV" app.kitemaps.ios -demo "$step"
             case $step in browse) t=16;; search) t=24;; place) t=28;; directions) t=38;; nav) t=44;; cameras) t=110;; layers) t=12;; transit) t=40;; board) t=24;; mine) t=14;; stops) t=40;; rail) t=30;; welcome) t=10;; camalert) t=52;; streetview) t=40;; svtest) t=12;; svtest90) t=12;; lookaround) t=40;; copy) t=34;; wazelink) t=16;; googlelink) t=24;; listscroll) t=30;; wazealert) t=44;; trafficalert) t=44;; wazedemo) t=16;; wazemap) t=55;; wazeintro) t=10;; wazetap) t=18;; wazeroute) t=40;; wazesettings) t=12;; searchfocus) t=14;; settings) t=10;; saved) t=10;; pickhome) t=12;; locationoff) t=14;; longname) t=20;; longdir) t=32;; addstop) t=34;; allalerts) t=48;; endtrip) t=44;; resume) t=12;; charges|zones) t=40;; avoid) t=40;; faster) t=48;; browse3d|browse2d) t=18;; mapsettings) t=10;; routechoice|routepick) t=45;; esac
             sleep $t
-            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/$step.png"
           done
           xcrun simctl ui "$DEV" appearance light
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo place
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo place
           sleep 28
-          xcrun simctl io "$DEV" screenshot shots/place-light.png
+          again xcrun simctl io "$DEV" screenshot shots/place-light.png
           for step in browse directions transit nav searchfocus faster browse3d; do
-            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
             case $step in browse) t=16;; directions) t=38;; transit) t=40;; nav) t=44;; searchfocus) t=14;; faster) t=48;; browse3d) t=18;; esac
             sleep $t
-            xcrun simctl io "$DEV" screenshot "shots/light-$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/light-$step.png"
           done
           # Bigger text (the largest size short of the accessibility ones), back in dark mode.
           xcrun simctl ui "$DEV" appearance dark
           xcrun simctl ui "$DEV" content_size extra-extra-extra-large
           for step in browse place directions transit nav searchfocus settings allalerts longdir welcome wazeintro; do
-            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
             case $step in browse) t=16;; place) t=28;; directions) t=38;; transit) t=40;; nav) t=44;; searchfocus) t=14;; settings) t=10;; allalerts) t=48;; longdir) t=32;; welcome) t=10;; wazeintro) t=10;; esac
             sleep $t
-            xcrun simctl io "$DEV" screenshot "shots/big-$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/big-$step.png"
           done
           xcrun simctl ui "$DEV" content_size large
           # Live camera photos (GitHub #15): London's cameras on the map, one opened, and the M3's before a drive.
           for step in livecams livecamcard; do
-            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
             sleep 60
-            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/$step.png"
           done
           xcrun simctl location "$DEV" set 50.9097,-1.4044
           for step in livecamroute livecamroutecard; do
-            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
             sleep 60
-            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/$step.png"
           done
           xcrun simctl location "$DEV" set 56.4120,-3.4700
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo uk
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo uk
           sleep 50
-          xcrun simctl io "$DEV" screenshot shots/uk.png
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundabout
+          again xcrun simctl io "$DEV" screenshot shots/uk.png
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundabout
           sleep 50
-          xcrun simctl io "$DEV" screenshot shots/roundabout.png
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundaboutfirst
+          again xcrun simctl io "$DEV" screenshot shots/roundabout.png
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundaboutfirst
           sleep 50
-          xcrun simctl io "$DEV" screenshot shots/roundaboutfirst.png
+          again xcrun simctl io "$DEV" screenshot shots/roundaboutfirst.png
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundaboutbend
+          sleep 50
+          again xcrun simctl io "$DEV" screenshot shots/roundaboutbend.png
           xcrun simctl ui "$DEV" appearance light
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundabout
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo roundabout
           sleep 50
-          xcrun simctl io "$DEV" screenshot shots/light-roundabout.png
+          again xcrun simctl io "$DEV" screenshot shots/light-roundabout.png
           # 0.7.16 on the A9 out of Perth: the next speed limit, 2D and north up, and the zoom setting.
           for step in nextlimit flat northup closer wider; do
-            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
             sleep 60
-            xcrun simctl io "$DEV" screenshot "shots/light-$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/light-$step.png"
           done
           xcrun simctl ui "$DEV" appearance dark
           for step in nextlimit northup; do
-            xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
+            again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo "$step"
             sleep 60
-            xcrun simctl io "$DEV" screenshot "shots/$step.png"
+            again xcrun simctl io "$DEV" screenshot "shots/$step.png"
           done
           # 0.7.17: the driving view with no route, by itself, with the road's name on the road.
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo cruise
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo cruise
           sleep 50
-          xcrun simctl io "$DEV" screenshot shots/cruise.png
+          again xcrun simctl io "$DEV" screenshot shots/cruise.png
           xcrun simctl ui "$DEV" appearance light
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo cruise
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo cruise
           sleep 50
-          xcrun simctl io "$DEV" screenshot shots/light-cruise.png
+          again xcrun simctl io "$DEV" screenshot shots/light-cruise.png
           xcrun simctl ui "$DEV" appearance dark
           # A long transit trip in England, from Reading into London, planned live by Transitous.
           xcrun simctl location "$DEV" set 51.4545,-0.9781
-          xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo transituk
+          again xcrun simctl launch --terminate-running-process "$DEV" app.kitemaps.ios -demo transituk
           sleep 40
-          xcrun simctl io "$DEV" screenshot shots/transituk.png
+          again xcrun simctl io "$DEV" screenshot shots/transituk.png
           # The smallest iPhone still sold (SE, 667 pt tall): everything at once has to fit, and the
           # route's camera tiles. Never fails the build if this runner has no SE.
           SE=$(xcrun simctl create KiteSE com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation 2>/dev/null) || SE=""
@@ -247,17 +253,17 @@ jobs:
             xcrun simctl install "$SE" simbuild/Build/Products/Debug-iphonesimulator/Kite.app
             xcrun simctl privacy "$SE" grant location app.kitemaps.ios || true
             xcrun simctl location "$SE" set 38.5449,-121.7405
-            xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo allalerts
+            again xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo allalerts
             sleep 48
-            xcrun simctl io "$SE" screenshot shots/se-allalerts.png
+            again xcrun simctl io "$SE" screenshot shots/se-allalerts.png
             xcrun simctl location "$SE" set 50.9097,-1.4044
-            xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo livecamroute
+            again xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo livecamroute
             sleep 60
-            xcrun simctl io "$SE" screenshot shots/se-livecamroute.png
+            again xcrun simctl io "$SE" screenshot shots/se-livecamroute.png
             xcrun simctl location "$SE" set 56.4120,-3.4700
-            xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo roundabout
+            again xcrun simctl launch --terminate-running-process "$SE" app.kitemaps.ios -demo roundabout
             sleep 50
-            xcrun simctl io "$SE" screenshot shots/se-roundabout.png
+            again xcrun simctl io "$SE" screenshot shots/se-roundabout.png
           fi
       - name: Crash reports
         if: always()
@@ -338,7 +344,7 @@ jobs:
             adb shell pm grant app.kite android.permission.ACCESS_COARSE_LOCATION
             adb shell pm grant app.kite android.permission.POST_NOTIFICATIONS || true
             adb emu geo fix -0.9731 51.4543
-            for step in icons welcome wazeintro browse search place directions nav camalert trafficalert allalerts roundabout roundaboutfirst uk layers settings saved pickhome wazemap transit stops addstop endtrip wazesettings diagnostics puckflat puckpitch rail cameras wazedemo wazetap longname longdir searchfocus locationoff transituk wazelink googlelink mine board streetview listscroll wazeroute livecams livecamcard livecamroute livecamroutecard resume charges faster nextlimit flat northup closer wider browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask smartbutton backupsettings drives; do adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; t=15; case $step in nav|camalert|trafficalert|allalerts|roundabout|roundaboutfirst|uk|endtrip|faster|nextlimit|flat|northup|closer|wider) t=100;; browse3d|browse2d) t=24;; mapsettings) t=18;; search|place|directions|transit) t=30;; stops|addstop|wazeroute|charges|routechoice|routepick) t=45;; welcome|wazeintro|layers|wazetap|searchfocus|smartbutton|locationoff|mine) t=24;; livecams|livecamcard|livecamroute|livecamroutecard) t=60;; cameras|wazemap|wazedemo|rail|longname|longdir|board|wazelink|googlelink|transituk|streetview|listscroll) t=30;; esac; i=0; while [ $i -lt $t ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); done; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true; sleep 1; adb exec-out screencap -p > shots/$step.png; echo "=== $step" >> shots/steps-log.txt; adb logcat -d -s KiteTrace:* KiteApp:* AndroidRuntime:E >> shots/steps-log.txt || true; adb logcat -c || true; done
+            for step in icons welcome wazeintro browse search place directions nav camalert trafficalert allalerts roundabout roundaboutfirst roundaboutbend uk layers settings saved pickhome wazemap transit stops addstop endtrip wazesettings diagnostics puckflat puckpitch rail cameras wazedemo wazetap longname longdir searchfocus locationoff transituk wazelink googlelink mine board streetview listscroll wazeroute livecams livecamcard livecamroute livecamroutecard resume charges faster nextlimit flat northup closer wider browse3d browse2d mapsettings routechoice routepick offlinesettings offlinepick smartsettings smartask smartbutton backupsettings drives; do adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; t=15; case $step in nav|camalert|trafficalert|allalerts|roundabout|roundaboutfirst|roundaboutbend|uk|endtrip|faster|nextlimit|flat|northup|closer|wider) t=100;; browse3d|browse2d) t=24;; mapsettings) t=18;; search|place|directions|transit) t=30;; stops|addstop|wazeroute|charges|routechoice|routepick) t=45;; welcome|wazeintro|layers|wazetap|searchfocus|smartbutton|locationoff|mine) t=24;; livecams|livecamcard|livecamroute|livecamroutecard) t=60;; cameras|wazemap|wazedemo|rail|longname|longdir|board|wazelink|googlelink|transituk|streetview|listscroll) t=30;; esac; i=0; while [ $i -lt $t ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); done; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1 || true; sleep 1; adb exec-out screencap -p > shots/$step.png; echo "=== $step" >> shots/steps-log.txt; adb logcat -d -s KiteTrace:* KiteApp:* AndroidRuntime:E >> shots/steps-log.txt || true; adb logcat -c || true; done
             # Test drives: the app moves the car along its route itself; a picture every 30 seconds and what it said.
             adb logcat -d -s AndroidRuntime:E KiteTrace:* KiteApp:* > shots/crash-log-screens.txt || true
             for step in drive drivewrong; do adb logcat -c; adb shell am force-stop app.kite; adb emu geo fix -0.9731 51.4543; adb shell am start -n app.kite/.MainActivity --es demo $step > /dev/null; i=0; n=10; while [ $i -lt 480 ]; do adb emu geo fix -0.9731 51.4543 > /dev/null; sleep 3; i=$((i+3)); if [ $((i % 30)) -eq 0 ]; then adb exec-out screencap -p > shots/$step-$n.png; n=$((n+1)); fi; done; adb logcat -d -s KiteVoice:* KiteTrace:* AndroidRuntime:E > shots/$step-log.txt || true; done

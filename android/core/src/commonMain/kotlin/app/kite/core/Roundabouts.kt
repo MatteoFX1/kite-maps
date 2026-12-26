@@ -12,7 +12,7 @@ object Roundabouts {
     }
 
     /** A road meeting the circle: where (compass bearing from the middle), and which ways traffic can go. */
-    data class Arm(val angle: Double, val canExit: Boolean, val canEnter: Boolean, val name: String?, val way: Long = 0)
+    data class Arm(val angle: Double, val canExit: Boolean, val canEnter: Boolean, val name: String?, val way: Long = 0, val far: Double = angle)
 
     private fun norm(a: Double) = Geo.norm(a)
     fun angleGap(a: Double, b: Double) = Geo.angleGap(a, b)
@@ -60,10 +60,19 @@ object Roundabouts {
                 // was drawn as straight on (Stoneham Lane, Eastleigh), with the lanes for straight on.
                 m.roundabout = s
                 changed = true
+            } else if (s != null && m.exit != null && m.exit!! >= 1) {
+                // The two maps count the exits differently (a slip road one counts and the other doesn't,
+                // an exit that splits just after the circle). Still OpenStreetMap's real layout, which way
+                // the route really leaves, with the count the directions say out loud.
+                m.roundabout = recount(s, m.exit!! - 1, out)
+                changed = true
             } else if (out != null && sketch != null && sketch.taken in sketch.exits.indices && angleGap(sketch.exits[sketch.taken], out) > 1) {
                 m.roundabout = if (angleGap(sketch.exits[sketch.taken], out) < 50 && (m.exit == null || sketch.taken + 1 == m.exit)) aim(sketch, out)
                 else spread(out, m.exit ?: 1, clockwise)
                 changed = true
+            }
+            felt(route.polyline, cum, m.alongMeters, wayOff(r.maneuvers, i), m.roundabout?.let { if (it.taken in it.exits.indices) it.turn(it.taken) else null }, clockwise, m.location, r.maneuvers.getOrNull(i + 1)?.location)?.let { f ->
+                m.roundabout?.let { if (it.outBend != f) { m.roundabout = it.copy(outBend = f); changed = true } }
             }
             if (m.roundabout != null) {
                 entryLanes(ways, route.polyline, cum, m.alongMeters)?.let { e ->
@@ -111,8 +120,39 @@ object Roundabouts {
             // A sketch that counts a different exit from the words is drawn again with the spoken count.
             m.roundabout = if (s != null && s.taken in s.exits.indices && angleGap(s.exits[s.taken], out) < 50 && (m.exit == null || s.taken + 1 == m.exit)) aim(s, out)
             else spread(out, m.exit ?: 1, Geo.drivesOnLeft(m.location))
+            felt(route.polyline, cum, m.alongMeters, off, m.roundabout?.let { if (it.taken in it.exits.indices) it.turn(it.taken) else null }, Geo.drivesOnLeft(m.location), m.location, r.maneuvers.getOrNull(i + 1)?.location)?.let { f -> m.roundabout = m.roundabout?.copy(outBend = f) }
         }
         return r
+    }
+
+    /**
+     * How far the road turns away from straight out of the circle once you're off ([leaving]): plus
+     * right, minus left. Straight out is square to the way round just before the exit (traffic going
+     * round clockwise has the middle on its right). Taken over the 80 m after the exit, about what the
+     * map shows there. [travel] is how far round the exit is. Null when the line is too short either
+     * side, or the roundabout is an ordinary-sized one.
+     */
+    fun felt(
+        line: List<LatLng>, cum: DoubleArray, along0: Double, leaving0: Double?, travel: Double?, clockwise: Boolean,
+        enter: LatLng? = null, exit: LatLng? = null,
+    ): Double? {
+        if (leaving0 == null || cum.isEmpty() || line.size < 2) return null
+        // Step distances can run a little late on long drives: find the points on the line itself.
+        val along = enter?.let { onLine(it, line, cum, along0) } ?: along0
+        val leaving = exit?.let { onLine(it, line, cum, leaving0) } ?: leaving0
+        if (along < 50 || leaving <= along || leaving + 40 > cum.last()) return null
+        // Only big roundabouts (motorway junctions, gyratories): on an ordinary one the road you take is
+        // what counts, and a 1st exit well to the left that soon bends straight must still point left
+        // (Stoneham Lane, 0.9.2). Size from the way round: distance driven on it against how far round.
+        val arc = leaving - along
+        if (travel != null && travel > 10 && arc / (travel * PI / 180) < 45) return null
+        if (travel == null && arc < 90) return null
+        if (leaving - along < 12) return null
+        val round = Geo.bearing(Geo.point(line, leaving - 12, cum), Geo.point(line, leaving - 1, cum))
+        val straightOut = norm(if (clockwise) round - 90 else round + 90)
+        val outHd = Geo.bearing(Geo.point(line, leaving + 15, cum), Geo.point(line, min(leaving + 90, cum.last()), cum))
+        // Never so far that the arrow turns back over the circle.
+        return max(-75.0, min(75.0, signedGap(straightOut, outHd)))
     }
 
     /**
@@ -153,8 +193,11 @@ object Roundabouts {
                     var swept = 0.0
                     for (k in 1 until pts.size) swept += Geo.signedGap(Geo.bearing(c, pts[k - 1]), Geo.bearing(c, pts[k]))
                     val travel = if (clockwise) swept else -swept
-                    if (travel in 10.0..400.0) return norm(if (clockwise) 180 + travel else 180 - travel)
-                    return null
+                    if (travel !in 10.0..400.0) return null
+                    // A short stretch fits a circle whatever it is: there, a line that cuts across a
+                    // small roundabout must also agree with the turn from the road in to the road out.
+                    if (to - from < 40 && crossesInstead(line, cum, from, to, travel, clockwise)) return null
+                    return norm(if (clockwise) 180 + travel else 180 - travel)
                 }
             }
         }
@@ -167,7 +210,20 @@ object Roundabouts {
         }
         val travel = if (clockwise) turned else -turned
         if (travel < 10 || travel > 400) return null
+        // A line that cuts across a small roundabout instead of going round it (Google's often does)
+        // turns far less than the way round: then the turn from the road in to the road out says more.
+        if (crossesInstead(line, cum, from, to, travel, clockwise)) return null
         return norm(if (clockwise) 180 + travel else 180 - travel)
+    }
+
+    /** The turn from the road in to the road out is far from [travel] round: the line cut across. */
+    private fun crossesInstead(line: List<LatLng>, cum: DoubleArray, from: Double, to: Double, travel: Double, clockwise: Boolean): Boolean {
+        if (from < 40 || to + 40 > cum.last()) return false
+        val inHd = Geo.bearing(Geo.point(line, from - 40, cum), Geo.point(line, from - 3, cum))
+        val outHd = Geo.bearing(Geo.point(line, to + 3, cum), Geo.point(line, to + 40, cum))
+        val g = signedGap(inHd, outHd)
+        val roads = norm(180 + if (clockwise) g else -g)
+        return angleGap(norm(travel), roads) > 70
     }
 
     /** Where [p] sits on [line], looking near [approx] meters along it (within 150 m and 1%). */
@@ -469,6 +525,7 @@ object Roundabouts {
         val radius = all.sumOf { it.distanceTo(center) } / all.size
         if (radius <= 3 || radius >= 250) return null
         var arms = mutableListOf<Arm>()
+        val reach = radius + max(15.0, radius * 0.5)
         for (w in ways) {
             if (w.isRing) continue
             val access = w.tags["access"] ?: w.tags["motor_vehicle"]
@@ -482,13 +539,30 @@ object Roundabouts {
                     if (j < 0 || j >= w.nodes.size || w.nodes[j] in nodes) continue
                     val leaves = oneway == 0 || oneway == dir
                     val comes = oneway == 0 || oneway == -dir
-                    arms.add(Arm(Geo.bearing(center, p), leaves, comes, w.tags["ref"] ?: w.tags["name"], w.id))
+                    // Counted in order by where it touches the circle; drawn where the road is a little
+                    // way out: roads leave and join at a slant, so the touching point sits well round
+                    // from where the road goes (every exit came out drawn turned back against the traffic).
+                    val q = outAlong(ways, w, i, dir, nodes, center, reach) ?: p
+                    arms.add(Arm(Geo.bearing(center, p), leaves, comes, w.tags["ref"] ?: w.tags["name"], w.id, Geo.bearing(center, q)))
                 }
             }
         }
         arms = merge(arms).toMutableList()
         if (arms.isEmpty()) return null
-        val entryAngle = Geo.bearing(center, entry)
+        // Where the route comes in, from the line itself just outside the circle: the step's own point
+        // can sit anywhere on or in the circle (on small roundabouts often well round), and every road
+        // was then drawn turned by that much (a right turn's exit drawn straight on).
+        val inAt0 = enteringAt(line, cum, along, center, radius)
+        val entryFar = Geo.bearing(center, inAt0?.let { Geo.point(line, it, cum) } ?: entry)
+        val entryAngle = Geo.bearing(center, enteringAt(line, cum, along, center, radius, radius + max(4.0, radius * 0.1))?.let { Geo.point(line, it, cum) } ?: entry)
+        // Where you join the circle as you see it coming up to it (the map turns with you): straight
+        // ahead of you for a road that heads at the middle, off to one side for one that joins at a
+        // slant (Whiteley: in from the west side while heading north-east). The picture turns to match.
+        val inAt = inAt0?.takeIf { it >= 40 }?.let { a ->
+            val inHd = Geo.bearing(Geo.point(line, a - 40, cum), Geo.point(line, a, cum))
+            val off = signedGap(norm(inHd + 180), entryFar)
+            180 + max(-70.0, min(70.0, off))
+        } ?: 180.0
         // The road you come in on, by the way under the route just before the circle: its way back out
         // is the last "exit" (all the way round), however the two maps' points sit a few metres apart.
         val inWay = if (along > 30) Geo.point(line, along - 15, cum).let { p ->
@@ -503,14 +577,57 @@ object Roundabouts {
             // round, was counted last and every exit after it came out one too low).
             return if (t < 5) t + 360 else t
         }
-        val exits = arms.filter { it.canExit }.sortedBy { if (it in own) 400.0 else travel(rel(it.angle)) }.map { rel(it.angle) }
+        val outArms = arms.filter { it.canExit }.sortedBy { if (it in own) 400.0 else travel(rel(it.angle)) }
+        val exits = outArms.map { rel(it.angle) }
         if (exits.isEmpty()) return null
-        val inOnly = arms.filter { !it.canExit && angleGap(rel(it.angle), 180.0) > 25 }.map { rel(it.angle) }
         val outPoint = leavingPoint(line, cum, along, center, radius) ?: return null
         val outAngle = rel(Geo.bearing(center, outPoint))
         val taken = exits.indices.minByOrNull { angleGap(exits[it], outAngle) } ?: return null
         if (angleGap(exits[taken], outAngle) >= 50) return null
-        return RoundaboutShape(exits, taken, inOnly, clockwise, true)
+        // Where each road is seen, a little way out, kept in the order counted above.
+        fun relFar(a: Double) = norm(a - entryFar + 180)
+        fun farTravel(a: Double) = norm(if (clockwise) relFar(a) - 180 else 180 - relFar(a))
+        val seen = mutableListOf<Double>()
+        for ((k, arm) in outArms.withIndex()) {
+            var t = if (arm in own) farTravel(arm.far).let { if (it < 90) it + 360 else it } else farTravel(arm.far)
+            if (k == 0 && t > 300 && arm !in own) t -= 360
+            // Never on or behind the way in (a slip road that leaves straight back alongside the road
+            // in was drawn as a U-turn).
+            val lo = seen.lastOrNull()?.let { it + 3 } ?: 20.0
+            if (t < lo) t = lo
+            seen.add(t)
+        }
+        val drawn = seen.map { t -> norm(if (clockwise) 180 + t else 180 - t) }
+        val inOnly = arms.filter { !it.canExit && angleGap(relFar(it.far), 180.0) > 25 }.map { relFar(it.far) }
+        return RoundaboutShape(drawn, taken, inOnly, clockwise, true, inAt = if (abs(inAt - 180) >= 20) inAt else 180.0)
+    }
+
+    /**
+     * [s] with your exit as number [want] (from 0): when OpenStreetMap has more roads before yours than
+     * the directions count, the ones the directions most likely skip go (the one squeezed closest to
+     * its neighbour first: the second road of a pair of slip roads, a side road right by the give-way
+     * line). When it has fewer, the picture stays as it is (the number in the middle still says the
+     * directions' count).
+     */
+    fun recount(s: RoundaboutShape, want: Int, aim: Double? = null): RoundaboutShape {
+        if (s.taken !in s.exits.indices || want >= s.taken) return s
+        // The road just before is where the route line really leaves: it was yours all along (the
+        // line was read a little late on a flared exit), and nothing needs dropping.
+        if (aim != null && want == s.taken - 1 && angleGap(s.exits[want], aim) < 30 && angleGap(s.exits[want], aim) < angleGap(s.exits[s.taken], aim))
+            return s.copy(taken = want)
+        val keep = aim?.let { a -> s.exits.indices.minByOrNull { angleGap(s.exits[it], a) } }
+        val exits = s.exits.toMutableList()
+        var taken = s.taken
+        fun travel(a: Double) = norm(if (s.clockwise) a - 180 else 180 - a)
+        while (taken > want) {
+            // Gap from each road before yours back to the one before it (or the way in).
+            val nearest = keep?.let { exits.indexOf(s.exits[it]) }
+            val drop = (0 until taken).filter { it != nearest }
+                .minByOrNull { k -> travel(exits[k]) - (if (k == 0) 0.0 else travel(exits[k - 1])) } ?: break
+            exits.removeAt(drop)
+            taken--
+        }
+        return s.copy(exits = exits, taken = taken)
     }
 
     /** 1 when traffic may only go along the way's node order, -1 only against it, 0 both ways. */
@@ -532,7 +649,8 @@ object Roundabouts {
             val sameRoad = a.name == null || b.name == null || a.name == b.name
             if (i != j && pair && sameRoad && angleGap(a.angle, b.angle) < 40) {
                 val mid = norm(a.angle + signedGap(a.angle, b.angle) / 2)
-                list[i] = Arm(mid, true, true, a.name ?: b.name)
+                val midFar = norm(a.far + signedGap(a.far, b.far) / 2)
+                list[i] = Arm(mid, true, true, a.name ?: b.name, if (a.way == b.way) a.way else 0, midFar)
                 list.removeAt(j)
                 if (j < i) i -= 1
             } else i += 1
@@ -541,14 +659,98 @@ object Roundabouts {
     }
 
     fun leavingPoint(line: List<LatLng>, cum: DoubleArray, along: Double, center: LatLng, radius: Double): LatLng? {
-        var m = along + 5
-        val end = min(cum.last(), along + radius * 8 + 200)
+        // From where the line is nearest the middle (the step's point can sit before the give-way
+        // line, and the road in was then read as the way out), forward to just outside.
+        var m = along
+        var best = Double.MAX_VALUE
+        var d = max(0.0, along - 60)
+        while (d <= min(cum.last(), along + 150)) {
+            val dist = Geo.point(line, d, cum).distanceTo(center)
+            if (dist < best - 0.5) { best = dist; m = d }
+            d += 4
+        }
+        val end = min(cum.last(), m + radius * 8 + 200)
         while (m <= end) {
             val p = Geo.point(line, m, cum)
             if (p.distanceTo(center) > radius + max(12.0, radius * 0.4)) return p
             m += 4
         }
         return null
+    }
+
+    /** The last point of the route before the circle, a little outside it: the twin of [leavingPoint]. */
+    fun enteringPoint(line: List<LatLng>, cum: DoubleArray, along: Double, center: LatLng, radius: Double): LatLng? =
+        enteringAt(line, cum, along, center, radius)?.let { Geo.point(line, it, cum) }
+
+    /** How far along the line [enteringPoint] is. */
+    fun enteringAt(line: List<LatLng>, cum: DoubleArray, along: Double, center: LatLng, radius: Double,
+                   beyond: Double = radius + max(15.0, radius * 0.5)): Double? {
+        // Start from the nearest point on the line to the middle around the step, then walk back.
+        var m = along
+        var best = Double.MAX_VALUE
+        var d = max(0.0, along - 150)
+        while (d <= min(cum.last(), along + 150)) {
+            val dist = Geo.point(line, d, cum).distanceTo(center)
+            if (dist < best - 0.5) { best = dist; m = d }
+            d += 4
+        }
+        if (best > radius + 15) return null
+        val stop = max(0.0, m - radius * 8 - 200)
+        while (m >= stop) {
+            val p = Geo.point(line, m, cum)
+            // Just outside the circle: further out, a road that joins at an angle (as most do) is still
+            // swinging in, and the way in came out 20-30 degrees early, turning the whole picture.
+            if (p.distanceTo(center) > beyond) return m
+            m -= 2
+        }
+        return null
+    }
+
+    /**
+     * Where road [w] is once [reach] from the middle [c], walking from its point [i] on the circle in
+     * direction [dir], on into the next piece of road where the map splits it. Null (use the point on
+     * the circle) when it touches the circle again, heads back in, or swings more than 60 degrees
+     * round on the way (a service road beside the circle, a petrol station loop): reading those
+     * further out would put them out of order.
+     */
+    private fun outAlong(ways: List<Way>, w0: Way, i0: Int, dir0: Int, ring: Set<Long>, c: LatLng, reach: Double): LatLng? {
+        val touch = Geo.bearing(c, w0.points[i0])
+        var w = w0; var k = i0 + dir0; var dir = dir0
+        var prev = w0.points[i0]
+        var far = prev.distanceTo(c)
+        var hops = 0
+        while (true) {
+            if (k !in w.points.indices) {
+                // The piece ends: carry on along the next piece from the same end point.
+                val end = w.nodes[k - dir]
+                val next = ways.firstOrNull { it !== w && !it.isRing && it.tags["highway"] != null && (it.nodes.first() == end || it.nodes.last() == end) }
+                if (next == null || ++hops > 4) return null
+                w = next
+                if (next.nodes.first() == end) { k = 1; dir = 1 } else { k = next.nodes.size - 2; dir = -1 }
+                if (k !in w.points.indices) return null
+                continue
+            }
+            if (w.nodes[k] in ring) return null
+            val q = w.points[k]
+            val d = q.distanceTo(c)
+            if (d < far - 3) return null
+            if (angleGap(Geo.bearing(c, q), touch) > 60) return null
+            if (d >= reach) return toReach(prev, q, c, reach)
+            far = max(far, d)
+            prev = q
+            k += dir
+        }
+    }
+
+    /** The point between [a] (inside [reach] of [c]) and [b] (outside) at [reach] from [c]. */
+    private fun toReach(a: LatLng, b: LatLng, c: LatLng, reach: Double): LatLng {
+        var lo = 0.0; var hi = 1.0
+        repeat(20) {
+            val mid = (lo + hi) / 2
+            val p = LatLng(a.lat + (b.lat - a.lat) * mid, a.lng + (b.lng - a.lng) * mid)
+            if (p.distanceTo(c) < reach) lo = mid else hi = mid
+        }
+        return LatLng(a.lat + (b.lat - a.lat) * hi, a.lng + (b.lng - a.lng) * hi)
     }
 
     fun distance(p: LatLng, w: Way): Double = Geo.project(p, w.points).offset

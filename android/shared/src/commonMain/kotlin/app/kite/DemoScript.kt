@@ -686,7 +686,7 @@ object DemoScript {
                 st.home = Place("demo-home", "Home", LatLng(51.4600, -0.9750), "demo", address = "Home")
                 model.tab = AppTab.SAVED; return
             }
-            "roundabout", "roundaboutfirst", "uk", "nextlimit", "flat", "northup", "closer", "wider" -> {
+            "roundabout", "roundaboutfirst", "roundaboutbend", "uk", "nextlimit", "flat", "northup", "closer", "wider" -> {
                 st.units = UnitsMode.YARDS
                 // The 2D, north-up and zoom views only need a drive going: a short one starts quicker.
                 val to = if (step in setOf("flat", "northup", "closer", "wider")) Place("demo-oxford", "Oxford", LatLng(51.7520, -1.2577), "demo")
@@ -697,7 +697,7 @@ object DemoScript {
                 for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
                 delay(1000)
                 model.startNavigation(); delay(5000)
-                if (step == "roundabout" || step == "roundaboutfirst") model.nav?.showDemoRoundabout(first = step == "roundaboutfirst")
+                if (step == "roundabout" || step == "roundaboutfirst" || step == "roundaboutbend") model.nav?.showDemoRoundabout(first = step == "roundaboutfirst", bend = step == "roundaboutbend")
                 if (step == "roundabout" || step == "uk") model.nav?.showDemoAlerts()
                 if (step == "uk") model.nav?.showDemoSpeed(96.6, 57.0)
                 // A 30 coming up in a 60, the 2D and north-up views, and the zoom setting.
