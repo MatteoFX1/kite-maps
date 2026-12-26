@@ -1342,8 +1342,10 @@ fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, mo
         val c = Offset(w / 2, size.height / 2)
         val ring = w * 0.2f
         val edge = w * 0.47f
+        // Turned so the way in sits where you meet the circle as you see it (see RoundaboutShape.inAt).
+        val rot = l.inAt - 180
         fun pt(deg: Double, r: Float): Offset {
-            val a = toRadians(deg)
+            val a = toRadians(deg + rot)
             return Offset(c.x + (sin(a) * r).toFloat(), c.y - (cos(a) * r).toFloat())
         }
         val faint = ink.copy(alpha = 0.26f)
@@ -1374,10 +1376,10 @@ fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, mo
         if (bend) {
             val knee = pt(out, ring + w * 0.09f)
             path.lineTo(knee.x, knee.y)
-            a = toRadians(heading)
+            a = toRadians(heading + rot)
             tip = knee + Offset(sin(a).toFloat(), -cos(a).toFloat()) * (w * 0.05f)
         } else {
-            a = toRadians(out)
+            a = toRadians(out + rot)
             tip = pt(out, edge - w * 0.07f)
         }
         path.lineTo(tip.x, tip.y)

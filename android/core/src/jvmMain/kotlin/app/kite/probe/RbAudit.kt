@@ -69,7 +69,7 @@ suspend fun rbAudit(filter: String?) {
         Triple("mj Stoneham from M27 east to Southampton", LatLng(50.9560, -1.3200), LatLng(50.9300, -1.3850)),
     )
     if (filter == "mj") { for ((name, from, to) in mj) { runDrive(name, from, to); delay(1500) }; println("LANECHECKS $laneChecks wrong $laneWrong"); return }
-    val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more else more) else drives
+    val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more + mj else more) else drives + mj
     for ((name, from, to) in list) {
         if (filter == "more" || filter == "all") { runDrive(name, from, to); delay(1500); continue }
         if (filter != null && !name.contains(filter)) continue
@@ -118,7 +118,7 @@ suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
                 val inHd = if (m.alongMeters > 60) Geo.bearing(Geo.point(r.polyline, m.alongMeters - 60, cum), Geo.point(r.polyline, m.alongMeters - 5, cum)) else null
                 val outHd = Roundabouts.wayOff(r.maneuvers, i)?.let { o -> if (o + 60 < cum.last()) Geo.bearing(Geo.point(r.polyline, o + 5, cum), Geo.point(r.polyline, o + 60, cum)) else null }
                 val felt = if (inHd != null && outHd != null) Geo.signedGap(inHd, outHd).toInt() else null
-                println("     SHAPE exits=${sh.exits.map { it.toInt() }} entriesOnly=${sh.entriesOnly.map { it.toInt() }} taken=${sh.taken} feltTurn=$felt (in ${inHd?.toInt()} out ${outHd?.toInt()}) outBend=${sh.outBend?.toInt()} BEND=${sh.outBend?.let { kotlin.math.abs(it) > 40 }}")
+                println("     SHAPE exits=${sh.exits.map { it.toInt() }} entriesOnly=${sh.entriesOnly.map { it.toInt() }} taken=${sh.taken} inAt=${sh.inAt.toInt()} feltTurn=$felt (in ${inHd?.toInt()} out ${outHd?.toInt()}) outBend=${sh.outBend?.toInt()} BEND=${sh.outBend?.let { kotlin.math.abs(it) > 40 }}")
                 val dr = sh.forDrawing(); println("     DRAWN exits=${dr.exits.map { it.toInt() }} faint=${dr.entriesOnly.map { it.toInt() }}")
                 Roundabouts.wayOff(r.maneuvers, i)?.let { o ->
                     val pts = generateSequence(maxOf(0.0, m.alongMeters - 150)) { it + 8 }.takeWhile { it < minOf(cum.last(), o + 150) }

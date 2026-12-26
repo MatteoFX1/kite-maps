@@ -33,6 +33,12 @@ data class RoundaboutShape(
      * the circle pointed the other way from the road on the map. Null on ordinary roundabouts.
      */
     val outBend: Double? = null,
+    /**
+     * Where your way in meets the circle as you see it coming up to it, the way you're heading being
+     * up: 180 (straight below the middle) for a road that heads at the middle, more or less for one
+     * that joins at a slant. Only the picture turns by it; every other angle here keeps the way in at 180.
+     */
+    val inAt: Double = 180.0,
     /** In a picture from [forDrawing]: where your exit really is, before it was moved apart from others. */
     val realOut: Double? = null,
 ) {
