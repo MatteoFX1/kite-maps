@@ -1,0 +1,15 @@
+2026-12-26 16:39:52.910 Kite[30544:85273] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2026-12-26 16:39:52.938 Kite[30544:85273] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2026-12-26 16:39:56.163 Kite[30544:85274] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=466x678, physical=1398x2034, scale=3.0)
+2026-12-26 16:40:05.942 Kite[30544:85382] KiteLiveCams: openhighways 5033
+2026-12-26 16:40:07.092 Kite[30544:85419] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2026-12-26 16:40:18.824 Kite[30544:83027] KiteTrace: routes DRIVE: 2 in 4700 ms (google 2 2006, open 3237, steps 2 3321, plain 1 3321, fitted 3427, settled 4218, )
+2026-12-26 16:40:19.138 Kite[30544:83027] KiteTrace: zones on route (try 1, 0 s): none
+2026-12-26 16:40:20.731 Kite[30544:83027] KiteTrace: routes WALK: 3 in 1892 ms (open 512, google 3 895, steps 3 1877, plain 1 1877, fitted 1878, settled 1880, )
+2026-12-26 16:40:21.125 Kite[30544:83027] KiteTrace: routes BIKE: 3 in 2286 ms (open 518, google 3 1034, steps 3 2281, plain 1 2281, fitted 2282, settled 2284, )
+2026-12-26 16:40:23.033 Kite[30544:83027] KiteTrace: say: Starting route to Moura's. In 300 feet, turn right onto Park Walk.
+2026-12-26 16:40:23.643 Kite[30544:83027] KiteVoice: say: Starting route to Moura's. In 300 feet, turn right onto Park Walk. | voice: com.apple.voice.super-compact.en-US.Samantha
+2026-12-26 16:40:23.665 Kite[30544:83027] KiteTrace: banner: Turn right onto Park Walk | type TURN_RIGHT road Park Walk exit null lanes 0 hint null in 86 m
+2026-12-26 16:40:23.666 Kite[30544:83027] KiteTrace: at 50.90970,-1.40440 along 0 off 52 next 1 in 86 offRoute false speed 0
+2026-12-26 16:40:25.212 Kite[30544:85273] [Debug] maplibre-compose: Ignoring the end of unknown camera transition 3
+2026-12-26 16:40:29.597 Kite[30544:83027] KiteTrace: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
