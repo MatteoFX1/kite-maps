@@ -337,7 +337,7 @@ class RoundaboutTests {
         val along = Geo.project(ring.first(), line, cum).along
         val off = Geo.project(ring.last(), line, cum).along
         val f = Roundabouts.felt(line, cum, along, off, 180.0, true)!!
-        assertTrue(abs(f - 80) < 25, "bend $f")
+        assertTrue(f in 55.0..75.0, "bend $f")
         // The same shape at ordinary size (radius 15 m): no bend, the arrow points at the road.
         val small = (0..18).map { n -> val a = (180 + n * 10.0) * PI / 180; xy(15 * sin(a), 15 * cos(a)) }
         val line2 = listOf(xy(0.0, -250.0)) + small + listOf(xy(3.0, 25.0), xy(150.0, 35.0))
@@ -353,6 +353,14 @@ class RoundaboutTests {
         assertEquals(0, r.taken)
         assertEquals(0.0, r.exits[r.taken])
         assertEquals(listOf(0.0, 90.0), r.exits)
+        // Read one road late on a flared exit: the road before is where the line leaves, and is
+        // yours; nothing is dropped.
+        val late = RoundaboutShape(exits = listOf(270.0, 350.0, 10.0, 90.0), taken = 2, clockwise = true, complete = true)
+        val r2 = Roundabouts.recount(late, 1, aim = 352.0)
+        assertEquals(1, r2.taken); assertEquals(late.exits, r2.exits)
+        // The road nearest where the line leaves is never the one dropped.
+        val r3 = Roundabouts.recount(RoundaboutShape(exits = listOf(250.0, 260.0, 0.0, 90.0), taken = 2, clockwise = true, complete = true), 0, aim = 2.0)
+        assertEquals(0.0, r3.exits[r3.taken])
         // Fewer before yours than the directions count: left as it is.
         assertEquals(s, Roundabouts.recount(s, 2))
     }

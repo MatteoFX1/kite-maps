@@ -1366,8 +1366,9 @@ fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, mo
         // Off the circle where the exit really is, then (when the road bends hard soon after, as slip
         // roads at motorway junctions do) the way the road actually heads, like the line on the map.
         val turnOff = l.outBend
-        val bend = turnOff != null && kotlin.math.abs(turnOff) > 25
-        val heading = out + (turnOff ?: 0.0)
+        val bend = turnOff != null && kotlin.math.abs(turnOff) > 40
+        // The bend was measured from where the exit really is, not where the picture moved it to.
+        val heading = (l.realOut ?: out) + (turnOff ?: 0.0)
         val tip: Offset
         val a: Double
         if (bend) {

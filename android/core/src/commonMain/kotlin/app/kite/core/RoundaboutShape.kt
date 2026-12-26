@@ -33,6 +33,8 @@ data class RoundaboutShape(
      * the circle pointed the other way from the road on the map. Null on ordinary roundabouts.
      */
     val outBend: Double? = null,
+    /** In a picture from [forDrawing]: where your exit really is, before it was moved apart from others. */
+    val realOut: Double? = null,
 ) {
     /** How far round the exit is, the way traffic goes, from the way in: 15 to 375. */
     fun turn(i: Int): Double {
@@ -142,7 +144,7 @@ data class RoundaboutShape(
             val te = travelOf(e)
             te > 18 && te < 342 && t.none { abs(((it % 360) - te + 540) % 360 - 180) < 18 }
         }
-        return copy(exits = drawn, entriesOnly = faint)
+        return copy(exits = drawn, entriesOnly = faint, realOut = if (taken in exits.indices) exits[taken] else null)
     }
 
     companion object {
