@@ -21,6 +21,7 @@ fun main(args: Array<String>) {
 private suspend fun run(args: Array<String>) {
     when (args.firstOrNull()) {
         "uk" -> ukRoutes()
+        "rb" -> rbAudit(args.getOrNull(1))
         "audit" -> navAudit()
         "turns" -> turnAudit(args.getOrNull(1)?.toIntOrNull())
         "merges" -> mergeCheck()
@@ -66,6 +67,8 @@ private class Line(val line: List<LatLng>) {
 /** The banner's lane logic (LaneGuide in the app), mirrored so the probe sees the same lanes. */
 private object LaneWords {
     fun lanes(m: Maneuver): Pair<List<Lane>, String>? {
+        // A roundabout's lanes by Kite's own rules for it, from where its exit really is.
+        if (m.type == ManeuverType.ROUNDABOUT && !m.leavesRoundabout && m.roundabout?.mini == false) return RoundaboutShape.lanesFor(m, Geo.drivesOnLeft(m.location))?.let { named(it) }
         if (m.lanes.size > 1) return named(m.lanes)
         val hint = m.laneHint
         if (hint != null && !hint.contains("any lane", ignoreCase = true) && m.type != ManeuverType.ROUNDABOUT) return emptyList<Lane>() to hint

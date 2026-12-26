@@ -151,12 +151,164 @@ class RoundaboutTests {
         s = s.copy(entryArrows = listOf("left;through", "through", "through", "through"), taken = 2)
         assertEquals(listOf(true, true, true, false), v(s, "Use the left 3 lanes"))
         s = s.copy(entryArrows = null, entryLanes = 2)
-        assertEquals(listOf(false, true, true), v(s, "Use the right 2 lanes"))
-        assertEquals(listOf(false, true, false), v(s, "Use the lane 2nd from the left"))
+        // Google's advice for more lanes than the map gives the road is left out: the map's 2 lanes stand.
+        assertEquals(listOf(false, true), v(s, "Use the right 2 lanes"))
+        assertEquals(listOf(false, true), v(s, "Use the lane 2nd from the left"))
+        assertEquals(listOf(false, true, true), v(s.copy(entryLanes = null), "Use the right 2 lanes"))
         assertEquals(listOf(false, true), v(s, "Use the middle lane"))
         assertEquals(listOf(false, true), v(s, "Use any lane"))
         s = s.copy(entryLanes = 1)
         assertEquals(listOf(true, false), v(s, "Use the left lane"))
+    }
+
+    @Test fun firstExitIsTheLeftLane() {
+        fun v(s: RoundaboutShape) = s.ruleLanes(true)!!.map { it.valid }
+        // A 1st exit that sits nearly opposite the way in (a T-shaped roundabout): still the left lane only.
+        val t = RoundaboutShape(listOf(345.0, 90.0), 0, clockwise = true, complete = true, entryLanes = 3)
+        assertEquals(listOf(true, false, false), v(t))
+        // Straight on with 4 lanes: the left two, not all but one.
+        val four = RoundaboutShape(listOf(270.0, 0.0, 90.0), 1, clockwise = true, complete = true, entryLanes = 4)
+        assertEquals(listOf(true, true, false, false), v(four))
+        // Painted arrows: the 1st exit takes the lanes with a left arrow.
+        val painted = t.copy(entryArrows = listOf("left;through", "through", "right"))
+        assertEquals(listOf(true, false, false), v(painted))
+        // Driving on the right, the 1st exit is the right-hand lane.
+        assertEquals(listOf(false, false, true), RoundaboutShape(listOf(15.0, 270.0), 0, clockwise = false, complete = true, entryLanes = 3).ruleLanes(false)!!.map { it.valid })
+    }
+
+    @Test fun ownRoadIsNeverTheFirstExit() {
+        // A small roundabout, the way in placed 3 m short of the map's point (11 degrees off): the road
+        // you came on is still the last way out, and the 1st exit is the road to the left.
+        val c = LatLng(50.95, -1.37)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val ringIds = (1L..12L).toList() + 1L
+        val ringPts = (0 until 12).map { at(it * 30.0, 15.0) } + at(0.0, 15.0)
+        val ways = mutableListOf(Roundabouts.Way(100, ringIds, ringPts, mapOf("junction" to "roundabout", "highway" to "primary")))
+        listOf(0.0, 90.0, 180.0, 270.0).forEachIndexed { i, deg ->
+            val ring = listOf(1L, 4L, 7L, 10L)[i]
+            ways.add(Roundabouts.Way(200L + i, listOf(ring, 50L + i), listOf(at(deg, 15.0), at(deg, 150.0)), mapOf("highway" to "primary")))
+        }
+        val entry = at(169.0, 15.0)
+        val line = mutableListOf(at(180.0, 150.0), entry)
+        for (d in steps(195.0, 270.0, 15.0)) line.add(at(d, 15.0))
+        line.add(at(270.0, 150.0))
+        val cum = Geo.cumulative(line)
+        val s = Roundabouts.shape(ways, entry, line, cum, cum[1], true, 1)!!
+        assertEquals(0, s.taken)
+        assertTrue(s.turn(0) < 135)
+        assertEquals(listOf(true, false), s.copy(entryLanes = 2).ruleLanes(true)!!.map { it.valid })
+    }
+
+    @Test fun routerLaneChoiceIsNotUsedAtRoundabouts() {
+        // The router called a 1st exit that bends straight on "straight": its 3 of 4 lanes are not shown.
+        val m = Maneuver(ManeuverType.ROUNDABOUT, "Take the 1st exit", LatLng(50.9, -1.4), 100.0, 50.0, exit = 1,
+            lanes = listOf(Lane(listOf("left"), true), Lane(listOf("straight"), true), Lane(listOf("straight"), true), Lane(listOf("right"), false)),
+            roundabout = RoundaboutShape(listOf(330.0, 60.0), 0, clockwise = true, complete = true))
+        assertEquals(listOf(true, false, false, false), RoundaboutShape.lanesFor(m, true)!!.map { it.valid })
+        // A 1st exit that's a right turn (the only other road is to the right) is the right lane.
+        val right = RoundaboutShape(listOf(90.0, 180.0), 0, clockwise = true, complete = true, entryLanes = 2)
+        assertEquals(listOf(false, true), right.ruleLanes(true)!!.map { it.valid })
+        // A count of 1 from the map (often half a two-way road) still takes Google's advice.
+        assertEquals(listOf(true, false), right.copy(entryLanes = 1).ruleLanes(true, "Use the left lane")!!.map { it.valid })
+        // Merge arrows aren't turn arrows.
+        val merge = RoundaboutShape(listOf(330.0, 60.0), 0, clockwise = true, complete = true, entryLanes = 3, entryArrows = listOf("left", "through;merge_to_left", "right"))
+        assertEquals(listOf(true, false, false), merge.ruleLanes(true)!!.map { it.valid })
+        // Driving on the right, Google's "right lane": the arrows still point left on the left and right on the right.
+        val fr = RoundaboutShape(listOf(90.0, 0.0), 0, clockwise = false, complete = true, entryLanes = 2).ruleLanes(false, "Use the right lane")!!
+        assertEquals(listOf("left", "straight"), fr[0].indications)
+        assertEquals(listOf("right", "straight"), fr[1].indications)
+    }
+
+    @Test fun exitJustPastTheWayInIsDrawnApart() {
+        val s = RoundaboutShape(listOf(187.0, 270.0, 0.0), 0, clockwise = true, complete = true).forDrawing()
+        assertTrue(s.turn(0) >= 25 && s.turn(0) < 40)
+        assertEquals(270.0, s.exits[1], 0.01)
+        val r = RoundaboutShape(listOf(173.0, 90.0), 0, clockwise = false, complete = true).forDrawing()
+        assertTrue(r.turn(0) >= 25 && r.turn(0) < 40)
+    }
+
+    @Test fun sketchGoesWhereTheLineLeavesTheCircle() {
+        // No map layout: the 1st exit leaves the circle a quarter of the way round (to the left), then
+        // the road bends back right. The picture goes by where it leaves the circle, not the bend.
+        val c = LatLng(50.87, -1.18)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val line = mutableListOf(at(180.0, 200.0), at(180.0, 25.0))
+        for (d in steps(190.0, 270.0, 10.0)) line.add(at(d, 25.0))
+        val off = at(270.0, 25.0)
+        line += listOf(at(275.0, 60.0), LatLng(at(275.0, 60.0).lat + 0.002, at(275.0, 60.0).lng + 0.001))
+        val cum = Geo.cumulative(line)
+        val inAt = cum[1]
+        val offAt = Geo.project(off, line, cum).along
+        val m = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 1st exit", at(180.0, 25.0), inAt, offAt - inAt, exit = 1)
+        val leave = Maneuver(ManeuverType.ROUNDABOUT, "Exit the roundabout", off, offAt, 300.0).also { it.leavesRoundabout = true }
+        val s = Roundabouts.settle(route(line, listOf(m, leave))).maneuvers[0].roundabout!!
+        assertTrue(s.turn(s.taken) in 70.0..110.0, "drawn at ${s.turn(s.taken)}")
+        assertEquals(listOf(true, false), s.copy(entryLanes = 2).ruleLanes(true)!!.map { it.valid })
+    }
+
+    @Test fun ringPositionWorksForSquaresAndOvals() {
+        val c = LatLng(51.5, -0.1)
+        val k = cos(c.lat * PI / 180) * 111_320
+        fun xy(x: Double, y: Double) = LatLng(c.lat + y / 110_540, c.lng + x / k)
+        fun pos(pts: List<LatLng>, cw: Boolean = true): Double? {
+            val cum = Geo.cumulative(pts)
+            return Roundabouts.ringPosition(pts, cum, 0.0, cum.last(), cw)
+        }
+        // A square gyratory, in at the middle of the south side, 1st exit at the middle of the west side: left.
+        assertEquals(270.0, pos(listOf(xy(0.0, -40.0), xy(-40.0, -40.0), xy(-40.0, 0.0)))!!, 3.0)
+        // The same driving on the right (anticlockwise): right.
+        assertEquals(90.0, pos(listOf(xy(0.0, -40.0), xy(40.0, -40.0), xy(40.0, 0.0)), cw = false)!!, 3.0)
+        // A long oval (200 by 80 m), straight across from one short side to the other: straight on.
+        val oval = steps(0.0, 180.0, 10.0).map { t -> val a = (180 + t) * PI / 180; xy(100 * sin(a), 40 * cos(a)) }
+        val o = pos(oval)!!
+        assertTrue(Roundabouts.angleGap(o, 0.0) < 8, "oval gave $o")
+        // Going the wrong way round isn't this roundabout.
+        assertNull(pos(listOf(xy(0.0, -40.0), xy(40.0, -40.0), xy(40.0, 0.0))))
+    }
+
+    @Test fun ringPositionReadsRoundRingsFully() {
+        val c = LatLng(50.9, -1.4)
+        val k = cos(c.lat * PI / 180) * 111_320
+        fun xy(x: Double, y: Double) = LatLng(c.lat + y / 110_540, c.lng + x / k)
+        // A ring of [nodes] corners, radius 25 m, joined at the bottom (south) and gone round clockwise
+        // (UK) by [deg]; a road in from the south and out the way the exit points.
+        fun drive(nodes: Int, deg: Double, round: Boolean = false): List<LatLng> {
+            val ring = (0..(nodes * deg / 360).toInt()).map { n ->
+                val a = (180 + n * 360.0 / nodes) * PI / 180
+                xy(25 * sin(a), 25 * cos(a))
+            }.toMutableList()
+            if (abs((nodes * deg / 360) - (nodes * deg / 360).toInt()) > 1e-9) {
+                val a = (180 + deg) * PI / 180; ring.add(xy(25 * sin(a), 25 * cos(a)))
+            }
+            val out = (180 + deg) * PI / 180
+            val pts = listOf(xy(0.0, -80.0)) + ring + listOf(xy(80 * sin(out), 80 * cos(out)))
+            return if (round) pts.map { LatLng(kotlin.math.round(it.lat * 1e5) / 1e5, kotlin.math.round(it.lng * 1e5) / 1e5) } else pts
+        }
+        fun pos(pts: List<LatLng>, shift: Double = 0.0): Double? {
+            val cum = Geo.cumulative(pts)
+            // The roundabout step sits on the ring where you join; the "exit" step where you leave.
+            val enter = pts[1]
+            val exit = pts[pts.size - 2]
+            val a = Geo.project(enter, pts, cum).along
+            val b = Geo.project(exit, pts, cum).along
+            return Roundabouts.ringPosition(pts, cum, a + shift, b + shift, true, enter, exit)
+        }
+        for (nodes in listOf(8, 12, 16)) {
+            assertTrue(Roundabouts.angleGap(pos(drive(nodes, 180.0))!!, 0.0) < 8, "$nodes straight")
+            // (A quarter of an 8-corner ring is only 3 points: too few to tell a circle from a square.)
+            if (nodes > 8) assertTrue(Roundabouts.angleGap(pos(drive(nodes, 90.0))!!, 270.0) < 8, "$nodes 1st exit")
+        }
+        // Step distances that run late on the line (long open-router drives) don't move the exit.
+        assertTrue(Roundabouts.angleGap(pos(drive(16, 90.0), shift = 20.0)!!, 270.0) < 8)
+        // Google's line, rounded to about a metre, with a corner every 3 m.
+        val dense = pos(drive(52, 270.0, round = true))!!
+        assertTrue(Roundabouts.angleGap(dense, 90.0) < 12, "dense gave $dense")
+    }
+
+    @Test fun firstExitJustPastTheWayInIsNotAFullCircle() {
+        assertEquals(10.0, RoundaboutShape.full(10.0, 1), 0.01)
+        assertEquals(370.0, RoundaboutShape.full(10.0, 2), 0.01)
+        assertEquals(362.0, RoundaboutShape.full(2.0, 1), 0.01)
     }
 
     @Test fun mapPictureAimsWhereTheRoadGoes() {

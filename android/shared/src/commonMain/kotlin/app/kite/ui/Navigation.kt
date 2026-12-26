@@ -1323,7 +1323,7 @@ fun laneIcon(indication: String): ImageVector = when (indication) {
 @Composable
 fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, modifier: Modifier = Modifier, number: Boolean = true) {
     val l = remember(shape, exit, clockwise) {
-        if (shape != null && shape.taken in shape.exits.indices) shape else {
+        if (shape != null && shape.taken in shape.exits.indices) shape.forDrawing() else {
             // Evenly spread up to yours, a little short of the full circle.
             val n = max(exit, 1)
             val step = min(90.0, 300.0 / (n + 1))
