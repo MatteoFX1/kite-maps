@@ -525,6 +525,7 @@ object Roundabouts {
         val radius = all.sumOf { it.distanceTo(center) } / all.size
         if (radius <= 3 || radius >= 250) return null
         var arms = mutableListOf<Arm>()
+        val reach = radius + max(15.0, radius * 0.5)
         for (w in ways) {
             if (w.isRing) continue
             val access = w.tags["access"] ?: w.tags["motor_vehicle"]
@@ -538,7 +539,17 @@ object Roundabouts {
                     if (j < 0 || j >= w.nodes.size || w.nodes[j] in nodes) continue
                     val leaves = oneway == 0 || oneway == dir
                     val comes = oneway == 0 || oneway == -dir
-                    arms.add(Arm(Geo.bearing(center, p), leaves, comes, w.tags["ref"] ?: w.tags["name"], w.id))
+                    // Where the road is a little way out, not where it touches the circle: roads leave
+                    // and join at a slant, so the touching point sits well round from where the road
+                    // goes (every exit came out drawn turned back against the traffic).
+                    var q = p
+                    var k = j
+                    while (k in w.points.indices && q.distanceTo(center) < reach) { q = w.points[k]; k += dir }
+                    if (q.distanceTo(center) > reach) {
+                        val prev = w.points[k - dir - dir].takeIf { k - dir - dir in w.points.indices } ?: p
+                        q = toReach(prev, q, center, reach)
+                    }
+                    arms.add(Arm(Geo.bearing(center, q), leaves, comes, w.tags["ref"] ?: w.tags["name"], w.id))
                 }
             }
         }
@@ -650,8 +661,8 @@ object Roundabouts {
         val end = min(cum.last(), m + radius * 8 + 200)
         while (m <= end) {
             val p = Geo.point(line, m, cum)
-            if (p.distanceTo(center) > radius + max(12.0, radius * 0.4)) return p
-            m += 4
+            if (p.distanceTo(center) > radius + max(15.0, radius * 0.5)) return p
+            m += 2
         }
         return null
     }
@@ -677,10 +688,21 @@ object Roundabouts {
             val p = Geo.point(line, m, cum)
             // Just outside the circle: further out, a road that joins at an angle (as most do) is still
             // swinging in, and the way in came out 20-30 degrees early, turning the whole picture.
-            if (p.distanceTo(center) > radius + max(6.0, radius * 0.2)) return m
+            if (p.distanceTo(center) > radius + max(15.0, radius * 0.5)) return m
             m -= 2
         }
         return null
+    }
+
+    /** The point between [a] (inside [reach] of [c]) and [b] (outside) at [reach] from [c]. */
+    private fun toReach(a: LatLng, b: LatLng, c: LatLng, reach: Double): LatLng {
+        var lo = 0.0; var hi = 1.0
+        repeat(20) {
+            val mid = (lo + hi) / 2
+            val p = LatLng(a.lat + (b.lat - a.lat) * mid, a.lng + (b.lng - a.lng) * mid)
+            if (p.distanceTo(c) < reach) lo = mid else hi = mid
+        }
+        return LatLng(a.lat + (b.lat - a.lat) * hi, a.lng + (b.lng - a.lng) * hi)
     }
 
     fun distance(p: LatLng, w: Way): Double = Geo.project(p, w.points).offset

@@ -144,7 +144,9 @@ data class RoundaboutShape(
             val a0 = t[0]; val span = t.last() - a0
             for (k in t.indices) t[k] = a0 + (t[k] - a0) * (room - a0) / span
         }
-        val drawn = t.map(::angleOf)
+        // Your own road's way back out, right by the way in, goes under it rather than beside it as a
+        // second stub (unless it's the one you take: a U-turn).
+        val drawn = t.mapIndexed { k, v -> if (k == t.lastIndex && k != taken && keepLast >= 340) 180.0 else angleOf(v) }
         // Faint one-way roads in only where they don't sit on top of a road out or the way in.
         val faint = entriesOnly.filter { e ->
             val te = travelOf(e)
