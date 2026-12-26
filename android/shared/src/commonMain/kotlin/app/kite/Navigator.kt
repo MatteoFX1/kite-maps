@@ -848,7 +848,17 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     }
     var demoManeuver by mutableStateOf<Maneuver?>(null); private set
 
-    fun showDemoRoundabout(first: Boolean = false) {
+    fun showDemoRoundabout(first: Boolean = false, bend: Boolean = false) {
+        // 0.9.3: M271 to the A35 at Redbridge. The exit is straight across the circle, but the slip road
+        // then bends right: the arrow must leave straight across and then point right, like the map.
+        // Slip roads in and out side by side must read as separate roads.
+        if (bend) {
+            demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 2nd exit onto A35", LatLng(50.9226, -1.4697), 0.0, 600.0,
+                road = "A35", exit = 2, roundabout = RoundaboutShape(exits = listOf(262.0, 344.0, 72.0, 84.0), taken = 1,
+                    entriesOnly = listOf(268.0, 95.0, 170.0), clockwise = true, complete = true, entryLanes = 2,
+                    entryArrows = listOf("through", "through"), outBend = 90.0))
+            return
+        }
         // 0.9.2: a 1st exit well round to the left on a 3-lane road (Stoneham Lane, Eastleigh): the
         // picture must point left and only the left lane light up.
         if (first) {

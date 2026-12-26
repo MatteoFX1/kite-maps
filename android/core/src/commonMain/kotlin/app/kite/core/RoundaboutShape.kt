@@ -1,5 +1,7 @@
 package app.kite.core
 
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -23,6 +25,14 @@ data class RoundaboutShape(
     val entryLanes: Int? = null,
     /** The arrows painted on those lanes, left to right, when OpenStreetMap maps them. */
     val entryArrows: List<String>? = null,
+    /**
+     * How far the road you leave by turns away from straight out of the circle, soon after the exit:
+     * plus to the right, minus to the left. The arrow leaves the circle where the exit really is, then
+     * points that way. At big junction roundabouts the slip road often bends hard (M271 to the A35 at
+     * Redbridge leaves straight across, then turns right), and an arrow that only showed the spot on
+     * the circle pointed the other way from the road on the map. Null on ordinary roundabouts.
+     */
+    val outBend: Double? = null,
 ) {
     /** How far round the exit is, the way traffic goes, from the way in: 15 to 375. */
     fun turn(i: Int): Double {
@@ -111,15 +121,28 @@ data class RoundaboutShape(
      * the way in and read as a U-turn. Order and everything past 40 degrees stay as they are.
      */
     fun forDrawing(): RoundaboutShape {
-        fun move(a: Double): Double {
-            val d = if (clockwise) a - 180 else 180 - a
-            val t = ((d % 360) + 360) % 360
-            if (t >= 40 || t < 0.5) return a
-            val t2 = 25 + t * 15 / 40
-            val b = if (clockwise) 180 + t2 else 180 - t2
-            return ((b % 360) + 360) % 360
+        if (exits.isEmpty()) return this
+        fun travelOf(a: Double): Double { val d = if (clockwise) a - 180 else 180 - a; return ((d % 360) + 360) % 360 }
+        fun angleOf(t: Double): Double { val b = if (clockwise) 180 + t else 180 - t; return ((b % 360) + 360) % 360 }
+        val t = exits.indices.map { turn(it) }.toMutableList()
+        // A road just past the way in moves a little further round.
+        if (t[0] < 40) t[0] = 25 + t[0] * 15 / 40
+        // Roads drawn at least 22 degrees apart, in the same order, so a pair of slip roads side by side
+        // reads as two roads and not one blob. Squeezed back in if that runs past the way in.
+        val keepLast = t.last()
+        for (k in 1 until t.size) if (t[k] < t[k - 1] + 22) t[k] = t[k - 1] + 22
+        val room = max(keepLast, 335.0)
+        if (t.last() > room && t.size > 1) {
+            val a0 = t[0]; val span = t.last() - a0
+            for (k in t.indices) t[k] = a0 + (t[k] - a0) * (room - a0) / span
         }
-        return copy(exits = exits.map(::move), entriesOnly = entriesOnly.map(::move))
+        val drawn = t.map(::angleOf)
+        // Faint one-way roads in only where they don't sit on top of a road out or the way in.
+        val faint = entriesOnly.filter { e ->
+            val te = travelOf(e)
+            te > 18 && te < 342 && t.none { abs(((it % 360) - te + 540) % 360 - 180) < 18 }
+        }
+        return copy(exits = drawn, entriesOnly = faint)
     }
 
     companion object {

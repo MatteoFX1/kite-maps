@@ -305,6 +305,58 @@ class RoundaboutTests {
         assertTrue(Roundabouts.angleGap(dense, 90.0) < 12, "dense gave $dense")
     }
 
+    @Test fun slipRoadsSideBySideAreDrawnApart() {
+        // Redbridge-like: an exit and a slip road a few degrees apart, faint roads in on top of them.
+        val s = RoundaboutShape(exits = listOf(262.0, 344.0, 72.0, 84.0), taken = 1, entriesOnly = listOf(268.0, 95.0, 130.0, 172.0),
+            clockwise = true, complete = true)
+        val d = s.forDrawing()
+        val t = d.exits.indices.map { d.turn(it) }
+        for (k in 1 until t.size) assertTrue(t[k] - t[k - 1] >= 21.9, "drawn $t")
+        assertTrue(t.last() < 360, "drawn $t")
+        // The faint ones sitting on a road out (268 by 262, 95 by the 84 moved round) or on the way in
+        // (172) go; 130 stays.
+        assertTrue(d.entriesOnly.all { e -> d.exits.none { Roundabouts.angleGap(it, e) < 18 } }, "faint ${d.entriesOnly}")
+        assertEquals(listOf(130.0), d.entriesOnly)
+        // Your exit stays the same number and roughly where it was.
+        assertEquals(1, d.taken)
+        assertTrue(Roundabouts.angleGap(d.exits[1], 344.0) < 10)
+        // Nothing to move: an ordinary 4-way roundabout is drawn as it is.
+        val plain = RoundaboutShape(exits = listOf(270.0, 0.0, 90.0), taken = 1, clockwise = true, complete = true)
+        assertEquals(plain.exits, plain.forDrawing().exits)
+    }
+
+    @Test fun bendIsHowFarTheRoadTurnsFromStraightOut() {
+        val c = LatLng(50.92, -1.47)
+        val k = cos(c.lat * PI / 180) * 111_320
+        fun xy(x: Double, y: Double) = LatLng(c.lat + y / 110_540, c.lng + x / k)
+        // A big ring (radius 70 m), in from the south heading north, round clockwise (UK) to the
+        // north side (straight across), then the slip road bends right (east).
+        val ring = (0..18).map { n -> val a = (180 + n * 10.0) * PI / 180; xy(70 * sin(a), 70 * cos(a)) }
+        val line = listOf(xy(0.0, -250.0)) + ring + listOf(xy(10.0, 85.0), xy(150.0, 95.0))
+        val cum = Geo.cumulative(line)
+        val along = Geo.project(ring.first(), line, cum).along
+        val off = Geo.project(ring.last(), line, cum).along
+        val f = Roundabouts.felt(line, cum, along, off, 180.0, true)!!
+        assertTrue(abs(f - 80) < 25, "bend $f")
+        // The same shape at ordinary size (radius 15 m): no bend, the arrow points at the road.
+        val small = (0..18).map { n -> val a = (180 + n * 10.0) * PI / 180; xy(15 * sin(a), 15 * cos(a)) }
+        val line2 = listOf(xy(0.0, -250.0)) + small + listOf(xy(3.0, 25.0), xy(150.0, 35.0))
+        val cum2 = Geo.cumulative(line2)
+        assertNull(Roundabouts.felt(line2, cum2, Geo.project(small.first(), line2, cum2).along, Geo.project(small.last(), line2, cum2).along, 180.0, true))
+    }
+
+    @Test fun differentCountKeepsTheRealLayout() {
+        // OpenStreetMap: a side road 12 degrees past the way in, then yours straight across (2nd).
+        // The directions say "1st exit": the side road goes, your road stays where it really is.
+        val s = RoundaboutShape(exits = listOf(192.0, 0.0, 90.0), taken = 1, clockwise = true, complete = true)
+        val r = Roundabouts.recount(s, 0)
+        assertEquals(0, r.taken)
+        assertEquals(0.0, r.exits[r.taken])
+        assertEquals(listOf(0.0, 90.0), r.exits)
+        // Fewer before yours than the directions count: left as it is.
+        assertEquals(s, Roundabouts.recount(s, 2))
+    }
+
     @Test fun firstExitJustPastTheWayInIsNotAFullCircle() {
         assertEquals(10.0, RoundaboutShape.full(10.0, 1), 0.01)
         assertEquals(370.0, RoundaboutShape.full(10.0, 2), 0.01)
