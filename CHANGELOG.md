@@ -5,15 +5,20 @@ the middle number for big milestones.
 
 ## 0.9.3 (iPhone and Android)
 
-- **Big roundabouts drawn like the road:** at motorway junction roundabouts the arrow leaves the
-  circle where your exit really is, then points the way the slip road actually goes, like the line
-  on the map (M271 to the A35 at Redbridge looked straight on while the road turns right).
-- **Pictures no longer come out turned:** Kite now takes the way in from where your route really
-  joins the circle, draws each road where you'd see it rather than where it touches the circle, and
-  turns the picture when your road joins at a slant, so it matches the map ahead of you. Before, a
-  right turn could be drawn as straight on, on small roundabouts too.
-- **Tidier pictures:** slip roads side by side are drawn apart instead of in a bunch, and faint
-  one-way roads in are left out where they'd sit on top of another road.
+- **Every roundabout arrow points the way you actually go:** the arrow leaves the circle where your
+  exit really is, then curves the way the road heads off. UK roads leave roundabouts at a slant, and
+  arrows used to point about 30 degrees too far left; at motorway junctions the slip road often
+  bends hard (M271 to the A35 at Redbridge looked straight on while the road turns right). Checked
+  on 191 real roundabouts: arrows well off the road went from about 1 in 7 to about 1 in 60.
+- **Slip roads that skip the circle** (a left-turn lane before the give-way line, like M27 J9) are
+  the 1st exit, not drawn all the way round; huge oval gyratories (Telford) no longer point the
+  wrong way.
+- **Lanes:** the right lane for exits to the right, including one just past 12 o'clock that then
+  bears right; the left lane for a 2nd exit that carries straight on. Painted lane arrows are
+  matched to the way you actually go. Checked on 115 real roundabouts.
+- **Tidier pictures:** the way in comes from where your route really joins the circle, slip roads
+  side by side are drawn apart, and faint one-way roads in are left out where they'd sit on top of
+  another road.
 - **Real layout even when the counts differ:** where Google and the map count exits differently,
   Kite still draws the real layout (it used to fall back on a rough sketch), with Google's number.
 

@@ -34,6 +34,13 @@ data class RoundaboutShape(
      */
     val outBend: Double? = null,
     /**
+     * Which way the route itself heads once off the circle, in this picture's angles (straight on 0,
+     * right 90). Roads leave at a slant, so where an exit meets the circle and which way it then goes
+     * differ: the arrow leaves where the exit is (that's what you count, and what the Highway Code's
+     * lanes go by) and points the way you'll actually drive. [forDrawing] turns it into [outBend].
+     */
+    val outHead: Double? = null,
+    /**
      * Where your way in meets the circle as you see it coming up to it, the way you're heading being
      * up: 180 (straight below the middle) for a road that heads at the middle, more or less for one
      * that joins at a slant. Only the picture turns by it; every other angle here keeps the way in at 180.
@@ -51,7 +58,10 @@ data class RoundaboutShape(
     }
 
     /** The lane the Highway Code says to use when no lanes are mapped: 0 nearest the kerb, 1 nearest the middle. */
-    val ruleLane: Int get() = if (turn(taken) > 200) 1 else 0
+    val ruleLane: Int get() = if (turn(taken) > 225 || (turn(taken) > 180 && (headTurn ?: 0.0) >= 235)) 1 else 0
+
+    /** How far round the way the route heads off is ([outHead]), like [turn]: 180 straight on. */
+    val headTurn: Double? get() = outHead?.let { h -> val d = if (clockwise) h - 180 else 180 - h; ((d % 360) + 360) % 360 }
 
     /**
      * The lanes to draw when the router has none, left to right: the road's painted arrows when
@@ -87,6 +97,10 @@ data class RoundaboutShape(
         // the arrows are painted, the lanes with a left arrow, wherever the exit sits round the circle.
         val first = taken == 0 && t <= 200
         if (arrows != null && arrows.size == n) {
+            // Painted arrows show the way each lane goes: matched against the way the route heads off,
+            // not the spot on the circle (an exit touching at 11 o'clock that carries straight on is the
+            // straight-on lanes', not the left lane's too).
+            val t = headTurn?.let { h -> if (h < 30 && t > 270) h + 360 else h } ?: t
             val turnsNear = setOf(near, "slight_$near", "sharp_$near")
             val nearArrow = arrows.map { a -> a.split(";").any { it.trim() in turnsNear } }
             val lanes = arrows.mapIndexed { k, a ->
@@ -108,10 +122,14 @@ data class RoundaboutShape(
             }
             if (lanes.any { it.valid }) return lanes
         }
+        // Right lane for a road to the right: clearly past 12 o'clock (half past one), or just past 12
+        // and then heading off to the right. A 2nd exit just past straight on that carries on straight
+        // is still the left lane's (Hamble Lane was shown as the right lane's).
+        val right = t > 225 || (t > 180 && (headTurn ?: 0.0) >= 235)
         val good: IntRange = when {
             first || t <= 135 -> 0..0
-            t > 300 || (t > 200 && n < 3) -> (n - 1)..(n - 1)
-            t > 200 -> (n / 2)..(n - 1)
+            t > 300 || (right && n < 3) -> (n - 1)..(n - 1)
+            right -> (n / 2)..(n - 1)
             // Straight on: the left lane, or the left two on a wide road, never all but one of four.
             else -> 0..minOf(1, n - 2)
         }
@@ -152,7 +170,12 @@ data class RoundaboutShape(
             val te = travelOf(e)
             te > 18 && te < 342 && t.none { abs(((it % 360) - te + 540) % 360 - 180) < 18 }
         }
-        return copy(exits = drawn, entriesOnly = faint, realOut = if (taken in exits.indices) exits[taken] else null)
+        val bend = if (taken in drawn.indices) outHead?.let { h ->
+            val g = ((h - drawn[taken] + 540) % 360) - 180
+            // Never so far round that the arrow turns back over the circle.
+            max(-75.0, min(75.0, g))
+        } ?: outBend else outBend
+        return copy(exits = drawn, entriesOnly = faint, realOut = if (taken in drawn.indices) drawn[taken] else null, outBend = bend)
     }
 
     companion object {

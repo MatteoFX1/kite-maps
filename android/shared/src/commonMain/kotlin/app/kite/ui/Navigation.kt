@@ -1365,24 +1365,25 @@ fun RoundaboutDiagram(shape: RoundaboutShape?, exit: Int, clockwise: Boolean, mo
             val sign = if (l.clockwise) 1 else -1
             for (i in 1..steps) { val p = pt(180 + sign * sweep * i / steps, ring); lineTo(p.x, p.y) }
         }
-        // Off the circle where the exit really is, then (when the road bends hard soon after, as slip
-        // roads at motorway junctions do) the way the road actually heads, like the line on the map.
+        // Off the circle where the exit really is, then the way the road actually heads: roads leave
+        // at a slant, and slip roads at motorway junctions often bend hard soon after.
         val turnOff = l.outBend
-        val bend = turnOff != null && kotlin.math.abs(turnOff) > 40
+        val bend = turnOff != null && kotlin.math.abs(turnOff) > 25
         // The bend was measured from where the exit really is, not where the picture moved it to.
         val heading = (l.realOut ?: out) + (turnOff ?: 0.0)
         val tip: Offset
         val a: Double
         if (bend) {
-            val knee = pt(out, ring + w * 0.09f)
-            path.lineTo(knee.x, knee.y)
+            // One smooth curve off the circle into the road's heading, not a kink.
+            val knee = pt(out, ring + w * 0.1f)
             a = toRadians(heading + rot)
-            tip = knee + Offset(sin(a).toFloat(), -cos(a).toFloat()) * (w * 0.05f)
+            tip = knee + Offset(sin(a).toFloat(), -cos(a).toFloat()) * (w * 0.07f)
+            path.quadraticTo(knee.x, knee.y, tip.x, tip.y)
         } else {
             a = toRadians(out + rot)
             tip = pt(out, edge - w * 0.07f)
+            path.lineTo(tip.x, tip.y)
         }
-        path.lineTo(tip.x, tip.y)
         drawPath(path, lit, style = Stroke(w * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         // The arrowhead on the way out.
         val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())

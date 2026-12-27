@@ -68,18 +68,18 @@ suspend fun rbAudit(filter: String?) {
         Triple("mj Stoneham from Eastleigh to M27 west", LatLng(50.9640, -1.3660), LatLng(50.9400, -1.4400)),
         Triple("mj Stoneham from M27 east to Southampton", LatLng(50.9560, -1.3200), LatLng(50.9300, -1.3850)),
     )
-    if (filter == "mj") { for ((name, from, to) in mj) { runDrive(name, from, to); delay(1500) }; println("LANECHECKS $laneChecks wrong $laneWrong"); return }
-    val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more + mj else more) else drives + mj
+    if (filter == "mj") { for ((name, from, to) in mj) { runDrive(name, from, to); delay(1500) }; println("LANECHECKS $laneChecks wrong $laneWrong RULECHECKS $ruleChecks wrong $ruleWrong"); return }
+    val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more + mj else more) else drives + more + mj
     for ((name, from, to) in list) {
         if (filter == "more" || filter == "all") { runDrive(name, from, to); delay(1500); continue }
         if (filter != null && !name.contains(filter)) continue
         runDrive(name, from, to)
         delay(1500)
     }
-    println("LANECHECKS $laneChecks wrong $laneWrong")
+    println("LANECHECKS $laneChecks wrong $laneWrong RULECHECKS $ruleChecks wrong $ruleWrong")
 }
 
-var laneChecks = 0; var laneWrong = 0
+var laneChecks = 0; var laneWrong = 0; var ruleChecks = 0; var ruleWrong = 0
 suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
         val res = Directions.routes(from, to, TravelMode.DRIVE)
         var r = res.routes.firstOrNull() ?: run { println("##### $name: NO ROUTE"); null } ?: return
@@ -117,9 +117,9 @@ suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
             s?.let { sh ->
                 val inHd = if (m.alongMeters > 60) Geo.bearing(Geo.point(r.polyline, m.alongMeters - 60, cum), Geo.point(r.polyline, m.alongMeters - 5, cum)) else null
                 val outHd = Roundabouts.wayOff(r.maneuvers, i)?.let { o -> if (o + 60 < cum.last()) Geo.bearing(Geo.point(r.polyline, o + 5, cum), Geo.point(r.polyline, o + 60, cum)) else null }
-                val felt = if (inHd != null && outHd != null) Geo.signedGap(inHd, outHd).toInt() else null
+                val felt = Roundabouts.routeTurn(r.polyline, cum, m.alongMeters, Roundabouts.wayOff(r.maneuvers, i), m.location, r.maneuvers.getOrNull(i + 1)?.location)?.let { Geo.signedGap(0.0, it).toInt() }
                 println("     SHAPE exits=${sh.exits.map { it.toInt() }} entriesOnly=${sh.entriesOnly.map { it.toInt() }} taken=${sh.taken} inAt=${sh.inAt.toInt()} feltTurn=$felt (in ${inHd?.toInt()} out ${outHd?.toInt()}) outBend=${sh.outBend?.toInt()} BEND=${sh.outBend?.let { kotlin.math.abs(it) > 40 }}")
-                val dr = sh.forDrawing(); println("     DRAWN exits=${dr.exits.map { it.toInt() }} faint=${dr.entriesOnly.map { it.toInt() }}")
+                val dr = sh.forDrawing(); println("     DRAWN exits=${dr.exits.map { it.toInt() }} faint=${dr.entriesOnly.map { it.toInt() }} head=${sh.outHead?.toInt()} bend=${dr.outBend?.toInt()}")
                 Roundabouts.wayOff(r.maneuvers, i)?.let { o ->
                     val pts = generateSequence(maxOf(0.0, m.alongMeters - 150)) { it + 8 }.takeWhile { it < minOf(cum.last(), o + 150) }
                         .map { Geo.point(r.polyline, it, cum) }.joinToString(" ") { "%.6f,%.6f".format(it.lat, it.lng) }
@@ -127,8 +127,26 @@ suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
                 }
             }
             val arrows = el?.second
+            // The truth for lanes: which way the route really goes (the line, not the picture).
+            val feltT = Roundabouts.routeTurn(r.polyline, cum, m.alongMeters, Roundabouts.wayOff(r.maneuvers, i), m.location, r.maneuvers.getOrNull(i + 1)?.location)
+                ?.let { val g = Geo.signedGap(0.0, it); (if (left) 180 + g else 180 - g).let { t -> if (t < 60 && (m.exit ?: 1) >= 2) t + 360 else t } }
+            val shownAll = RoundaboutShape.lanesFor(m, left)
+            if (arrows == null && feltT != null && shownAll != null && shownAll.size >= 2 && m.roundabout?.mini != true) {
+                val n = shownAll.size
+                val lit = shownAll.map { it.valid }.let { if (left) it else it.reversed() }
+                val first = (m.exit ?: 0) == 1
+                // Highway Code: left lane for left / 1st exit, right lane for right, left (or left two) straight on.
+                val ok = when {
+                    first && feltT <= 200 || feltT <= 120 -> lit[0] && !lit[n - 1]
+                    feltT >= 240 -> lit[n - 1] && !lit[0]
+                    feltT in 150.0..210.0 -> lit[0] && !lit[n - 1]
+                    else -> true
+                }
+                ruleChecks++; if (!ok) ruleWrong++
+                println("     RULECHECK ${if (ok) "ok" else "WRONG"} felt=${feltT.toInt()} exit=${m.exit} shown=${lit.joinToString("") { if (it) "*" else "." }}")
+            }
             if (arrows != null && raw != null && (m.exit == null || raw.taken + 1 == m.exit)) {
-                val t = raw.turn(raw.taken)
+                val t = feltT ?: raw.turn(raw.taken)
                 val near = if (left) "left" else "right"; val far = if (left) "right" else "left"
                 fun has(a: String, set: Set<String>) = a.split(";").any { it.trim() in set }
                 val want = when {

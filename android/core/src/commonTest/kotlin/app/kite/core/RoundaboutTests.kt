@@ -119,6 +119,67 @@ class RoundaboutTests {
         for (k in 1 until t.size) assertTrue(t[k] > t[k - 1], "order $t")
     }
 
+    private fun ring(c: LatLng, r: Double): MutableList<Roundabouts.Way> {
+        val ids = (1L..36L).toList() + 1L
+        val pts = (0 until 36).map { around(c, it * 10.0, r) } + around(c, 0.0, r)
+        return mutableListOf(Roundabouts.Way(100, ids, pts, mapOf("junction" to "roundabout", "highway" to "primary")))
+    }
+
+    @Test fun roadsAreDrawnTheWayTheyHeadOff() {
+        // Ring r=30, in from the south. The road out touches the circle at the top but heads off to
+        // the north-east, as UK exits leave at a slant: it leaves the circle at the top, and the arrow
+        // then points north-east, not straight on.
+        val c = LatLng(51.5, -0.1)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val ways = ring(c, 30.0)
+        ways.add(Roundabouts.Way(200, listOf(19, 300), listOf(at(180.0, 30.0), at(180.0, 300.0)), mapOf("highway" to "primary")))
+        val far = around(at(0.0, 30.0), 60.0, 200.0)
+        ways.add(Roundabouts.Way(201, listOf(1, 301), listOf(at(0.0, 30.0), far), mapOf("highway" to "primary")))
+        ways.add(Roundabouts.Way(202, listOf(10, 302), listOf(at(90.0, 30.0), at(90.0, 300.0)), mapOf("highway" to "primary")))
+        val line = mutableListOf(at(180.0, 300.0), at(180.0, 30.0))
+        for (d in steps(190.0, 350.0, 10.0)) line.add(at(d, 30.0))
+        line += listOf(at(0.0, 30.0), far)
+        val cum = Geo.cumulative(line)
+        val along = Geo.project(at(180.0, 30.0), line, cum).along
+        val s = Roundabouts.shape(ways, at(180.0, 30.0), line, cum, along, true, 1)!!
+        assertEquals(0, s.taken, "exits ${s.exits}")
+        assertTrue(Roundabouts.angleGap(s.exits[0], 0.0) < 8, "drawn at ${s.exits[0]}")
+        val d = s.forDrawing()
+        assertEquals(60.0, Roundabouts.angleGap(d.exits[0] + d.outBend!!, 0.0), 12.0)
+        assertTrue(s.turn(1) > s.turn(0), "order ${s.exits}")
+    }
+
+    @Test fun slipRoadThatSkipsTheCircleIsTheFirstExit() {
+        // A left-turn lane that leaves just before the give-way line and never joins the circle
+        // (M27 J9): the 1st exit off to the left, not all the way round.
+        val c = LatLng(50.87, -1.25)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val ways = ring(c, 40.0)
+        ways.add(Roundabouts.Way(200, listOf(19, 300), listOf(at(180.0, 40.0), at(180.0, 300.0)), mapOf("highway" to "primary", "oneway" to "-1")))
+        val slipEnd = around(at(170.0, 40.0), 250.0, 200.0)
+        ways.add(Roundabouts.Way(201, listOf(18, 301), listOf(at(170.0, 40.0), slipEnd), mapOf("highway" to "motorway_link", "oneway" to "yes")))
+        ways.add(Roundabouts.Way(202, listOf(1, 302), listOf(at(0.0, 40.0), at(0.0, 300.0)), mapOf("highway" to "primary")))
+        ways.add(Roundabouts.Way(203, listOf(10, 303), listOf(at(90.0, 40.0), at(90.0, 300.0)), mapOf("highway" to "primary")))
+        val line = listOf(at(180.0, 300.0), at(180.0, 41.0), at(170.0, 41.0), slipEnd)
+        val cum = Geo.cumulative(line)
+        val along = Geo.project(at(180.0, 41.0), line, cum).along
+        val s = Roundabouts.shape(ways, at(180.0, 40.0), line, cum, along, true, 1)!!
+        assertEquals(0, s.taken, "exits ${s.exits}")
+        assertTrue(s.turn(0) < 150, "drawn at ${s.exits[0]}")
+    }
+
+    @Test fun secondExitJustPastStraightOnIsTheLeftLane() {
+        val s = RoundaboutShape(listOf(260.0, 30.0, 100.0), 1, clockwise = true, complete = true, entryLanes = 2)
+        assertEquals(listOf(true, false), s.ruleLanes(true)!!.map { it.valid })
+        val right = RoundaboutShape(listOf(260.0, 70.0), 1, clockwise = true, complete = true, entryLanes = 2)
+        assertEquals(listOf(false, true), right.ruleLanes(true)!!.map { it.valid })
+        // Just past 12 o'clock but then heading off to the right (Fourposts Hill): the right lane.
+        val bearsRight = RoundaboutShape(listOf(223.0, 15.0, 125.0), 1, clockwise = true, complete = true, entryLanes = 2, outHead = 81.0)
+        assertEquals(listOf(false, true), bearsRight.ruleLanes(true)!!.map { it.valid })
+        // Just past 12 and carrying straight on: still the left lane.
+        assertEquals(listOf(true, false), bearsRight.copy(outHead = 10.0).ruleLanes(true)!!.map { it.valid })
+    }
+
     @Test fun dualCarriagewayMerges() {
         val merged = Roundabouts.merge(listOf(
             Roundabouts.Arm(80.0, true, false, "A27"), Roundabouts.Arm(100.0, false, true, "A27"), Roundabouts.Arm(200.0, true, true, null)))
@@ -273,7 +334,8 @@ class RoundaboutTests {
         val m = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 1st exit", at(180.0, 25.0), inAt, offAt - inAt, exit = 1)
         val leave = Maneuver(ManeuverType.ROUNDABOUT, "Exit the roundabout", off, offAt, 300.0).also { it.leavesRoundabout = true }
         val s = Roundabouts.settle(route(line, listOf(m, leave))).maneuvers[0].roundabout!!
-        assertTrue(s.turn(s.taken) in 70.0..110.0, "drawn at ${s.turn(s.taken)}")
+        // Left, a little forward of square as the road starts bending back (never straight on: 180).
+        assertTrue(s.turn(s.taken) in 70.0..130.0, "drawn at ${s.turn(s.taken)}")
         assertEquals(listOf(true, false), s.copy(entryLanes = 2).ruleLanes(true)!!.map { it.valid })
     }
 

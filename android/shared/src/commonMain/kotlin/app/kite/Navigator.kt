@@ -849,22 +849,21 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     var demoManeuver by mutableStateOf<Maneuver?>(null); private set
 
     fun showDemoRoundabout(first: Boolean = false, bend: Boolean = false) {
-        // 0.9.3: M271 to the A35 at Redbridge. The exit is straight across the circle, but the slip road
-        // then bends right: the arrow must leave straight across and then point right, like the map.
-        // Slip roads in and out side by side must read as separate roads.
+        // 0.9.3: M271 to the A35 at Redbridge, as OpenStreetMap has it. The exit meets the circle
+        // straight across, then the slip road heads off right: the arrow leaves straight across and
+        // curves right, like the map, and the right lane lights up.
         if (bend) {
             demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 2nd exit onto A35", LatLng(50.9226, -1.4697), 0.0, 600.0,
-                road = "A35", exit = 2, roundabout = RoundaboutShape(exits = listOf(262.0, 344.0, 72.0, 84.0), taken = 1,
-                    entriesOnly = listOf(268.0, 95.0, 170.0), clockwise = true, complete = true, entryLanes = 2,
-                    entryArrows = listOf("through", "through"), outBend = 75.0))
+                road = "A35", exit = 2, roundabout = RoundaboutShape(exits = listOf(246.0, 20.0, 115.0, 161.0), taken = 1,
+                    entriesOnly = listOf(216.0, 316.0, 90.0), clockwise = true, complete = true, entryLanes = 2, outHead = 103.0))
             return
         }
-        // 0.9.2: a 1st exit well round to the left on a 3-lane road (Stoneham Lane, Eastleigh): the
-        // picture must point left and only the left lane light up.
+        // 0.9.2: a 1st exit round to the left on a 3-lane road (Stoneham Lane, Eastleigh): the picture
+        // leaves the circle on the left, then points the way the road goes, and only the left lane lights up.
         if (first) {
             demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 1st exit onto Stoneham Lane", LatLng(50.9591, -1.3718), 0.0, 300.0,
-                road = "Stoneham Lane", exit = 1, roundabout = RoundaboutShape(exits = listOf(233.0, 345.0, 75.0), taken = 0,
-                    clockwise = true, complete = true, entryLanes = 3))
+                road = "Stoneham Lane", exit = 1, roundabout = RoundaboutShape(exits = listOf(281.0, 38.0, 156.0), taken = 0,
+                    entriesOnly = listOf(228.0, 7.0, 120.0), clockwise = true, complete = true, entryLanes = 3, outHead = 357.0))
             return
         }
         demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 6th exit onto M27", LatLng(50.87, -1.27), 0.0, 400.0,
