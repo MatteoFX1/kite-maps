@@ -168,9 +168,32 @@ class RoundaboutTests {
         assertTrue(s.turn(0) < 150, "drawn at ${s.exits[0]}")
     }
 
+    @Test fun uTurnPointsBackTheWayYouCame() {
+        // All the way round and back out the road you came in on: the arrow points back down, and
+        // nothing about it is a 1st exit, whether or not the directions give a number.
+        val c = LatLng(51.2, -1.1)
+        fun at(d: Double, r: Double) = around(c, d, r)
+        val ways = ring(c, 30.0)
+        for ((id, deg) in listOf(200L to 180.0, 201L to 270.0, 202L to 0.0, 203L to 90.0))
+            ways.add(Roundabouts.Way(id, listOf((deg / 10).toLong() + 1, 300 + id), listOf(at(deg, 30.0), at(deg, 300.0)), mapOf("highway" to "primary")))
+        val line = mutableListOf(at(180.0, 300.0), at(180.0, 30.0))
+        for (d in steps(190.0, 530.0, 10.0)) line.add(at(d, 30.0))
+        line.add(at(180.0, 300.0).let { LatLng(it.lat, it.lng + 0.0001) })
+        val cum = Geo.cumulative(line)
+        val along = Geo.project(at(180.0, 30.0), line, cum).along
+        for (n in listOf(4, null)) {
+            val s = Roundabouts.shape(ways, at(180.0, 30.0), line, cum, along, true, n)!!
+            assertEquals(s.exits.size - 1, s.taken, "exit $n: ${s.exits}")
+            assertTrue(Roundabouts.angleGap(s.outHead!!, 180.0) < 20, "exit $n heads ${s.outHead}")
+            assertEquals(listOf(false, true), s.copy(entryLanes = 2).ruleLanes(true)!!.map { it.valid })
+        }
+    }
+
     @Test fun secondExitJustPastStraightOnIsTheLeftLane() {
-        val s = RoundaboutShape(listOf(260.0, 30.0, 100.0), 1, clockwise = true, complete = true, entryLanes = 2)
+        val s = RoundaboutShape(listOf(260.0, 30.0, 100.0), 1, clockwise = true, complete = true, entryLanes = 2, outHead = 25.0)
         assertEquals(listOf(true, false), s.ruleLanes(true)!!.map { it.valid })
+        // Without knowing which way the road goes on, past 1 o'clock stays the right lane's.
+        assertEquals(listOf(false, true), s.copy(outHead = null).ruleLanes(true)!!.map { it.valid })
         val right = RoundaboutShape(listOf(260.0, 70.0), 1, clockwise = true, complete = true, entryLanes = 2)
         assertEquals(listOf(false, true), right.ruleLanes(true)!!.map { it.valid })
         // Just past 12 o'clock but then heading off to the right (Fourposts Hill): the right lane.

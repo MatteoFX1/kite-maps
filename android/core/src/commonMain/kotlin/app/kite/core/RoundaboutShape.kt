@@ -58,7 +58,7 @@ data class RoundaboutShape(
     }
 
     /** The lane the Highway Code says to use when no lanes are mapped: 0 nearest the kerb, 1 nearest the middle. */
-    val ruleLane: Int get() = if (turn(taken) > 225 || (turn(taken) > 180 && (headTurn ?: 0.0) >= 235)) 1 else 0
+    val ruleLane: Int get() = if (headTurn == null) (if (turn(taken) > 200) 1 else 0) else if (turn(taken) > 225 || (turn(taken) > 180 && headTurn!! >= 235)) 1 else 0
 
     /** How far round the way the route heads off is ([outHead]), like [turn]: 180 straight on. */
     val headTurn: Double? get() = outHead?.let { h -> val d = if (clockwise) h - 180 else 180 - h; ((d % 360) + 360) % 360 }
@@ -100,7 +100,10 @@ data class RoundaboutShape(
             // Painted arrows show the way each lane goes: matched against the way the route heads off,
             // not the spot on the circle (an exit touching at 11 o'clock that carries straight on is the
             // straight-on lanes', not the left lane's too).
-            val t = headTurn?.let { h -> if (h < 30 && t > 270) h + 360 else h } ?: t
+            // Painted arrows are for the exits, so mostly where the exit is; halfway towards where the
+            // road then heads, so an exit just left of 12 that carries straight on is the straight-on
+            // lanes' and not the left lane's too (Norwich).
+            val t = headTurn?.let { h -> (listOf(h - 360, h, h + 360).minByOrNull { abs(it - t) }!! + t) / 2 } ?: t
             val turnsNear = setOf(near, "slight_$near", "sharp_$near")
             val nearArrow = arrows.map { a -> a.split(";").any { it.trim() in turnsNear } }
             val lanes = arrows.mapIndexed { k, a ->
@@ -125,7 +128,7 @@ data class RoundaboutShape(
         // Right lane for a road to the right: clearly past 12 o'clock (half past one), or just past 12
         // and then heading off to the right. A 2nd exit just past straight on that carries on straight
         // is still the left lane's (Hamble Lane was shown as the right lane's).
-        val right = t > 225 || (t > 180 && (headTurn ?: 0.0) >= 235)
+        val right = if (headTurn == null) t > 200 else t > 225 || (t > 180 && headTurn!! >= 235)
         val good: IntRange = when {
             first || t <= 135 -> 0..0
             t > 300 || (right && n < 3) -> (n - 1)..(n - 1)

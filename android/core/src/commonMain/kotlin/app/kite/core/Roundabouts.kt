@@ -63,7 +63,7 @@ object Roundabouts {
                 // The two maps count the exits differently (a slip road one counts and the other doesn't,
                 // an exit that splits just after the circle). Still OpenStreetMap's real layout, which way
                 // the route really leaves, with the count the directions say out loud.
-                m.roundabout = recount(s, m.exit!! - 1, routeTurn(route.polyline, cum, m.alongMeters, wayOff(r.maneuvers, i), m.location, r.maneuvers.getOrNull(i + 1)?.location))
+                m.roundabout = recount(s, m.exit!! - 1, out)
                 changed = true
             } else if (out != null && sketch != null && sketch.taken in sketch.exits.indices && angleGap(sketch.exits[sketch.taken], out) > 1) {
                 m.roundabout = if (angleGap(sketch.exits[sketch.taken], out) < 50 && (m.exit == null || sketch.taken + 1 == m.exit)) aim(sketch, out)
@@ -613,7 +613,13 @@ object Roundabouts {
         // A road you leave by that touches the circle just behind where you join is a slip road that
         // skips the circle (a left turn lane): the 1st exit, not all the way round (M27 J9).
         val skip = arms.filter { it.canExit && it !in own }.minByOrNull { angleGap(rel(it.angle), outAngle) }
-            ?.takeIf { (exitNumber == null || exitNumber == 1) && angleGap(rel(it.angle), outAngle) < 50 && travel(rel(it.angle)) > 300 }
+            ?.takeIf { a ->
+                // Only for a 1st exit, and only when the route really doesn't drive round: it is off
+                // again within about a fifth of the way round (a U-turn drives all the way round).
+                val off = leavingAt(line, cum, along, center, radius, radius + max(4.0, radius * 0.1))
+                exitNumber == 1 && angleGap(rel(a.angle), outAngle) < 50 && travel(rel(a.angle)) > 300 &&
+                    off != null && off - along < radius * 1.3 + 20
+            }
         fun order(a: Arm) = if (a in own) 400.0 else if (a == skip) travel(rel(a.angle)) - 360 else travel(rel(a.angle))
         val outArms = arms.filter { it.canExit }.sortedBy { order(it) }
         val exits = outArms.map { rel(it.angle) }
@@ -627,14 +633,18 @@ object Roundabouts {
         fun farTravel(a: Double) = norm(if (clockwise) relFar(a) - 180 else 180 - relFar(a))
         // Your own exit the way the route itself heads off: the map's road can split, curl or run on
         // past a slip road, the route can't (a 1st exit drawn back down to the left, a U-turn as a right).
-        val routeFar = outArms[taken].at?.let { p ->
-            // Where the route passes the road's own point on the circle, then the 15 to 40 m after it.
-            var best = Double.MAX_VALUE; var at = -1.0; var d = along
+        val routeFar = if (outArms[taken] in own) norm(inHeading + 180) else outArms[taken].at?.let { p ->
+            // Where the route passes the road's own point on the circle (the last time, if it passes
+            // twice), then the 15 to 40 m after it.
+            var best = Double.MAX_VALUE; var d = along
+            val near = mutableListOf<Pair<Double, Double>>()
             while (d <= min(cum.last(), along + radius * 8 + 200)) {
                 val e = Geo.point(line, d, cum).distanceTo(p)
-                if (e < best) { best = e; at = d }
+                near.add(d to e)
+                if (e < best) best = e
                 d += 2
             }
+            val at = near.lastOrNull { it.second <= best + 2 }?.first ?: -1.0
             val len = max(15.0, min(40.0, radius * 0.5))
             if (best < 25 && at + 3 + len <= cum.last()) Geo.bearing(Geo.point(line, at + 3, cum), Geo.point(line, at + 3 + len, cum)) else null
         }
