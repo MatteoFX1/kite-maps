@@ -68,6 +68,58 @@ suspend fun rbAudit(filter: String?) {
         Triple("mj Stoneham from Eastleigh to M27 west", LatLng(50.9640, -1.3660), LatLng(50.9400, -1.4400)),
         Triple("mj Stoneham from M27 east to Southampton", LatLng(50.9560, -1.3200), LatLng(50.9300, -1.3850)),
     )
+    // 2026-12-28 overnight: Wales, Scotland, the North, Ireland and abroad (right-hand traffic too).
+    val wide = listOf(
+        Triple("w Swansea to Port Talbot", LatLng(51.6210, -3.9430), LatLng(51.5920, -3.7800)),
+        Triple("w Bridgend to Pencoed", LatLng(51.5050, -3.5770), LatLng(51.5250, -3.5000)),
+        Triple("w Cwmbran to Pontypool", LatLng(51.6530, -3.0210), LatLng(51.7010, -3.0440)),
+        Triple("w Wrexham to Mold", LatLng(53.0460, -2.9930), LatLng(53.1660, -3.1420)),
+        Triple("w Llandudno Junction to Conwy", LatLng(53.2830, -3.8090), LatLng(53.2800, -3.8300)),
+        Triple("w Carmarthen to Cross Hands", LatLng(51.8570, -4.3100), LatLng(51.8000, -4.0900)),
+        Triple("w Newport M4 J24 to Langstone", LatLng(51.5780, -2.9500), LatLng(51.5960, -2.9100)),
+        Triple("s Glenrothes roundabouts", LatLng(56.1950, -3.1750), LatLng(56.2100, -3.1300)),
+        Triple("s Dunfermline to Rosyth", LatLng(56.0710, -3.4520), LatLng(56.0390, -3.4300)),
+        Triple("s Inverness Raigmore to Culloden", LatLng(57.4800, -4.2000), LatLng(57.4880, -4.1100)),
+        Triple("s Aberdeen AWPR Kingswells to Dyce", LatLng(57.1600, -2.2000), LatLng(57.2050, -2.1800)),
+        Triple("s Perth Broxden to Scone", LatLng(56.3820, -3.4800), LatLng(56.4150, -3.4000)),
+        Triple("s Stirling to Bannockburn", LatLng(56.1190, -3.9370), LatLng(56.0920, -3.9200)),
+        Triple("s Irvine to Kilwinning", LatLng(55.6130, -4.6700), LatLng(55.6530, -4.7030)),
+        Triple("s Dundee Kingsway", LatLng(56.4800, -3.0200), LatLng(56.4750, -2.9300)),
+        Triple("n Washington to Sunderland", LatLng(54.9000, -1.5300), LatLng(54.9070, -1.4000)),
+        Triple("n Middlesbrough to Stockton", LatLng(54.5700, -1.2350), LatLng(54.5650, -1.3200)),
+        Triple("n York ring road A64 to A1237", LatLng(53.9450, -1.0300), LatLng(53.9900, -1.1300)),
+        Triple("n Preston to Leyland", LatLng(53.7600, -2.7000), LatLng(53.6950, -2.6900)),
+        Triple("n Carlisle M6 J43 to centre", LatLng(54.8950, -2.8800), LatLng(54.8920, -2.9300)),
+        Triple("n Doncaster to Rossington", LatLng(53.5230, -1.1300), LatLng(53.4800, -1.0600)),
+        Triple("n Kendal to Windermere", LatLng(54.3280, -2.7460), LatLng(54.3800, -2.9070)),
+        Triple("e Colchester to Stanway", LatLng(51.8890, 0.9000), LatLng(51.8850, 0.8350)),
+        Triple("e Cambridge to Milton", LatLng(52.2050, 0.1200), LatLng(52.2400, 0.1650)),
+        Triple("e Chelmsford to Great Baddow", LatLng(51.7350, 0.4700), LatLng(51.7180, 0.5100)),
+        Triple("sw Truro to Newquay", LatLng(50.2630, -5.0510), LatLng(50.4120, -5.0750)),
+        Triple("sw Taunton M5 J25 to centre", LatLng(51.0130, -3.0750), LatLng(51.0150, -3.1030)),
+        Triple("i Dublin M50 Red Cow to Tallaght", LatLng(53.3170, -6.3700), LatLng(53.2880, -6.3730)),
+        Triple("i Galway to Oranmore", LatLng(53.2750, -9.0500), LatLng(53.2690, -8.9300)),
+        Triple("ni Lisburn to Sprucefield", LatLng(54.5120, -6.0430), LatLng(54.4900, -6.0900)),
+        Triple("fr Rennes rocade", LatLng(48.1170, -1.6800), LatLng(48.0900, -1.6200)),
+        Triple("fr Caen to Herouville", LatLng(49.1830, -0.3700), LatLng(49.2050, -0.3300)),
+        Triple("fr Tours to Joue", LatLng(47.3900, 0.6900), LatLng(47.3500, 0.6600)),
+        Triple("fr Paris Etoile", LatLng(48.8690, 2.3080), LatLng(48.8780, 2.2850)),
+        Triple("de Berlin Ernst-Reuter-Platz", LatLng(52.5130, 13.3150), LatLng(52.5160, 13.3400)),
+        Triple("de Kassel to Baunatal", LatLng(51.3130, 9.4800), LatLng(51.2550, 9.4200)),
+        Triple("nl Almere roundabouts", LatLng(52.3700, 5.2200), LatLng(52.3500, 5.1600)),
+        Triple("nl Eindhoven to Veldhoven", LatLng(51.4400, 5.4700), LatLng(51.4200, 5.4050)),
+        Triple("es Madrid Plaza de Castilla", LatLng(40.4660, -3.6890), LatLng(40.4800, -3.6880)),
+        Triple("es Valencia to Paterna", LatLng(39.4750, -0.3800), LatLng(39.5020, -0.4400)),
+        Triple("it Rome Piazza Venezia", LatLng(41.8950, 12.4830), LatLng(41.9000, 12.4700)),
+        Triple("pt Lisbon Marques de Pombal", LatLng(38.7230, -9.1450), LatLng(38.7300, -9.1550)),
+        Triple("us Carmel Indiana roundabouts", LatLng(39.9780, -86.1260), LatLng(39.9560, -86.1600)),
+        Triple("us Clearwater Beach roundabout", LatLng(27.9660, -82.8000), LatLng(27.9780, -82.8270)),
+    )
+    if (filter == "wide" || filter?.startsWith("wide:") == true) {
+        val only = filter.removePrefix("wide").removePrefix(":")
+        for ((name, from, to) in wide) { if (only.isNotEmpty() && !name.startsWith(only)) continue; runDrive(name, from, to); delay(1500) }
+        println("LANECHECKS $laneChecks wrong $laneWrong RULECHECKS $ruleChecks wrong $ruleWrong PICCHECKS $picChecks off $picOff"); return
+    }
     if (filter == "mj") { for ((name, from, to) in mj) { runDrive(name, from, to); delay(1500) }; println("LANECHECKS $laneChecks wrong $laneWrong RULECHECKS $ruleChecks wrong $ruleWrong"); return }
     val list = if (filter == "more" || filter == "all") (if (filter == "all") drives + more + mj else more) else drives + more + mj
     for ((name, from, to) in list) {
@@ -79,6 +131,7 @@ suspend fun rbAudit(filter: String?) {
     println("LANECHECKS $laneChecks wrong $laneWrong RULECHECKS $ruleChecks wrong $ruleWrong")
 }
 
+var picChecks = 0; var picOff = 0
 var laneChecks = 0; var laneWrong = 0; var ruleChecks = 0; var ruleWrong = 0
 suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
         val res = Directions.routes(from, to, TravelMode.DRIVE)
@@ -86,7 +139,9 @@ suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
         val sketches = r.maneuvers.map { it.roundabout }
         Roundabouts.addMinis(r)?.let { r.maneuvers = it.maneuvers }
         val spots = r.maneuvers.filter { it.type == ManeuverType.ROUNDABOUT && !it.leavesRoundabout }.map { it.location }
-        val data = if (spots.isEmpty()) null else Roundabouts.fetch(spots)
+        // The container's map servers are flaky: ask up to three times so the audit sees what a phone would.
+        var data = if (spots.isEmpty()) null else Roundabouts.fetch(spots)
+        repeat(2) { if (spots.isNotEmpty() && (data == null || Roundabouts.parse(data!!).isEmpty())) { delay(4000); data = Roundabouts.fetch(spots) } }
         val ways = data?.let { Roundabouts.parse(it) } ?: emptyList()
         val before = r.deep()
         Roundabouts.applyWays(r, ways, null)?.let { r = it }
@@ -120,6 +175,13 @@ suspend fun runDrive(name: String, from: LatLng, to: LatLng) {
                 val felt = Roundabouts.routeTurn(r.polyline, cum, m.alongMeters, Roundabouts.wayOff(r.maneuvers, i), m.location, r.maneuvers.getOrNull(i + 1)?.location)?.let { Geo.signedGap(0.0, it).toInt() }
                 println("     SHAPE exits=${sh.exits.map { it.toInt() }} entriesOnly=${sh.entriesOnly.map { it.toInt() }} taken=${sh.taken} inAt=${sh.inAt.toInt()} feltTurn=$felt (in ${inHd?.toInt()} out ${outHd?.toInt()}) outBend=${sh.outBend?.toInt()} BEND=${sh.outBend?.let { kotlin.math.abs(it) > 40 }}")
                 val dr = sh.forDrawing(); println("     DRAWN exits=${dr.exits.map { it.toInt() }} faint=${dr.entriesOnly.map { it.toInt() }} head=${sh.outHead?.toInt()} bend=${dr.outBend?.toInt()}")
+                // Where the drawn arrow finally points (exit spot + bend) against the route's real turn (heading out minus heading in).
+                if (felt != null && sh.taken in dr.exits.indices) {
+                    val tip = dr.exits[sh.taken] + (dr.outBend ?: 0.0)
+                    val err = Geo.angleGap(tip, felt.toDouble())
+                    picChecks++; if (err > 60) picOff++
+                    println("     PICCHECK ${if (err > 60) "OFF" else "ok"} tip=${tip.toInt()} felt=$felt err=${err.toInt()} src=$src")
+                }
                 Roundabouts.wayOff(r.maneuvers, i)?.let { o ->
                     val pts = generateSequence(maxOf(0.0, m.alongMeters - 150)) { it + 8 }.takeWhile { it < minOf(cum.last(), o + 150) }
                         .map { Geo.point(r.polyline, it, cum) }.joinToString(" ") { "%.6f,%.6f".format(it.lat, it.lng) }
