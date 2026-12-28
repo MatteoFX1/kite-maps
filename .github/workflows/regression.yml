@@ -57,8 +57,10 @@ jobs:
       - name: Drive
         run: |
           # A simulator called KiteTest, as run.sh expects: the newest iPhone Pro this Xcode has.
+          # The newest iOS, and the newest iPhone Pro that iOS supports (the full device list also has old
+          # phones like the iPhone 11 Pro that a new iOS can't run: "Incompatible device").
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
-          TY=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t=[x for x in json.load(sys.stdin)['devicetypes'] if x['name'].startswith('iPhone') and x['name'].endswith('Pro')]; print(t[-1]['identifier'])")
+          TY=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']][-1]; t=[x for x in r.get('supportedDeviceTypes', []) if x['name'].startswith('iPhone') and x['name'].endswith('Pro')]; print(t[-1]['identifier'])")
           xcrun simctl create KiteTest "$TY" "$RT"
           bash tools/regression/run.sh --ios-only out || echo failed > out/RESULT
           cp ~/Library/Logs/DiagnosticReports/Kite* out/ios/ 2>/dev/null || true
