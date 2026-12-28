@@ -21,6 +21,8 @@ the middle number for big milestones.
   another road.
 - **Real layout even when the counts differ:** where Google and the map count exits differently,
   Kite still draws the real layout (it used to fall back on a rough sketch), with Google's number.
+- **Search:** typing a far-away place (Land's End, John o' Groats) no longer puts a loosely named
+  place nearby above it ("Old Lands", "King John's Palace").
 
 ## 0.9.2 (iPhone and Android)
 
