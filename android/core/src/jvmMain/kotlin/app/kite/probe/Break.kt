@@ -87,3 +87,50 @@ suspend fun breakCheck() {
     }
     println("BREAK CHECK DONE")
 }
+
+/** Scratch: each line of [file] in every language Kite speaks; prints the ones left in English. */
+fun trCheck(file: String) {
+    val lines = java.io.File(file).readLines().filter { it.isNotBlank() }
+    for (lang in I18n.supported) {
+        I18n.lang = lang
+        val left = lines.filter { I18n.tr(it.replace("\\n", "\n")) == it.replace("\\n", "\n") }
+        println("TR $lang: ${left.size} of ${lines.size} left in English")
+        left.forEach { println("TR $lang   '$it'") }
+    }
+    I18n.lang = "en"
+}
+
+/** Scratch: cameras, limits and zones Kite finds along a drive, anywhere in the world. */
+suspend fun camsAlong(name: String, a: LatLng, b: LatLng) {
+    WazeCameras.enabled = true
+    WazeCameras.shared = WazeCameraStore(null)
+    val r = Directions.routes(a, b, TravelMode.DRIVE).routes.firstOrNull() ?: run { println("CAMS $name: no route"); return }
+    val t0 = System.currentTimeMillis()
+    val along = Overpass.alongRoute(r.polyline, speed = true, plate = false)
+    val ms = System.currentTimeMillis() - t0
+    if (along == null) { println("CAMS $name: no answer ($ms ms)"); return }
+    val limited = along.ways.count { it.kmh != null }
+    println("CAMS $name: ${(r.distanceMeters / 1000).toInt()} km, ${along.cameras.size} cameras (${along.cameras.groupBy { it.kind }.mapValues { it.value.size }}), ${along.zones.size} average zones, $limited of ${along.ways.size} roads with a limit, missed ${along.missed}, $ms ms")
+}
+
+/** Scratch: offline-area sums on odd frames. */
+fun offlineOdd() {
+    val boxes = listOf(
+        "Southampton" to doubleArrayOf(50.85, -1.5, 50.97, -1.3),
+        "whole UK" to doubleArrayOf(49.8, -8.7, 60.9, 1.8),
+        "UK + Ireland + France" to doubleArrayOf(42.0, -10.5, 61.0, 8.0),
+        "Turkey" to doubleArrayOf(35.8, 25.6, 42.2, 44.8),
+        "Antalya" to doubleArrayOf(36.7, 30.5, 37.0, 31.0),
+        "Fiji across 180" to doubleArrayOf(-19.0, 177.0, -16.0, -179.0),
+        "zero size" to doubleArrayOf(50.9, -1.4, 50.9, -1.4),
+        "upside down" to doubleArrayOf(51.0, -1.3, 50.9, -1.4),
+        "near pole" to doubleArrayOf(84.0, 0.0, 89.9, 10.0),
+    )
+    for ((n, b) in boxes) {
+        val t0 = System.currentTimeMillis()
+        val tiles = OfflineMath.tiles(b[0], b[1], b[2], b[3])
+        val pieces = OfflineMath.pieces(b[0], b[1], b[2], b[3])
+        val bytes = OfflineMath.bytes(b[0], b[1], b[2], b[3])
+        println("OFF $n: tiles=$tiles tooBig=${OfflineMath.tooBig(b[0], b[1], b[2], b[3])} pieces=${pieces.size} size=${OfflineMath.size(bytes)} (${System.currentTimeMillis() - t0} ms)")
+    }
+}
