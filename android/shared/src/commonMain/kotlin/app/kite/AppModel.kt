@@ -680,6 +680,7 @@ class AppModel {
         val d = directions ?: return
         if (d.stops.size >= 8) return
         edit { it.copy(stops = it.stops + p) }
+        stopOrderNote = null
         reloadRoutes()
     }
 
@@ -687,7 +688,71 @@ class AppModel {
         val d = directions ?: return
         if (i !in d.stops.indices) return
         edit { it.copy(stops = it.stops.filterIndexed { j, _ -> j != i }) }
+        stopOrderNote = null
         reloadRoutes()
+    }
+
+    /**
+     * The trip's places in the order they're visited: the stops, then where it ends (GitHub #110).
+     * The place as first picked, not its entrance or car park, so it can move like the others.
+     */
+    fun tripPlaces(d: DirectionsState): List<Place> = d.stops + (d.original ?: d.destination)
+
+    /**
+     * Moves one of the trip's places from [from] to [to] in [tripPlaces]: a stop earlier or later, or
+     * the destination into the middle, so a stop becomes where the trip ends.
+     */
+    fun moveStop(from: Int, to: Int) {
+        val d = directions ?: return
+        if (d.reversed || d.transit) return
+        val places = tripPlaces(d)
+        val moved = StopOrder.move(places, from, to)
+        if (moved === places) return
+        setTripPlaces(moved)
+    }
+
+    /** A new order for the whole trip: everything but the last is a stop, the last is where it ends. */
+    private fun setTripPlaces(places: List<Place>) {
+        val d = directions ?: return
+        if (places.isEmpty()) return
+        val end = places.last()
+        val sameEnd = end.id == (d.original ?: d.destination).id
+        // A new end loses the old one's entrance or car park, which belonged to that place.
+        edit { it.copy(stops = places.dropLast(1), destination = if (sameEnd) it.destination else end,
+            original = if (sameEnd) it.original else null, endNote = if (sameEnd) it.endNote else null) }
+        stopOrderNote = null
+        reloadRoutes()
+    }
+
+    /** Working out the quickest order of the stops. */
+    var stopOrderBusy by mutableStateOf(false); private set
+    /** A word on the last "Best order": already the quickest, say. */
+    var stopOrderNote by mutableStateOf<String?>(null)
+    private var stopOrderAsk = 0
+
+    /** Puts the stops in the quickest order from the start, keeping where the trip ends (GitHub #110). */
+    fun bestStopOrder() {
+        val d = directions ?: return
+        if (d.reversed || d.transit || d.stops.size < 2 || stopOrderBusy) return
+        val start = d.origin?.location ?: userLatLng ?: return
+        val stops = d.stops
+        val end = d.original ?: d.destination
+        val ask = ++stopOrderAsk
+        stopOrderBusy = true
+        stopOrderNote = null
+        scope.launch {
+            val order = runCatching { StopOrder.bestOrder(start, stops.map { it.location }, end.location, d.mode) }.getOrNull()
+            stopOrderBusy = false
+            val now = directions ?: return@launch
+            // The trip changed while this was worked out (a stop added, moved or removed): the answer is for another trip.
+            if (ask != stopOrderAsk || now.stops.map { it.id } != stops.map { it.id } || (now.original ?: now.destination).id != end.id) return@launch
+            if (order == null || order == stops.indices.toList()) {
+                stopOrderNote = tr("Your stops are already in the quickest order")
+                return@launch
+            }
+            setTripPlaces(order.map { stops[it] } + end)
+            stopOrderNote = tr("Stops put in the quickest order")
+        }
     }
 
     /** 0 leave now, 1 depart at, 2 arrive by. */
@@ -1191,7 +1256,9 @@ class AppModel {
     private fun tripCheck(n: Navigator) {
         if (n.arrived) {
             if (settings.trip != null) settings.trip = null
-        } else if (nowMillis() - tripSavedAt > 60_000 || settings.trip?.stops?.size != n.stops.size) {
+        } else if (nowMillis() - tripSavedAt > 60_000 || settings.trip?.stops?.map { it.id } != n.stops.map { it.id } ||
+            settings.trip?.destination?.id != n.destination.id) {
+            // A stop reached, or the order changed on the way: "Carry on" after a restart keeps the new order.
             rememberTrip(n)
         }
     }

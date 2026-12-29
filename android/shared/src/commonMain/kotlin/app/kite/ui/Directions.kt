@@ -106,29 +106,47 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
         // the trip's time and Go under it.
         val maxH = with(LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * 0.4f).toDp() }
         Column(Modifier.weight(1f).heightIn(max = maxH.coerceAtLeast(200.dp)).verticalScroll(rememberScrollState())) {
-            if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
-            state.stops.forEachIndexed { i, stop ->
+            if (state.reversed || state.transit) {
+                // From the place back to you (or trains and buses): the stops as they are, no reordering.
+                if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
+                state.stops.forEachIndexed { i, stop ->
+                    HorizontalDivider(Modifier.padding(start = 30.dp))
+                    StopRow(i, stop.name, last = false, remove = { model.removeStop(i) }, handle = null)
+                }
                 HorizontalDivider(Modifier.padding(start = 30.dp))
-                Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(18.dp).clip(CircleShape).background(secondaryText), contentAlignment = Alignment.Center) {
-                        Text("${i + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Text(stop.name, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
-                    Box(Modifier.size(46.dp).clip(CircleShape).tap { model.removeStop(i) }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
+                if (state.reversed) OriginRow(model, state) else Endpoint(Icons.Filled.Place, Vela.closed, state.destination.name)
+            } else {
+                OriginRow(model, state)
+                // The stops and where the trip ends, in visiting order: drag any of them by its grip,
+                // the destination too, so a stop can become where the trip ends (GitHub #110).
+                val places = model.tripPlaces(state)
+                ReorderColumn(places.size, { from, to -> model.moveStop(from, to) }) { i, handle, _ ->
+                    Column {
+                        HorizontalDivider(Modifier.padding(start = 30.dp))
+                        val last = i == places.size - 1
+                        // The end keeps the name it's shown by (its entrance or car park, when picked).
+                        StopRow(i, if (last) state.destination.name else places[i].name, last = last,
+                            remove = if (last) null else ({ model.removeStop(i) }), handle = if (places.size > 1) handle else null)
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(start = 30.dp))
-            if (state.reversed) OriginRow(model, state) else Endpoint(Icons.Filled.Place, Vela.closed, state.destination.name)
             if (!state.transit && state.stops.size < 8) {
                 HorizontalDivider(Modifier.padding(start = 30.dp))
-                Row(Modifier.fillMaxWidth().height(44.dp).tap { model.addingStop = true }, verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Filled.Add, null, tint = Vela.accentText(dark), modifier = Modifier.size(18.dp))
-                    Text("Add stop", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).height(44.dp).tap { model.addingStop = true }, verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Filled.Add, null, tint = Vela.accentText(dark), modifier = Modifier.size(18.dp))
+                        Text("Add stop", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark), maxLines = 1)
+                    }
+                    if (!state.reversed && state.stops.size >= 2) BestOrderButton(model.stopOrderBusy) { model.bestStopOrder() }
                 }
+            } else if (!state.transit && !state.reversed && state.stops.size >= 2) {
+                HorizontalDivider(Modifier.padding(start = 30.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { BestOrderButton(model.stopOrderBusy) { model.bestStopOrder() } }
+            }
+            model.stopOrderNote?.let { note ->
+                LaunchedEffect(note) { kotlinx.coroutines.delay(4000); if (model.stopOrderNote == note) model.stopOrderNote = null }
+                Text(note, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = secondaryText, modifier = Modifier.padding(start = 30.dp, bottom = 4.dp))
             }
         }
         Box(Modifier.size(48.dp).clip(CircleShape).background(Vela.chip(dark)).tap { model.reverseDirections() }, contentAlignment = Alignment.Center) {
@@ -237,6 +255,20 @@ fun viaText(s: String): String = if (I18n.lang == "en") s else s.replace(" and "
 fun avoidNames(list: List<String>): String {
     val seen = list.distinct()
     return if (seen.size <= 2) seen.joinToString(tr(" and ")) else tr("%s and %s more", seen[0], seen.size - 1)
+}
+
+/** One stop (numbered) or the trip's end (the red pin) in the from/to box, with ✕ to remove a stop and the grip to move it. */
+@Composable
+private fun StopRow(i: Int, name: String, last: Boolean, remove: (() -> Unit)?, handle: Modifier?) {
+    Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        StopMarker(i, last)
+        Text(name, fontSize = if (last) 19.sp else KType.body, fontWeight = if (last) FontWeight.SemiBold else FontWeight.Medium, color = primaryText, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
+        if (remove != null) Box(Modifier.size(46.dp).clip(CircleShape).tap(remove), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
+        }
+        if (handle != null) DragGrip(handle)
+    }
 }
 
 @Composable

@@ -291,6 +291,8 @@ fun NavigationOverlay(model: AppModel, nav: Navigator) {
                 if (nav.route.mode == TravelMode.DRIVE && !nav.arrived) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TripAction(Icons.Filled.AltRoute, "Other routes") { showSteps = false; model.showRouteChoices() }
                 }
+                // Stops still ahead: put them in another order on the way (GitHub #110).
+                if (nav.stops.isNotEmpty() && !nav.arrived) DriveStopsCard(nav)
                 StepsList(nav.route, nav.progress?.nextIndex ?: 0)
             }
         }

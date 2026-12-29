@@ -25,6 +25,10 @@ private val lcRegions = linkedMapOf(
     "CH-Bern" to doubleArrayOf(46.85, 7.30, 47.10, 7.65),
     "IT-Milan" to doubleArrayOf(45.40, 9.05, 45.65, 9.40),
     "CA-Montreal" to doubleArrayOf(45.40, -73.80, 45.65, -73.45),
+    // Round six Welsh speed camera sites (GoSafe) that Waze has as kind 3, in the December camera check.
+    "W-Cardiff" to doubleArrayOf(51.49, -3.27, 51.53, -3.13),
+    "W-Swansea" to doubleArrayOf(51.61, -3.98, 51.65, -3.94),
+    "W-Llanelli" to doubleArrayOf(51.66, -4.16, 51.69, -4.12),
 )
 
 suspend fun lcCheck(only: String?) {
@@ -37,13 +41,21 @@ suspend fun lcCheck(only: String?) {
         var data: ByteArray? = null
         for (attempt in 1..3) {
             data = Overpass.query("[out:json][timeout:90];(node[\"railway\"=\"level_crossing\"]$box;node[\"highway\"=\"speed_camera\"]$box;" +
-                "relation[\"enforcement\"]$box;);out body 20000;")
+                "relation[\"enforcement\"]$box;node[\"railway\"=\"tram_level_crossing\"]$box;" +
+                "way[\"railway\"~\"^(rail|tram|light_rail|narrow_gauge|preserved|subway|disused|abandoned|construction)$\"]$box;);out body geom 40000;")
             if (data != null) break
             delay(15_000)
         }
         if (data == null) { println("LC $name: Overpass didn't answer"); continue }
         val elements = Json.obj(data)?.get("elements").asMaps() ?: emptyList()
         val crossings = Overpass.parseLevelCrossings(data)
+        val tramCrossings = elements.filter { it.tags()["railway"] == "tram_level_crossing" }.mapNotNull { e -> LatLng(e["lat"].num() ?: return@mapNotNull null, e["lon"].num() ?: return@mapNotNull null) }
+        val rails = elements.filter { it["type"] == "way" && it.tags()["railway"] != null }.mapNotNull { w ->
+            val g = (w["geometry"].asMaps() ?: return@mapNotNull null).mapNotNull { LatLng(it["lat"].num() ?: return@mapNotNull null, it["lon"].num() ?: return@mapNotNull null) }
+            if (g.size >= 2) (w.tags()["railway"] ?: "") to g else null
+        }
+        fun nearestRail(p: LatLng): Pair<String, Double> = rails.map { it.first to Geo.project(p, it.second).offset }.minByOrNull { it.second } ?: ("-" to 1e9)
+        fun nearestTram(p: LatLng): Double = tramCrossings.minOfOrNull { it.distanceTo(p) } ?: 1e9
         val osmCams = elements.filter { it.tags()["highway"] == "speed_camera" }
         val enforcement = elements.filter { it["type"] == "relation" }.groupBy { it.tags()["enforcement"] ?: "?" }.mapValues { it.value.size }
         fun nearestCrossing(p: LatLng): Double = crossings.minOfOrNull { it.distanceTo(p) } ?: 1e9
@@ -74,7 +86,10 @@ suspend fun lcCheck(only: String?) {
         for (r in rows) {
             val p = LatLng(r[0].toDouble(), r[1].toDouble())
             val d = nearestCrossing(p)
-            if (d < 50) println("LC $name ROW at ${r[0]},${r[1]} kind ${r[2]} kmh ${r[3]} hex ${r[5]} crossing ${d.toInt()} m")
+            if (r[2] != "2" && r[2] != "4" || d < 50) {
+                val (rk, rd) = nearestRail(p)
+                println("LC $name ROW at ${r[0]},${r[1]} kind ${r[2]} kmh ${r[3]} hex ${r[5]} crossing ${d.toInt()} m tramcrossing ${nearestTram(p).toInt()} m rail $rk ${rd.toInt()} m")
+            } else if (System.getenv("LC_ALL_ROWS") != null) println("LC $name ROW at ${r[0]},${r[1]} kind ${r[2]} kmh ${r[3]} hex ${r[5]} crossing ${d.toInt()} m")
         }
         // What Kite shows there: its own reading of the same rows.
         val merged = WazeCameras.merge(Overpass.parse(data) ?: emptyList(), kiteCams)

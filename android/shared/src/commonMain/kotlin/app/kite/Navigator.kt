@@ -58,7 +58,9 @@ private fun String.lowercasedFirst(): String {
  * One drive, walk or ride: follows the user along the route, speaks the turns, and reroutes
  * when they leave it. The same rules as the iPhone app, line for line.
  */
-class Navigator(route0: Route, val destination: Place, stops0: List<Place>, private val scope: CoroutineScope) {
+class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private val scope: CoroutineScope) {
+    /** Where the trip ends. Changes only when the stops are put in another order on the way (GitHub #110). */
+    var destination by mutableStateOf(destination0); private set
     var route by mutableStateOf(route0); private set
     var progress by mutableStateOf<RouteTracker.Progress?>(null); private set
     var rerouting by mutableStateOf(false); private set
@@ -439,7 +441,46 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         lastFix?.let { reroute(it, quiet = true, adding = p) }
     }
 
+    /** Asking for the route in a new order of the stops (the route on screen is still the old order's). */
+    var reordering by mutableStateOf(false); private set
+    /** The order the route on screen was made for, while one in a new order is asked for: put back if none comes. */
+    private var reorderFrom: Pair<List<Place>, Place>? = null
+    /** A word for the trip sheet when the new order couldn't be driven (no signal, say). */
+    var reorderFailed by mutableStateOf<String?>(null)
+
+    /**
+     * The places still ahead in a new order, the last being where the trip now ends (GitHub #110,
+     * Matteo 2026-12-29: on the way too, not just before setting off). The route from here is asked
+     * for at once; until it comes the old route stays, and if none comes the old order comes back.
+     */
+    fun reorder(places: List<Place>) {
+        if (places.isEmpty() || arrived || stopped) return
+        val now = stops + destination
+        if (places.map { it.id } == now.map { it.id }) return
+        // Only the same places in another order: none added or dropped here.
+        if (places.map { it.id }.sorted() != now.map { it.id }.sorted()) return
+        val loc = lastFix ?: return
+        // Moved again before the last new order's route came: the one to go back to is still the one on screen.
+        if (reorderFrom == null) reorderFrom = stops to destination
+        stops = places.dropLast(1)
+        destination = places.last()
+        reorderFailed = null
+        reordering = true
+        reroute(loc, quiet = true)
+    }
+
+    /** The stops still ahead in the quickest order from here, keeping where the trip ends. */
+    suspend fun quickestOrder(): List<Place>? {
+        val loc = lastFix ?: return null
+        val ahead = stops
+        if (ahead.size < 2) return null
+        val order = runCatching { StopOrder.bestOrder(loc.coord, ahead.map { it.location }, destination.location, route.mode) }.getOrNull() ?: return null
+        return order.map { ahead[it] } + destination
+    }
+
     private fun checkStops(p: RouteTracker.Progress) {
+        // The route on screen is still the one for the old order: its stops aren't where this one's are.
+        if (reordering) return
         val next = stops.firstOrNull() ?: return
         val at = Geo.project(next.location, route.polyline)
         if (at.offset >= 150 || p.alongMeters < at.along - 40) return
@@ -1152,6 +1193,16 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             // Parked at the destination while the new route was loading: the trip is over, keep it that way.
             if (arrived) return@launch
             val fresh = r?.routes?.firstOrNull()
+            val back = reorderFrom
+            if (fresh == null && back != null) {
+                // The new order couldn't be routed: back to the order the route on screen was made for.
+                reorderFrom = null
+                reordering = false
+                stops = back.first
+                destination = back.second
+                reorderFailed = if (Connectivity.online) "Couldn't find a route in that order" else "No signal: the order stays as it was"
+                return@launch
+            }
             if (fresh == null) {
                 // The stop just added couldn't be routed to: say so, and don't keep it as if it were on the way.
                 val i = if (adding != null) stops.indexOfFirst { it.id == adding.id } else -1
@@ -1187,6 +1238,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             ZoneCarry(e.time, max(0.0, p.alongMeters - e.along), Geo.slice(route.polyline, p.alongMeters, e.end), now(), e.kmh) else null
         route = fresh
         tracker = RouteTracker(fresh)
+        // Every new route is asked for in the order the stops are in now: a new order has its route.
+        reorderFrom = null
+        reordering = false
         // A slow answer starts where the car was when it was asked for: a few seconds to join it,
         // rather than a second reroute (and the same words spoken twice) straight away.
         lastReroute = max(lastReroute, now() - 4000)
