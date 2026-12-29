@@ -49,6 +49,8 @@ class WazeCameraTests {
         // The dummy is a speed camera like the others, with no limit of its own, and comes after the real ones.
         assertEquals(listOf(RoadCamera.Kind.SPEED, RoadCamera.Kind.SPEED, RoadCamera.Kind.SPEED), cams.map { it.kind })
         assertEquals(listOf<Double?>(112.0, 112.0, null), cams.map { it.maxspeedKmh })
+        // Marked as Waze's kind 3, so one standing on a railway can be told apart (GitHub #109, see WazeRail).
+        assertEquals(listOf(false, false, true), cams.map { it.dummy })
         // Numbered below zero, so they never clash with OpenStreetMap's, and each its own.
         assertTrue(cams.all { WazeCameras.isWaze(it) })
         assertEquals(3, cams.map { it.id }.toSet().size)
@@ -98,15 +100,20 @@ class WazeCameraTests {
     @Test fun theStoreKeepsWhichKindACameraIs() {
         val file = File.createTempFile("waze-cameras", ".json")
         try {
-            val cams = listOf(RoadCamera(-2, RoadCamera.Kind.SPEED, LatLng(50.92021, -1.39097), maxspeedKmh = 64.0), RoadCamera(-12, RoadCamera.Kind.RED_LIGHT, LatLng(50.9100, -1.4040)))
+            val cams = listOf(RoadCamera(-2, RoadCamera.Kind.SPEED, LatLng(50.92021, -1.39097), maxspeedKmh = 64.0), RoadCamera(-12, RoadCamera.Kind.RED_LIGHT, LatLng(50.9100, -1.4040)),
+                RoadCamera(-13, RoadCamera.Kind.SPEED, LatLng(50.9300, -1.4140), dummy = true))
             WazeCameraStore(file.path).put(mapOf(321494092 to cams), emptyList(), 1_794_000_000_000L)
             Thread.sleep(3500)
             assertEquals(cams, WazeCameraStore(file.path).known())
             // A file written before every kind of camera was kept is read again from Waze, not trusted.
-            file.writeText(file.readText().replace("\"v\":3,", ""))
+            val text = file.readText()
+            file.writeText(text.replace("\"v\":4,", ""))
             val old = WazeCameraStore(file.path)
             assertEquals(emptyList<RoadCamera>(), old.known())
             assertEquals(listOf(321494092), old.stale(listOf(321494092), 1_794_000_000_000L))
+            // Nor is one from before Waze's kind 3 was marked (GitHub #109): its railway crossings couldn't be found.
+            file.writeText(text.replace("\"v\":4,", "\"v\":3,"))
+            assertEquals(emptyList<RoadCamera>(), WazeCameraStore(file.path).known())
         } finally {
             file.delete()
         }

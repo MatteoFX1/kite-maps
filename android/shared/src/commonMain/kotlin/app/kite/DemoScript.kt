@@ -484,6 +484,60 @@ object DemoScript {
                 if (step == "routeavoid") { delay(15000); st.avoidTolls = false; st.avoidHighways = false }
                 return
             }
+            "stoporder", "stoporderbest", "stopordermove", "stoporderdrive", "stoporderoffline" -> {
+                // GitHub #110: Reading to Heathrow with three stops picked out of order (Windsor, Twyford,
+                // Maidenhead). As picked; put in the quickest order (Twyford, Maidenhead, Windsor); Heathrow
+                // dragged to the top so Maidenhead becomes the end; or on the way, reordered from the trip sheet.
+                val to = Place("demo-heathrow", "Heathrow Airport", LatLng(51.4700, -0.4543), "demo")
+                val picked = listOf(Place("demo-windsor", "Windsor Castle", LatLng(51.4839, -0.6044), "demo"),
+                    Place("demo-twyford", "Twyford Station", LatLng(51.4755, -0.8634), "demo"),
+                    Place("demo-maidenhead", "Maidenhead Station", LatLng(51.5187, -0.7226), "demo"))
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                for (p in picked) { delay(1500); model.addStop(p) }
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                fun order() = model.directions?.let { d -> model.tripPlaces(d).joinToString(" > ") { it.name } }
+                klog("KiteTrace", "demo: stop order picked ${order()}")
+                when (step) {
+                    "stoporderbest" -> {
+                        model.bestStopOrder()
+                        for (i in 0 until 30) { delay(1000); if (!model.stopOrderBusy) break }
+                        klog("KiteTrace", "demo: stop order best ${order()} note ${model.stopOrderNote}")
+                        for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                        // Again: it's the quickest already, so it says so and nothing moves.
+                        delay(2000); model.bestStopOrder()
+                        for (i in 0 until 30) { delay(1000); if (!model.stopOrderBusy) break }
+                        klog("KiteTrace", "demo: stop order best again ${order()} note ${model.stopOrderNote}")
+                    }
+                    "stopordermove" -> {
+                        model.moveStop(3, 0)
+                        for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                        klog("KiteTrace", "demo: stop order moved ${order()} ends at ${model.directions?.destination?.name} route ${model.directions?.route?.distanceMeters?.toInt()} m")
+                    }
+                    "stoporderdrive", "stoporderoffline" -> {
+                        delay(4000)
+                        model.startNavigation(); delay(3000)
+                        model.demoSheet = "trip"
+                        run {
+                            val nav = model.nav ?: return@run
+                            kotlinx.coroutines.coroutineScope {
+                                val car = launch { drive(model, null, maxSeconds = 90) }
+                                delay(20_000)
+                                val best = nav.quickestOrder()
+                                klog("KiteTrace", "demo: drive order before ${(nav.stops + nav.destination).joinToString(" > ") { it.name }}, quickest ${best?.joinToString(" > ") { it.name }}")
+                                if (step == "stoporderoffline") { app.kite.core.Http.demoOffline = true; Connectivity.online = false }
+                                best?.let { nav.reorder(it) }
+                                klog("KiteTrace", "demo: drive reordering ${nav.reordering}")
+                                for (i in 0 until 40) { delay(1000); if (!nav.reordering) break }
+                                klog("KiteTrace", "demo: drive order after ${(nav.stops + nav.destination).joinToString(" > ") { it.name }} failed ${nav.reorderFailed} route ${nav.route.distanceMeters.toInt()} m")
+                                if (step == "stoporderoffline") { app.kite.core.Http.demoOffline = false; Connectivity.online = true }
+                                car.join()
+                            }
+                        }
+                    }
+                }
+                return
+            }
             "transitdepart", "transitarrive" -> {
                 // Trains to London Paddington leaving at, or arriving by, 9:00 tomorrow.
                 val to = Place("demo-paddington", "London Paddington", LatLng(51.5154, -0.1755), "demo")

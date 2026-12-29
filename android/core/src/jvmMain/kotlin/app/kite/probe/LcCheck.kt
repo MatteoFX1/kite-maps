@@ -96,6 +96,19 @@ suspend fun lcCheck(only: String?) {
         val atCrossings = merged.filter { nearestCrossing(it.location) < 50 }
         println("LC $name KITE ${merged.size} cameras shown, ${atCrossings.size} within 50 m of a crossing: " +
             atCrossings.groupBy { "${if (WazeCameras.isWaze(it)) "waze" else "osm"}-${it.kind}${if (it.maxspeedKmh == null) "-nolimit" else ""}" }.mapValues { it.value.size })
+        // After the fix (GitHub #109): the kind 3 markers on a railway are no longer cameras.
+        val rail0 = System.currentTimeMillis()
+        val dummies = kiteCams.filter { it.dummy }
+        val asked = WazeRail.check(kiteCams)
+        val kept = WazeRail.cameras(kiteCams)
+        val gone = kiteCams.filter { it !in kept }
+        val fixed = WazeCameras.merge(Overpass.parse(data) ?: emptyList(), kept)
+        val fixedAt = fixed.filter { nearestCrossing(it.location) < 50 }
+        println("LC $name FIXED kind3 ${dummies.size}: ${gone.size} dropped as railway crossings, ${dummies.size - gone.size} kept as cameras " +
+            "(unknown ${dummies.count { WazeRail.onRail(it) == null }}), non-kind3 dropped ${gone.count { !it.dummy }}, asked $asked in ${System.currentTimeMillis() - rail0} ms; " +
+            "shown ${merged.size} -> ${fixed.size}, within 50 m of a crossing ${atCrossings.size} -> ${fixedAt.size}: " +
+            fixedAt.groupBy { "${if (WazeCameras.isWaze(it)) "waze" else "osm"}-${it.kind}${if (it.dummy) "-kind3" else ""}" }.mapValues { it.value.size })
+        for (c in dummies.filter { it in kept }) println("LC $name KEPT kind3 at ${c.location.lat},${c.location.lng} crossing ${nearestCrossing(c.location).toInt()} m rail ${nearestRail(c.location).second.toInt()} m")
         for (c in osmCams) {
             val p = LatLng(c["lat"].num() ?: continue, c["lon"].num() ?: continue)
             val d = nearestCrossing(p)

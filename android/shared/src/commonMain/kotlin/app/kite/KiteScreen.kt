@@ -69,6 +69,8 @@ object Kite {
         KeyValue.store = SavedValues
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
+        // Which of Waze's kind 3 markers are railway crossings (GitHub #109), asked of OpenStreetMap once per spot.
+        app.kite.core.WazeRail.file = cacheDir() + "/waze-rail.json"
         OfficialCameras.file = cacheDir() + "/official-cameras.json"
         val budget = runCatching { OfflineMaps.cacheBudget() }.getOrNull()
         if (budget != null) { OfflineMaps.budgetRaised(); klog("KiteTrace", "offline: starting with room for leftovers (${budget / 1048576} MB)") }

@@ -18,7 +18,7 @@ jobs:
       - name: Run
         working-directory: android
         env:
-          LC_ALL_ROWS: "1"
+          LC_FIX: "1"
         run: ./gradlew --no-daemon -q -PcoreOnly :core:probe --args="lccheck" 2>&1 | tee /tmp/lc.txt
       - name: Save the result on branch lc-check
         if: always()

@@ -19,6 +19,8 @@ data class RoadCamera(
     val directions: List<Double>? = null,
     /** Along a route: likely the other side's camera, shown without a chime or voice. */
     val quiet: Boolean = false,
+    /** Waze's kind 3: a camera its editors call a dummy, or one of its railway crossing markers ([WazeRail]). */
+    val dummy: Boolean = false,
 ) {
     /** RED_LIGHT: a camera at traffic lights (from Waze's map); shown and warned about more quietly than a speed camera. */
     enum class Kind { SPEED, PLATE, RED_LIGHT }
