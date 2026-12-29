@@ -64,7 +64,7 @@ private fun u32(b: ByteArray, o: Int): Int =
         ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24) else 0
 
 /** Every row of a piece's camera table as "lat,lng,kind,kmh,number,hex of the 16 bytes"; null when it isn't a map piece. */
-private fun censusRows(data: ByteArray): List<String>? {
+internal fun censusRows(data: ByteArray): List<String>? {
     var at = 0
     while (at + 20 <= data.size && !(data[at].toInt() == 87 && data[at + 1].toInt() == 90 && data[at + 2].toInt() == 68 && data[at + 3].toInt() == 70)) at++
     if (at + 20 > data.size) return null
