@@ -5,6 +5,15 @@ the middle number for big milestones.
 
 ## 0.9.3 (iPhone and Android)
 
+- **Choose the order of stops** (GitHub #110): drag a stop by its handle, the destination too, or
+  tap **Best order** to put them in the quickest order. Works on the way as well: open the trip
+  sheet and drag or tap the arrow; with no signal the order stays as it was and Kite says so.
+- **Level crossings are no longer warned as speed cameras** (GitHub #109): Waze marks many railway
+  crossings with the same kind of entry as a dummy camera. Kite now checks those against the
+  railway map and drops the ones on a railway (in France 90 to 100% of them); real dummy cameras
+  away from railways, like the Welsh GoSafe sites, stay.
+- **Saved tab:** your own folders, shown as tiles, and a tidier list.
+- **Just driving:** a search button on its bar, and it no longer cuts in while you're searching.
 - **Every roundabout arrow points the way you actually go:** the arrow leaves the circle where your
   exit really is, then curves the way the road heads off. UK roads leave roundabouts at a slant, and
   arrows used to point about 30 degrees too far left; at motorway junctions the slip road often
