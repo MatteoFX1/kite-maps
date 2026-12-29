@@ -1,0 +1,247 @@
+=== stoporder
+--------- beginning of main
+12-29 17:36:46.964  2247  2247 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+=== stoporderbest
+--------- beginning of main
+12-29 17:37:06.712  4311  4311 I KiteTrace: routes DRIVE: 3 in 2033 ms (google 3 642, open 1187, steps 3 1319, plain 1 1319, fitted 1876, settled 1951, )
+12-29 17:37:07.030  4311  4311 I KiteTrace: routes BIKE: 0 in 317 ms (open 278, google 0 316, )
+12-29 17:37:07.062  4311  4311 I KiteTrace: routes WALK: 0 in 350 ms (open 279, google 0 346, )
+12-29 17:37:07.591  4311  4311 I KiteTrace: routes DRIVE: 1 in 1407 ms (open 247, google 1 554, steps 1 1070, plain 1 1070, fitted 1393, settled 1406, )
+12-29 17:37:07.963  4311  4311 I KiteTrace: routes BIKE: 0 in 371 ms (google 0 342, open 344, )
+12-29 17:37:08.198  4311  4311 I KiteTrace: routes WALK: 0 in 606 ms (open 335, google 0 398, )
+12-29 17:37:09.786  4311  4311 I KiteTrace: routes DRIVE: 1 in 1780 ms (open 689, google 1 831, steps 1 1259, plain 1 1259, fitted 1526, settled 1557, )
+12-29 17:37:10.240  4311  4311 I KiteTrace: routes BIKE: 0 in 454 ms (open 251, google 0 447, )
+12-29 17:37:10.322  4311  4311 I KiteTrace: routes DRIVE: 1 in 851 ms (open 592, google 1 622, steps 0 804, plain 1 804, fitted 840, settled 848, )
+12-29 17:37:10.736  4311  4311 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+12-29 17:37:10.737  4311  4311 I KiteTrace: routes WALK: 0 in 951 ms (open 224, google 0 386, )
+12-29 17:37:10.738  4311  4311 I KiteTrace: routes WALK: 0 in 415 ms (open 224, google 0 386, )
+12-29 17:37:11.015  4311  4311 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:37:11.146  4311  4311 I KiteTrace: routes BIKE: 0 in 823 ms (open 224, google 0 485, )
+12-29 17:37:11.161  4311  4311 I KiteTrace: stop order now Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:37:12.080  4311  4311 I KiteTrace: demo: stop order best Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport note Stops put in the quickest order
+12-29 17:37:13.074  4311  4311 I KiteTrace: routes DRIVE: 1 in 1649 ms (open 592, google 1 658, steps 1 1543, plain 1 1543, fitted 1644, settled 1648, )
+12-29 17:37:13.450  4311  4311 I KiteTrace: routes BIKE: 0 in 375 ms (open 308, google 0 342, )
+12-29 17:37:13.462  4311  4311 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:37:14.070  4311  4311 I KiteTrace: routes WALK: 0 in 995 ms (google 0 360, open 853, )
+12-29 17:37:21.906  4311  4311 I KiteTrace: demo: stop order best again Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport note Your stops are already in the quickest order
+=== stopordermove
+--------- beginning of main
+12-29 17:38:06.917  4790  4790 I KiteTrace: routes DRIVE: 3 in 1399 ms (google 3 929, open 948, steps 3 1300, plain 1 1300, fitted 1396, settled 1398, )
+12-29 17:38:07.343  4790  4790 I KiteTrace: routes BIKE: 0 in 425 ms (open 193, google 0 273, )
+12-29 17:38:07.347  4790  4790 I KiteTrace: routes WALK: 0 in 429 ms (open 188, google 0 398, )
+12-29 17:38:08.752  4790  4790 I KiteTrace: routes DRIVE: 1 in 1383 ms (open 233, google 1 978, steps 1 1346, plain 1 1346, fitted 1376, settled 1380, )
+12-29 17:38:09.124  4790  4790 I KiteTrace: routes WALK: 0 in 370 ms (open 182, google 0 369, )
+12-29 17:38:09.158  4790  4790 I KiteTrace: routes BIKE: 0 in 405 ms (open 190, google 0 387, )
+12-29 17:38:10.202  4790  4790 I KiteTrace: routes DRIVE: 1 in 1075 ms (open 417, google 1 587, steps 1 976, plain 1 976, fitted 1059, settled 1072, )
+12-29 17:38:10.441  4790  4790 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:38:11.006  4790  4790 I KiteTrace: routes WALK: 0 in 803 ms (open 260, google 0 315, )
+12-29 17:38:11.249  4790  4790 I KiteTrace: routes BIKE: 0 in 1046 ms (open 190, google 0 644, )
+12-29 17:38:12.699  4790  4790 I KiteTrace: routes DRIVE: 1 in 1450 ms (open 646, google 1 689, steps 1 1389, plain 1 1389, fitted 1438, settled 1447, )
+12-29 17:38:13.140  4790  4790 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:38:13.373  4790  4790 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+12-29 17:38:13.373  4790  4790 I KiteTrace: stop order now Heathrow Airport > Windsor Castle > Twyford Station > Maidenhead Station
+12-29 17:38:13.712  4790  4790 I KiteTrace: routes BIKE: 0 in 1012 ms (open 179, google 0 466, )
+12-29 17:38:13.848  4790  4790 I KiteTrace: routes WALK: 0 in 1148 ms (google 0 484, open 785, )
+12-29 17:38:15.702  4790  4790 I KiteTrace: routes DRIVE: 1 in 1990 ms (google 1 712, open 958, steps 1 1938, plain 1 1938, fitted 1977, settled 1987, )
+12-29 17:38:15.912  4790  4790 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:38:16.578  4790  4790 I KiteTrace: routes BIKE: 0 in 875 ms (open 190, google 0 454, )
+12-29 17:38:16.780  4790  4790 I KiteTrace: demo: stop order moved Heathrow Airport > Windsor Castle > Twyford Station > Maidenhead Station ends at Maidenhead Station route 99304 m
+12-29 17:38:17.034  4790  4790 I KiteTrace: routes WALK: 0 in 1331 ms (google 0 370, open 903, )
+grips: 1062 470;1062 656;1062 842;1062 1028;
+=== drag
+--------- beginning of main
+12-29 17:39:08.681  5152  5152 I KiteTrace: routes DRIVE: 3 in 1823 ms (google 3 776, open 1095, steps 3 1301, plain 1 1301, fitted 1522, settled 1528, )
+12-29 17:39:09.173  5152  5152 I KiteTrace: routes BIKE: 0 in 260 ms (google 0 237, open 239, )
+12-29 17:39:09.268  5152  5152 I KiteTrace: routes WALK: 0 in 355 ms (google 0 237, open 354, )
+12-29 17:39:09.453  5152  5152 I KiteTrace: routes DRIVE: 1 in 1091 ms (open 322, google 1 644, steps 1 959, plain 1 960, fitted 1088, settled 1091, )
+12-29 17:39:09.807  5152  5152 I KiteTrace: routes WALK: 0 in 351 ms (open 195, google 0 328, )
+12-29 17:39:09.810  5152  5152 I KiteTrace: routes BIKE: 0 in 357 ms (open 197, google 0 330, )
+12-29 17:39:10.368  5152  5152 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:39:11.650  5152  5152 I KiteTrace: routes DRIVE: 1 in 1039 ms (open 445, google 1 571, steps 1 831, plain 1 831, fitted 1024, settled 1032, )
+12-29 17:39:12.063  5152  5152 I KiteTrace: routes WALK: 0 in 412 ms (open 184, google 0 227, )
+12-29 17:39:12.063  5152  5152 I KiteTrace: routes BIKE: 0 in 412 ms (open 397, google 0 407, )
+12-29 17:39:14.151  5152  5152 I KiteTrace: routes DRIVE: 1 in 2087 ms (google 1 648, open 998, steps 1 2021, plain 1 2021, fitted 2068, settled 2076, )
+12-29 17:39:14.627  5152  5152 I KiteTrace: routes BIKE: 0 in 475 ms (open 186, google 0 272, )
+12-29 17:39:14.879  5152  5152 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:39:15.321  5152  5152 I KiteTrace: routes WALK: 0 in 1169 ms (google 0 300, open 775, )
+12-29 17:39:15.321  5152  5152 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+12-29 17:39:59.277  5152  5152 I KiteTrace: stop order now Heathrow Airport > Windsor Castle > Twyford Station > Maidenhead Station
+12-29 17:40:01.544  5152  5152 I KiteTrace: routes DRIVE: 1 in 1910 ms (google 1 1118, open 1338, steps 1 1498, plain 1 1498, fitted 1890, settled 1899, )
+12-29 17:40:01.984  5152  5152 I KiteTrace: routes BIKE: 0 in 438 ms (open 205, google 0 432, )
+12-29 17:40:01.986  5152  5152 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:40:01.987  5152  5152 I KiteTrace: routes WALK: 0 in 441 ms (open 203, google 0 431, )
+12-29 17:40:34.006  5152  5152 I KiteTrace: stop order now Windsor Castle > Heathrow Airport > Twyford Station > Maidenhead Station
+12-29 17:40:35.922  5152  5152 I KiteTrace: routes DRIVE: 1 in 1656 ms (google 1 1020, open 1372, steps 1 1575, plain 1 1575, fitted 1650, settled 1656, )
+12-29 17:40:36.346  5152  5152 I KiteTrace: routes WALK: 0 in 423 ms (open 186, google 0 285, )
+12-29 17:40:36.347  5152  5152 I KiteTrace: routes BIKE: 0 in 424 ms (open 184, google 0 293, )
+12-29 17:40:36.350  5152  5152 I KiteTrace: zones on route (try 1, 0 s): none
+up arrows: 
+=== stoporderdrive
+--------- beginning of main
+12-29 17:41:26.671  5657  5657 I KiteTrace: routes DRIVE: 3 in 2198 ms (google 3 630, open 1075, steps 3 1532, plain 1 1532, fitted 2186, settled 2197, )
+12-29 17:41:27.028  5657  5657 I KiteTrace: routes WALK: 0 in 356 ms (google 0 252, open 353, )
+12-29 17:41:27.045  5657  5657 I KiteTrace: routes BIKE: 0 in 373 ms (google 0 170, open 373, )
+12-29 17:41:27.142  5657  5657 I KiteTrace: routes DRIVE: 1 in 1165 ms (open 467, google 1 625, steps 1 1054, plain 1 1056, fitted 1163, settled 1165, )
+12-29 17:41:27.588  5657  5657 I KiteTrace: routes WALK: 0 in 411 ms (open 194, google 0 244, )
+12-29 17:41:27.588  5657  5657 I KiteTrace: routes BIKE: 0 in 441 ms (open 244, google 0 249, )
+12-29 17:41:28.746  5657  5657 I KiteTrace: routes DRIVE: 1 in 1121 ms (open 475, google 1 606, steps 1 975, plain 1 975, fitted 1086, settled 1110, )
+12-29 17:41:29.295  5657  5657 I KiteTrace: routes BIKE: 0 in 549 ms (open 203, google 0 298, )
+12-29 17:41:29.300  5657  5657 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:41:29.792  5657  5657 I KiteTrace: routes WALK: 0 in 1046 ms (google 0 254, open 648, )
+12-29 17:41:30.738  5657  5657 I KiteTrace: routes DRIVE: 1 in 1052 ms (google 1 470, steps 0 647, open 948, plain 1 948, fitted 1037, settled 1046, )
+12-29 17:41:31.550  5657  5657 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:41:31.815  5657  5657 I KiteTrace: routes WALK: 0 in 1076 ms (open 253, google 0 353, )
+12-29 17:41:31.821  5657  5657 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+12-29 17:41:31.822  5657  5657 I KiteTrace: routes BIKE: 0 in 1083 ms (google 0 349, open 699, )
+12-29 17:41:35.824  5657  5657 I KiteTrace: say: Starting route to Heathrow Airport. In 200 feet, turn left onto Bridge St.
+12-29 17:41:35.853  5657  5657 I KiteTrace: banner: Turn left onto Bridge St | type TURN_LEFT road Bridge St exit null lanes 0 hint null in 70 m
+12-29 17:41:35.853  5657  5657 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 70 offRoute false speed 0
+12-29 17:41:38.856  5657  5657 I KiteTrace: at 51.45404,-0.97302 along 14 off 0 next 1 in 56 offRoute false speed 14
+12-29 17:41:40.155  5657  5657 I KiteTrace: say: Turn left onto Bridge St
+12-29 17:41:42.805  5657  5657 I KiteTrace: at 51.45393,-0.97338 along 42 off 0 next 1 in 28 offRoute false speed 14
+12-29 17:41:46.596  5657  5657 I KiteTrace: banner: 1st exit | type ROUNDABOUT road null exit 1 lanes 0 hint null in 245 m
+12-29 17:41:46.596  5657  5657 I KiteTrace: at 51.45378,-0.97362 along 70 off 0 next 2 in 245 offRoute false speed 14
+12-29 17:41:46.596  5657  5657 I KiteTrace: say: In 800 feet, at the roundabout, take the 1st exit, then keep right to stay on Mill Ln. Use the left lane
+12-29 17:41:50.360  5657  5657 I KiteTrace: at 51.45357,-0.97340 along 98 off 0 next 2 in 217 offRoute false speed 14
+12-29 17:41:54.461  5657  5657 I KiteTrace: at 51.45336,-0.97318 along 126 off 0 next 2 in 189 offRoute false speed 14
+12-29 17:41:58.329  5657  5657 I KiteTrace: at 51.45315,-0.97297 along 154 off 0 next 2 in 161 offRoute false speed 14
+12-29 17:42:02.179  5657  5657 I KiteTrace: demo: drive order before Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport, quickest Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:42:02.179  5657  5657 I KiteTrace: drive order now Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:42:02.179  5657  5657 I KiteTrace: reroute from 51.4530401472563,-0.9728617111923457
+12-29 17:42:02.179  5657  5657 I KiteTrace: demo: drive reordering true
+12-29 17:42:02.180  5657  5657 I KiteTrace: at 51.45293,-0.97276 along 182 off 0 next 2 in 133 offRoute false speed 14
+12-29 17:42:05.538  5657  5657 I KiteTrace: banner: 1st exit | type ROUNDABOUT road Mill Lane exit 1 lanes 0 hint null in 121 m
+12-29 17:42:05.539  5657  5657 I KiteTrace: at 51.45283,-0.97264 along 27 off 0 next 1 in 121 offRoute false speed 14
+12-29 17:42:05.539  5657  5657 I KiteTrace: say: In 400 feet, at the roundabout, take the 1st exit onto Mill Lane. Use the left lane
+12-29 17:42:06.189  5657  5657 I KiteTrace: demo: drive order after Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport failed null route 51011 m
+12-29 17:42:10.308  5657  5657 I KiteTrace: at 51.45250,-0.97237 along 69 off 0 next 1 in 79 offRoute false speed 14
+12-29 17:42:13.935  5657  5657 I KiteTrace: at 51.45230,-0.97214 along 97 off 0 next 1 in 51 offRoute false speed 14
+12-29 17:42:13.935  5657  5657 I KiteTrace: say: At the roundabout, take the 1st exit onto Mill Lane
+12-29 17:42:18.070  5657  5657 I KiteTrace: at 51.45209,-0.97191 along 125 off 0 next 1 in 23 offRoute false speed 14
+12-29 17:42:21.696  5657  5657 I KiteTrace: banner: Continue straight onto Inner Distribution Road | type STRAIGHT road Inner Distribution Road exit null lanes 0 hint null in 198 m
+12-29 17:42:21.696  5657  5657 I KiteTrace: at 51.45204,-0.97162 along 153 off 0 next 2 in 198 offRoute false speed 14
+12-29 17:42:21.696  5657  5657 I KiteTrace: say: In 600 feet, continue straight onto Inner Distribution Road
+12-29 17:42:25.531  5657  5657 I KiteTrace: at 51.45218,-0.97129 along 181 off 0 next 2 in 170 offRoute false speed 14
+12-29 17:42:29.588  5657  5657 I KiteTrace: at 51.45231,-0.97095 along 209 off 0 next 2 in 142 offRoute false speed 14
+12-29 17:42:33.784  5657  5657 I KiteTrace: at 51.45245,-0.97060 along 237 off 0 next 2 in 114 offRoute false speed 14
+12-29 17:42:37.670  5657  5657 I KiteTrace: at 51.45257,-0.97025 along 265 off 0 next 2 in 86 offRoute false speed 14
+12-29 17:42:41.303  5657  5657 I KiteTrace: at 51.45271,-0.96991 along 293 off 0 next 2 in 58 offRoute false speed 14
+12-29 17:42:43.236  5657  5657 I KiteTrace: say: Continue straight onto Inner Distribution Road
+12-29 17:42:45.585  5657  5657 I KiteTrace: at 51.45284,-0.96957 along 321 off 0 next 2 in 30 offRoute false speed 14
+12-29 17:42:49.481  5657  5657 I KiteTrace: banner: Turn left onto Watlington Street | type TURN_LEFT road Watlington Street exit null lanes 0 hint null in 556 m
+12-29 17:42:49.481  5657  5657 I KiteTrace: at 51.45296,-0.96922 along 349 off 0 next 5 in 556 offRoute false speed 14
+12-29 17:42:49.557  5657  5657 I KiteTrace: say: In a quarter mile, turn left onto Watlington Street
+12-29 17:42:53.488  5657  5657 I KiteTrace: at 51.45312,-0.96891 along 377 off 0 next 5 in 528 offRoute false speed 14
+12-29 17:42:57.575  5657  5657 I KiteTrace: at 51.45328,-0.96860 along 405 off 0 next 5 in 500 offRoute false speed 14
+12-29 17:43:01.390  5657  5657 I KiteTrace: at 51.45341,-0.96825 along 433 off 0 next 5 in 472 offRoute false speed 14
+=== drive-uptap
+--------- beginning of main
+12-29 17:43:13.111  6151  6151 I KiteTrace: routes DRIVE: 3 in 1197 ms (google 3 538, open 875, steps 3 1028, plain 1 1028, fitted 1174, settled 1192, )
+12-29 17:43:13.382  6151  6151 I KiteTrace: routes BIKE: 0 in 269 ms (google 0 242, open 242, )
+12-29 17:43:13.386  6151  6151 I KiteTrace: routes WALK: 0 in 272 ms (open 247, google 0 248, )
+12-29 17:43:13.576  6151  6151 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:43:15.427  6151  6151 I KiteTrace: routes DRIVE: 1 in 1404 ms (open 640, google 1 750, steps 1 1148, plain 1 1148, fitted 1339, settled 1401, )
+12-29 17:43:15.646  6151  6151 I KiteTrace: routes BIKE: 0 in 219 ms (google 0 194, open 219, )
+12-29 17:43:15.660  6151  6151 I KiteTrace: routes WALK: 0 in 233 ms (open 178, google 0 231, )
+12-29 17:43:15.966  6151  6151 I KiteTrace: routes DRIVE: 1 in 866 ms (open 408, google 1 485, steps 1 792, plain 1 792, fitted 846, settled 857, )
+12-29 17:43:16.305  6151  6151 I KiteTrace: routes WALK: 0 in 338 ms (google 0 322, open 322, )
+12-29 17:43:16.311  6151  6151 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:43:17.018  6151  6151 I KiteTrace: routes BIKE: 0 in 1051 ms (google 0 323, open 670, )
+12-29 17:43:18.957  6151  6151 I KiteTrace: routes DRIVE: 1 in 1463 ms (open 594, google 1 747, steps 1 1380, plain 1 1380, fitted 1445, settled 1456, )
+12-29 17:43:19.321  6151  6151 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+12-29 17:43:19.554  6151  6151 I KiteTrace: routes BIKE: 0 in 596 ms (open 209, google 0 403, )
+12-29 17:43:19.561  6151  6151 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:43:19.986  6151  6151 I KiteTrace: routes WALK: 0 in 1028 ms (google 0 408, open 679, )
+12-29 17:43:23.327  6151  6151 I KiteTrace: say: Starting route to Heathrow Airport. In 200 feet, turn left onto Bridge St.
+12-29 17:43:23.394  6151  6151 I KiteTrace: banner: Turn left onto Bridge St | type TURN_LEFT road Bridge St exit null lanes 0 hint null in 70 m
+12-29 17:43:23.396  6151  6151 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 70 offRoute false speed 0
+12-29 17:43:26.401  6151  6151 I KiteTrace: at 51.45404,-0.97302 along 14 off 0 next 1 in 56 offRoute false speed 14
+12-29 17:43:27.902  6151  6151 I KiteTrace: say: Turn left onto Bridge St
+12-29 17:43:29.800  6151  6151 I KiteTrace: at 51.45393,-0.97338 along 42 off 0 next 1 in 28 offRoute false speed 14
+12-29 17:43:33.564  6151  6151 I KiteTrace: banner: 1st exit | type ROUNDABOUT road null exit 1 lanes 0 hint null in 245 m
+12-29 17:43:33.567  6151  6151 I KiteTrace: at 51.45378,-0.97362 along 70 off 0 next 2 in 245 offRoute false speed 14
+12-29 17:43:33.567  6151  6151 I KiteTrace: say: In 800 feet, at the roundabout, take the 1st exit, then keep right to stay on Mill Ln. Use the left lane
+12-29 17:43:37.920  6151  6151 I KiteTrace: at 51.45357,-0.97340 along 98 off 0 next 2 in 217 offRoute false speed 14
+12-29 17:43:41.713  6151  6151 I KiteTrace: at 51.45336,-0.97318 along 126 off 0 next 2 in 189 offRoute false speed 14
+12-29 17:43:45.628  6151  6151 I KiteTrace: at 51.45315,-0.97297 along 154 off 0 next 2 in 161 offRoute false speed 14
+12-29 17:43:49.031  6151  6151 I KiteTrace: demo: drive order before Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport, quickest Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:43:49.031  6151  6151 I KiteTrace: drive order now Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:43:49.031  6151  6151 I KiteTrace: reroute from 51.4530401472563,-0.9728617111923457
+12-29 17:43:49.031  6151  6151 I KiteTrace: demo: drive reordering true
+12-29 17:43:49.646  6151  6151 I KiteTrace: at 51.45293,-0.97276 along 182 off 0 next 2 in 133 offRoute false speed 14
+12-29 17:43:51.709  6151  6151 I KiteTrace: banner: 1st exit | type ROUNDABOUT road null exit 1 lanes 0 hint null in 120 m
+12-29 17:43:51.714  6151  6151 I KiteTrace: say: In 400 feet, at the roundabout, take the 1st exit, then keep right to stay on Mill Ln. Use the left lane
+12-29 17:43:52.979  6151  6151 I KiteTrace: demo: drive order after Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport failed null route 51011 m
+12-29 17:43:53.784  6151  6151 I KiteTrace: at 51.45273,-0.97253 along 41 off 0 next 1 in 106 offRoute false speed 14
+12-29 17:43:58.191  6151  6151 I KiteTrace: at 51.45250,-0.97237 along 69 off 0 next 1 in 78 offRoute false speed 14
+12-29 17:44:01.659  6151  6151 I KiteTrace: at 51.45230,-0.97214 along 97 off 0 next 1 in 50 offRoute false speed 14
+12-29 17:44:01.659  6151  6151 I KiteTrace: say: At the roundabout, take the 1st exit, then keep right to stay on Mill Ln
+12-29 17:44:05.834  6151  6151 I KiteTrace: at 51.45209,-0.97191 along 125 off 0 next 1 in 22 offRoute false speed 14
+12-29 17:44:09.647  6151  6151 I KiteTrace: banner: Keep right to stay on Mill Ln | type TURN_RIGHT road Mill Ln exit null lanes 0 hint null in 39 m
+12-29 17:44:09.648  6151  6151 I KiteTrace: at 51.45204,-0.97162 along 153 off 0 next 2 in 39 offRoute false speed 14
+12-29 17:44:09.648  6151  6151 I KiteTrace: say: Keep right to stay on Mill Ln
+12-29 17:44:13.368  6151  6151 I KiteTrace: at 51.45218,-0.97129 along 181 off 0 next 2 in 11 offRoute false speed 14
+12-29 17:44:15.299  6151  6151 I KiteTrace: banner: Turn right onto Watlington St | type TURN_RIGHT road null exit null lanes 0 hint Use the right 2 lanes in 808 m
+12-29 17:44:15.307  6151  6151 I KiteTrace: say: In half a mile, turn right onto Watlington St
+12-29 17:44:17.333  6151  6151 I KiteTrace: at 51.45231,-0.97095 along 209 off 0 next 4 in 794 offRoute false speed 14
+12-29 17:44:21.265  6151  6151 I KiteTrace: at 51.45245,-0.97060 along 237 off 0 next 4 in 766 offRoute false speed 14
+12-29 17:44:24.574  6151  6151 I KiteTrace: at 51.45257,-0.97025 along 265 off 0 next 4 in 738 offRoute false speed 14
+12-29 17:44:28.379  6151  6151 I KiteTrace: at 51.45271,-0.96991 along 293 off 0 next 4 in 710 offRoute false speed 14
+12-29 17:44:32.356  6151  6151 I KiteTrace: at 51.45284,-0.96957 along 321 off 0 next 4 in 682 offRoute false speed 14
+12-29 17:44:36.335  6151  6151 I KiteTrace: at 51.45296,-0.96922 along 349 off 0 next 4 in 654 offRoute false speed 14
+12-29 17:44:39.683  6151  6151 I KiteTrace: at 51.45312,-0.96891 along 377 off 0 next 4 in 626 offRoute false speed 14
+12-29 17:44:43.775  6151  6151 I KiteTrace: at 51.45328,-0.96860 along 405 off 0 next 4 in 598 offRoute false speed 14
+12-29 17:44:47.385  6151  6151 I KiteTrace: at 51.45341,-0.96825 along 433 off 0 next 4 in 570 offRoute false speed 14
+=== stoporderoffline
+--------- beginning of main
+12-29 17:45:01.119  6547  6547 I KiteTrace: routes DRIVE: 3 in 960 ms (open 413, google 3 721, steps 0 934, plain 0 934, fitted 944, settled 959, )
+12-29 17:45:01.555  6547  6547 I KiteTrace: routes WALK: 0 in 432 ms (open 210, google 0 405, )
+12-29 17:45:01.984  6547  6547 I KiteTrace: routes BIKE: 0 in 861 ms (open 212, google 0 511, )
+12-29 17:45:01.986  6547  6547 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:45:05.610  6547  6547 I KiteTrace: routes DRIVE: 1 in 3268 ms (google 1 608, )
+12-29 17:45:06.851  6547  6547 I KiteTrace: routes WALK: 0 in 1240 ms (google 0 239, open 1236, )
+12-29 17:45:07.871  6547  6547 I KiteTrace: routes BIKE: 0 in 2260 ms (google 0 379, open 2260, )
+12-29 17:45:09.283  6547  6547 I KiteTrace: routes DRIVE: 1 in 4294 ms (google 1 608, steps 0 858, open 4288, plain 0 4288, fitted 4290, settled 4294, )
+12-29 17:45:09.809  6547  6547 I KiteTrace: zones on route (try 1, 0 s): none
+12-29 17:45:10.239  6547  6547 I KiteTrace: demo: stop order picked Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport
+12-29 17:45:10.691  6547  6547 I KiteTrace: routes BIKE: 0 in 1407 ms (google 0 490, open 1207, )
+12-29 17:45:11.599  6547  6547 I KiteTrace: routes WALK: 0 in 2314 ms (google 0 337, open 2312, )
+12-29 17:45:11.630  6547  6547 I KiteTrace: routes DRIVE: 1 in 8142 ms (open 211, google 1 601, steps 0 8115, plain 0 8115, fitted 8135, settled 8140, )
+12-29 17:45:13.269  6547  6547 I KiteTrace: routes WALK: 0 in 1639 ms (google 0 360, open 1251, )
+12-29 17:45:13.935  6547  6547 I KiteTrace: routes BIKE: 0 in 2304 ms (google 0 322, open 2303, )
+12-29 17:45:14.242  6547  6547 I KiteTrace: say: Starting route to Heathrow Airport. In 200 feet, turn left onto Bridge St.
+12-29 17:45:14.297  6547  6547 I KiteTrace: banner: Turn left onto Bridge St | type TURN_LEFT road Bridge St exit null lanes 0 hint null in 68 m
+12-29 17:45:14.299  6547  6547 I KiteTrace: at 51.45430,-0.97310 along 0 off 25 next 1 in 68 offRoute false speed 0
+12-29 17:45:17.303  6547  6547 I KiteTrace: at 51.45404,-0.97302 along 14 off 0 next 1 in 54 offRoute false speed 14
+12-29 17:45:17.303  6547  6547 I KiteTrace: say: Turn left onto Bridge St
+12-29 17:45:20.788  6547  6547 I KiteTrace: at 51.45393,-0.97338 along 42 off 0 next 1 in 26 offRoute false speed 14
+12-29 17:45:24.865  6547  6547 I KiteTrace: banner: 3rd exit | type ROUNDABOUT road null exit 3 lanes 0 hint null in 243 m
+12-29 17:45:24.865  6547  6547 I KiteTrace: at 51.45378,-0.97362 along 70 off 0 next 2 in 243 offRoute false speed 14
+12-29 17:45:24.865  6547  6547 I KiteTrace: say: In 800 feet, at the roundabout, take the 3rd exit. Use the right lane
+12-29 17:45:28.707  6547  6547 I KiteTrace: at 51.45357,-0.97340 along 98 off 0 next 2 in 215 offRoute false speed 14
+12-29 17:45:32.681  6547  6547 I KiteTrace: at 51.45336,-0.97318 along 126 off 0 next 2 in 187 offRoute false speed 14
+12-29 17:45:36.620  6547  6547 I KiteTrace: at 51.45315,-0.97297 along 154 off 0 next 2 in 159 offRoute false speed 14
+12-29 17:45:39.194  6547  6547 I KiteTrace: demo: drive order before Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport, quickest Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:45:39.194  6547  6547 I KiteTrace: drive order now Twyford Station > Maidenhead Station > Windsor Castle > Heathrow Airport
+12-29 17:45:39.194  6547  6547 I KiteTrace: reroute from 51.4530401472563,-0.9728617111923457
+12-29 17:45:39.194  6547  6547 I KiteTrace: demo: drive reordering true
+12-29 17:45:40.230  6547  6547 I KiteTrace: at 51.45293,-0.97276 along 182 off 0 next 2 in 131 offRoute false speed 14
+12-29 17:45:41.026  6547  6547 I KiteTrace: demo: drive order after Windsor Castle > Twyford Station > Maidenhead Station > Heathrow Airport failed No signal: the order stays as it was route 100836 m
+12-29 17:45:44.048  6547  6547 I KiteTrace: at 51.45273,-0.97253 along 210 off 0 next 2 in 103 offRoute false speed 14
+12-29 17:45:48.187  6547  6547 I KiteTrace: at 51.45250,-0.97237 along 238 off 0 next 2 in 75 offRoute false speed 14
+12-29 17:45:52.576  6547  6547 I KiteTrace: at 51.45230,-0.97214 along 266 off 0 next 2 in 47 offRoute false speed 14
+12-29 17:45:52.578  6547  6547 I KiteTrace: say: At the roundabout, take the 3rd exit
+12-29 17:45:56.478  6547  6547 I KiteTrace: at 51.45209,-0.97191 along 294 off 0 next 2 in 19 offRoute false speed 14
+12-29 17:45:58.405  6547  6547 I KiteTrace: banner: Slight left onto A329 | type SLIGHT_LEFT road A329 exit null lanes 0 hint null in 318 m
+12-29 17:46:00.650  6547  6547 I KiteTrace: at 51.45198,-0.97159 along 322 off 0 next 3 in 304 offRoute false speed 14
+12-29 17:46:04.891  6547  6547 I KiteTrace: at 51.45183,-0.97129 along 350 off 0 next 3 in 276 offRoute false speed 14
+12-29 17:46:08.673  6547  6547 I KiteTrace: at 51.45158,-0.97130 along 378 off 0 next 3 in 248 offRoute false speed 14
+12-29 17:46:08.675  6547  6547 I KiteTrace: say: In 800 feet, slight left onto A329, then slight left onto A33
+12-29 17:46:12.280  6547  6547 I KiteTrace: at 51.45145,-0.97163 along 406 off 0 next 3 in 220 offRoute false speed 14
+12-29 17:46:16.167  6547  6547 I KiteTrace: at 51.45134,-0.97199 along 434 off 0 next 3 in 192 offRoute false speed 14
+12-29 17:46:20.294  6547  6547 I KiteTrace: at 51.45118,-0.97229 along 462 off 0 next 3 in 164 offRoute false speed 14
+12-29 17:46:23.739  6547  6547 I KiteTrace: at 51.45101,-0.97259 along 490 off 0 next 3 in 136 offRoute false speed 14
+12-29 17:46:27.291  6547  6547 I KiteTrace: at 51.45084,-0.97290 along 518 off 0 next 3 in 108 offRoute false speed 14
+12-29 17:46:31.146  6547  6547 I KiteTrace: at 51.45068,-0.97320 along 546 off 0 next 3 in 80 offRoute false speed 14
+12-29 17:46:34.574  6547  6547 I KiteTrace: at 51.45053,-0.97353 along 574 off 0 next 3 in 52 offRoute false speed 14
+12-29 17:46:34.574  6547  6547 I KiteTrace: say: Slight left onto A329, then slight left onto A33
