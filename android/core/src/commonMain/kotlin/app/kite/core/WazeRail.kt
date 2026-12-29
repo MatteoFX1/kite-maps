@@ -2,6 +2,7 @@ package app.kite.core
 
 import kotlin.concurrent.Volatile
 import kotlin.math.roundToLong
+import kotlinx.coroutines.launch
 
 /**
  * GitHub #109 ("level crossings are marked as speed cameras"). Waze's camera table has one kind (3)
@@ -17,9 +18,14 @@ import kotlin.math.roundToLong
  */
 object WazeRail {
     const val crossingMeters = 30.0
-    const val railMeters = 25.0
-    /** Spots asked about in one question to OpenStreetMap. */
-    const val batch = 150
+    /** A railway line with no crossing mapped on it: closer, since a road can pass beside one or over it on a bridge. */
+    const val railMeters = 12.0
+    /** A tram line runs down the street itself: only a marker right on it counts. */
+    const val tramMeters = 6.0
+    /** Spots asked about in one question to OpenStreetMap (each its own small search). */
+    const val batch = 40
+    /** The most of OpenStreetMap's answer read at once: an answer that hits it may have left some out. */
+    const val maxElements = 4000
 
     /** Set by the app at launch, beside Waze's own camera file. */
     @Volatile var file: String? = null
@@ -51,6 +57,9 @@ object WazeRail {
         marks = m
         return m
     }
+
+    /** Spots being asked about right now, so the map, a route and a download don't ask about the same at once. */
+    private val asking = HashSet<Long>()
 
     /** True: a railway crossing marker, not a camera. False: a real one. Null: not asked yet. */
     fun onRail(c: RoadCamera): Boolean? = if (!c.dummy) false else lock.locked { loaded()[key(c.location)] }
@@ -91,53 +100,76 @@ object WazeRail {
     }
 
     /**
-     * Asks OpenStreetMap about the Waze kind 3 spots in [cams] not yet known, [batch] at a time.
-     * True when any turned out to be on a railway (what's shown changes).
+     * Asks OpenStreetMap about the Waze kind 3 spots in [cams] not yet known (nor being asked about),
+     * [batch] at a time. True when any turned out to be on a railway (what's shown changes).
      */
     suspend fun check(cams: List<RoadCamera>): Boolean {
         val todo = lock.locked {
             val m = loaded()
-            cams.filter { it.dummy }.map { it.location }.distinctBy { key(it) }.filter { m[key(it)] == null }
+            val out = cams.filter { it.dummy }.map { it.location }.distinctBy { key(it) }.filter { m[key(it)] == null && key(it) !in asking }
+            out.forEach { asking.add(key(it)) }
+            out
         }
-        if (todo.isEmpty() || nowMillis() < quietUntil) return false
+        if (todo.isEmpty()) return false
         var found = false
-        for (part in todo.chunked(batch)) {
-            val data = ask(query(part))
-            if (data == null) { quietUntil = nowMillis() + 5 * 60_000L; break }
-            val (rail, road) = classify(part, data) ?: run { quietUntil = nowMillis() + 5 * 60_000L; return found }
-            note(rail.map { key(it) }, road.map { key(it) })
-            if (rail.isNotEmpty()) found = true
+        try {
+            for (part in todo.chunked(batch)) {
+                if (nowMillis() < quietUntil) break
+                val data = try { ask(query(part)) } catch (e: kotlinx.coroutines.CancellationException) { quietUntil = nowMillis() + 2 * 60_000L; throw e }
+                if (data == null) { quietUntil = nowMillis() + 5 * 60_000L; break }
+                val split = classify(part, data)
+                if (split == null) { quietUntil = nowMillis() + 5 * 60_000L; break }
+                val (rail, road) = split
+                note(rail.map { key(it) }, road.map { key(it) })
+                if (rail.isNotEmpty()) found = true
+            }
+        } finally {
+            lock.locked { todo.forEach { asking.remove(key(it)) } }
         }
         return found
     }
 
+    /** In the background: the caller carries on, and the map draws again when markers turn out to be crossings ([version]). */
+    fun checkLater(cams: List<RoadCamera>) {
+        if (cams.none { it.dummy }) return
+        scope.launch { runCatching { check(cams) } }
+    }
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+    /** One small search round each spot (one "around" with many points would search along the line between them). */
     fun query(points: List<LatLng>): String {
-        val c = points.joinToString(",") { fmt("%.6f,%.6f", it.lat, it.lng) }
-        return "[out:json][timeout:40];(" +
-            "node[\"railway\"~\"^(level_crossing|tram_level_crossing)$\"](around:${crossingMeters.toInt()},$c);" +
-            // Railway lines, not those underground: a road over a tunnel isn't a crossing.
-            "way[\"railway\"~\"^(rail|light_rail|tram|narrow_gauge|preserved|miniature|monorail|funicular|disused|construction)$\"][!\"tunnel\"](around:${railMeters.toInt()},$c);" +
-            ");out geom 6000;"
+        val parts = StringBuilder()
+        for (p in points) {
+            val c = fmt("%.6f,%.6f", p.lat, p.lng)
+            parts.append("node[\"railway\"~\"^(level_crossing|tram_level_crossing)$\"](around:${crossingMeters.toInt()},$c);")
+            // Railway lines, not those in a tunnel or on a bridge: a road over a tunnel, or under a bridge, isn't a crossing.
+            parts.append("way[\"railway\"~\"^(rail|light_rail|tram|narrow_gauge|preserved|miniature|monorail|funicular|disused|construction)$\"]" +
+                "[\"tunnel\"!~\"^(yes|building_passage|culvert)$\"][\"bridge\"!~\"^(yes|viaduct|movable|aqueduct)$\"](around:${railMeters.toInt()},$c);")
+        }
+        return "[out:json][timeout:25];($parts);out geom $maxElements;"
     }
 
     /** Which of [points] are on a railway, by OpenStreetMap's answer [data]; null when it isn't one. */
     fun classify(points: List<LatLng>, data: ByteArray): Pair<List<LatLng>, List<LatLng>>? {
         val root = Json.obj(data) ?: return null
         val elements = root["elements"].asMaps() ?: return null
+        // Cut short: some spots may have had their railway left out, so none of them is called a road.
+        if (elements.size >= maxElements) return null
         val nodes = mutableListOf<LatLng>()
-        val lines = mutableListOf<List<LatLng>>()
+        val lines = mutableListOf<Pair<Double, List<LatLng>>>()
         for (e in elements) {
             if (e["type"] == "node") {
                 nodes.add(LatLng(e["lat"].num() ?: continue, e["lon"].num() ?: continue))
             } else if (e["type"] == "way") {
                 val g = (e["geometry"].asMaps() ?: continue).mapNotNull { p -> LatLng(p["lat"].num() ?: return@mapNotNull null, p["lon"].num() ?: return@mapNotNull null) }
-                if (g.size >= 2) lines.add(g)
+                val tram = e.tags()["railway"] in setOf("tram", "light_rail")
+                if (g.size >= 2) lines.add((if (tram) tramMeters else railMeters) to g)
             }
         }
         val rail = mutableListOf<LatLng>(); val road = mutableListOf<LatLng>()
         for (p in points) {
             val near = nodes.any { it.distanceTo(p) <= crossingMeters } ||
-                lines.any { Geo.project(p, it).offset <= railMeters }
+                lines.any { (meters, line) -> Geo.project(p, line).offset <= meters }
             if (near) rail.add(p) else road.add(p)
         }
         return rail to road

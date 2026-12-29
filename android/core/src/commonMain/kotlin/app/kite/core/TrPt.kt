@@ -36,6 +36,7 @@ internal object TrPt {
         "Heat map: where police get reported most, in Britain, Europe, the US and beyond, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.\u0001Mapa de calor: onde a polícia é mais assinalada, no Reino Unido, na Europa, nos EUA e não só, a partir do mapa do Highway Radar (feito com os alertas dos seus condutores; pode deixar de funcionar um dia). Nível de risco: baixo, médio ou alto para a estrada à frente (contam mais os alertas feitos a esta hora do dia), a partir dos alertas do Waze que o Kite guarda neste telemóvel durante 90 dias e em mais lado nenhum.",
         "Place\u0001Local",
         // Choosing the order of stops (GitHub #110).
+        "Couldn't work out the quickest order just now\u0001Não foi possível calcular a ordem mais rápida agora",
         "Drag to change the order\u0001Arraste para mudar a ordem",
         "Move up\u0001Mover para cima",
         "Move down\u0001Mover para baixo",

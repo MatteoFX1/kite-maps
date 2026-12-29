@@ -436,6 +436,8 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
 
     /** A stop picked on the way (search along the route): go there first, then on. */
     fun addStop(p: Place) {
+        // At most 8, as when planning: the quickest order is worked out from every order of them.
+        if (stops.size >= 8 || arrived || stopped) return
         stops = listOf(p) + stops
         speak("Adding a stop at ${p.name}.")
         lastFix?.let { reroute(it, quiet = true, adding = p) }
@@ -462,6 +464,10 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val loc = lastFix ?: return
         // Moved again before the last new order's route came: the one to go back to is still the one on screen.
         if (reorderFrom == null) reorderFrom = stops to destination
+        // Other routes on the map, or a faster way on its card, were worked out for the old order: gone with it.
+        closeChoices()
+        fasterOffer = null
+        fasterRoute = null
         stops = places.dropLast(1)
         destination = places.last()
         reorderFailed = null
@@ -475,8 +481,11 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val loc = lastFix ?: return null
         val ahead = stops
         if (ahead.size < 2) return null
-        val order = runCatching { StopOrder.bestOrder(loc.coord, ahead.map { it.location }, destination.location, route.mode) }.getOrNull() ?: return null
-        return order.map { ahead[it] } + destination
+        val end = destination
+        val order = runCatching { StopOrder.bestOrder(loc.coord, ahead.map { it.location }, end.location, route.mode) }.getOrNull() ?: return null
+        // A stop reached (or the order changed) while it was worked out: the answer is for another trip.
+        if (stops.map { it.id } != ahead.map { it.id } || destination.id != end.id) return null
+        return order.map { ahead[it] } + end
     }
 
     private fun checkStops(p: RouteTracker.Progress) {
@@ -668,8 +677,21 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         }
     }
 
+    /** The [WazeRail.version] the route's cameras were last checked against. */
+    private var railSeen = -1
+
     private fun checkCameras(p: RouteTracker.Progress) {
         if (demoAlerts) return
+        // Waze's railway crossing markers found since the route's cameras came (asked in the background): not cameras (GitHub #109).
+        if (railSeen != WazeRail.version) {
+            railSeen = WazeRail.version
+            val kept = routeCameras.filter { WazeRail.onRail(it.camera) != true }
+            if (kept.size != routeCameras.size) {
+                routeCameras = kept
+                if (cameraAhead != null && kept.none { abs(it.along - cameraAheadAt) < 1 }) cameraAhead = null
+                camerasTick++
+            }
+        }
         val meters = routeCameras.map { it.along }
         // Keep the card up, counting down, until its own camera is passed.
         cameraAhead?.let { ahead ->
@@ -1006,7 +1028,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             val fresh = r?.routes?.firstOrNull() ?: return@launch
             val nowP = progress ?: return@launch
             // Arrived (or ended) while asking: no new route, and no "Found a faster route" in the car park.
-            if (stopped || arrived || route.id != id || rerouting || planned <= 0 || fresh.trafficSeconds == null) return@launch
+            if (stopped || arrived || route.id != id || rerouting || reordering || planned <= 0 || fresh.trafficSeconds == null) return@launch
             val current = nowP.remainingSeconds
             val saving = current - fresh.durationSeconds
             val sameWay = abs(fresh.distanceMeters - nowP.remainingMeters) < max(300.0, nowP.remainingMeters * 0.03)
@@ -1082,7 +1104,8 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
     fun takeChoice(i: Int) {
         val fresh = choices?.getOrNull(i)
         closeChoices()
-        if (fresh == null || stopped || arrived) return
+        // Worked out for the order the stops were in before: the route for the new one is on its way.
+        if (fresh == null || stopped || arrived || reordering) return
         adopt(fresh)
         following = true
         sayNewRoute()
@@ -1099,7 +1122,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val fresh = fasterRoute
         fasterOffer = null
         fasterRoute = null
-        if (fresh == null || stopped || arrived) return
+        if (fresh == null || stopped || arrived || reordering) return
         adopt(fresh)
     }
 
@@ -1192,7 +1215,13 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             if (stopped || req != rerouteRequest) return@launch
             rerouting = false
             // Parked at the destination while the new route was loading: the trip is over, keep it that way.
-            if (arrived) return@launch
+            if (arrived) {
+                // Arrived on the old order's route: that order is the one the trip ended in.
+                reorderFrom?.let { stops = it.first; destination = it.second }
+                reorderFrom = null
+                reordering = false
+                return@launch
+            }
             val fresh = r?.routes?.firstOrNull()
             val back = reorderFrom
             if (fresh == null && back != null) {
@@ -1242,6 +1271,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         // Every new route is asked for in the order the stops are in now: a new order has its route.
         reorderFrom = null
         reordering = false
+        reorderFailed = null
         // A slow answer starts where the car was when it was asked for: a few seconds to join it,
         // rather than a second reroute (and the same words spoken twice) straight away.
         lastReroute = max(lastReroute, now() - 4000)

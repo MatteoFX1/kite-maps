@@ -28,6 +28,8 @@ data class TurnState(
  */
 expect object DriveSession {
     fun start(destination: String, quiet: Boolean = false)
+    /** Where the trip ends changed on the way (the stops put in another order): the lock screen says the new place. */
+    fun rename(destination: String)
     fun show(state: TurnState)
     fun stop()
 }

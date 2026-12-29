@@ -36,6 +36,7 @@ internal object TrIt {
         "Heat map: where police get reported most, in Britain, Europe, the US and beyond, from Highway Radar's own map (built from its drivers' reports; it may stop working one day). Risk score: low, medium or high for the road ahead (counting reports made at this time of day most), from the Waze reports Kite remembers on this phone, for 90 days and never anywhere else.\u0001Mappa di calore: dove la polizia viene segnalata di più, nel Regno Unito, in Europa, negli USA e altrove, dalla mappa di Highway Radar (fatta con le segnalazioni dei suoi automobilisti; un giorno potrebbe smettere di funzionare). Livello di rischio: basso, medio o alto per la strada davanti (contano di più le segnalazioni fatte a quest'ora), dalle segnalazioni Waze che Kite conserva su questo telefono per 90 giorni e da nessun'altra parte.",
         "Place\u0001Luogo",
         // Choosing the order of stops (GitHub #110).
+        "Couldn't work out the quickest order just now\u0001Al momento non è stato possibile calcolare l'ordine più veloce",
         "Drag to change the order\u0001Trascina per cambiare l'ordine",
         "Move up\u0001Sposta su",
         "Move down\u0001Sposta giù",

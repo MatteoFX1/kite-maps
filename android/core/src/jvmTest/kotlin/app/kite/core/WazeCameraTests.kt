@@ -111,9 +111,12 @@ class WazeCameraTests {
             val old = WazeCameraStore(file.path)
             assertEquals(emptyList<RoadCamera>(), old.known())
             assertEquals(listOf(321494092), old.stale(listOf(321494092), 1_794_000_000_000L))
-            // Nor is one from before Waze's kind 3 was marked (GitHub #109): its railway crossings couldn't be found.
-            file.writeText(text.replace("\"v\":4,", "\"v\":3,"))
-            assertEquals(emptyList<RoadCamera>(), WazeCameraStore(file.path).known())
+            // One from before Waze's kind 3 was marked (GitHub #109) still shows its cameras (no signal after the
+            // update mustn't lose them), but each piece is due to be read again, so its railway crossings can be found.
+            file.writeText(text.replace("\"v\":4,", "\"v\":3,").replace(",\"d\":1", "").replace(",\"d\":0", ""))
+            val v3 = WazeCameraStore(file.path)
+            assertEquals(cams.map { it.copy(dummy = false) }, v3.known())
+            assertEquals(listOf(321494092), v3.stale(listOf(321494092), 1_794_000_000_000L))
         } finally {
             file.delete()
         }

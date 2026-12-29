@@ -760,8 +760,13 @@ class AppModel {
             stopOrderBusy = false
             val now = directions ?: return@launch
             // The trip changed while this was worked out (a stop added, moved or removed): the answer is for another trip.
-            if (ask != stopOrderAsk || now.stops.map { it.id } != stops.map { it.id } || (now.original ?: now.destination).id != end.id) return@launch
-            if (order == null || order == stops.indices.toList()) {
+            if (ask != stopOrderAsk || now.stops.map { it.id } != stops.map { it.id } || (now.original ?: now.destination).id != end.id ||
+                now.origin?.id != d.origin?.id || now.mode != d.mode || now.reversed || now.transit) return@launch
+            if (order == null) {
+                stopOrderNote = tr("Couldn't work out the quickest order just now")
+                return@launch
+            }
+            if (order == stops.indices.toList()) {
                 stopOrderNote = tr("Your stops are already in the quickest order")
                 return@launch
             }
@@ -1291,6 +1296,7 @@ class AppModel {
         } else if (nowMillis() - tripSavedAt > 60_000 || settings.trip?.stops?.map { it.id } != n.stops.map { it.id } ||
             settings.trip?.destination?.id != n.destination.id) {
             // A stop reached, or the order changed on the way: "Carry on" after a restart keeps the new order.
+            if (settings.trip?.destination?.id != n.destination.id) DriveSession.rename(n.destination.name)
             rememberTrip(n)
         }
     }

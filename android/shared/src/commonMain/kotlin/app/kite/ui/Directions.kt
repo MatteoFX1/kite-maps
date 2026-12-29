@@ -120,7 +120,7 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
                 // The stops and where the trip ends, in visiting order: drag any of them by its grip,
                 // the destination too, so a stop can become where the trip ends (GitHub #110).
                 val places = model.tripPlaces(state)
-                ReorderColumn(places.size, { from, to -> model.moveStop(from, to) }) { i, handle, _ ->
+                ReorderColumn(places.map { it.id }, { from, to -> model.moveStop(from, to) }) { i, handle, _ ->
                     Column {
                         HorizontalDivider(Modifier.padding(start = 30.dp))
                         val last = i == places.size - 1
@@ -145,7 +145,7 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { BestOrderButton(model.stopOrderBusy) { model.bestStopOrder() } }
             }
             model.stopOrderNote?.let { note ->
-                LaunchedEffect(note) { kotlinx.coroutines.delay(4000); if (model.stopOrderNote == note) model.stopOrderNote = null }
+                LaunchedEffect(note) { kotlinx.coroutines.delay(6000); if (model.stopOrderNote == note) model.stopOrderNote = null }
                 Text(note, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = secondaryText, modifier = Modifier.padding(start = 30.dp, bottom = 4.dp))
             }
         }
@@ -260,11 +260,12 @@ fun avoidNames(list: List<String>): String {
 /** One stop (numbered) or the trip's end (the red pin) in the from/to box, with ✕ to remove a stop and the grip to move it. */
 @Composable
 private fun StopRow(i: Int, name: String, last: Boolean, remove: (() -> Unit)?, handle: Modifier?) {
-    Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Two lines for a long name: with the ✕ and the grip beside it, one line cut "Twyford Station" to "Twyford ...".
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StopMarker(i, last)
-        Text(name, fontSize = if (last) 19.sp else KType.body, fontWeight = if (last) FontWeight.SemiBold else FontWeight.Medium, color = primaryText, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
-        if (remove != null) Box(Modifier.size(46.dp).clip(CircleShape).tap(remove), contentAlignment = Alignment.Center) {
+        Text(name, fontSize = if (last) 18.sp else 17.sp, fontWeight = if (last) FontWeight.SemiBold else FontWeight.Medium, color = primaryText, maxLines = 2,
+            lineHeight = 20.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 4.dp), name = true)
+        if (remove != null) Box(Modifier.size(width = 40.dp, height = 46.dp).clip(CircleShape).tap(remove), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
         }
         if (handle != null) DragGrip(handle)

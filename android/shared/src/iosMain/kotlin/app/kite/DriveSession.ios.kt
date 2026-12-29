@@ -28,6 +28,13 @@ actual object DriveSession {
         LiveTurns.bridge?.end()
     }
 
+    actual fun rename(destination: String) {
+        // The Live Activity's place is fixed when it starts: a new one starts with the next turn shown.
+        if (this.destination == null || this.destination == destination) return
+        this.destination = destination
+        if (started) { started = false; last = null; LiveTurns.bridge?.end() }
+    }
+
     actual fun show(state: TurnState) {
         val b = LiveTurns.bridge ?: return
         val d = destination ?: return

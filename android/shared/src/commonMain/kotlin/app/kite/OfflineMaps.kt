@@ -880,14 +880,14 @@ object OfflineMaps {
 
     private fun encodeCameras(list: List<RoadCamera>): ByteArray = Json.write(list.map { c ->
         mapOf("id" to c.id, "kind" to c.kind.name, "lat" to c.location.lat, "lng" to c.location.lng, "op" to c.operatorName,
-            "kmh" to c.maxspeedKmh, "avg" to c.average, "dirs" to c.directions)
+            "kmh" to c.maxspeedKmh, "avg" to c.average, "dirs" to c.directions, "d" to if (c.dummy) 1 else null)
     }).encodeToByteArray()
 
     private fun decodeCameras(bytes: ByteArray): List<RoadCamera> = (Json.parse(bytes).asMaps() ?: emptyList()).mapNotNull { c ->
         RoadCamera(c["id"].long() ?: return@mapNotNull null,
             RoadCamera.Kind.entries.firstOrNull { it.name == c["kind"] } ?: RoadCamera.Kind.SPEED,
             LatLng(c["lat"].num() ?: return@mapNotNull null, c["lng"].num() ?: return@mapNotNull null),
-            c["op"].text(), c["kmh"].num(), c["avg"] == true, c["dirs"].asList()?.mapNotNull { it.num() })
+            c["op"].text(), c["kmh"].num(), c["avg"] == true, c["dirs"].asList()?.mapNotNull { it.num() }, dummy = c["d"].int() == 1)
     }
 
     /** Reads the cameras inside a new download and keeps them with it. Quiet: a miss is tried again next launch. */
@@ -919,6 +919,8 @@ object OfflineMaps {
             // Waze's map is asked for gently, a batch a minute, like a long route's cameras.
             delay(60_000)
         }
+        // Waze's kind 3 markers in the area: which are railway crossings is asked first, so they aren't kept as cameras.
+        runCatching { WazeRail.check(WazeCameras.shared.inTiles(ids)) }
         val waze = withContext(Dispatchers.Default) { WazeCameras.shared.known().filter { a.contains(it.location) } }
         waze.forEach { found[it.id] = it }
         if (found.isNotEmpty()) { withContext(Dispatchers.Default) { Disk.write(cameraFile(a.id), encodeCameras(found.values.toList())) }; loadCameras() }

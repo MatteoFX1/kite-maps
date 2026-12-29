@@ -837,15 +837,18 @@ class KiteMap(private val model: AppModel) {
         // Waze's cameras join OpenStreetMap's; one both maps hold shows once.
         val wazeKnown = if (!waze || DemoScript.mapNoCameras) emptyList() else WazeCameras.shared.known().let { known ->
             val have = known.mapTo(HashSet()) { it.id }
-            known + offline.filter { WazeCameras.isWaze(it) && it.id !in have }
+            // An offline area's copy of a piece the phone also has (read since) gives way to it: an area saved
+            // before Kite knew Waze's railway crossing markers still holds them as cameras (GitHub #109).
+            known + offline.filter { WazeCameras.isWaze(it) && it.id !in have && WazeCameras.tileOf(it)?.let { t -> WazeCameras.shared.has(t) } != true }
         }
         // Spain's official list shows with Waze off too (with it on, Waze's known list holds it).
-        val listed = (if (waze) WazeCameras.merge(mapped, wazeKnown) else if (s.speedCameras) WazeCameras.merge(mapped, OfficialCameras.known()) else mapped)
+        // Waze's railway crossing markers aren't cameras (GitHub #109): offline areas saved before may still hold them.
+        val listed = WazeRail.cameras(if (waze) WazeCameras.merge(mapped, wazeKnown) else if (s.speedCameras) WazeCameras.merge(mapped, OfficialCameras.known()) else mapped)
             .filter { it.kind != RoadCamera.Kind.RED_LIGHT || s.redLightCameras }
         // Every camera the trip can warn about is on the map too. They come from the route's own
         // road data (and what earlier drives kept), which the map's own fetch for the screen can lack:
         // Matteo's iPhone, 19 Dec, warned of a camera (glow, banner) that wasn't drawn.
-        val warned = model.nav?.routeCameras?.map { it.camera }.orEmpty()
+        val warned = WazeRail.cameras(model.nav?.routeCameras?.map { it.camera }.orEmpty())
         val missing = CameraAlerts.notOnMap(listed, warned)
         if (missing.isNotEmpty()) klog("KiteTrace", "map: ${missing.size} route cameras not in the map's own list, drawn from the route's: " + missing.joinToString { "${it.id} ${it.kind} ${it.location.lat},${it.location.lng}" })
         val shown = (listed + missing).let { if (tidy) onePinPerSpot(it) else it }

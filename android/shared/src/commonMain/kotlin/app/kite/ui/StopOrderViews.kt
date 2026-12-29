@@ -1,6 +1,5 @@
 package app.kite.ui
 
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
@@ -46,14 +45,18 @@ import kotlin.math.roundToInt
  * there ([onMove] from, to). Screen readers get "Move up" and "Move down" on each handle instead.
  */
 @Composable
-fun ReorderColumn(count: Int, onMove: (Int, Int) -> Unit, modifier: Modifier = Modifier,
+fun ReorderColumn(ids: List<String>, onMove: (Int, Int) -> Unit, modifier: Modifier = Modifier,
                   item: @Composable (index: Int, handle: Modifier, lifted: Boolean) -> Unit) {
+    val count = ids.size
     val dark = LocalDark.current
     val haptics = LocalHapticFeedback.current
     val move by rememberUpdatedState(onMove)
     var dragging by remember { mutableIntStateOf(-1) }
     var offset by remember { mutableFloatStateOf(0f) }
     val heights = remember { mutableStateMapOf<Int, Int>() }
+    // The list changed under a drag (a stop reached on the way, an order put back): that drag is over,
+    // or letting go would move whichever place now sits where the dragged one was.
+    LaunchedEffect(ids) { dragging = -1; offset = 0f; heights.keys.retainAll { it < count } }
     // Where the lifted row would land now: past half of the next row's height, it takes that row's place.
     fun target(): Int {
         val from = dragging
@@ -77,7 +80,8 @@ fun ReorderColumn(count: Int, onMove: (Int, Int) -> Unit, modifier: Modifier = M
                 i in to until dragging -> h
                 else -> 0
             }
-            val slide by animateIntAsState(shift, label = "slide")
+            // Straight to their place, not animated: a row eased there would jump back a row once it's dropped.
+            val slide = shift
             val handle = Modifier
                 .semantics {
                     contentDescription = I18n.tr("Drag to change the order")
@@ -86,22 +90,27 @@ fun ReorderColumn(count: Int, onMove: (Int, Int) -> Unit, modifier: Modifier = M
                         if (i < count - 1) CustomAccessibilityAction(I18n.tr("Move down")) { move(i, i + 1); true } else null,
                     )
                 }
-                .pointerInput(i, count) {
-                    detectVerticalDragGestures(
-                        onDragStart = { dragging = i; offset = 0f; haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
-                        onDragEnd = {
-                            val from = dragging; val end = target()
-                            dragging = -1; offset = 0f
-                            if (from >= 0 && end >= 0 && end != from) move(from, end)
-                        },
-                        onDragCancel = { dragging = -1; offset = 0f },
-                    ) { change, dy -> change.consume(); offset += dy }
+                .pointerInput(i, ids) {
+                    try {
+                        detectVerticalDragGestures(
+                            onDragStart = { dragging = i; offset = 0f; haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                            onDragEnd = {
+                                val from = dragging; val end = target()
+                                dragging = -1; offset = 0f
+                                if (from >= 0 && end >= 0 && end != from) move(from, end)
+                            },
+                            onDragCancel = { dragging = -1; offset = 0f },
+                        ) { change, dy -> change.consume(); offset += dy }
+                    } finally {
+                        // Stopped mid-drag (the list changed): nothing stays lifted.
+                        if (dragging == i) { dragging = -1; offset = 0f }
+                    }
                 }
-            Box(Modifier.fillMaxWidth().onSizeChanged { heights[i] = it.height }.zIndex(if (lifted) 1f else 0f)
+            key(ids[i]) { Box(Modifier.fillMaxWidth().onSizeChanged { heights[i] = it.height }.zIndex(if (lifted) 1f else 0f)
                 .offset { IntOffset(0, if (lifted) offset.roundToInt() else slide) }
                 .then(if (lifted) Modifier.shadow(10.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(Vela.surface(dark)) else Modifier)) {
                 item(i, handle, lifted)
-            }
+            } }
         }
     }
 }
@@ -147,7 +156,7 @@ fun DriveStopsCard(nav: Navigator) {
     val places = nav.stops + nav.destination
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(note) { if (note != null) { delay(4000); note = null } }
+    LaunchedEffect(note) { if (note != null) { delay(6000); note = null } }
     fun apply(list: List<Place>) { note = null; nav.reorder(list) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Vela.surface(dark)).padding(vertical = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -157,12 +166,15 @@ fun DriveStopsCard(nav: Navigator) {
                 scope.launch {
                     val best = nav.quickestOrder()
                     busy = false
-                    if (best == null || best.map { it.id } == (nav.stops + nav.destination).map { it.id }) note = "Your stops are already in the quickest order"
-                    else apply(best)
+                    note = when {
+                        best == null -> "Couldn't work out the quickest order just now"
+                        best.map { it.id } == (nav.stops + nav.destination).map { it.id } -> "Your stops are already in the quickest order"
+                        else -> { apply(best); null }
+                    }
                 }
             }
         }
-        ReorderColumn(places.size, { from, to -> apply(StopOrder.move(places, from, to)) }) { i, handle, _ ->
+        ReorderColumn(places.map { it.id }, { from, to -> apply(StopOrder.move(places, from, to)) }) { i, handle, _ ->
             Column {
                 if (i > 0) HorizontalDivider(Modifier.padding(start = 46.dp))
                 Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 16.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically,
@@ -178,6 +190,9 @@ fun DriveStopsCard(nav: Navigator) {
                 }
             }
         }
+        // "No signal" and the like go after a while: the signal may be back, and the order is as shown.
+        val failed = nav.reorderFailed
+        LaunchedEffect(failed) { if (failed != null) { delay(8000); if (nav.reorderFailed == failed) nav.reorderFailed = null } }
         val status = when {
             nav.reordering -> "Finding the route in this order…"
             else -> nav.reorderFailed ?: note

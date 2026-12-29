@@ -40,6 +40,15 @@ class WazeRailTests {
         val far = """{"elements":[{"type":"node","id":1,"lat":51.67409,"lon":-4.15948,"tags":{"railway":"level_crossing"}}]}"""
         assertEquals(listOf(llanelliCrossing), WazeRail.classify(listOf(llanelliCrossing), far.encodeToByteArray())!!.second)
         assertNull(WazeRail.classify(listOf(llanelliCrossing), "oops".encodeToByteArray()))
+        // A railway line 20 m off with no crossing on it (a road beside the tracks): a camera still.
+        val beside = """{"elements":[{"type":"way","id":2,"tags":{"railway":"rail"},"geometry":[{"lat":51.67373,"lon":-4.1610},{"lat":51.67373,"lon":-4.1580}]}]}"""
+        assertEquals(listOf(llanelliCrossing), WazeRail.classify(listOf(llanelliCrossing), beside.encodeToByteArray())!!.second)
+        // A tram line down the street 10 m off: a camera still (trams run along streets, not just across them).
+        val tram = """{"elements":[{"type":"way","id":2,"tags":{"railway":"tram"},"geometry":[{"lat":51.67364,"lon":-4.1610},{"lat":51.67364,"lon":-4.1580}]}]}"""
+        assertEquals(listOf(llanelliCrossing), WazeRail.classify(listOf(llanelliCrossing), tram.encodeToByteArray())!!.second)
+        // An answer cut short at the cap isn't trusted: nothing is called a road from it.
+        val capped = "{\"elements\":[" + (0 until WazeRail.maxElements).joinToString(",") { """{"type":"node","id":$it,"lat":10,"lon":10}""" } + "]}"
+        assertNull(WazeRail.classify(listOf(llanelliCrossing), capped.encodeToByteArray()))
     }
 
     @Test fun realCamerasNeverGo() = runBlocking {
@@ -80,11 +89,14 @@ class WazeRailTests {
     @Test fun manySpotsAreAskedInBatches() = runBlocking {
         val qs = mutableListOf<String>()
         WazeRail.ask = { q -> qs.add(q); """{"elements":[]}""".encodeToByteArray() }
-        val many = (0 until 320).map { dummy(-100L - it, LatLng(50.0 + it * 0.001, -1.0)) }
+        val many = (0 until 100).map { dummy(-100L - it, LatLng(50.0 + it * 0.001, -1.0)) }
         // The same spot twice (Waze lists both ways) is asked once.
         assertFalse(WazeRail.check(many + many.take(5).map { it.copy(id = it.id - 1000) }))
         assertEquals(3, qs.size)
-        assertTrue(qs.all { "level_crossing" in it && "tram_level_crossing" in it && "around:30," in it && "[!\"tunnel\"]" in it })
+        // One small search round each spot: one "around" with many points searches along the line joining them.
+        assertEquals(listOf(40, 40, 20), qs.map { Regex("around:30,").findAll(it).count() })
+        assertEquals(listOf(40, 40, 20), qs.map { Regex("around:12,").findAll(it).count() })
+        assertTrue(qs.all { "tram_level_crossing" in it && "\"tunnel\"!~" in it && "\"bridge\"!~" in it })
         assertEquals(many, WazeRail.cameras(many))
     }
 

@@ -86,7 +86,7 @@ class StopOrderTests {
 
     @Test fun wordsInEveryLanguage() {
         val words = listOf("Drag to change the order", "Move up", "Move down", "Best order", "Your stops", "Your stops are already in the quickest order",
-            "Stops put in the quickest order", "Finding the route in this order…", "Couldn't find a route in that order", "No signal: the order stays as it was")
+            "Stops put in the quickest order", "Couldn't work out the quickest order just now", "Finding the route in this order…", "Couldn't find a route in that order", "No signal: the order stays as it was")
         try {
             for (l in I18n.supported.filter { it != "en" }) {
                 I18n.lang = l
