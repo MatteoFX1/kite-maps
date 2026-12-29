@@ -60,6 +60,11 @@ fun BrowseOverlay(model: AppModel) {
     val focus = LocalFocusManager.current
     val hasSheet = model.selected != null || model.results.isNotEmpty()
     val idle = !hasSheet && !focused
+    // Tell the model while the search box is open, so the driving view waits; and open it when asked
+    // (the driving view's search button).
+    LaunchedEffect(focused) { model.searchFocused = focused }
+    LaunchedEffect(model.openSearch) { if (model.openSearch) { focused = true; model.openSearch = false } }
+    DisposableEffect(Unit) { onDispose { model.searchFocused = false } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val full = maxHeight
@@ -212,7 +217,8 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
     val requester = remember { FocusRequester() }
     LaunchedEffect(focused) { if (focused) runCatching { requester.requestFocus() } }
     var listening by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { Dictation.stop() } }
+    DisposableEffect(Unit) { onDispose { Dictation.stop(); model.dictating = false } }
+    LaunchedEffect(listening) { model.dictating = listening }
     // With very big text, the bar's words stop growing at 1.2x so "Where to?" still fits beside the buttons.
     val scale = LocalDensity.current.fontScale
     val barText = 19.sp * (minOf(scale, 1.2f) / scale)

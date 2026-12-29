@@ -597,10 +597,15 @@ object DemoScript {
                 model.detent = SheetDetent.FULL
                 return
             }
-            "cruise" -> {
+            "cruise", "cruisesearch" -> {
                 // Driving with no route: along the A33 (Mountbatten Way, Southampton) at about 38 mph,
                 // so the driving view starts by itself and the car glides low on the screen.
+                // "cruisesearch": once it's on, its search button is tapped and the drive goes on: the
+                // search box must stay open, through a search and its results, with no driving view.
                 AppSettings.autoDrive = true
+                val searchTest = step == "cruisesearch"
+                var phase = 0
+                var t0 = 0L
                 val road = listOf(LatLng(50.90531, -1.41638), LatLng(50.90555, -1.41696), LatLng(50.90625, -1.41819), LatLng(50.90666, -1.41902), LatLng(50.90685, -1.41962), LatLng(50.90688, -1.42136), LatLng(50.90703, -1.42268), LatLng(50.90725, -1.42372), LatLng(50.90772, -1.42522), LatLng(50.90900, -1.42872), LatLng(50.90922, -1.42918), LatLng(50.90947, -1.42954), LatLng(50.91022, -1.43033), LatLng(50.91043, -1.43057), LatLng(50.91082, -1.43115), LatLng(50.91148, -1.43262), LatLng(50.91182, -1.43353), LatLng(50.91206, -1.43427), LatLng(50.91263, -1.43614), LatLng(50.91289, -1.43748), LatLng(50.91306, -1.43948), LatLng(50.91315, -1.44189), LatLng(50.91323, -1.44346), LatLng(50.91330, -1.44439), LatLng(50.91348, -1.44620), LatLng(50.91367, -1.44759), LatLng(50.91393, -1.44898), LatLng(50.91420, -1.45020), LatLng(50.91444, -1.45111))
                 val cum = Geo.cumulative(road)
                 LocationService.simulating = true
@@ -611,7 +616,34 @@ object DemoScript {
                     LocationService.inject(Fix(here.lat, here.lng, 5.0, 17.0, course, 0.0, nowMillis()))
                     along += 17.0
                     delay(1000)
+                    if (!searchTest) continue
+                    val now = nowMillis()
+                    when (phase) {
+                        0 -> if (model.cruise != null) {
+                            klog("KiteTrace", "cruisesearch: driving view on, tapping search")
+                            delay(3000); model.searchFromCruise(); phase = 1; t0 = now
+                        }
+                        1 -> {
+                            if (model.cruise != null) klog("KiteTrace", "cruisesearch: FAIL driving view back while the search box is open")
+                            if (now - t0 > 12_000) {
+                                klog("KiteTrace", "cruisesearch: box open ${model.searchFocused}, searching for coffee")
+                                model.query = "coffee"; model.search(); phase = 2; t0 = now
+                            }
+                        }
+                        2 -> {
+                            if (model.cruise != null) klog("KiteTrace", "cruisesearch: FAIL driving view back during the search")
+                            if (now - t0 > 15_000) {
+                                klog("KiteTrace", "cruisesearch: ${model.results.size} results, driving view ${model.cruise != null}; clearing")
+                                model.clearSearch(); phase = 3; t0 = now
+                            }
+                        }
+                        3 -> if (model.cruise != null || now - t0 > 14_000) {
+                            klog("KiteTrace", "cruisesearch: after clearing, driving view back ${model.cruise != null} in ${(now - t0) / 1000} s, box open ${model.searchFocused}")
+                            phase = 4
+                        }
+                    }
                 }
+                if (searchTest) klog("KiteTrace", "cruisesearch: finished at phase $phase")
                 return
             }
             "quickstart" -> {
