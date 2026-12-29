@@ -4,7 +4,12 @@ package app.kite.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +65,16 @@ fun folderIcon(name: String?): ImageVector = when (name) {
 
 private val placeAmber = hex(0xF59E0B)
 
+/** A folder's name exactly as the person typed it: never translated, even one called "Work". */
+@Composable
+private fun FolderName(name: String, size: androidx.compose.ui.unit.TextUnit, color: Color, maxLines: Int, lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified) =
+    androidx.compose.material3.Text(name, color = color, fontSize = size, fontWeight = FontWeight.ExtraBold, maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis, lineHeight = lineHeight)
+
+private val colorNames = listOf("Amber", "Blue", "Red", "Green", "Purple", "Pink")
+private val iconNames = mapOf("sun" to "Sunshine", "food" to "Food", "drink" to "Drinks", "tree" to "Outdoors", "bed" to "Hotel",
+    "fuel" to "Fuel", "star" to "Star", "heart" to "Heart", "car" to "Car", "folder" to "Folder")
+
 private enum class FolderSort(val label: String) { NEAREST("Nearest"), AZ("A to Z"), NEWEST("Newest") }
 
 /**
@@ -88,23 +103,20 @@ fun SavedPage(model: AppModel) {
     fun distance(p: Place) = model.userLatLng?.let { Fmt.distance(it.distanceTo(p.location)) }
     fun removePlace(p: Place) {
         val i = s.saved.indexOfFirst { it.id == p.id }
-        val inFolders = s.foldersOf(p.id)
-        s.unsave(p)
-        // Back where it was in the list, and in the same folders.
-        undo = "Removed" to {
-            if (s.saved.none { it.id == p.id }) s.saved = s.saved.toMutableList().apply { add(i.coerceIn(0, size), p) }
-            if (inFolders.isNotEmpty()) s.setFolders(p.id, inFolders)
-        }
+        // Just this entry (by id); its folders are kept, so Undo puts it back where it was and in them.
+        s.unsaveId(p.id)
+        undo = "Removed" to { if (s.saved.none { it.id == p.id }) s.saved = s.saved.toMutableList().apply { add(i.coerceIn(0, size), p) } }
     }
     fun deleteFolder(f: SavedFolder) {
-        val (wasFolders, wasMembers) = s.removeFolder(f.id)
+        val gone = s.removeFolder(f.id) ?: return
         if (model.openFolder == f.id) model.openFolder = null
-        undo = tr("Deleted %s", f.name) to { s.folders = wasFolders; s.folderMembers = wasMembers }
+        undo = tr("Deleted %s", f.name) to { s.restoreFolder(gone.first, gone.second, gone.third) }
     }
 
     if (model.showDrives) { DrivesPage(model); return }
     val open = model.openFolder?.let { id -> s.folders.firstOrNull { it.id == id } }
-    if (model.openFolder != null && open == null) model.openFolder = null
+    // A folder that's gone (deleted, or replaced by a backup) just isn't open.
+    LaunchedEffect(open == null) { if (open == null) model.openFolder = null }
 
     Box(Modifier.fillMaxSize().background(Vela.ground(dark))) {
         if (open != null) {
@@ -170,7 +182,7 @@ fun SavedPage(model: AppModel) {
                         }
                     }
                 }
-                if (s.saved.isNotEmpty()) Text("Hold a place to rename it, put it in a folder or remove it.", fontSize = KType.subheadline, color = Vela.muted(dark), modifier = Modifier.padding(horizontal = 4.dp))
+                if (loose.isNotEmpty()) Text("Hold a place to rename it, put it in a folder or remove it.", fontSize = KType.subheadline, color = Vela.muted(dark), modifier = Modifier.padding(horizontal = 4.dp))
             }
         }
         undo?.let { (text, restore) -> UndoPill(text, Modifier.align(Alignment.BottomCenter)) { restore(); undo = null } }
@@ -194,12 +206,15 @@ fun SavedPage(model: AppModel) {
 private fun FolderPage(model: AppModel, f: SavedFolder, distance: (Place) -> String?, show: (Place) -> Unit, go: (Place) -> Unit,
                        rename: (Place) -> Unit, file: (Place) -> Unit, remove: (Place) -> Unit, edit: () -> Unit, delete: () -> Unit) {
     val dark = LocalDark.current
-    val here = model.userLatLng
+    // Nearest is worked out from where you were when it was picked, so rows don't swap under your
+    // thumb as you move; picking it again (or opening the folder) takes a fresh reading.
+    var here by remember { mutableStateOf(model.userLatLng) }
     var sort by remember { mutableStateOf(if (here != null) FolderSort.NEAREST else FolderSort.NEWEST) }
+    val canNearest = here != null || model.userLatLng != null
     var menu by remember { mutableStateOf(false) }
     val all = AppSettings.placesIn(f.id)
     val places = when (sort) {
-        FolderSort.NEAREST -> if (here == null) all else all.sortedBy { here.distanceTo(it.location) }
+        FolderSort.NEAREST -> here.let { h -> if (h == null) all else all.sortedBy { h.distanceTo(it.location) } }
         FolderSort.AZ -> all.sortedBy { Place.fold(it.name) }
         FolderSort.NEWEST -> all
     }
@@ -209,12 +224,12 @@ private fun FolderPage(model: AppModel, f: SavedFolder, distance: (Place) -> Str
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clip(RoundedCornerShape(8.dp)).tap { model.openFolder = null }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Saved", tint = Vela.accentText(dark), modifier = Modifier.size(26.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Vela.accentText(dark), modifier = Modifier.size(26.dp))
                 Text("Saved", fontSize = KType.body, color = Vela.accentText(dark), modifier = Modifier.padding(start = 4.dp))
             }
             Spacer(Modifier.weight(1f))
             Box {
-                Box(Modifier.size(48.dp).clip(CircleShape).tap { menu = true }.semantics { contentDescription = "Folder options" }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(CircleShape).tap { menu = true }.semantics { contentDescription = tr("Folder options") }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.MoreHoriz, null, tint = primaryText, modifier = Modifier.size(28.dp))
                 }
                 DropdownMenu(menu, { menu = false }) {
@@ -228,15 +243,16 @@ private fun FolderPage(model: AppModel, f: SavedFolder, distance: (Place) -> Str
                 Icon(folderIcon(f.icon), null, tint = Color.White, modifier = Modifier.size(30.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(f.name, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 34.sp, name = true)
+                FolderName(f.name, 32.sp, primaryText, maxLines = 2, lineHeight = 34.sp)
                 Text(tr(if (all.size == 1) "1 place" else "%s places", all.size), fontSize = KType.subheadline, color = Vela.muted(dark))
             }
         }
-        if (all.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FolderSort.entries.filter { it != FolderSort.NEAREST || here != null }.forEach { o ->
+        if (all.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FolderSort.entries.filter { it != FolderSort.NEAREST || canNearest }.forEach { o ->
                 val on = o == sort
-                Box(Modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (on) Vela.accent(dark) else Vela.surface(dark)).tap { sort = o }
-                    .semantics { selected = on }.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (on) Vela.accent(dark) else Vela.surface(dark))
+                    .selectable(selected = on, role = Role.Tab) { if (o == FolderSort.NEAREST) here = model.userLatLng ?: here; sort = o }
+                    .padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                     Text(o.label, fontSize = KType.subheadline, fontWeight = FontWeight.Bold, color = if (on) Vela.onAccent(dark) else primaryText, maxLines = 1)
                 }
             }
@@ -288,7 +304,7 @@ private fun RowScope.FolderTile(f: SavedFolder, count: Int, open: () -> Unit, ed
                 Icon(folderIcon(f.icon), null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
             Column {
-                Text(f.name, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis, name = true)
+                FolderName(f.name, 19.sp, primaryText, maxLines = 2)
                 Text(tr(if (count == 1) "1 place" else "%s places", count), fontSize = KType.footnote, color = Vela.muted(dark), maxLines = 1)
             }
         }
@@ -362,7 +378,7 @@ private fun SavedRow(p: Place, color: Color, distance: String?, show: (Place) ->
                     if (sub.isNotEmpty()) Text(sub, fontSize = KType.footnote, color = Vela.muted(dark), maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
                 }
             }
-            Box(Modifier.size(56.dp).clip(CircleShape).background(Vela.accent(dark)).tap { go(p) }.semantics { contentDescription = "Go to ${p.name}" },
+            Box(Modifier.size(56.dp).clip(CircleShape).background(Vela.accent(dark)).tap { go(p) }.semantics { contentDescription = tr("Go to %s", p.name) },
                 contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Navigation, null, tint = Vela.onAccent(dark), modifier = Modifier.size(26.dp))
             }
@@ -407,17 +423,17 @@ fun FolderPickSheet(place: Place, firstSave: Boolean, close: () -> Unit) {
             FolderEditor(null, onDone = { id -> if (id != null) picked = picked + id; making = false }, onCancel = { making = false })
         } else Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(tr("Save %s", p.name), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(if (firstSave) tr("Save %s", p.name) else tr("Folders for %s", p.name), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text("Pick a folder, or more than one.", fontSize = KType.subheadline, color = Vela.muted(dark), modifier = Modifier.padding(bottom = 6.dp))
             s.folders.forEach { f ->
                 val on = f.id in picked
-                Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp)).tap { picked = if (on) picked - f.id else picked + f.id }
-                    .semantics { selected = on }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(14.dp))
+                    .toggleable(value = on, role = Role.Checkbox) { picked = if (on) picked - f.id else picked + f.id }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(42.dp).clip(CircleShape).background(folderColor(f)), contentAlignment = Alignment.Center) {
                         Icon(folderIcon(f.icon), null, tint = Color.White, modifier = Modifier.size(22.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(f.name, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, name = true)
+                        FolderName(f.name, 19.sp, primaryText, maxLines = 1)
                         val n = s.placesIn(f.id).count { it.id != p.id } + if (on) 1 else 0
                         Text(tr(if (n == 1) "1 place" else "%s places", n), fontSize = KType.footnote, color = Vela.muted(dark))
                     }
@@ -474,17 +490,22 @@ private fun FolderEditor(folder: SavedFolder?, onDone: (String?) -> Unit, onCanc
                 Icon(folderIcon(icon), null, tint = Color.White, modifier = Modifier.size(30.dp))
             }
             Text(if (folder == null) "New folder" else "Edit folder", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.weight(1f))
-            CircleIconButton(Icons.Filled.Close, onClick = onCancel)
+            CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = tr("Close") }, onClick = onCancel)
         }
-        OutlinedTextField(name, { if (it.text.length <= SavedFolders.MAX_NAME) name = it }, singleLine = true, label = { Text("Name") },
+        OutlinedTextField(name, { name = if (it.text.length <= SavedFolders.MAX_NAME) it else it.copy(text = it.text.take(SavedFolders.MAX_NAME), selection = TextRange(SavedFolders.MAX_NAME)) }, singleLine = true, label = { Text("Name") },
             placeholder = { Text("Like Food or Holiday") }, modifier = Modifier.fillMaxWidth(),
             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, fontFamily = Rounded))
         Text("Colour", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = secondaryText)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             SavedFolders.colors.forEachIndexed { i, c ->
                 val on = i == color
-                Box(Modifier.size(48.dp).clip(CircleShape).then(if (on) Modifier.border(3.dp, primaryText, CircleShape) else Modifier).padding(if (on) 6.dp else 0.dp)
-                    .clip(CircleShape).background(Color(0xFF000000 or c.toLong())).tap { color = i }.semantics { selected = on; contentDescription = "Colour ${i + 1}" })
+                // The whole cell is the target (at least 44 dp), whatever the screen's width.
+                Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
+                    .selectable(selected = on, role = Role.RadioButton) { color = i }.semantics { contentDescription = tr(colorNames[i]) },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(44.dp).clip(CircleShape).then(if (on) Modifier.border(3.dp, primaryText, CircleShape) else Modifier).padding(if (on) 6.dp else 0.dp)
+                        .clip(CircleShape).background(Color(0xFF000000 or c.toLong())))
+                }
             }
         }
         Text("Picture", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = secondaryText)
@@ -492,16 +513,15 @@ private fun FolderEditor(folder: SavedFolder?, onDone: (String?) -> Unit, onCanc
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 row.forEach { k ->
                     val on = k == icon
-                    Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) swatch else Vela.chip(dark)).tap { icon = k }
-                        .semantics { selected = on }, contentAlignment = Alignment.Center) {
-                        Icon(folderIcon(k), k, tint = if (on) Color.White else primaryText, modifier = Modifier.size(26.dp))
+                    Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) swatch else Vela.chip(dark))
+                        .selectable(selected = on, role = Role.RadioButton) { icon = k }, contentAlignment = Alignment.Center) {
+                        Icon(folderIcon(k), tr(iconNames[k] ?: "Folder"), tint = if (on) Color.White else primaryText, modifier = Modifier.size(26.dp))
                     }
                 }
             }
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(CircleShape).background(if (ok) Vela.accent(dark) else Vela.chip(dark))
-            .tap {
-                if (!ok) return@tap
+            .clickable(enabled = ok, role = Role.Button) {
                 if (folder == null) onDone(s.addFolder(name.text, color, icon))
                 else { s.editFolder(folder.id, name.text, color, icon); onDone(folder.id) }
             }, contentAlignment = Alignment.Center) {

@@ -152,6 +152,8 @@ class AppModel {
     var showDrives by mutableStateOf(false)
     /** The folder open on the Saved page (0.9.4), by id. */
     var openFolder by mutableStateOf<String?>(null)
+    /** A place just saved from its card, whose "which folders?" sheet is open (kept here, not on the card, so it survives the card's place being swapped for a fuller copy). */
+    var folderPickFor by mutableStateOf<Place?>(null)
     var showSteps by mutableStateOf(false)
     /** Test runs only ("-demo tripsheet" / "endtrip"): opens that sheet of the driving screen as if tapped. */
     var demoSheet by mutableStateOf<String?>(null)

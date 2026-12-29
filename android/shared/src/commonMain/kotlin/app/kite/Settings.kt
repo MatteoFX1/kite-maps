@@ -258,11 +258,18 @@ object AppSettings {
     /** The saved copy of [p] (its id can differ from a fresh search's). */
     fun savedCopy(p: Place): Place? = saved.firstOrNull { it.id == p.id } ?: saved.firstOrNull { it.matchesNearby(p) }
 
-    /** Takes [p] out of Saved, and out of every folder. */
+    /**
+     * Takes [p] out of Saved (from its card: the same place by name and spot). Which folders it was in is
+     * kept, so saving it again by mistake-and-back puts it straight back in them; nothing shows a place
+     * that isn't saved.
+     */
     fun unsave(p: Place) {
-        val gone = saved.filter { it.matchesNearby(p) }.map { it.id }.toSet()
-        saved = saved.filterNot { it.id in gone }
-        if (gone.any { it in folderMembers }) folderMembers = folderMembers.filterKeys { it !in gone }
+        saved = saved.filterNot { it.matchesNearby(p) }
+    }
+
+    /** Takes exactly this saved entry out (the Saved page's Remove), keeping its folders for Undo. */
+    fun unsaveId(id: String) {
+        saved = saved.filter { it.id != id }
     }
 
     fun foldersOf(placeId: String): List<String> = folderMembers[placeId].orEmpty()
@@ -293,12 +300,22 @@ object AppSettings {
         folders = folders.map { if (it.id == id) it.copy(name = n, color = color, icon = icon) else it }
     }
 
-    /** Deletes a folder; its places stay saved. Says what to put back for Undo. */
-    fun removeFolder(id: String): Pair<List<SavedFolder>, Map<String, List<String>>> {
-        val was = folders to folderMembers
+    /** Deletes a folder; its places stay saved. Gives back what Undo needs: the folder, where it was, and its places. */
+    fun removeFolder(id: String): Triple<SavedFolder, Int, List<String>>? {
+        val i = folders.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val f = folders[i]
+        val had = folderMembers.filterValues { id in it }.keys.toList()
         folders = folders.filter { it.id != id }
         folderMembers = folderMembers.mapValues { (_, v) -> v - id }.filterValues { it.isNotEmpty() }
-        return was
+        return Triple(f, i, had)
+    }
+
+    /** Undo for [removeFolder]: only that folder comes back, leaving any change made since. */
+    fun restoreFolder(f: SavedFolder, index: Int, places: List<String>) {
+        if (folders.any { it.id == f.id }) return
+        folders = folders.toMutableList().apply { add(index.coerceIn(0, size), f) }
+        folderMembers = folderMembers.toMutableMap().apply { for (p in places) this[p] = (this[p].orEmpty() + f.id).distinct() }
     }
 
     fun renameSaved(id: String, name: String) {

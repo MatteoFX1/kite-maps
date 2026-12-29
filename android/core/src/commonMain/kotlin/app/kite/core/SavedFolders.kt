@@ -78,12 +78,12 @@ object SavedFolders {
         val folders = theirFolders.toMutableList()
         val sameAs = mutableMapOf<String, String>()
         for (f in mineFolders) {
-            val match = folders.firstOrNull { it.id == f.id && it.name.equals(f.name, true) }
+            // Same id = the same folder, even if one side renamed it since; else the same name.
+            val match = folders.firstOrNull { it.id == f.id }
                 ?: folders.firstOrNull { it.name.equals(f.name, ignoreCase = true) }
             if (match != null) sameAs[f.id] = match.id
             else {
-                val id = if (folders.any { it.id == f.id }) newId(folders + mineFolders, f.id.hashCode().toLong() and 0xFFFFFF) else f.id
-                folders += f.copy(id = id); sameAs[f.id] = id
+                folders += f; sameAs[f.id] = f.id
             }
         }
         val members = theirMembers.mapValues { it.value.toMutableList() }.toMutableMap()
@@ -100,11 +100,14 @@ object SavedFolders {
     fun kindIcon(category: String?): String? {
         val c = category?.lowercase() ?: return null
         return when {
-            "parking" in c || "car park" in c -> "car"
-            listOf("cafe", "café", "coffee", "restaurant", "food", "takeaway", "bakery", "tea", "pizza", "burger", "brasserie", "diner", "bistro").any { it in c } -> "food"
+            "parking" in c || "car park" in c || "park and ride" in c || "park & ride" in c -> "car"
+            "theme park" in c || "business park" in c || "retail park" in c || "charging" in c -> null
+            "beer garden" in c -> "drink"
+            "garden centre" in c || "garden center" in c -> "shop"
+            listOf("cafe", "café", "coffee", "restaurant", "food", "takeaway", "bakery", "tea room", "tearoom", "pizza", "burger", "brasserie", "diner", "bistro").any { it in c } -> "food"
             listOf("pub", "bar", "inn", "brewery", "tavern").any { Regex("\\b$it\\b").containsMatchIn(c) } -> "drink"
             listOf("hotel", "hostel", "motel", "guest", "b&b", "lodging", "campsite", "camping").any { it in c } -> "bed"
-            listOf("petrol", "fuel", "gas station", "charging").any { it in c } -> "fuel"
+            listOf("petrol", "fuel", "gas station").any { it in c } -> "fuel"
             listOf("park", "garden", "beach", "nature", "forest", "trail", "viewpoint").any { it in c } -> "tree"
             listOf("shop", "store", "supermarket", "market", "mall", "retail").any { it in c } -> "shop"
             else -> null

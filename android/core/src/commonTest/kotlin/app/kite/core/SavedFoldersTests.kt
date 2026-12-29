@@ -43,19 +43,24 @@ class SavedFoldersTests {
 
     @Test fun backupMergeKeepsBothSides() {
         val mineF = listOf(SavedFolder("m1", "Food", 0, "food"), SavedFolder("m2", "Walks", 3, "tree"))
-        val theirF = listOf(SavedFolder("t1", "food", 1, "food"), SavedFolder("m2", "Holiday", 1, "sun"))
+        val theirF = listOf(SavedFolder("t1", "food", 1, "food"), SavedFolder("t2", "Holiday", 1, "sun"))
         val mineP = listOf(place("cafe-mine", "Mettricks", 51.0, -1.0), place("walk", "Forbury Gardens", 51.1, -1.1))
         // The backup has the same café under another id, plus its own hotel.
         val saved = listOf(place("cafe-theirs", "Mettricks", 51.0001, -1.0), place("hotel", "Malmaison", 51.2, -1.2), mineP[1])
         val (fs, m) = SavedFolders.merge(mineF, mapOf("cafe-mine" to listOf("m1"), "walk" to listOf("m2")), mineP,
-            theirF, mapOf("hotel" to listOf("m2")), saved)
-        // "Food" matched "food" by name; my "Walks" kept, under a new id since "m2" was taken.
+            theirF, mapOf("hotel" to listOf("t2")), saved)
+        // "Food" matched "food" by name; my "Walks" kept as it was.
         assertEquals(3, fs.size)
-        val walks = fs.first { it.name == "Walks" }
-        assertTrue(walks.id != "m2")
         assertEquals(listOf("t1"), m["cafe-theirs"])
-        assertEquals(listOf("m2"), m["hotel"])
-        assertEquals(listOf(walks.id), m["walk"])
+        assertEquals(listOf("t2"), m["hotel"])
+        assertEquals(listOf("m2"), m["walk"])
+    }
+
+    @Test fun renamedFolderIsNotDoubled() {
+        // A folder renamed since the backup (same id) stays one folder.
+        val (fs, _) = SavedFolders.merge(listOf(SavedFolder("a", "Eats", 0, "food")), emptyMap(), emptyList(),
+            listOf(SavedFolder("a", "Food", 0, "food")), emptyMap(), emptyList())
+        assertEquals(1, fs.size)
     }
 
     @Test fun kindPictures() {
@@ -67,5 +72,9 @@ class SavedFoldersTests {
         assertEquals(null, SavedFolders.kindIcon("Library"))
         // "bar" inside a longer word is not a bar.
         assertEquals(null, SavedFolders.kindIcon("Barber"))
+        assertEquals("car", SavedFolders.kindIcon("Park and ride"))
+        assertEquals(null, SavedFolders.kindIcon("Theme park"))
+        assertEquals("drink", SavedFolders.kindIcon("Beer garden"))
+        assertEquals(null, SavedFolders.kindIcon("Steakhouse"))
     }
 }

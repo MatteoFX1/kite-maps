@@ -704,6 +704,7 @@ object DemoScript {
             "savesheet" -> {
                 st.folders = listOf(SavedFolder("demo-food", "Food", 0, "food"), SavedFolder("demo-hol", "Holiday", 1, "sun"),
                     SavedFolder("demo-pubs", "Pubs", 2, "drink"))
+                st.folderMembers = emptyMap()
                 val p = Place("demo-mett", "Mettricks", LatLng(51.4553, -0.9700), "demo", category = "Coffee shop", address = "Reading")
                 st.saved = st.saved.filterNot { it.id == p.id }
                 model.select(p); delay(2500); model.demoSheet = "savesheet"; return
