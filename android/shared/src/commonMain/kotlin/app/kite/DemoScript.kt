@@ -732,13 +732,36 @@ object DemoScript {
                 klog("KiteTrace", "waze after 28 s: ${Waze.lastStatus?.summary ?: "no answer yet"}; ${WazeWeb.note}")
                 return
             }
-            "saved" -> {
+            "saved", "savedfolder", "newfolder", "filefolder", "savedempty" -> {
                 st.saved = listOf(
                     Place("demo-pub", "The Old Bell Traditional Pub, Restaurant and Rooms by the River", LatLng(51.4545, -0.9690), "demo",
                         category = "Pub", address = "123 Long Address Road, Somewhere Quite Far Away, Reading"),
-                    Place("demo-cafe", "Workhouse Coffee", LatLng(51.4560, -0.9700), "demo"))
+                    Place("demo-cafe", "Workhouse Coffee", LatLng(51.4560, -0.9700), "demo", category = "Coffee shop"),
+                    Place("demo-cafe2", "Nibsy's Cafe", LatLng(51.4553, -0.9763), "demo", category = "Cafe"),
+                    Place("demo-hotel", "Malmaison Reading", LatLng(51.4588, -0.9714), "demo", category = "Hotel"),
+                    Place("demo-park", "Forbury Gardens", LatLng(51.4566, -0.9662), "demo", category = "Park"),
+                    Place("demo-shop", "The Oracle", LatLng(51.4535, -0.9700), "demo", category = "Shopping mall"))
                 st.home = Place("demo-home", "Home", LatLng(51.4600, -0.9750), "demo", address = "Home")
-                model.tab = AppTab.SAVED; return
+                // Folders (0.9.4): "savedempty" shows the page before any are made.
+                if (step == "savedempty") { st.folders = emptyList(); st.folderMembers = emptyMap() }
+                else {
+                    st.folders = listOf(SavedFolder("demo-food", "Food", 0, "food"), SavedFolder("demo-hol", "Holiday", 1, "sun"),
+                        SavedFolder("demo-pubs", "Pubs", 2, "drink"), SavedFolder("demo-walks", "Walks", 3, "tree"))
+                    st.folderMembers = mapOf("demo-cafe" to listOf("demo-food"), "demo-cafe2" to listOf("demo-food"), "demo-pub" to listOf("demo-food", "demo-pubs"),
+                        "demo-hotel" to listOf("demo-hol"), "demo-park" to listOf("demo-walks", "demo-hol"))
+                }
+                model.openFolder = if (step == "savedfolder") "demo-food" else null
+                model.tab = AppTab.SAVED
+                if (step == "newfolder" || step == "filefolder") { delay(1500); model.demoSheet = step }
+                return
+            }
+            "savesheet" -> {
+                st.folders = listOf(SavedFolder("demo-food", "Food", 0, "food"), SavedFolder("demo-hol", "Holiday", 1, "sun"),
+                    SavedFolder("demo-pubs", "Pubs", 2, "drink"))
+                st.folderMembers = emptyMap()
+                val p = Place("demo-mett", "Mettricks", LatLng(51.4553, -0.9700), "demo", category = "Coffee shop", address = "Reading")
+                st.saved = st.saved.filterNot { it.id == p.id }
+                model.select(p); delay(2500); model.demoSheet = "savesheet"; return
             }
             "roundabout", "roundaboutfirst", "roundaboutbend", "uk", "nextlimit", "flat", "northup", "closer", "wider" -> {
                 st.units = UnitsMode.YARDS

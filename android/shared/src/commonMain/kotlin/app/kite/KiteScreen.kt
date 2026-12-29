@@ -247,6 +247,9 @@ fun KiteScreen(model: AppModel = Kite.model) {
         }
     }
 
+    // "Which folders?" after saving a place from its card (0.9.4).
+    model.folderPickFor?.let { p -> app.kite.ui.FolderPickSheet(p, firstSave = true, close = { model.folderPickFor = null }) }
+
     model.surveillanceInfo?.let { cam ->
         // Each line translated on its own: joined first, two or more lines were looked up as one and stayed English.
         val tr = { p: String, v: String -> app.kite.core.tr(p, v) }
