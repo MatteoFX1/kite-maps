@@ -621,13 +621,14 @@ object DemoScript {
                     when (phase) {
                         0 -> if (model.cruise != null) {
                             klog("KiteTrace", "cruisesearch: driving view on, tapping search")
-                            delay(3000); model.searchFromCruise(); phase = 1; t0 = now
+                            delay(3000); model.searchFromCruise(); phase = 1; t0 = nowMillis()
                         }
                         1 -> {
                             if (model.cruise != null) klog("KiteTrace", "cruisesearch: FAIL driving view back while the search box is open")
                             if (now - t0 > 12_000) {
                                 klog("KiteTrace", "cruisesearch: box open ${model.searchFocused}, searching for coffee")
-                                model.query = "coffee"; model.search(); phase = 2; t0 = now
+                                // As the keyboard's Search key does: the box closes, then the search runs.
+                                model.query = "coffee"; model.closeSearch = true; model.search(); phase = 2; t0 = now
                             }
                         }
                         2 -> {
@@ -639,7 +640,13 @@ object DemoScript {
                         }
                         3 -> if (model.cruise != null || now - t0 > 14_000) {
                             klog("KiteTrace", "cruisesearch: after clearing, driving view back ${model.cruise != null} in ${(now - t0) / 1000} s, box open ${model.searchFocused}")
-                            phase = 4
+                            if (model.cruise == null) { phase = 6; continue }
+                            // Search tapped again and the box left open and empty: back by itself after about 30 s.
+                            delay(2000); model.searchFromCruise(); phase = 4; t0 = nowMillis()
+                        }
+                        4 -> if (model.cruise != null || now - t0 > 50_000) {
+                            klog("KiteTrace", "cruisesearch: box left empty, driving view back ${model.cruise != null} after ${(now - t0) / 1000} s (expect about 36)")
+                            phase = 5
                         }
                     }
                 }

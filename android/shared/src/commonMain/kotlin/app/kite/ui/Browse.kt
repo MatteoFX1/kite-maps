@@ -62,8 +62,9 @@ fun BrowseOverlay(model: AppModel) {
     val idle = !hasSheet && !focused
     // Tell the model while the search box is open, so the driving view waits; and open it when asked
     // (the driving view's search button).
-    LaunchedEffect(focused) { model.searchFocused = focused }
+    LaunchedEffect(focused) { model.searchFocused = focused; if (focused) model.searchFocusedAt = nowMillis() }
     LaunchedEffect(model.openSearch) { if (model.openSearch) { focused = true; model.openSearch = false } }
+    LaunchedEffect(model.closeSearch) { if (model.closeSearch) { focus.clearFocus(); focused = false; model.closeSearch = false } }
     DisposableEffect(Unit) { onDispose { model.searchFocused = false } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {

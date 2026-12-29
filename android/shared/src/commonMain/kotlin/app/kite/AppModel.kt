@@ -180,10 +180,14 @@ class AppModel {
     private var cruiseClosedStill: Long? = null
     /** The search box is open (keyboard up) on the map: the driving view must not cut in while you type. */
     var searchFocused by mutableStateOf(false)
+    /** When the search box was opened: left open and empty, it stops holding the driving view off after 30 s. */
+    var searchFocusedAt = 0L
     /** Voice search is listening: the same. */
     var dictating by mutableStateOf(false)
     /** Set by the driving view's search button: the map opens with the search box ready to type in. */
     var openSearch by mutableStateOf(false)
+    /** Closes the search box from outside the map page (the test drives). */
+    var closeSearch by mutableStateOf(false)
 
     var map: MapHandle? = null
         set(v) { field = v; glide.map = v }
@@ -1125,7 +1129,9 @@ class AppModel {
         }
         // Searching (box open, a search running or voice listening) holds it off too: after
         // ending a trip on the move it used to jump in mid-search (Matteo, 2026-12-29).
-        val searchBusy = searchFocused || dictating || openSearch || searching
+        // A box tapped open by mistake and left empty stops counting after 30 s, so it can't keep it away forever.
+        val boxBusy = searchFocused && (query.isNotBlank() || f.timeMillis - searchFocusedAt < 30_000 || searchFocusedAt == 0L)
+        val searchBusy = boxBusy || dictating || openSearch || searching || OfflineMaps.picking
         if (!settings.autoDrive || tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null || searchBusy) {
             movingSince = null
             return
@@ -1173,7 +1179,8 @@ class AppModel {
     fun searchFromCruise() {
         if (cruise == null) return
         tab = AppTab.MAP
-        openSearch = true
+        // The offline area picker covers the map page: no search box to open under it.
+        if (!OfflineMaps.picking) openSearch = true
         endCruise()
     }
 
