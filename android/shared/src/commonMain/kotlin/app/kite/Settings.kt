@@ -59,6 +59,8 @@ object AppSettings {
      */
     fun importValues(values: Map<String, Any>) {
         val mine = saved
+        val mineFolders = folders
+        val mineMembers = folderMembers
         val known = all.map { it.key }.toSet()
         for ((key, v) in values) {
             if (key !in known || key in notBackedUp) continue
@@ -72,6 +74,9 @@ object AppSettings {
         all.forEach { it.reload() }
         val theirs = saved
         saved = theirs + mine.filter { m -> theirs.none { it.matchesNearby(m) } }
+        // Folders join up the same way: theirs and mine, never one swapped for the other.
+        val (f, m) = SavedFolders.merge(mineFolders, mineMembers, mine, folders, folderMembers, saved)
+        folders = f; folderMembers = m
     }
 
     /** Adds [places] to Saved, skipping any already there. Says how many were new. */
@@ -211,6 +216,12 @@ object AppSettings {
     var defaultMode: TravelMode by Pref("defaultMode", { p -> TravelMode.entries.firstOrNull { it.raw == p.getInt("defaultMode", 0) } ?: TravelMode.DRIVE },
         { e, v -> e.putInt("defaultMode", v.raw) }).also { kinds["defaultMode"] = 'i' }
     var saved: List<Place> by places("saved")
+    /** The person's own folders for saved places (0.9.4), in the order they show. */
+    var folders: List<SavedFolder> by Pref("folders", { p -> SavedFolders.decode(p.getString("folders")) },
+        { e, v -> e.putString("folders", SavedFolders.encode(v)) })
+    /** Which folders each saved place is in: place id to folder ids. */
+    var folderMembers: Map<String, List<String>> by Pref("folderMembers", { p -> SavedFolders.decodeMembers(p.getString("folderMembers")) },
+        { e, v -> e.putString("folderMembers", SavedFolders.encodeMembers(v)) })
     var recents: List<String> by Pref("recents", { p -> p.getString("recents")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("recents", Json.write(v)) })
     /** Places you opened lately, newest first. */
@@ -241,7 +252,53 @@ object AppSettings {
     fun isSaved(p: Place) = saved.any { it.matchesNearby(p) }
 
     fun toggleSaved(p: Place) {
-        saved = if (isSaved(p)) saved.filterNot { it.matchesNearby(p) } else listOf(p) + saved
+        if (isSaved(p)) unsave(p) else saved = listOf(p) + saved
+    }
+
+    /** The saved copy of [p] (its id can differ from a fresh search's). */
+    fun savedCopy(p: Place): Place? = saved.firstOrNull { it.id == p.id } ?: saved.firstOrNull { it.matchesNearby(p) }
+
+    /** Takes [p] out of Saved, and out of every folder. */
+    fun unsave(p: Place) {
+        val gone = saved.filter { it.matchesNearby(p) }.map { it.id }.toSet()
+        saved = saved.filterNot { it.id in gone }
+        if (gone.any { it in folderMembers }) folderMembers = folderMembers.filterKeys { it !in gone }
+    }
+
+    fun foldersOf(placeId: String): List<String> = folderMembers[placeId].orEmpty()
+
+    /** The saved places in a folder, in the order they were saved (newest first). */
+    fun placesIn(folderId: String): List<Place> = saved.filter { folderId in foldersOf(it.id) }
+
+    /** Saved places in no folder. */
+    val unfiled: List<Place> get() = saved.filter { foldersOf(it.id).none { f -> folders.any { it.id == f } } }
+
+    fun setFolders(placeId: String, ids: List<String>) {
+        val keep = ids.filter { f -> folders.any { it.id == f } }.distinct()
+        folderMembers = if (keep.isEmpty()) folderMembers - placeId else folderMembers + (placeId to keep)
+    }
+
+    /** Makes a folder and says its id. */
+    fun addFolder(name: String, color: Int, icon: String): String? {
+        val n = SavedFolders.cleanName(name)
+        if (n.isEmpty()) return null
+        val id = SavedFolders.newId(folders, nowMillis())
+        folders = folders + SavedFolder(id, n, color.coerceIn(0, SavedFolders.colors.size - 1), icon)
+        return id
+    }
+
+    fun editFolder(id: String, name: String, color: Int, icon: String) {
+        val n = SavedFolders.cleanName(name)
+        if (n.isEmpty()) return
+        folders = folders.map { if (it.id == id) it.copy(name = n, color = color, icon = icon) else it }
+    }
+
+    /** Deletes a folder; its places stay saved. Says what to put back for Undo. */
+    fun removeFolder(id: String): Pair<List<SavedFolder>, Map<String, List<String>>> {
+        val was = folders to folderMembers
+        folders = folders.filter { it.id != id }
+        folderMembers = folderMembers.mapValues { (_, v) -> v - id }.filterValues { it.isNotEmpty() }
+        return was
     }
 
     fun renameSaved(id: String, name: String) {

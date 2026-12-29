@@ -150,6 +150,8 @@ class AppModel {
     var picking by mutableStateOf<PickKind?>(null)
     /** The "My drives" list is open on the Saved page. */
     var showDrives by mutableStateOf(false)
+    /** The folder open on the Saved page (0.9.4), by id. */
+    var openFolder by mutableStateOf<String?>(null)
     var showSteps by mutableStateOf(false)
     /** Test runs only ("-demo tripsheet" / "endtrip"): opens that sheet of the driving screen as if tapped. */
     var demoSheet by mutableStateOf<String?>(null)

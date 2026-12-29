@@ -51,7 +51,15 @@ fun PlaceHeader(model: AppModel, place: Place) {
                         overflow = TextOverflow.Ellipsis, lineHeight = 30.sp, name = true)
                 }
             }
-            CircleIconButton(if (AppSettings.isSaved(place)) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder) { AppSettings.toggleSaved(place) }
+            // Saving asks which folder, once there are folders to pick from (0.9.4); unsaving is one tap, as before.
+            var filing by remember { mutableStateOf(false) }
+            LaunchedEffect(model.demoSheet) { if (model.demoSheet == "savesheet") { model.demoSheet = null; if (!AppSettings.isSaved(place)) AppSettings.toggleSaved(place); filing = true } }
+            CircleIconButton(if (AppSettings.isSaved(place)) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder) {
+                val was = AppSettings.isSaved(place)
+                AppSettings.toggleSaved(place)
+                if (!was && AppSettings.folders.isNotEmpty()) filing = true
+            }
+            if (filing) FolderPickSheet(place, firstSave = true, close = { filing = false })
             CircleIconButton(Icons.Filled.Share) { ctx.share(place.shareUrl) }
             CircleIconButton(Icons.Filled.Close) { model.closePlace() }
         }
