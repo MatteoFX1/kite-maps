@@ -182,6 +182,16 @@ class AppModel {
     /** Closed with the ✕: stays closed until the car next stops for a while. */
     private var cruiseClosed = false
     private var cruiseClosedStill: Long? = null
+    /** The search box is open (keyboard up) on the map: the driving view must not cut in while you type. */
+    var searchFocused by mutableStateOf(false)
+    /** When the search box was opened: left open and empty, it stops holding the driving view off after 30 s. */
+    var searchFocusedAt = 0L
+    /** Voice search is listening: the same. */
+    var dictating by mutableStateOf(false)
+    /** Set by the driving view's search button: the map opens with the search box ready to type in. */
+    var openSearch by mutableStateOf(false)
+    /** Closes the search box from outside the map page (the test drives). */
+    var closeSearch by mutableStateOf(false)
 
     var map: MapHandle? = null
         set(v) { field = v; glide.map = v }
@@ -1187,7 +1197,12 @@ class AppModel {
             } else cruiseClosedStill = null
             return
         }
-        if (!settings.autoDrive || tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null) {
+        // Searching (box open, a search running or voice listening) holds it off too: after
+        // ending a trip on the move it used to jump in mid-search (Matteo, 2026-12-29).
+        // A box tapped open by mistake and left empty stops counting after 30 s, so it can't keep it away forever.
+        val boxBusy = searchFocused && (query.isNotBlank() || f.timeMillis - searchFocusedAt < 30_000 || searchFocusedAt == 0L)
+        val searchBusy = boxBusy || dictating || openSearch || searching || OfflineMaps.picking
+        if (!settings.autoDrive || tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null || searchBusy) {
             movingSince = null
             return
         }
@@ -1225,6 +1240,18 @@ class AppModel {
         val trip = NavZoom.view(f.speed, null, null, driving = true).applying(settings.mapZoom, browseLook)
         glide.look = browseLook
         glide.cruise(f, max(240.0 * settings.mapZoom.scale, trip.across * 1.3), trip.pitch, jump)
+    }
+
+    /**
+     * The driving view's search button: back to the map with the search box open and the keyboard up.
+     * Not like the ✕: the driving view comes back by itself if you back out of search and keep driving.
+     */
+    fun searchFromCruise() {
+        if (cruise == null) return
+        tab = AppTab.MAP
+        // The offline area picker covers the map page: no search box to open under it.
+        if (!OfflineMaps.picking) openSearch = true
+        endCruise()
     }
 
     /** Back to the map; [closed] is the ✕, which keeps it away until the next stop. */

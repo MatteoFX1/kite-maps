@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Navigation
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import app.kite.ui.Text
 import androidx.compose.runtime.Composable
@@ -58,14 +59,18 @@ fun CruiseOverlay(model: AppModel, cruise: Cruise) {
                 Text("Re-centre", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Vela.onAccent(dark))
             }
         }
-        CruiseBar(cruise.ref) { model.endCruise(closed = true) }
+        CruiseBar(cruise.ref, onSearch = { model.searchFromCruise() }) { model.endCruise(closed = true) }
     }
     androidx.compose.ui.backhandler.BackHandler { model.endCruise(closed = true) }
 }
 
-/** ✕, then "Driving" and the road's number: no arrival time, since there's no route. */
+/**
+ * ✕, then "Driving" and the road's number (no arrival time, since there's no route), then search:
+ * after ending a trip on the move you land here, and this is the way to pick somewhere new
+ * (Matteo, 2026-12-29).
+ */
 @Composable
-fun CruiseBar(ref: String?, onClose: () -> Unit) {
+fun CruiseBar(ref: String?, onSearch: () -> Unit, onClose: () -> Unit) {
     val dark = LocalDark.current
     Row(Modifier.padding(horizontal = 12.dp).padding(bottom = 4.dp).fillMaxWidth().height(64.dp).island().glass(CircleShape).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -82,7 +87,9 @@ fun CruiseBar(ref: String?, onClose: () -> Unit) {
                         .padding(horizontal = 8.dp, vertical = 3.dp))
             }
         }
-        // Balances the ✕ so "Driving" sits in the middle.
-        Spacer(Modifier.size(56.dp))
+        // Search, the same size as the ✕ so "Driving" stays in the middle. Teal so it's easy to spot.
+        Box(Modifier.size(56.dp).clip(CircleShape).background(Vela.tonal(dark)).tap(onSearch), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Search, app.kite.core.tr("Search"), tint = Vela.accentText(dark), modifier = Modifier.size(28.dp))
+        }
     }
 }
