@@ -721,6 +721,7 @@ class AppModel {
         edit { it.copy(stops = places.dropLast(1), destination = if (sameEnd) it.destination else end,
             original = if (sameEnd) it.original else null, endNote = if (sameEnd) it.endNote else null) }
         stopOrderNote = null
+        if (DemoScript.active) klog("KiteTrace", "stop order now ${tripPlaces(directions ?: return).joinToString(" > ") { it.name }}")
         reloadRoutes()
     }
 

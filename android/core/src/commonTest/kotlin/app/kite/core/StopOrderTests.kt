@@ -83,4 +83,15 @@ class StopOrderTests {
         assertNull(OSRM.parseDurations("""{"code":"NoTable"}""".encodeToByteArray(), 2))
         assertNull(OSRM.parseDurations("not json".encodeToByteArray(), 2))
     }
+
+    @Test fun wordsInEveryLanguage() {
+        val words = listOf("Drag to change the order", "Move up", "Move down", "Best order", "Your stops", "Your stops are already in the quickest order",
+            "Stops put in the quickest order", "Finding the route in this order…", "Couldn't find a route in that order", "No signal: the order stays as it was")
+        try {
+            for (l in I18n.supported.filter { it != "en" }) {
+                I18n.lang = l
+                for (w in words) assertTrue(tr(w) != w, "$l lacks \"$w\"")
+            }
+        } finally { I18n.lang = "en" }
+    }
 }

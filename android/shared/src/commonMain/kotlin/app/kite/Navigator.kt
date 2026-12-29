@@ -466,6 +466,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         destination = places.last()
         reorderFailed = null
         reordering = true
+        if (DemoScript.active) klog("KiteTrace", "drive order now ${(stops + destination).joinToString(" > ") { it.name }}")
         reroute(loc, quiet = true)
     }
 
