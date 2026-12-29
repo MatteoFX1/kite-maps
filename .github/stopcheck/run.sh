@@ -2,14 +2,24 @@
 # Temporary (GitHub #110 check, removed before merge): the stop order on the Android emulator,
 # by the demo steps and by real drags on the grips (found by their screen reader names).
 mkdir -p shots
+adb shell settings put global hide_error_dialogs 1 || true
 log() { echo "$*" >> shots/log.txt; }
 fix() { adb emu geo fix -0.9731 51.4543 > /dev/null; }
 wait_s() { i=0; while [ $i -lt $1 ]; do fix; sleep 3; i=$((i+3)); done; }
 start() { adb logcat -c; adb shell am force-stop app.kite; fix; adb shell am start -n app.kite/.MainActivity --es demo $1 > /dev/null; }
 dumplog() { echo "=== $1" >> shots/log.txt; adb logcat -d -s KiteTrace:* AndroidRuntime:E >> shots/log.txt || true; }
 # Centre of every view whose content-desc is $1, one "x y" a line, top to bottom.
+# A "Pixel Launcher isn't responding" box from the slow emulator hides everything: press Wait first.
 find_desc() {
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml > shots/ui.xml
+  for t in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb shell cat /sdcard/ui.xml > shots/ui.xml
+    grep -q "isn't responding" shots/ui.xml || break
+    w=$(python3 -c "
+import re;s=open('shots/ui.xml').read()
+m=re.search(r'text=\"Wait\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',s)
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')")
+    [ -n "$w" ] && adb shell input tap $w; sleep 3
+  done
   python3 - "$1" <<'P'
 import re,sys
 s=open('shots/ui.xml').read()
