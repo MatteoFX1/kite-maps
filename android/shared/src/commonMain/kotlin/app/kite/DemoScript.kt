@@ -580,7 +580,7 @@ object DemoScript {
                     model.query = "petrol"; model.closeSearch = true; model.search(); delay(12_000)
                     klog("KiteTrace", "demo: messy search ${model.results.size} results, trip on ${model.nav === nav}")
                     model.clearSearch(); delay(3000)
-                    // No signal: the quickest order can't be worked out, and a reorder goes back.
+                    // No signal: Best order falls back on straight-line distances, and a reorder goes back.
                     app.kite.core.Http.demoOffline = true; Connectivity.online = false
                     val none = nav.quickestOrder()
                     val now = nav.stops + nav.destination
