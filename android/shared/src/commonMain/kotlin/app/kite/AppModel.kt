@@ -218,7 +218,8 @@ class AppModel {
         settings.forgetGoogleAiKey()
         // A drive cut short (the app closed, the phone restarted): offer it again, for two hours.
         settings.trip?.let { t ->
-            if (!DemoScript.active && nowMillis() - t.atMillis < 2 * 3600_000L) resumeOffer = t else settings.trip = null
+            // A test run leaves it for its own steps ("carryon" picks it up, the others clear it).
+            if (DemoScript.active) Unit else if (nowMillis() - t.atMillis < 2 * 3600_000L) resumeOffer = t else settings.trip = null
         }
     }
 

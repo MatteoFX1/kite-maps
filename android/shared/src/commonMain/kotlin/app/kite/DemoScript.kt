@@ -64,7 +64,9 @@ object DemoScript {
         step = s
         Voice.silent = true
         // A drive left over from the last screenshot run isn't one to offer again.
+        val keptTrip = AppSettings.trip
         model.dismissResume()
+        if (s == "carryon") AppSettings.trip = keptTrip
         val st = AppSettings
         // Past the first-launch pages, unless that's what's being checked.
         if (s != "welcome" && s != "wazeintro") { st.welcomed = true; st.wazeAsked = true }
@@ -536,6 +538,77 @@ object DemoScript {
                         }
                     }
                 }
+                return
+            }
+            "messy" -> {
+                // Everything mixed on one drive (0.9.3 check): stops put in order, reordered on the way, the
+                // Saved tab and a folder opened mid-drive, a search, the signal lost while reordering, then
+                // back. The test kills Kite after "demo: messy ready to close" and relaunches with -demo carryon.
+                val to = Place("demo-heathrow", "Heathrow Airport", LatLng(51.4700, -0.4543), "demo")
+                val picked = listOf(Place("demo-windsor", "Windsor Castle", LatLng(51.4839, -0.6044), "demo"),
+                    Place("demo-twyford", "Twyford Station", LatLng(51.4755, -0.8634), "demo"),
+                    Place("demo-maidenhead", "Maidenhead Station", LatLng(51.5187, -0.7226), "demo"))
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                for (p in picked) { delay(1500); model.addStop(p) }
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                model.bestStopOrder()
+                for (i in 0 until 30) { delay(1000); if (!model.stopOrderBusy) break }
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                klog("KiteTrace", "demo: messy planned ${model.directions?.let { d -> model.tripPlaces(d).joinToString(" > ") { it.name } }} note ${model.stopOrderNote}")
+                delay(2000)
+                model.startNavigation(); delay(3000)
+                val nav = model.nav ?: run { klog("KiteTrace", "demo: messy FAIL no trip started"); return }
+                fun order() = (nav.stops + nav.destination).joinToString(" > ") { it.name }
+                suspend fun settle() { for (i in 0 until 40) { delay(1000); if (!nav.reordering) break } }
+                kotlinx.coroutines.coroutineScope {
+                    val car = launch { drive(model, null, maxSeconds = 600) }
+                    delay(12_000)
+                    // As a drag in the trip sheet: the last stop to the top.
+                    model.demoSheet = "trip"; delay(2000)
+                    val list = nav.stops + nav.destination
+                    nav.reorder(listOf(list[nav.stops.size - 1]) + list.filterIndexed { i, _ -> i != nav.stops.size - 1 })
+                    settle()
+                    klog("KiteTrace", "demo: messy dragged ${order()} failed ${nav.reorderFailed} route ${nav.route.distanceMeters.toInt()} m")
+                    delay(4000); model.demoSheet = null
+                    // The Saved tab and a folder while driving.
+                    model.tab = AppTab.SAVED; delay(3000)
+                    model.openFolder = AppSettings.folders.firstOrNull()?.id; delay(4000)
+                    klog("KiteTrace", "demo: messy saved tab open, ${AppSettings.saved.size} places, ${AppSettings.folders.size} folders, folder ${model.openFolder}, trip on ${model.nav === nav}")
+                    model.openFolder = null; model.tab = AppTab.MAP; delay(3000)
+                    // A search while driving.
+                    model.query = "petrol"; model.closeSearch = true; model.search(); delay(12_000)
+                    klog("KiteTrace", "demo: messy search ${model.results.size} results, trip on ${model.nav === nav}")
+                    model.clearSearch(); delay(3000)
+                    // No signal: the quickest order can't be worked out, and a reorder goes back.
+                    app.kite.core.Http.demoOffline = true; Connectivity.online = false
+                    val none = nav.quickestOrder()
+                    val now = nav.stops + nav.destination
+                    nav.reorder(now.reversed().drop(1) + now.last())
+                    settle()
+                    klog("KiteTrace", "demo: messy offline quickest ${none?.size} order ${order()} failed ${nav.reorderFailed}")
+                    delay(5000)
+                    app.kite.core.Http.demoOffline = false; Connectivity.online = true; delay(5000)
+                    nav.quickestOrder()?.let { nav.reorder(it) }
+                    settle()
+                    klog("KiteTrace", "demo: messy back online ${order()} failed ${nav.reorderFailed} route ${nav.route.distanceMeters.toInt()} m")
+                    delay(70_000)
+                    klog("KiteTrace", "demo: messy ready to close ${order()} saved trip ${AppSettings.trip?.let { t -> (t.stops + t.destination).joinToString(" > ") { it.name } }}")
+                    car.join()
+                }
+                return
+            }
+            "carryon" -> {
+                // After "messy" was closed mid-drive: "Carry on" tapped on the card a normal launch shows.
+                val t = AppSettings.trip
+                klog("KiteTrace", "demo: carryon saved trip ${t?.let { (it.stops + it.destination).joinToString(" > ") { p -> p.name } }}")
+                if (t == null) return
+                model.resumeOffer = t; model.resumeTrip()
+                for (i in 0 until 60) { if (model.nav != null) break; delay(1000) }
+                val nav = model.nav ?: run { klog("KiteTrace", "demo: carryon FAIL no trip"); return }
+                klog("KiteTrace", "demo: carryon driving ${(nav.stops + nav.destination).joinToString(" > ") { it.name }} route ${nav.route.distanceMeters.toInt()} m")
+                drive(model, null, maxSeconds = 60)
+                klog("KiteTrace", "demo: carryon still on ${model.nav != null}")
                 return
             }
             "transitdepart", "transitarrive" -> {
