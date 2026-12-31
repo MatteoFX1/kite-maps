@@ -26,11 +26,11 @@ Waze-style speed camera warnings, and maps that work with no signal, **with no a
 tracking and no Kite server**. Same app, screen for screen, on iPhone and Android.
 
 > [!note]
-> **Kite is a hobby project in beta.** Expect bugs, and please [open an issue](https://github.com/matteofx1/kite-maps/issues) if you find one. Security problem? See [SECURITY.md](SECURITY.md).
+> **Kite is a hobby project in beta.** Expect bugs, and please [tell me about them](https://github.com/matteofx1/kite-maps/issues/new/choose): a short form asks just what's needed. Security problem? See [SECURITY.md](SECURITY.md).
 
 <br>
 
-<img src="docs/readme/feat-dark.webp" alt="Every camera, early. Made for the phone holder. Works with no signal." width="100%">
+<img src="docs/readme/feat-dark.webp" alt="Find anywhere. Every camera, early. Made for the holder. Live traffic. Works with no signal. Yours, not theirs." width="100%">
 
 ## ✨ What's inside
 
@@ -119,6 +119,66 @@ Then search for **Kite Maps**. Needs Android 8+, no Google Play Services needed 
 | Save places, drives, settings | **Nothing, ever.** No account, no tracking, no Kite server |
 
 Want no Google at all? Flip **Settings → Use Kite without Google** and everything comes from open data.
+
+## ❓ Questions
+
+<details>
+<summary><b>Why isn't Kite on the App Store or Google Play?</b></summary>
+<br>
+
+Kite gets Google's search and traffic and Waze's road reports the way a logged-out browser does, and
+the stores don't allow that. Installing it yourself keeps Kite free and complete. It still updates
+itself after the first install.
+</details>
+
+<details>
+<summary><b>Does it work with CarPlay?</b></summary>
+<br>
+
+Not yet, sorry. Apple only lets apps with a special permission show on CarPlay, and apps you
+install yourself can't get it. **Android Auto works**, with Kite's own map on the car's screen.
+</details>
+
+<details>
+<summary><b>Do I have to reinstall it every week on iPhone?</b></summary>
+<br>
+
+No. With a free Apple ID, apps you install yourself need refreshing every 7 days, and AltStore or
+SideStore does that for you in the background. Just keep AltStore or SideStore on your phone.
+</details>
+
+<details>
+<summary><b>Is it really free? Does it track me?</b></summary>
+<br>
+
+Free, no ads, no subscription, no account. There is no Kite server, so your places and drives never
+leave your phone. See [Privacy](#-privacy) for exactly what is sent where.
+</details>
+
+<details>
+<summary><b>Does it work outside the UK?</b></summary>
+<br>
+
+Yes. Kite speaks English, Spanish, French, German, Italian and Portuguese (it follows your phone),
+uses miles or kilometres, knows left- and right-hand roundabouts, and has cameras worldwide. Abroad
+it also flags tolls, vignettes and clean air zones where it knows them.
+</details>
+
+<details>
+<summary><b>Are camera warnings legal where I drive?</b></summary>
+<br>
+
+Not everywhere. Switzerland bans them, and Germany and France limit them. Check your
+local rules, and switch them off in **Settings → Cameras** if you need to.
+</details>
+
+<details>
+<summary><b>Does it work with no signal?</b></summary>
+<br>
+
+The map and its cameras do, in areas you've downloaded (**Settings → Offline maps**, up to a whole
+country). Finding a new route still needs signal.
+</details>
 
 ## 🤖 Made with Claude
 
