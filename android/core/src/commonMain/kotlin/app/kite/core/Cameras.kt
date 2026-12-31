@@ -223,23 +223,44 @@ object Overpass {
             val tags = e.tags()
             if (tags["enforcement"] != "average_speed") continue
             val pts = mutableListOf<LatLng>()
+            val roads = mutableListOf<List<LatLng>>()
             for (m in e["members"].asMaps() ?: emptyList()) {
                 val lat = m["lat"].num()
                 val lon = m["lon"].num()
                 if (lat != null && lon != null) pts.add(LatLng(lat, lon))
+                val road = mutableListOf<LatLng>()
                 for (g in m["geometry"].asMaps() ?: emptyList()) {
                     val a = g["lat"].num()
                     val b = g["lon"].num()
-                    if (a != null && b != null) pts.add(LatLng(a, b))
+                    if (a != null && b != null) { pts.add(LatLng(a, b)); road.add(LatLng(a, b)) }
                 }
+                if (road.size >= 2) roads.add(road)
             }
-            val along = pts.map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }
-            val a = along.minOrNull() ?: continue
-            val b = along.maxOrNull() ?: continue
-            if (b - a <= 300) continue
-            out.add(AverageSpeedZone(a, b, maxspeedKmh(tags["maxspeed"])))
+            val along = pts.map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }.sorted()
+            if (along.isEmpty()) continue
+            // Stretches where the route runs along the check's road. A route that only passes under (or
+            // over) that road at two bridges miles apart has no check between them.
+            val runs = mutableListOf<MutableList<Double>>()
+            for (m in along) if (runs.isEmpty() || m - runs.last().last() > 3000) runs.add(mutableListOf(m)) else runs.last().add(m)
+            for (run in runs) {
+                val a = run.first(); val b = run.last()
+                if (b - a <= 300) continue
+                if (roads.isNotEmpty() && !follows(line, cum, a, b, roads)) continue
+                out.add(AverageSpeedZone(a, b, maxspeedKmh(tags["maxspeed"])))
+            }
         }
         return out.sortedBy { it.startMeters }
+    }
+
+    /** Whether most of [line] from [a] to [b] metres lies within 60 m of one of [roads]. */
+    private fun follows(line: List<LatLng>, cum: DoubleArray, a: Double, b: Double, roads: List<List<LatLng>>): Boolean {
+        val steps = max(2, ((b - a) / 200).toInt())
+        var near = 0
+        for (i in 0..steps) {
+            val p = Geo.point(line, a + (b - a) * i / steps, cum)
+            if (roads.any { Geo.project(p, it).offset < 60 }) near++
+        }
+        return near >= (steps + 1) * 0.7
     }
 
     fun parseSignalNodes(data: ByteArray): List<SignalNode> {

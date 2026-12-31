@@ -35,6 +35,9 @@ object AppSettings {
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
     private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineCompleted", "offlineShown")
 
+    /** Kept when a backup leaves them out: places, history and the one-time welcome and Waze questions. */
+    private val keptIfMissing = setOf("home", "work", "parking", "saved", "folders", "folderMembers", "recents", "smartRecents", "recentPlaces", "welcomed", "wazeAsked")
+
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
         val out = linkedMapOf<String, Any?>()
@@ -70,6 +73,12 @@ object AppSettings {
                 v is String && kinds[key] == null -> d.putString(key, v)
                 v is Set<*> && kinds[key] == 'S' -> d.putStringSet(key, v.filterIsInstance<String>().toSet())
             }
+        }
+        // A setting the backup's phone never changed isn't in the file: it was at its default there, so
+        // it goes back to the default here too ("Settings on this phone change to the backup's").
+        // Places, history and "already asked" marks are this phone's own and stay.
+        if (values.keys.any { it in known && it !in notBackedUp }) {
+            for (key in known) if (key !in values && key !in notBackedUp && key !in keptIfMissing) d.remove(key)
         }
         all.forEach { it.reload() }
         val theirs = saved
@@ -224,6 +233,9 @@ object AppSettings {
         { e, v -> e.putString("folderMembers", SavedFolders.encodeMembers(v)) })
     var recents: List<String> by Pref("recents", { p -> p.getString("recents")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("recents", Json.write(v)) })
+    /** Which of [recents] were Smart searches (a wish, replayed as one). */
+    var smartRecents: List<String> by Pref("smartRecents", { p -> p.getString("smartRecents")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("smartRecents", Json.write(v)) })
     /** Places you opened lately, newest first. */
     var recentPlaces: List<Place> by places("recentPlaces")
 
@@ -330,8 +342,10 @@ object AppSettings {
         recentPlaces = (listOf(slim) + recentPlaces.filter { it.id != p.id && it.name != p.name }).take(15)
     }
 
-    fun addRecent(q: String) {
+    fun addRecent(q: String, smart: Boolean = false) {
         recents = (listOf(q) + recents.filterNot { it.equals(q, ignoreCase = true) }).take(12)
+        val wishes = smartRecents.filterNot { it.equals(q, ignoreCase = true) } + (if (smart) listOf(q) else emptyList())
+        smartRecents = wishes.filter { w -> recents.any { it == w } }
     }
 }
 

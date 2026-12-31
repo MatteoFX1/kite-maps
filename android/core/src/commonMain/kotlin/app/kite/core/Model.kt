@@ -43,7 +43,10 @@ data class Place(
     val shareUrl: String
         get() {
             placeId?.let {
-                return "https://www.google.com/maps/search/?api=1&query=" + enc(name) + "&query_place_id=" + enc(it)
+                // The spot rides along (Google itself goes by the place id) so another Kite opens this
+                // very place, not the nearest branch with the same name.
+                return "https://www.google.com/maps/search/?api=1&query=" + enc(name) + "&query_place_id=" + enc(it) +
+                    "&center=${location.lat.plain()},${location.lng.plain()}"
             }
             return "https://www.google.com/maps/search/?api=1&query=${location.lat.plain()},${location.lng.plain()}"
         }

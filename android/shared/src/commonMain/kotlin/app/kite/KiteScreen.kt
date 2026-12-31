@@ -114,6 +114,10 @@ object Kite {
         foregrounds++
         LocationService.visible = true
         LocationService.refreshPermission()
+        // iPhone "Allow Once" runs out while Kite is in the background (or "Ask Next Time" was picked in
+        // Settings): the phone says "not decided" again, so ask again on coming back, or the blue dot is
+        // gone with no card and no question. (Only asks when the iPhone itself would: never decided yet.)
+        if (isIos && AppSettings.welcomed && !AppSettings.needsWazeChoice && !LocationService.authorized && !LocationService.denied) LocationService.ask()
         Fmt.h24 = LocalFormat.is24Hour
     }
 

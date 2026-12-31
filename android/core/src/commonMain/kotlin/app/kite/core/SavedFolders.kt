@@ -16,7 +16,18 @@ object SavedFolders {
 
     const val MAX_NAME = 30
 
-    fun cleanName(s: String): String = s.trim().replace(Regex("\\s+"), " ").take(MAX_NAME)
+    fun cleanName(s: String): String = cut(s.trim().replace(Regex("\\s+"), " "))
+
+    /** [s] cut to [MAX_NAME], never through the middle of an emoji (half of one shows as a box, and as "?" after a backup). */
+    fun cut(s: String, max: Int = MAX_NAME): String {
+        if (s.length <= max) return s
+        var n = max
+        if (s[n - 1].isHighSurrogate()) n--
+        var out = s.substring(0, n)
+        // A joined emoji (family, flag, skin tone) left with a dangling joiner or modifier start: drop the joiner.
+        while (out.isNotEmpty() && (out.last() == '\u200D' || out.last() == '\uFE0F')) out = out.dropLast(1)
+        return out
+    }
 
     fun decode(text: String?): List<SavedFolder> {
         val list = (text?.let { Json.parse(it) } as? List<*>) ?: return emptyList()

@@ -492,7 +492,7 @@ private fun FolderEditor(folder: SavedFolder?, onDone: (String?) -> Unit, onCanc
             Text(if (folder == null) "New folder" else "Edit folder", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = primaryText, modifier = Modifier.weight(1f))
             CircleIconButton(Icons.Filled.Close, Modifier.semantics { contentDescription = tr("Close") }, onClick = onCancel)
         }
-        OutlinedTextField(name, { name = if (it.text.length <= SavedFolders.MAX_NAME) it else it.copy(text = it.text.take(SavedFolders.MAX_NAME), selection = TextRange(SavedFolders.MAX_NAME)) }, singleLine = true, label = { Text("Name") },
+        OutlinedTextField(name, { name = if (it.text.length <= SavedFolders.MAX_NAME) it else SavedFolders.cut(it.text).let { t -> it.copy(text = t, selection = TextRange(t.length)) } }, singleLine = true, label = { Text("Name") },
             placeholder = { Text("Like Food or Holiday") }, modifier = Modifier.fillMaxWidth(),
             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, fontFamily = Rounded))
         Text("Colour", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = secondaryText)

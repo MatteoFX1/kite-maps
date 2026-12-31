@@ -374,7 +374,16 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
                 s.recents.filter { q -> shown.none { it.name == q } }.take(6).forEach { q ->
                     var menu by remember(q) { mutableStateOf(false) }
                     Box {
-                        IconRow(Icons.Filled.Search, q, name = true, onLongClick = { menu = true }) { done(); model.search(q) }
+                        // A category tap is kept by its (English) label: shown translated, searched as the category.
+                        val cat = (Category.british + Category.american).firstOrNull { it.label == q }
+                        IconRow(Icons.Filled.Search, q, name = cat == null, onLongClick = { menu = true }) {
+                            done()
+                            when {
+                                cat != null -> model.search(cat.query, title = cat.label)
+                                q in s.smartRecents -> model.smartSearch(q)
+                                else -> model.search(q)
+                            }
+                        }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(text = { Text("Remove from recents") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                 onClick = { menu = false; s.recents = s.recents.filter { it != q } })

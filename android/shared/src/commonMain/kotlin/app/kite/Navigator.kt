@@ -488,12 +488,23 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         return order.map { ahead[it] } + end
     }
 
+    private var stopCum = DoubleArray(0)
+    private var stopCumFor: String? = null
+
     private fun checkStops(p: RouteTracker.Progress) {
         // The route on screen is still the one for the old order: its stops aren't where this one's are.
         if (reordering) return
         val next = stops.firstOrNull() ?: return
-        val at = Geo.project(next.location, route.polyline)
-        if (at.offset >= 150 || p.alongMeters < at.along - 40) return
+        // Only the road still ahead: a later stop beside a road already driven (a petrol station near
+        // home, passed on the way out) isn't "reached" back there. And the stop's pin can sit well off the
+        // road the router took to it (a big site: Stonehenge's was 231 m): where the road comes closest is
+        // where the stop is, so it is still reached, and a reroute doesn't send you back to it.
+        val line = route.polyline
+        val cum = stopCum.takeIf { stopCumFor == route.id && it.size == line.size } ?: Geo.cumulative(line).also { stopCum = it; stopCumFor = route.id }
+        var from = 0
+        while (from < line.size - 2 && cum[from + 1] < p.alongMeters - 100) from++
+        val at = Geo.project(next.location, line, cum, from, line.size - 1)
+        if (at.offset >= 600 || p.alongMeters < at.along - 40) return
         stops = stops.drop(1)
         speak("You've reached ${next.name}. Continuing to ${stops.firstOrNull()?.name ?: destination.name}.")
     }
@@ -662,6 +673,8 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
                     routeCameras = onOurSide(withContext(Dispatchers.Default) {
                         CameraAlerts.project(WazeCameras.merge(found.cameras, official).filter(::wanted), line)
                     })
+                    // Spain's average speed sections are among them: found from their two ends.
+                    zones = CameraAlerts.merge(found.zones, CameraAlerts.averageZones(routeCameras))
                     camerasTick++
                 }
             }
@@ -672,6 +685,8 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
                 }
                 if (route.id != id) return@loadRest
                 routeCameras = onOurSide(all)
+                // A long drive's later average speed checks (Spain's, from Waze's list) come with them.
+                zones = CameraAlerts.merge(found.zones, CameraAlerts.averageZones(routeCameras))
                 camerasTick++
             }
         }
@@ -705,8 +720,10 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val spoken = routeCameras.indices.filter { spokenCameras.contains(routeCameras[it].camera.id) }.toSet()
         val i = CameraAlerts.due(meters, p.alongMeters, speedMps, spoken) ?: return
         val cam = routeCameras[i].camera
-        // A speed camera's card stays up until it's passed: a plate camera just after it waits its turn.
-        if (cam.kind != RoadCamera.Kind.SPEED && cameraAhead?.kind == RoadCamera.Kind.SPEED) return
+        // A speed camera's card stays up until it's passed: the next camera (a plate camera just after it, or
+        // another speed camera a few hundred metres on, at motorway speed) waits its turn, so the card, the
+        // glow and the trip summary's count stay on the camera you meet first.
+        if (cameraAhead?.kind == RoadCamera.Kind.SPEED && cameraAheadAt > p.alongMeters) return
         if (cam.quiet) spokenCameras.add(cam.id)
         // Only the same kind, though: a number plate camera just before a speed camera mustn't use up its warning.
         else meters.forEachIndexed { j, m ->

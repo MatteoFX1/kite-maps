@@ -432,7 +432,11 @@ class AppModel {
                     target.near?.let { n -> map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(n.lat, n.lng), 14.0)) }
                     search(target.text)
                 }
-                null -> {
+                // Shared text with no map link in it at all ("10 Downing Street, London SW1A 2AA"):
+                // look it up like a typed search.
+                null -> if (MapLinks.link(text) == null && text.isNotBlank() && text.length <= 200) {
+                    search(text.trim().replace(Regex("\\s+"), " "))
+                } else {
                     query = ""
                     notice = Connectivity.explain("Couldn't find a location in that link.")
                 }
@@ -463,7 +467,9 @@ class AppModel {
     /** The wish as a plain search plus filters: by the phone's own AI where there is one, else by word rules. */
     private fun phoneSmartSearch(q: String, again: Boolean) {
         fun run(plan: Wish.Plan) {
-            search(plan.search, title = q, again = again)
+            search(plan.search, title = q, again = true)
+            // Kept as a wish, so tapping it in Recent asks again with its filters, not a plain search.
+            if (!again) settings.addRecent(q, smart = true)
             openNowOnly = plan.openNow
             rating4Only = plan.topRated
         }

@@ -151,21 +151,50 @@ object WazeCameras {
         if (waze.isEmpty()) return base
         val out = base.toMutableList()
         val have = base.mapTo(HashSet()) { it.id }
-        val mapped = base.filter { it.kind == RoadCamera.Kind.SPEED && !isWaze(it) }
+        val mapped = base.filter { it.kind == RoadCamera.Kind.SPEED && !isWaze(it) }.toMutableList()
         val added = base.filter { isWaze(it) }.toMutableList()
+        // One end of an average speed check (Spain's official list) dropped as another camera's double:
+        // the one kept becomes that end, or the check would lose an end and no longer be found.
+        fun takeAverage(list: MutableList<RoadCamera>, kept: RoadCamera) {
+            if (kept.average) return
+            val now = kept.copy(average = true)
+            list[list.indexOf(kept)] = now
+            out.indexOf(kept).takeIf { it >= 0 }?.let { out[it] = now }
+        }
         // Speed cameras first, so a red light camera standing by one of Waze's own speed cameras is seen as its double.
         for (c in waze.sortedBy { if (it.kind != RoadCamera.Kind.SPEED) 2 else if (it.maxspeedKmh == null) 1 else 0 }) {
             if (c.id in have) continue
-            if (mapped.any { abs(it.location.lat - c.location.lat) < 0.001 && it.location.distanceTo(c.location) < 60 }) continue
+            mapped.firstOrNull { abs(it.location.lat - c.location.lat) < 0.001 && it.location.distanceTo(c.location) < 60 && !acrossFrom(it, c) }?.let {
+                if (c.average) takeAverage(mapped, it)
+                continue
+            }
             val red = c.kind == RoadCamera.Kind.RED_LIGHT
             // One with no limit (a dummy, or a red light camera) gives way to a speed camera within 60 m.
             val lesser = red || c.maxspeedKmh == null
-            if (added.any { abs(it.location.lat - c.location.lat) < 0.001 &&
-                    it.location.distanceTo(c.location) < (if (lesser && it.kind == RoadCamera.Kind.SPEED && (red || it.maxspeedKmh != null)) 60 else if (red == (it.kind == RoadCamera.Kind.RED_LIGHT)) 12 else 0) }) continue
+            added.firstOrNull { abs(it.location.lat - c.location.lat) < 0.001 &&
+                    it.location.distanceTo(c.location) < (if (lesser && it.kind == RoadCamera.Kind.SPEED && (red || it.maxspeedKmh != null)) 60 else if (red == (it.kind == RoadCamera.Kind.RED_LIGHT)) 12 else 0) }?.let {
+                if (c.average && it.kind == RoadCamera.Kind.SPEED) takeAverage(added, it)
+                continue
+            }
             added.add(c)
             out.add(c)
         }
         return out
+    }
+
+    /**
+     * Whether Waze's [c] stands on the other carriageway from OpenStreetMap's one-way [m]: on the side
+     * the oncoming traffic uses, well clear of [m]'s own road. Then it is that side's camera, not [m]'s
+     * double, and is kept (else a dual carriageway mapped on one side only loses your side's warning).
+     */
+    fun acrossFrom(m: RoadCamera, c: RoadCamera): Boolean {
+        val d = m.directions?.takeIf { it.size == 1 }?.first() ?: return false
+        val dist = m.location.distanceTo(c.location)
+        val rel = ((Geo.bearing(m.location, c.location) - d + 540) % 360) - 180
+        val side = dist * kotlin.math.sin(rel * kotlin.math.PI / 180)
+        // Right of the way traffic goes is the oncoming side where cars keep left, left of it where they keep right.
+        val oncoming = if (Geo.drivesOnLeft(m.location)) side else -side
+        return oncoming > 12
     }
 
     // Asking Waze
