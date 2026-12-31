@@ -370,7 +370,7 @@ object DemoScript {
             "welcome" -> { st.welcomed = false; return }
             "wazeintro" -> { st.welcomed = true; st.noGoogle = false; st.wazeAsked = false; return }
             "layers" -> { model.showLayers = true; return }
-            // 0.9.4 bug hunt checks. Layers with "Use Kite without Google" on: no Traffic tile (it did nothing).
+            // 0.9.3 bug hunt checks. Layers with "Use Kite without Google" on: no Traffic tile (it did nothing).
             "huntlayers" -> { st.noGoogle = true; model.showLayers = true; return }
             // Recent searches: a category shown in the phone's language, a Smart search kept as one.
             "huntrecents" -> {

@@ -2,8 +2,8 @@ package app.kite.core
 
 import kotlin.test.*
 
-/** The 2026-12-31 bug hunt (after 0.9.3): links, folder names, cameras and average speed checks. */
-class BugHunt094LinkTests {
+/** The 2026-12-31 bug hunt (part of 0.9.3): links, folder names, cameras and average speed checks. */
+class BugHunt093LinkTests {
     @Test fun kiteShareLinkOpensThatPlace() {
         val p = Place("g:1", "Tesco Express", LatLng(53.4808, -2.2426), "google").apply { placeId = "ChIJ2_UmUkxNekgRqmv-BDgUvtk" }
         val t = MapLinks.parse(MapLinks.link(p.shareUrl)!!)
@@ -41,7 +41,7 @@ class BugHunt094LinkTests {
     @Test fun locPrefix() { assertEquals(MapLinks.Target.Spot(LatLng(51.5, -0.1), null), MapLinks.parse(Link("https://maps.google.com/?q=loc:51.5,-0.1"))) }
 }
 
-class BugHunt094FolderTests {
+class BugHunt093FolderTests {
     @Test fun nameNeverCutThroughAnEmoji() {
         val n = SavedFolders.cleanName("a".repeat(29) + "🍕")
         assertFalse(n.last().isHighSurrogate())
@@ -51,7 +51,7 @@ class BugHunt094FolderTests {
     }
 }
 
-class BugHunt094CameraTests {
+class BugHunt093CameraTests {
     // A straight road heading east, ~5 km (drives on the left).
     private val line = (0..50).map { LatLng(51.0, -1.4 + it * 0.0014) }
 
@@ -92,7 +92,7 @@ class BugHunt094CameraTests {
 }
 
 /** From the second try-to-break round on these fixes. */
-class BugHunt094SecondRoundTests {
+class BugHunt093SecondRoundTests {
     private fun rel(members: String) = """{"elements":[{"type":"relation","id":1,"tags":{"enforcement":"average_speed","maxspeed":"50 mph"},"members":[$members]}]}""".encodeToByteArray()
     private val road = (0..120).map { LatLng(51.0 + it * 0.001, -1.40) }
 

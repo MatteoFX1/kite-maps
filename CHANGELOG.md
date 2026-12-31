@@ -3,9 +3,37 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
-## 0.9.4 (iPhone and Android)
+## 0.9.3 (iPhone and Android)
 
-Bug fixes from a whole-app hunt; nothing new to learn.
+- **Choose the order of stops** (GitHub #110): drag a stop by its handle, the destination too, or
+  tap **Best order** to put them in the quickest order. Works on the way as well: open the trip
+  sheet and drag or tap the arrow; with no signal the order stays as it was and Kite says so.
+- **Level crossings are no longer warned as speed cameras** (GitHub #109): Waze marks many railway
+  crossings with the same kind of entry as a dummy camera. Kite now checks those against the
+  railway map and drops the ones on a railway (in France 90 to 100% of them); real dummy cameras
+  away from railways, like the Welsh GoSafe sites, stay.
+- **Saved tab:** your own folders, shown as tiles, and a tidier list.
+- **Just driving:** a search button on its bar, and it no longer cuts in while you're searching.
+- **Every roundabout arrow points the way you actually go:** the arrow leaves the circle where your
+  exit really is, then curves the way the road heads off. UK roads leave roundabouts at a slant, and
+  arrows used to point about 30 degrees too far left; at motorway junctions the slip road often
+  bends hard (M271 to the A35 at Redbridge looked straight on while the road turns right). Checked
+  on 191 real roundabouts: arrows well off the road went from about 1 in 7 to about 1 in 60.
+- **Slip roads that skip the circle** (a left-turn lane before the give-way line, like M27 J9) are
+  the 1st exit, not drawn all the way round; huge oval gyratories (Telford) no longer point the
+  wrong way.
+- **Lanes:** the right lane for exits to the right, including one just past 12 o'clock that then
+  bears right; the left lane for a 2nd exit that carries straight on. Painted lane arrows are
+  matched to the way you actually go. Checked on 115 real roundabouts.
+- **Tidier pictures:** the way in comes from where your route really joins the circle, slip roads
+  side by side are drawn apart, and faint one-way roads in are left out where they'd sit on top of
+  another road.
+- **Real layout even when the counts differ:** where Google and the map count exits differently,
+  Kite still draws the real layout (it used to fall back on a rough sketch), with Google's number.
+- **Search:** typing a far-away place (Land's End, John o' Groats) no longer puts a loosely named
+  place nearby above it ("Old Lands", "King John's Palace").
+
+And about 30 bug fixes from a hunt through the whole app:
 
 - **Trips with stops:** a later stop beside a road you already drove (a petrol station near home,
   passed on the way out) is no longer "reached" straight after the first stop, and a stop whose pin
@@ -39,36 +67,6 @@ Bug fixes from a whole-app hunt; nothing new to learn.
   "Make folder" on iPhone).
 - Small: the map no longer swings round the world when driving across the 180° line, and the
   saved road data no longer grows without end.
-
-## 0.9.3 (iPhone and Android)
-
-- **Choose the order of stops** (GitHub #110): drag a stop by its handle, the destination too, or
-  tap **Best order** to put them in the quickest order. Works on the way as well: open the trip
-  sheet and drag or tap the arrow; with no signal the order stays as it was and Kite says so.
-- **Level crossings are no longer warned as speed cameras** (GitHub #109): Waze marks many railway
-  crossings with the same kind of entry as a dummy camera. Kite now checks those against the
-  railway map and drops the ones on a railway (in France 90 to 100% of them); real dummy cameras
-  away from railways, like the Welsh GoSafe sites, stay.
-- **Saved tab:** your own folders, shown as tiles, and a tidier list.
-- **Just driving:** a search button on its bar, and it no longer cuts in while you're searching.
-- **Every roundabout arrow points the way you actually go:** the arrow leaves the circle where your
-  exit really is, then curves the way the road heads off. UK roads leave roundabouts at a slant, and
-  arrows used to point about 30 degrees too far left; at motorway junctions the slip road often
-  bends hard (M271 to the A35 at Redbridge looked straight on while the road turns right). Checked
-  on 191 real roundabouts: arrows well off the road went from about 1 in 7 to about 1 in 60.
-- **Slip roads that skip the circle** (a left-turn lane before the give-way line, like M27 J9) are
-  the 1st exit, not drawn all the way round; huge oval gyratories (Telford) no longer point the
-  wrong way.
-- **Lanes:** the right lane for exits to the right, including one just past 12 o'clock that then
-  bears right; the left lane for a 2nd exit that carries straight on. Painted lane arrows are
-  matched to the way you actually go. Checked on 115 real roundabouts.
-- **Tidier pictures:** the way in comes from where your route really joins the circle, slip roads
-  side by side are drawn apart, and faint one-way roads in are left out where they'd sit on top of
-  another road.
-- **Real layout even when the counts differ:** where Google and the map count exits differently,
-  Kite still draws the real layout (it used to fall back on a rough sketch), with Google's number.
-- **Search:** typing a far-away place (Land's End, John o' Groats) no longer puts a loosely named
-  place nearby above it ("Old Lands", "King John's Palace").
 
 ## 0.9.2 (iPhone and Android)
 
