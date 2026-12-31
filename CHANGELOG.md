@@ -31,6 +31,12 @@ Bug fixes from a whole-app hunt; nothing new to learn.
   call no longer risks closing Kite.
 - **Android:** the phone's screen may sleep again once the drive moves to Android Auto, and a camera
   chime no longer lets the music come back up just before the warning is spoken.
+- **Directions:** a swapped trip lists its stops in the order you visit them, routes from an old
+  start can't land after you go back to "Your location", and "Get off at" in train and bus steps is
+  in your language.
+- **Layers:** no Traffic button with "Use Kite without Google" on, where it did nothing.
+- **New folder:** the keyboard's Done key, or a tap on the page, puts the keyboard away (it covered
+  "Make folder" on iPhone).
 - Small: the map no longer swings round the world when driving across the 180° line, and the
   saved road data no longer grows without end.
 
