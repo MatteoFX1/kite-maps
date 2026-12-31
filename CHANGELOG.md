@@ -65,7 +65,7 @@ And about 30 bug fixes from a hunt through the whole app:
 - **Layers:** no Traffic button with "Use Kite without Google" on, where it did nothing.
 - **New folder:** the keyboard's Done key, or a tap on the page, puts the keyboard away (it covered
   "Make folder" on iPhone).
-- **Busy map servers:** when a free map server says Kite is asking too often, Kite leaves it alone for a
+- **Busy map servers:** when a free map server says it's busy, Kite leaves it alone for a
   while and uses the others, instead of asking again and being shut out for longer.
 - Small: the map no longer swings round the world when driving across the 180° line, and the
   saved road data no longer grows without end.

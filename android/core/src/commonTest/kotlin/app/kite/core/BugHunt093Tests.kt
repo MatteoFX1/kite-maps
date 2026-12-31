@@ -195,5 +195,10 @@ class BugHunt093ServerRestTests {
         t += 15_000; assertFalse(rest.resting("a"))
     }
 
-    @Test fun otherFailuresDontRest() { rest.answered("a", 504); assertFalse(rest.resting("a")) }
+    @Test fun busyRestsTooButNotOtherFailures() {
+        rest.answered("a", 504); assertEquals(15_000, rest.wait("a"))
+        rest.answered("b", 400); assertFalse(rest.resting("b"))
+        assertEquals(Overpass.endpoints.size, Overpass.endpoints.toSet().size)
+        assertFalse(Overpass.endpoints.any { "private.coffee" in it })   // the same machine as kumi.systems
+    }
 }

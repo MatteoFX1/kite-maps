@@ -67,8 +67,8 @@ object Overpass {
     val endpoints = listOf(
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
+        // (overpass.private.coffee is this same server under another name: not asked twice.)
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-        "https://overpass.private.coffee/api/interpreter",
     )
 
     private val client = Http.client(45)
@@ -191,9 +191,15 @@ object Overpass {
     /**
      * Asks the mirrors one after another, but without waiting out a slow one: each next mirror is
      * asked [stagger] seconds after the last, and the first good answer wins. One that lately said
-     * "too many requests" is left out, so its turn isn't waited for either.
+     * "busy" or "too many requests" is left out; when they all did, the first to be free again is
+     * waited for (not for long: past that it's a failure, and the caller tries again later).
      */
     suspend fun firstAnswer(q: String, stagger: Double = 8.0, valid: (ByteArray) -> Boolean): ByteArray? = coroutineScope {
+        if (endpoints.all { rest.resting(it) }) {
+            val soonest = endpoints.minOf { rest.wait(it) }
+            if (soonest > 20_000) return@coroutineScope null
+            delay(soonest + 50)
+        }
         val open = endpoints.filter { !rest.resting(it) }
         val results = Channel<ByteArray?>(maxOf(open.size, 1))
         val jobs = open.mapIndexed { i, ep ->
