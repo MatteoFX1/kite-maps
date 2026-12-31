@@ -72,6 +72,7 @@ object Overpass {
     )
 
     private val client = Http.client(45)
+    private val rest = ServerRest()
     private const val UA = "Kite-Maps-Android (https://github.com/matteofx1/kite-maps)"
 
     /** A mapped road with a posted limit (OSM `maxspeed`), in km/h, and its shape. */
@@ -189,11 +190,13 @@ object Overpass {
 
     /**
      * Asks the mirrors one after another, but without waiting out a slow one: each next mirror is
-     * asked [stagger] seconds after the last, and the first good answer wins.
+     * asked [stagger] seconds after the last, and the first good answer wins. One that lately said
+     * "too many requests" is left out, so its turn isn't waited for either.
      */
     suspend fun firstAnswer(q: String, stagger: Double = 8.0, valid: (ByteArray) -> Boolean): ByteArray? = coroutineScope {
-        val results = Channel<ByteArray?>(endpoints.size)
-        val jobs = endpoints.mapIndexed { i, ep ->
+        val open = endpoints.filter { !rest.resting(it) }
+        val results = Channel<ByteArray?>(maxOf(open.size, 1))
+        val jobs = open.mapIndexed { i, ep ->
             launch {
                 if (i > 0) delay((i * stagger * 1000).toLong())
                 val r = fetch(ep, q)
@@ -201,7 +204,7 @@ object Overpass {
             }
         }
         var answer: ByteArray? = null
-        repeat(endpoints.size) {
+        repeat(open.size) {
             val r = results.receive()
             if (r != null && answer == null) {
                 answer = r
@@ -467,9 +470,10 @@ object Overpass {
     }
 
     /** One request to one mirror. A POST, since a route's query is too long for a URL. Null on a network error. */
-    suspend fun fetch(endpoint: String, query: String): Pair<ByteArray, Int>? = try {
+    suspend fun fetch(endpoint: String, query: String): Pair<ByteArray, Int>? = if (rest.resting(endpoint)) null else try {
         val r = Http.post(endpoint, ("data=" + urlEnc(query)).encodeToByteArray(), "application/x-www-form-urlencoded",
             mapOf("User-Agent" to UA), client)
+        rest.answered(endpoint, r.code, r.headers["Retry-After"])
         r.body to r.code
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 

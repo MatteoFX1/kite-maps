@@ -173,3 +173,27 @@ class BugHunt093LastReviewTests {
         assertNull(along(at(1.0, 0.8), listOf(at(0.0, 0.0), at(3.0, 0.0)), 900.0))
     }
 }
+
+class BugHunt093ServerRestTests {
+    private var t = 1_000_000L
+    private val rest = ServerRest { t }
+
+    @Test fun restsAsLongAsTheServerSays() {
+        rest.answered("a", 429, "2940")
+        assertTrue(rest.resting("a")); assertFalse(rest.resting("b"))
+        t += 2_939_000; assertTrue(rest.resting("a"))
+        t += 1_000; assertFalse(rest.resting("a"))
+    }
+
+    @Test fun shortFirstThenLongerAndResetByAnAnswer() {
+        repeat(4) { rest.answered("a", 429) }   // four at once: one refusal
+        t += 15_000; assertFalse(rest.resting("a"))
+        rest.answered("a", 429)
+        t += 29_000; assertTrue(rest.resting("a"))
+        t += 1_000; assertFalse(rest.resting("a"))
+        rest.answered("a", 200); rest.answered("a", 429)
+        t += 15_000; assertFalse(rest.resting("a"))
+    }
+
+    @Test fun otherFailuresDontRest() { rest.answered("a", 504); assertFalse(rest.resting("a")) }
+}
