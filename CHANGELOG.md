@@ -68,6 +68,8 @@ And about 30 bug fixes from a hunt through the whole app:
 - **Busy map servers:** when a free map server says it's busy, Kite leaves it alone for a
   while and uses the others, instead of asking again and being shut out for longer.
   If they were all busy when you set off, it asks again later in the drive.
+- **Voice in other languages:** "In 200 meters, … turns slightly right and becomes …" no longer
+  starts in English.
 - Small: the map no longer swings round the world when driving across the 180° line, and the
   saved road data no longer grows without end.
 

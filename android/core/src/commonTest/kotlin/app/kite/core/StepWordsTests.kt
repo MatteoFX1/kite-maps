@@ -36,6 +36,17 @@ class StepWordsTests {
         assertEquals("Toma la 2.ª salida", tr("Take the 2nd exit"))
     }
 
+    @Test fun distanceBeforeABendingRoad() {
+        I18n.lang = "de"
+        assertEquals("In 200 Metern Monbijoupl. biegt leicht rechts ab und wird zu Kleine Präsidentenstraße",
+            tr("In 200 meters, Monbijoupl. turns slightly right and becomes Kleine Präsidentenstraße"))
+        val bends = "Station Rd turns left and becomes High St"
+        for (l in I18n.supported) {
+            I18n.lang = l
+            for (d in listOf("In 200 meters, ", "In 1.5 miles, ", "In 400 yards, ")) assertTrue(tr(d + bends).endsWith(tr(bends)) && !tr(d + bends).startsWith(d), "$l: ${tr(d + bends)}")
+        }
+    }
+
     @Test fun destinationLine() {
         I18n.lang = "de"
         assertEquals("In 300 Metern ist dein Ziel links", tr("In 300 meters, your destination is on the left"))
