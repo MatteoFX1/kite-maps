@@ -222,48 +222,55 @@ object Overpass {
             if (e["type"] != "relation") continue
             val tags = e.tags()
             if (tags["enforcement"] != "average_speed") continue
-            val pts = mutableListOf<LatLng>()
+            // Its camera points (where it starts and ends), and the roads it covers, whichever are mapped.
+            val ends = mutableListOf<LatLng>()
             val roads = mutableListOf<List<LatLng>>()
             for (m in e["members"].asMaps() ?: emptyList()) {
                 val lat = m["lat"].num()
                 val lon = m["lon"].num()
-                if (lat != null && lon != null) pts.add(LatLng(lat, lon))
-                val road = mutableListOf<LatLng>()
-                for (g in m["geometry"].asMaps() ?: emptyList()) {
+                if (lat != null && lon != null) ends.add(LatLng(lat, lon))
+                val road = (m["geometry"].asMaps() ?: emptyList()).mapNotNull { g ->
                     val a = g["lat"].num()
                     val b = g["lon"].num()
-                    if (a != null && b != null) { pts.add(LatLng(a, b)); road.add(LatLng(a, b)) }
+                    if (a != null && b != null) LatLng(a, b) else null
                 }
-                if (road.size >= 2) roads.add(road)
+                if (road.size >= 2) roads.add(road) else ends.addAll(road)
             }
-            val along = pts.map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }.sorted()
-            if (along.isEmpty()) continue
-            // Stretches where the route runs along the check's road. A route that only passes under (or
-            // over) that road at two bridges miles apart has no check between them.
-            // Only its camera points mapped (no roads): first to last, as before. With roads: the whole span
-            // if the route follows them, else each stretch between big gaps that it does follow.
-            val runs = mutableListOf<MutableList<Double>>()
-            if (roads.isEmpty() || follows(line, cum, along.first(), along.last(), roads)) runs.add(mutableListOf(along.first(), along.last()))
-            else for (m in along) if (runs.isEmpty() || m - runs.last().last() > 3000) runs.add(mutableListOf(m)) else runs.last().add(m)
-            for (run in runs) {
-                val a = run.first(); val b = run.last()
-                if (b - a <= 300) continue
-                if (roads.isNotEmpty() && !follows(line, cum, a, b, roads)) continue
-                out.add(AverageSpeedZone(a, b, maxspeedKmh(tags["maxspeed"])))
-            }
+            fun onRoute(pts: List<LatLng>) = pts.map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }
+            val limit = maxspeedKmh(tags["maxspeed"])
+            val found = mutableListOf<AverageSpeedZone>()
+            val marks = onRoute(ends)
+            val a = marks.minOrNull()
+            val b = marks.maxOrNull()
+            // From its first camera to its last. With its roads mapped as well, not when the route wanders
+            // off a long way in between (its roads below say which part is really driven).
+            if (a != null && b != null && b - a > 300 &&
+                (roads.isEmpty() || b - a < 1.5 * Geo.point(line, a, cum).distanceTo(Geo.point(line, b, cum)))) found.add(AverageSpeedZone(a, b, limit))
+            if (roads.isNotEmpty()) for ((s, t) in alongRoads(line, cum, roads)) found.add(AverageSpeedZone(s, t, limit))
+            out += CameraAlerts.merge(found, emptyList())
         }
         return out.sortedBy { it.startMeters }
     }
 
-    /** Whether most of [line] from [a] to [b] metres lies within 60 m of one of [roads]. */
-    private fun follows(line: List<LatLng>, cum: DoubleArray, a: Double, b: Double, roads: List<List<LatLng>>): Boolean {
-        val steps = max(2, ((b - a) / 200).toInt())
-        var near = 0
+    /**
+     * The stretches of [line] (from, to) that run along [roads]: within 60 m of one, gaps under 500 m
+     * joined, at least 300 m long. Only passing under or over the road at a bridge is far too short to count.
+     */
+    private fun alongRoads(line: List<LatLng>, cum: DoubleArray, roads: List<List<LatLng>>): List<Pair<Double, Double>> {
+        val marks = roads.flatten().map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }
+        val from = marks.minOrNull() ?: return emptyList()
+        val to = marks.maxOrNull() ?: return emptyList()
+        val boxed = roads.map { r -> Pair(r, doubleArrayOf(r.minOf { it.lat } - 0.001, r.maxOf { it.lat } + 0.001, r.minOf { it.lng } - 0.002, r.maxOf { it.lng } + 0.002)) }
+        val steps = max(1, ceil((to - from) / 100).toInt())
+        val runs = mutableListOf<Pair<Double, Double>>()
         for (i in 0..steps) {
-            val p = Geo.point(line, a + (b - a) * i / steps, cum)
-            if (roads.any { Geo.project(p, it).offset < 60 }) near++
+            val m = from + (to - from) * i / steps
+            val p = Geo.point(line, m, cum)
+            if (boxed.none { (r, b) -> p.lat in b[0]..b[1] && p.lng in b[2]..b[3] && Geo.project(p, r).offset < 60 }) continue
+            val last = runs.lastOrNull()
+            if (last != null && m - last.second <= 500) runs[runs.size - 1] = last.first to m else runs.add(m to m)
         }
-        return near >= (steps + 1) * 0.7
+        return runs.filter { it.second - it.first > 300 }
     }
 
     fun parseSignalNodes(data: ByteArray): List<SignalNode> {

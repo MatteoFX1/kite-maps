@@ -120,3 +120,56 @@ class BugHunt093SecondRoundTests {
         assertTrue(line.isNotEmpty())
     }
 }
+
+/** From the last review before the fixes went into 0.9.3. */
+class BugHunt093LastReviewTests {
+    private fun rel(members: String) = """{"elements":[{"type":"relation","id":1,"tags":{"enforcement":"average_speed","maxspeed":"50 mph"},"members":[$members]}]}""".encodeToByteArray()
+    private fun way(pts: List<LatLng>) = """{"type":"way","ref":5,"role":"","geometry":[${pts.joinToString(",") { "{\"lat\":${it.lat},\"lon\":${it.lng}}" }}]}"""
+    private fun at(kmNorth: Double, kmEast: Double) = LatLng(51.0 + kmNorth / 110.54, -1.4 + kmEast / (111.32 * 0.62932))
+    private fun along(pin: LatLng, line: List<LatLng>, traveled: Double) = StopPoint.along(pin, line, Geo.cumulative(line), traveled)
+
+    @Test fun crossingTheCheckThenJoiningItKeepsTheRealStretch() {
+        // The check runs north for 12 km; the route goes under it, loops round and joins it further on.
+        val check = (0..24).map { at(it * 0.5, 0.0) }
+        for (km in listOf(1.0, 3.0, 5.0)) {
+            val route = listOf(at(1.0, -1.0), at(1.0, 0.7), at(2.0, 0.7), at(2.0, 0.0), at(2.0 + km, 0.0), at(2.0 + km, -2.0))
+            val z = Overpass.averageZones(rel(way(check)), route)
+            assertEquals(1, z.size, "followed for $km km")
+            assertTrue(z[0].endMeters - z[0].startMeters in km * 1000 - 250..km * 1000 + 250, "$z")
+        }
+    }
+
+    @Test fun bothEndsMappedButOnlyPartOfTheRoad() {
+        val route = listOf(at(0.0, 0.0), at(12.0, 0.0))
+        val ends = listOf(0.5, 11.5).joinToString(",") { """{"type":"node","ref":1,"role":"device","lat":${at(it, 0.0).lat},"lon":-1.4}""" }
+        val z = Overpass.averageZones(rel(ends + "," + way(listOf(at(5.0, 0.0), at(5.8, 0.0)))), route)
+        assertEquals(1, z.size)
+        assertTrue(z[0].endMeters - z[0].startMeters > 10_500, "$z")
+    }
+
+    @Test fun wazeCameraAcrossTheRoadChecksTheOtherWay() {
+        val line = (0..50).map { LatLng(51.0, -1.4 + it * 0.0014) }
+        val ours = RoadCamera(205, RoadCamera.Kind.SPEED, LatLng(51.00005, -1.4 + 0.0014 * 20), directions = listOf(90.0))
+        val theirs = RoadCamera(-(1L * 100_000 + 8), RoadCamera.Kind.SPEED, LatLng(51.00005 - 0.00026, -1.4 + 0.0014 * 20), maxspeedKmh = 80.0)
+        val merged = WazeCameras.merge(listOf(ours), listOf(theirs))
+        assertEquals(listOf(205L), CameraAlerts.project(merged, line).filter { !it.camera.quiet }.map { it.camera.id })
+        assertEquals(listOf(theirs.id), CameraAlerts.project(merged, line.reversed()).filter { !it.camera.quiet }.map { it.camera.id })
+    }
+
+    @Test fun laterStopBesideARoadAlreadyDrivenIsStillAhead() {
+        // Out 5 km past the petrol station at 1 km, and back to it.
+        val line = listOf(at(0.0, 0.0), at(1.0, 0.0), at(5.0, 0.0), at(5.0, 0.1), at(1.0, 0.1), at(0.0, 0.1))
+        assertTrue(along(at(1.0, 0.05), line, 5050.0)!! > 9000)
+    }
+
+    @Test fun bigSiteReachedAtItsEntranceNotDrivingPast() {
+        // Past the site 250 m from its pin, then round to the entrance 300 m away on the far side.
+        val line = listOf(at(0.0, 0.0), at(3.0, 0.0), at(3.0, 3.0), at(1.0, 3.0), at(1.0, 0.55), at(1.0, 3.0), at(4.0, 3.0))
+        val s = along(at(1.0, 0.25), line, 900.0)!!
+        assertTrue(s in 10_300.0..10_600.0, "$s")
+        // The one road past a pin 231 m off it: reached level with it.
+        assertEquals(1000.0, along(at(1.0, 0.231), listOf(at(0.0, 0.0), at(3.0, 0.0)), 900.0)!!, 60.0)
+        // Nowhere near.
+        assertNull(along(at(1.0, 0.8), listOf(at(0.0, 0.0), at(3.0, 0.0)), 900.0))
+    }
+}

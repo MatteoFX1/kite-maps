@@ -176,8 +176,11 @@ object WazeCameras {
                 if (c.average && it.kind == RoadCamera.Kind.SPEED) takeAverage(added, it)
                 continue
             }
-            added.add(c)
-            out.add(c)
+            // Kept beside OpenStreetMap's one-way camera because it stands across the road: it checks the other way.
+            val facing = mapped.firstOrNull { abs(it.location.lat - c.location.lat) < 0.001 && it.location.distanceTo(c.location) < 60 && acrossFrom(it, c) }
+            val kept = if (facing != null) c.copy(directions = listOf((facing.directions!!.first() + 180) % 360)) else c
+            added.add(kept)
+            out.add(kept)
         }
         return out
     }

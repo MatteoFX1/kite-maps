@@ -441,9 +441,13 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         // At most 8, as when planning: the quickest order is worked out from every order of them.
         if (stops.size >= 8 || arrived || stopped) return
         stops = listOf(p) + stops
+        unrouted += p.id
         speak("Adding a stop at ${p.name}.")
         lastFix?.let { reroute(it, quiet = true, adding = p) }
     }
+
+    /** Stops added on the way that the route on screen doesn't go to yet: they can't be "reached" on it. */
+    private var unrouted = setOf<String>()
 
     /** Asking for the route in a new order of the stops (the route on screen is still the old order's). */
     var reordering by mutableStateOf(false); private set
@@ -497,16 +501,11 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         // The route on screen is still the one for the old order: its stops aren't where this one's are.
         if (reordering) return
         val next = stops.firstOrNull() ?: return
-        // Only the road still ahead: a later stop beside a road already driven (a petrol station near
-        // home, passed on the way out) isn't "reached" back there. And the stop's pin can sit well off the
-        // road the router took to it (a big site: Stonehenge's was 231 m): where the road comes closest is
-        // where the stop is, so it is still reached, and a reroute doesn't send you back to it.
+        if (next.id in unrouted) return
         val line = route.polyline
         val cum = stopCum.takeIf { stopCumFor == route.id && it.size == line.size } ?: Geo.cumulative(line).also { stopCum = it; stopCumFor = route.id }
-        var from = 0
-        while (from < line.size - 2 && cum[from + 1] < p.alongMeters - 100) from++
-        val at = Geo.project(next.location, line, cum, from, line.size - 1)
-        if (at.offset >= 600 || p.alongMeters < at.along - 40) return
+        val at = StopPoint.along(next.location, line, cum, p.alongMeters) ?: return
+        if (p.alongMeters < at - 40) return
         stops = stops.drop(1)
         speak("You've reached ${next.name}. Continuing to ${stops.firstOrNull()?.name ?: destination.name}.")
     }
@@ -1256,6 +1255,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             if (fresh == null) {
                 // The stop just added couldn't be routed to: say so, and don't keep it as if it were on the way.
                 val i = if (adding != null) stops.indexOfFirst { it.id == adding.id } else -1
+                if (adding != null) unrouted -= adding.id
                 if (adding != null && i >= 0) {
                     // Only the one just added (at the front), not the same place planned earlier.
                     stops = stops.toMutableList().also { it.removeAt(i) }
@@ -1289,6 +1289,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         route = fresh
         tracker = RouteTracker(fresh)
         // Every new route is asked for in the order the stops are in now: a new order has its route.
+        unrouted = emptySet()
         reorderFrom = null
         reordering = false
         reorderFailed = null

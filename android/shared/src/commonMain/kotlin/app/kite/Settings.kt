@@ -35,8 +35,11 @@ object AppSettings {
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
     private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineCompleted", "offlineShown")
 
-    /** Kept when a backup leaves them out: places, history and the one-time welcome and Waze questions. */
-    private val keptIfMissing = setOf("home", "work", "parking", "saved", "folders", "folderMembers", "recents", "smartRecents", "recentPlaces", "welcomed", "wazeAsked")
+    /**
+     * Kept when a backup leaves them out: places, history, the one-time welcome and Waze questions, and
+     * the answers to those (a restore must not quietly bring Google back, or drop Waze and never ask again).
+     */
+    private val keptIfMissing = setOf("home", "work", "parking", "saved", "folders", "folderMembers", "recents", "smartRecents", "recentPlaces", "welcomed", "wazeAsked", "noGoogle", "waze")
 
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
