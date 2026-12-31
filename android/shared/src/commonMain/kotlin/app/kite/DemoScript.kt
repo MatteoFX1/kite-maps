@@ -370,6 +370,35 @@ object DemoScript {
             "welcome" -> { st.welcomed = false; return }
             "wazeintro" -> { st.welcomed = true; st.noGoogle = false; st.wazeAsked = false; return }
             "layers" -> { model.showLayers = true; return }
+            // 0.9.4 bug hunt checks. Layers with "Use Kite without Google" on: no Traffic tile (it did nothing).
+            "huntlayers" -> { st.noGoogle = true; model.showLayers = true; return }
+            // Recent searches: a category shown in the phone's language, a Smart search kept as one.
+            "huntrecents" -> {
+                st.recentPlaces = emptyList()
+                st.recents = listOf("cheap pizza open now", "Petrol", "Cash machines", "Tesco")
+                st.smartRecents = listOf("cheap pizza open now")
+                return
+            }
+            // Swapped trip with two stops: listed in the order they're visited (Maidenhead, then Windsor).
+            "huntswap" -> {
+                val to = Place("demo-heathrow", "Heathrow Airport", LatLng(51.4700, -0.4543), "demo")
+                model.select(to); delay(2000)
+                model.openDirections(to)
+                delay(1500); model.addStop(Place("demo-windsor", "Windsor Castle", LatLng(51.4839, -0.6044), "demo"))
+                delay(1500); model.addStop(Place("demo-maidenhead", "Maidenhead Station", LatLng(51.5187, -0.7226), "demo"))
+                for (i in 0 until 40) { if (model.directions?.route != null) break; delay(1000) }
+                model.reverseDirections()
+                return
+            }
+            // Links read back (the log says what each became), then a place shared from Kite opened.
+            "huntlinks" -> {
+                val shared = Place("g:demo", "Tesco Express", LatLng(53.4808, -2.2426), "google").apply { placeId = "ChIJ2_UmUkxNekgRqmv-BDgUvtk" }
+                for (t in listOf(shared.shareUrl, "geo:0,0?q=Fish%20%26%20Chips", "geo:51.5,-0.1,30", "https://maps.apple.com/?q=Mexican+Restaurant&sll=51.45,-0.97",
+                        "https://www.google.com/maps/search/?api=1&query=GV4C%2BCV%20London", "51,5072 -0,1276", "https://maps.google.com/?q=loc:51.5,-0.1"))
+                    klog("KiteTrace", "link: $t -> ${MapLinks.resolve(t, offline = true)}")
+                model.openLink(shared.shareUrl)
+                return
+            }
             "resume" -> {
                 // As if the app had closed halfway to Winchester: the card offering to carry on.
                 model.resumeOffer = SavedTrip(Place("demo-winchester", "Winchester Cathedral", LatLng(51.0607, -1.3131), "demo"), emptyList(), 0,

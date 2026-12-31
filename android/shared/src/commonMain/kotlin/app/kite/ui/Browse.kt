@@ -162,7 +162,7 @@ fun BrowseOverlay(model: AppModel) {
     }
     // The back button closes things one at a time, like the iPhone's back arrows.
     // Screenshot run only: the search box open, to check nothing sits on its panel.
-    if (DemoScript.step == "searchfocus" || DemoScript.step == "smartask" || DemoScript.step == "smartbutton") LaunchedEffect(Unit) {
+    if (DemoScript.step == "searchfocus" || DemoScript.step == "huntrecents" || DemoScript.step == "smartask" || DemoScript.step == "smartbutton") LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(8000); if (DemoScript.step == "smartbutton") model.smartMode = true; focused = true
     }
     androidx.compose.ui.backhandler.BackHandler(enabled = focused || hasSheet) {
