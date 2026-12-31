@@ -434,7 +434,7 @@ class AppModel {
                 }
                 // Shared text with no map link in it at all ("10 Downing Street, London SW1A 2AA"):
                 // look it up like a typed search.
-                null -> if (MapLinks.link(text) == null && text.isNotBlank() && text.length <= 200) {
+                null -> if (MapLinks.link(text) == null && !text.contains("://") && text.isNotBlank() && text.length <= 200) {
                     search(text.trim().replace(Regex("\\s+"), " "))
                 } else {
                     query = ""
@@ -901,7 +901,10 @@ class AppModel {
             val why = if (location.denied) LOCATION_OFF_TEXT
                 else if (location.systemOff) "Location is off on this phone. Turn it on in Settings to get directions from where you are."
                 else "Waiting for your location…"
-            edit { it.copy(errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
+            // Any routes or trips still on their way are from the old start: they mustn't land now.
+            routesRequest++
+            transitRequest++
+            edit { it.copy(loading = emptySet(), errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
             if (!location.denied) {
                 location.start()
                 scope.launch {

@@ -26,6 +26,11 @@ object SavedFolders {
         var out = s.substring(0, n)
         // A joined emoji (family, flag, skin tone) left with a dangling joiner or modifier start: drop the joiner.
         while (out.isNotEmpty() && (out.last() == '\u200D' || out.last() == '\uFE0F')) out = out.dropLast(1)
+        // A flag is two letters of its own ("🇬" + "🇧"): half of one is dropped too.
+        var flags = 0
+        var i = out.length
+        while (i >= 2 && out[i - 2] == '\uD83C' && out[i - 1] in '\uDDE6'..'\uDDFF') { flags++; i -= 2 }
+        if (flags % 2 == 1) out = out.dropLast(2)
         return out
     }
 

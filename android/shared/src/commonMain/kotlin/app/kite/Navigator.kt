@@ -116,6 +116,8 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
     var cameraAhead by mutableStateOf<CameraAlert?>(null); private set
     /** How far along the route the card's camera is. */
     private var cameraAheadAt = 0.0
+    /** The card's camera is likely the other side's (shown, never warned): it doesn't hold back yours. */
+    private var cameraAheadQuiet = false
     var wazeAhead by mutableStateOf<WazeAhead?>(null); private set
     /** The camera or police report just driven past, so the screen's glow can fade after it ([AlertGlow]). */
     var glowPassed by mutableStateOf<AlertGlow.Passed?>(null); private set
@@ -723,7 +725,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         // A speed camera's card stays up until it's passed: the next camera (a plate camera just after it, or
         // another speed camera a few hundred metres on, at motorway speed) waits its turn, so the card, the
         // glow and the trip summary's count stay on the camera you meet first.
-        if (cameraAhead?.kind == RoadCamera.Kind.SPEED && cameraAheadAt > p.alongMeters) return
+        if (cameraAhead?.kind == RoadCamera.Kind.SPEED && !cameraAheadQuiet && cameraAheadAt > p.alongMeters) return
         if (cam.quiet) spokenCameras.add(cam.id)
         // Only the same kind, though: a number plate camera just before a speed camera mustn't use up its warning.
         else meters.forEachIndexed { j, m ->
@@ -733,6 +735,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i]))?.takeIf { it < Overpass.NO_LIMIT_FROM } else null
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
+        cameraAheadQuiet = cam.quiet
         // Test drives: which camera (Spain's official ones have ids from OfficialCameras.ID_BASE down).
         if (DemoScript.active) klog("KiteTrace", "camera due id=${cam.id} ${cam.kind} limit=$limit")
         // The same posted limit, not the same figure (a camera's own 70 mph and the road's mapped 70 can differ

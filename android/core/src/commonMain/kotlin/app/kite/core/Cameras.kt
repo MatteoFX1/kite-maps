@@ -240,8 +240,11 @@ object Overpass {
             if (along.isEmpty()) continue
             // Stretches where the route runs along the check's road. A route that only passes under (or
             // over) that road at two bridges miles apart has no check between them.
+            // Only its camera points mapped (no roads): first to last, as before. With roads: the whole span
+            // if the route follows them, else each stretch between big gaps that it does follow.
             val runs = mutableListOf<MutableList<Double>>()
-            for (m in along) if (runs.isEmpty() || m - runs.last().last() > 3000) runs.add(mutableListOf(m)) else runs.last().add(m)
+            if (roads.isEmpty() || follows(line, cum, along.first(), along.last(), roads)) runs.add(mutableListOf(along.first(), along.last()))
+            else for (m in along) if (runs.isEmpty() || m - runs.last().last() > 3000) runs.add(mutableListOf(m)) else runs.last().add(m)
             for (run in runs) {
                 val a = run.first(); val b = run.last()
                 if (b - a <= 300) continue

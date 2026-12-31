@@ -69,9 +69,10 @@ class RoadCache(private val file: String? = defaultFile) {
         var start: Boolean
         lock.locked {
             val s = loaded()
-            for (w in ways) if (w.id != 0L) s.ways[w.id] = w
-            for (c in cameras) if (c.id != 0L) s.cameras[c.id] = c.copy(quiet = false)
-            for (g in signals) if (g.id != 0L) s.signals[g.id] = g.at
+            for (w in ways) if (w.id != 0L) { s.ways.remove(w.id); s.ways[w.id] = w }
+            // Each one seen again moves to the newest end, so trimming drops roads not driven lately, not your everyday ones.
+            for (c in cameras) if (c.id != 0L) { s.cameras.remove(c.id); s.cameras[c.id] = c.copy(quiet = false) }
+            for (g in signals) if (g.id != 0L) { s.signals.remove(g.id); s.signals[g.id] = g.at }
             if (s.ways.size > maxWays) {
                 // The map keeps the order roads were first remembered in: the oldest half goes.
                 for (id in s.ways.keys.take(s.ways.size - maxWays / 2)) s.ways.remove(id)

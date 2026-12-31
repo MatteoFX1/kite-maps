@@ -105,7 +105,7 @@ actual object GpsHardware {
                 UIDeviceOrientation.UIDeviceOrientationLandscapeLeft -> manager.headingOrientation = CLDeviceOrientationLandscapeLeft
                 UIDeviceOrientation.UIDeviceOrientationLandscapeRight -> manager.headingOrientation = CLDeviceOrientationLandscapeRight
                 UIDeviceOrientation.UIDeviceOrientationPortrait -> manager.headingOrientation = CLDeviceOrientationPortrait
-                UIDeviceOrientation.UIDeviceOrientationPortraitUpsideDown -> manager.headingOrientation = CLDeviceOrientationPortraitUpsideDown
+                // Upside down: the iPhone's screen doesn't turn that way, so the top edge stays "ahead".
                 else -> {}
             }
         }

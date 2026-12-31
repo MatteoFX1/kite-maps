@@ -90,3 +90,33 @@ class BugHunt094CameraTests {
         assertEquals(1, Overpass.averageZones(json.encodeToByteArray(), along).size)
     }
 }
+
+/** From the second try-to-break round on these fixes. */
+class BugHunt094SecondRoundTests {
+    private fun rel(members: String) = """{"elements":[{"type":"relation","id":1,"tags":{"enforcement":"average_speed","maxspeed":"50 mph"},"members":[$members]}]}""".encodeToByteArray()
+    private val road = (0..120).map { LatLng(51.0 + it * 0.001, -1.40) }
+
+    @Test fun checkMappedByItsTwoCamerasOnly() {
+        val json = rel("""{"type":"node","ref":1,"role":"device","lat":51.01,"lon":-1.40},{"type":"node","ref":2,"role":"device","lat":51.082,"lon":-1.40}""")
+        assertEquals(1, Overpass.averageZones(json, road).size)
+    }
+
+    @Test fun checkRoadWithFewPoints() {
+        val geom = listOf(51.01, 51.046, 51.082).joinToString(",") { "{\"lat\":$it,\"lon\":-1.40}" }
+        assertEquals(1, Overpass.averageZones(rel("""{"type":"way","ref":5,"role":"","geometry":[$geom]}"""), road).size)
+    }
+
+    @Test fun flagNotCutInHalf() {
+        assertEquals("a".repeat(27), SavedFolders.cleanName("a".repeat(27) + "\uD83C\uDDEC\uD83C\uDDE7"))
+        assertEquals("a".repeat(26) + "\uD83C\uDDEC\uD83C\uDDE7", SavedFolders.cleanName("a".repeat(26) + "\uD83C\uDDEC\uD83C\uDDE7xyz"))
+    }
+
+    @Test fun sameCameraOnTheVergeIsOneCamera() {
+        val line = (0..50).map { LatLng(51.0, -1.4 + it * 0.0014) }
+        val osm = RoadCamera(204, RoadCamera.Kind.SPEED, LatLng(51.0 + 0.0001, -1.4 + 0.0014 * 20), directions = listOf(90.0))
+        // 15 m to the right of it (the central reservation), same camera.
+        val waze = RoadCamera(-(1L * 100_000 + 7), RoadCamera.Kind.SPEED, LatLng(51.0 + 0.0001 - 0.000135, -1.4 + 0.0014 * 20), maxspeedKmh = 80.0)
+        assertEquals(1, WazeCameras.merge(listOf(osm), listOf(waze)).size)
+        assertTrue(line.isNotEmpty())
+    }
+}

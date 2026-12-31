@@ -194,7 +194,8 @@ object WazeCameras {
         val side = dist * kotlin.math.sin(rel * kotlin.math.PI / 180)
         // Right of the way traffic goes is the oncoming side where cars keep left, left of it where they keep right.
         val oncoming = if (Geo.drivesOnLeft(m.location)) side else -side
-        return oncoming > 12
+        // Past a wide central reservation too, so Waze's copy of the same camera put on the verge isn't kept.
+        return oncoming > 22
     }
 
     // Asking Waze

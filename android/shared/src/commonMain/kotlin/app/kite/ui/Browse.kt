@@ -375,7 +375,7 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
                     var menu by remember(q) { mutableStateOf(false) }
                     Box {
                         // A category tap is kept by its (English) label: shown translated, searched as the category.
-                        val cat = (Category.british + Category.american).firstOrNull { it.label == q }
+                        val cat = (Category.all + Category.british + Category.american).firstOrNull { it.label == q }
                         IconRow(Icons.Filled.Search, q, name = cat == null, onLongClick = { menu = true }) {
                             done()
                             when {

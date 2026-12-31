@@ -109,9 +109,11 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
             if (state.reversed || state.transit) {
                 // From the place back to you (or trains and buses): the stops as they are, no reordering.
                 if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
-                state.stops.forEachIndexed { i, stop ->
+                // Swapped, the stops are visited last to first (the route goes through them reversed).
+                val order = if (state.reversed) state.stops.indices.reversed() else state.stops.indices
+                order.forEachIndexed { n, i ->
                     HorizontalDivider(Modifier.padding(start = 30.dp))
-                    StopRow(i, stop.name, last = false, remove = { model.removeStop(i) }, handle = null)
+                    StopRow(n, state.stops[i].name, last = false, remove = { model.removeStop(i) }, handle = null)
                 }
                 HorizontalDivider(Modifier.padding(start = 30.dp))
                 if (state.reversed) OriginRow(model, state) else Endpoint(Icons.Filled.Place, Vela.closed, state.destination.name)
@@ -977,7 +979,7 @@ fun TransitSteps(trip: TransitTrip) {
                         }
                         Text(times(leg.depart, leg.fromName), fontSize = KType.subheadline, color = primaryText)
                         Text("Ride ${leg.stops} stop${if (leg.stops == 1) "" else "s"} · ${Fmt.duration(leg.durationSeconds)}", fontSize = KType.caption, color = secondaryText)
-                        Text(times(leg.arrive, "Get off at ${leg.toName}"), fontSize = KType.caption, color = secondaryText)
+                        Text(times(leg.arrive, tr("Get off at %s", leg.toName)), fontSize = KType.caption, color = secondaryText)
                     }
                 }
             }
