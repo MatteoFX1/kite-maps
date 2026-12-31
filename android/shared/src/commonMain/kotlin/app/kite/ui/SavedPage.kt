@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -487,7 +488,7 @@ private fun FolderEditor(folder: SavedFolder?, onDone: (String?) -> Unit, onCanc
     // The keyboard can cover "Make folder" (iPhone): its Done key, or a tap anywhere else on the sheet, puts it away.
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)
-        .pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { focus.clearFocus() } },
+        .pointerInput(Unit) { detectTapGestures { focus.clearFocus() } },
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(58.dp).clip(CircleShape).background(swatch), contentAlignment = Alignment.Center) {
