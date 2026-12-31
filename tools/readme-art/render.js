@@ -4,7 +4,7 @@ const {chromium} = require('playwright'); const fs = require('fs'); const path =
 const here = __dirname;
 const jobs = [
   ['hero.html', 'hero-dark', 1280, 640, {SHOT1: 'shots/browse.jpg', SHOT2: 'shots/camera.jpg', SHOT3: 'shots/place.jpg'}],
-  ['feat.html', 'feat-dark', 1280, 600, {S1: 'shots/camera-alert.jpg', S2: 'shots/roundabout.jpg', S3: 'shots/offline.jpg'}],
+  ['feat.html', 'feat-dark', 1280, 1144, {S1: 'shots/card-place.jpg', S2: 'shots/card-camera.jpg', S3: 'shots/card-roundabout.jpg', S4: 'shots/traffic.jpg', S5: 'shots/offline-pick.jpg', S6: 'shots/welcome.jpg'}],
 ];
 (async () => {
   const b = await chromium.launch();

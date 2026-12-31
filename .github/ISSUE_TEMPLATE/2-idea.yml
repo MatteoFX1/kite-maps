@@ -1,0 +1,29 @@
+name: "💡 Idea for Kite"
+description: Something Kite should do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Kite to do?
+      placeholder: "Let me choose the order of my stops."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: When would it help you?
+      description: A real drive or moment where you missed it.
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Phone
+      options:
+        - Both
+        - iPhone
+        - Android
+  - type: textarea
+    id: pics
+    attributes:
+      label: Pictures (optional)
+      description: A screenshot or sketch from another app helps a lot.

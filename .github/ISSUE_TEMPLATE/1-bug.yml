@@ -1,0 +1,62 @@
+name: "🐞 Something's not right"
+description: A bug, a crash, a wrong turn or a missing camera.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make Kite better! A few quick answers save a lot of back and forth.
+        Security problem? Please don't post it here, see [SECURITY.md](https://github.com/matteofx1/kite-maps/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and what you expected instead.
+      placeholder: "At the roundabout Kite said 2nd exit, but it was the 3rd."
+    validations:
+      required: true
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Phone
+      options:
+        - iPhone
+        - Android
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Phone model and system
+      placeholder: "iPhone 17 Pro, iOS 27.2 / Pixel 10 Pro, Android 17"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kite version
+      description: It's under Settings, next to About.
+      placeholder: "0.9.2"
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where was it? (optional)
+      description: A town, road or junction, only if it helps. Please don't share your home address.
+      placeholder: "M27 junction 7, Hedge End"
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too? (optional)
+      placeholder: |
+        1. Search for ...
+        2. Tap Go
+        3. ...
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots or diagnostics (optional)
+      description: |
+        Drag pictures in here. For connection problems, go to **Settings → Diagnostics → Run tests** and share the file it makes.
