@@ -70,7 +70,7 @@ jobs:
           for ends in ('Pro', ''):
               for r in reversed(runtimes):
                   phones = [d for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone') and d['name'].endswith(ends)]
-                  if phones: picks.append((phones[-1]['identifier'], r['identifier']))
+                  if phones: picks.append((phones[0]['identifier'], r['identifier']))
           print(*picks[0])
           PY
           read -r TY RT < /tmp/sim.txt
