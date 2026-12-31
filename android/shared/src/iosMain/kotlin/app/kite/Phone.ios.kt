@@ -210,7 +210,11 @@ actual object Dictation {
         val req = SFSpeechAudioBufferRecognitionRequest().apply { shouldReportPartialResults = true }
         val eng = AVAudioEngine()
         val input = eng.inputNode
-        input.installTapOnBus(0u, 1024u, input.outputFormatForBus(0u)) { buffer, _ -> if (buffer != null) req.appendAudioPCMBuffer(buffer) }
+        // No microphone to be had (a call has it, say): its format comes back empty, and asking to listen
+        // to an empty format stops the app. Give up quietly instead.
+        val format = input.outputFormatForBus(0u)
+        if (format.sampleRate <= 0.0 || format.channelCount == 0u) return finish()
+        input.installTapOnBus(0u, 1024u, format) { buffer, _ -> if (buffer != null) req.appendAudioPCMBuffer(buffer) }
         eng.prepare()
         if (!eng.startAndReturnError(null)) return finish()
         engine = eng; request = req

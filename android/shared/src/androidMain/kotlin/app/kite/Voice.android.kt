@@ -248,7 +248,8 @@ actual object Speech {
     actual fun chime() {
         am.requestAudioFocus(focus)
         tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 220)
-        main.postDelayed({ if (!isSpeaking) am.abandonAudioFocusRequest(focus) }, 600)
+        // A warning queued just after (the speech app can be slow to start) keeps the music down too.
+        main.postDelayed({ if (speaking == 0 && !isSpeaking) am.abandonAudioFocusRequest(focus) }, 600)
     }
 
     /** A warning buzz, like the iPhone's. */

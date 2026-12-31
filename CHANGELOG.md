@@ -3,6 +3,37 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.9.4 (iPhone and Android)
+
+Bug fixes from a whole-app hunt; nothing new to learn.
+
+- **Trips with stops:** a later stop beside a road you already drove (a petrol station near home,
+  passed on the way out) is no longer "reached" straight after the first stop, and a stop whose pin
+  sits well off the road (a big site like Stonehenge) is now reached, so a reroute doesn't send you
+  back to it and the trip still ends at the destination.
+- **Speed cameras:** two cameras a few hundred metres apart on a fast road no longer swap the card
+  to the second one before you pass the first (the count in the trip summary is right again).
+  A camera on your carriageway is no longer lost when the map only has the one on the other side.
+- **Average speed checks:** no made-up check when your route only passes under the check's road
+  twice; Spain's official sections are found on long drives and with Waze off, and keep both ends
+  when another camera stands next to one.
+- **Links:** a place shared from Kite opens that very place in another Kite (not the nearest shop
+  with the same name). Links with "&" in a name, plus codes ("GV4C+CV"), Apple Maps and Waze links
+  with "+" for spaces, `geo:` links with a height, old `loc:` links, Apple's short `maps.apple`
+  links and coordinates written with commas ("51,5072 -0,1276") all work. Sharing plain text such
+  as an address into Kite searches for it.
+- **Recent searches:** a category (Petrol, Cash machines...) is shown in your language and searches
+  that category again; a Smart search runs as a Smart search again, with its filters.
+- **Backups:** putting one back also resets settings the other phone had left at their defaults,
+  as the page says. Folder names cut at 30 letters no longer break an emoji in half.
+- **iPhone:** after "Allow Once" runs out, Kite asks for your location again instead of showing no
+  blue dot; the compass cone follows the phone when it's turned on its side; voice search during a
+  call no longer risks closing Kite.
+- **Android:** the phone's screen may sleep again once the drive moves to Android Auto, and a camera
+  chime no longer lets the music come back up just before the warning is spoken.
+- Small: the map no longer swings round the world when driving across the 180° line, and the
+  saved road data no longer grows without end.
+
 ## 0.9.3 (iPhone and Android)
 
 - **Choose the order of stops** (GitHub #110): drag a stop by its handle, the destination too, or

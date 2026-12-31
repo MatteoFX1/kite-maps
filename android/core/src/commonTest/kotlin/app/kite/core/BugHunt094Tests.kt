@@ -1,0 +1,92 @@
+package app.kite.core
+
+import kotlin.test.*
+
+/** The 2026-12-31 bug hunt (after 0.9.3): links, folder names, cameras and average speed checks. */
+class BugHunt094LinkTests {
+    @Test fun kiteShareLinkOpensThatPlace() {
+        val p = Place("g:1", "Tesco Express", LatLng(53.4808, -2.2426), "google").apply { placeId = "ChIJ2_UmUkxNekgRqmv-BDgUvtk" }
+        val t = MapLinks.parse(MapLinks.link(p.shareUrl)!!)
+        assertEquals(MapLinks.Target.Spot(LatLng(53.4808, -2.2426), "Tesco Express"), t)
+    }
+    @Test fun geoAmpersand() {
+        assertEquals("Fish & Chips", (MapLinks.parse(Link("geo:0,0?q=Fish%20%26%20Chips")) as? MapLinks.Target.Search)?.text)
+    }
+    @Test fun geoLabelAmpersand() {
+        assertEquals(MapLinks.Target.Spot(LatLng(51.5, -0.1), "M&S"), MapLinks.parse(Link("geo:0,0?q=51.5,-0.1(M%26S)")))
+    }
+    @Test fun geoAltitude() { assertEquals(MapLinks.Target.Spot(LatLng(51.5, -0.1), null), MapLinks.parse(Link("geo:51.5,-0.1,30"))) }
+    @Test fun googlePlusCode() {
+        assertEquals("GV4C+CV London", (MapLinks.parse(Link("https://www.google.com/maps/search/?api=1&query=GV4C%2BCV%20London")) as? MapLinks.Target.Search)?.text)
+        assertEquals("GV4C+CV London", (MapLinks.parse(Link("https://www.google.com/maps/search/GV4C%2BCV+London")) as? MapLinks.Target.Search)?.text)
+    }
+    @Test fun googlePlusIsSpace() {
+        assertEquals("Big Ben", (MapLinks.parse(Link("https://www.google.com/maps/search/?api=1&query=Big+Ben")) as? MapLinks.Target.Search)?.text)
+        assertEquals("Big Ben", (MapLinks.parse(Link("https://www.google.com/maps/place/Big+Ben/@51.5007,-0.1246,17z")) as? MapLinks.Target.Spot)?.name)
+    }
+    @Test fun applePlus() {
+        assertEquals("Mexican Restaurant", (MapLinks.parse(Link("https://maps.apple.com/?q=Mexican+Restaurant&sll=50.894967,4.341626")) as? MapLinks.Target.Search)?.text)
+        assertEquals("Fish + Chips", (MapLinks.parse(Link("https://maps.apple.com/?ll=51.5,-0.1&q=Fish+%2B+Chips")) as? MapLinks.Target.Spot)?.name)
+    }
+    @Test fun wazePlus() {
+        assertEquals("66 Acacia Avenue", (MapLinks.parse(Link("https://waze.com/ul?q=66+Acacia+Avenue")) as? MapLinks.Target.Search)?.text)
+    }
+    @Test fun appleShort() { assertNotNull(MapLinks.link("see https://maps.apple/p/AbCdEf")) }
+    @Test fun decimalComma() {
+        assertEquals(LatLng(51.5072, -0.1276), MapLinks.coordinates("51,5072 -0,1276"))
+        assertEquals(LatLng(51.5072, -0.1276), MapLinks.coordinates("51,5072; -0,1276"))
+        assertEquals(LatLng(51.5, -0.12), MapLinks.coordinates("51.5, -0.12"))
+        assertNull(MapLinks.coordinates("M27 5"))
+    }
+    @Test fun locPrefix() { assertEquals(MapLinks.Target.Spot(LatLng(51.5, -0.1), null), MapLinks.parse(Link("https://maps.google.com/?q=loc:51.5,-0.1"))) }
+}
+
+class BugHunt094FolderTests {
+    @Test fun nameNeverCutThroughAnEmoji() {
+        val n = SavedFolders.cleanName("a".repeat(29) + "🍕")
+        assertFalse(n.last().isHighSurrogate())
+        assertEquals("a".repeat(29), n)
+        assertEquals("a".repeat(28) + "🍕", SavedFolders.cleanName("a".repeat(28) + "🍕🍕"))
+        assertEquals("Food", SavedFolders.cleanName("  Food  "))
+    }
+}
+
+class BugHunt094CameraTests {
+    // A straight road heading east, ~5 km (drives on the left).
+    private val line = (0..50).map { LatLng(51.0, -1.4 + it * 0.0014) }
+
+    @Test fun officialAverageEndKeptWhenNextToAnotherCamera() {
+        val osm = RoadCamera(101, RoadCamera.Kind.SPEED, LatLng(51.0, -1.4 + 0.0014 * 5))
+        val a = RoadCamera(-8_000_000_000_000L, RoadCamera.Kind.SPEED, LatLng(51.0, -1.4 + 0.0014 * 5 + 0.0002), average = true)
+        val b = RoadCamera(-8_000_000_000_001L, RoadCamera.Kind.SPEED, LatLng(51.0, -1.4 + 0.0014 * 40), average = true)
+        val zones = CameraAlerts.averageZones(CameraAlerts.project(WazeCameras.merge(listOf(osm), listOf(a, b)), line))
+        assertEquals(1, zones.size)
+    }
+
+    @Test fun wazeCameraOnOurCarriagewayKeptBesideOsmOtherWay() {
+        // OSM maps only the westbound camera, on the far (south) carriageway; Waze has ours on the north one.
+        val osmOther = RoadCamera(202, RoadCamera.Kind.SPEED, LatLng(51.0 - 0.00015, -1.4 + 0.0014 * 20), directions = listOf(270.0))
+        val wazeOurs = RoadCamera(-(1L * 100_000 + 5), RoadCamera.Kind.SPEED, LatLng(51.0 + 0.00015, -1.4 + 0.0014 * 20 + 0.0003), maxspeedKmh = 80.0)
+        val placed = CameraAlerts.project(WazeCameras.merge(listOf(osmOther), listOf(wazeOurs)), line)
+        assertTrue(placed.any { !it.camera.quiet })
+    }
+
+    @Test fun wazeDoubleOfSameSideCameraStillMerged() {
+        // OSM's eastbound camera and Waze's, 15 m apart on the same carriageway: one camera.
+        val osm = RoadCamera(203, RoadCamera.Kind.SPEED, LatLng(51.0 + 0.0001, -1.4 + 0.0014 * 20), directions = listOf(90.0))
+        val waze = RoadCamera(-(1L * 100_000 + 6), RoadCamera.Kind.SPEED, LatLng(51.0 + 0.0001, -1.4 + 0.0014 * 20 + 0.0002), maxspeedKmh = 80.0)
+        assertEquals(1, WazeCameras.merge(listOf(osm), listOf(waze)).size)
+    }
+
+    @Test fun noZoneForARouteThatOnlyPassesUnderTheCheck() {
+        val motorway = (0..100).map { LatLng(51.0 + it * 0.001, -1.40) }
+        val geom = motorway.joinToString(",") { "{\"lat\":${it.lat},\"lon\":${it.lng}}" }
+        val json = """{"elements":[{"type":"relation","id":1,"tags":{"enforcement":"average_speed","maxspeed":"50 mph"},
+            "members":[{"type":"way","ref":5,"role":"","geometry":[$geom]}]}]}"""
+        val under = listOf(LatLng(51.02, -1.43), LatLng(51.02, -1.37), LatLng(51.05, -1.37), LatLng(51.05, -1.43))
+        assertTrue(Overpass.averageZones(json.encodeToByteArray(), under).isEmpty())
+        // Driving along it still finds the check.
+        val along = listOf(LatLng(50.99, -1.40)) + motorway + listOf(LatLng(51.11, -1.40))
+        assertEquals(1, Overpass.averageZones(json.encodeToByteArray(), along).size)
+    }
+}

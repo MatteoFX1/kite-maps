@@ -169,7 +169,11 @@ private enum class Over(val page: Boolean = false) { MAP, ROUTE, DRIVE, CRUISE, 
 fun KiteScreen(model: AppModel = Kite.model) {
     val s = AppSettings
     // On the car's screen (Android Auto): the map is drawn there, so the phone shows a simple card instead.
-    if (model.onCar) { OnCarScreen(model); return }
+    if (model.onCar) {
+        // The drive moved to the car: the phone's own screen may sleep again (it was kept on for the drive).
+        LaunchedEffect(Unit) { keepScreenOn(false) }
+        OnCarScreen(model); return
+    }
     val kiteMap = remember { Kite.mapFor(model) }
     val dark = LocalDark.current
 
