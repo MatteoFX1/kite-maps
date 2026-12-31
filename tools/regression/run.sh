@@ -12,6 +12,7 @@ while [ $# -gt 0 ]; do case $1 in
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 OUT=${OUT:-$ROOT/build/regression/$SHA-$(date +%Y%m%d-%H%M)}
 mkdir -p "$OUT/ios" "$OUT/android"
+OUT=$(cd "$OUT" && pwd) # a full path: the simulator can't open its log file from a short one, and Kite then never starts
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 # A Java 17 for Gradle: $JAVA_HOME, else the Mac's own, else Android Studio's, else the GitHub runner's.
 if [ -z "${JAVA_HOME:-}" ]; then
