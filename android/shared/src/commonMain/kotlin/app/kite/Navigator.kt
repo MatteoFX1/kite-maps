@@ -651,12 +651,20 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
                     result = Overpass.alongRoute(line, speed, plate, limits)
                 }
             }
-            // OpenStreetMap never answered: Waze's cameras, read in the meantime, still show.
-            val found = result ?: run {
+            if (result == null) {
+                // OpenStreetMap hasn't answered yet: Waze's cameras, read in the meantime, still show.
                 if (route.id == id) useKnown()
-                WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() }
-                return@launch
+                scope.launch { WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() } }
+                // Its servers can be busy for minutes on end: asked again now and then for the rest of a while,
+                // less often each time, or one bad moment at the start leaves the whole drive without its data.
+                for (wait in listOf(60_000L, 120_000L, 240_000L, 480_000L)) {
+                    delay(wait)
+                    if (stopped || arrived || route.id != id) return@launch
+                    result = Overpass.alongRoute(line, speed, plate, limits)
+                    if (result != null) break
+                }
             }
+            val found = result ?: return@launch
             if (route.id != id) return@launch
             klog("KiteTrace", "road data along route: ${found.ways.size} roads, ${found.ways.count { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }} with no limit, " +
                 "${found.cameras.size} cameras, ${found.missed} stretches unanswered")
