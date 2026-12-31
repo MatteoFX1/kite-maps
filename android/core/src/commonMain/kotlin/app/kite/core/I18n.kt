@@ -193,7 +193,7 @@ object I18n {
         return null
     }
 
-    private val distanceFirst = Regex("""^In (\d|a |an |half )[^,]{0,20}, """)
+    private val distanceFirst = Regex("""^In (\d|a |an |half |three )[^,]{0,20}, """)
     private val atDay = Regex("""(Opens|Closes) (\d{1,2}(?::\d{2})?(?:[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?)?) (Mon|Tue|Wed|Thu|Fri|Sat|Sun)""")
     private val opensAt = Regex("""Opens (\d{1,2}(?::\d{2})?[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?) (\S+)""")
 

@@ -693,9 +693,9 @@ fun RouteCharges(route: Route) {
             if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }
         }
         // Zones abroad come from the road map: asked once for this route, added when they arrive.
-        // The map servers are often busy: no answer is asked again twice, a little later.
+        // The map servers are often busy: no answer is asked again a few times, later each time.
         var abroad: List<RoadCharge>? = null
-        for (attempt in 0 until 3) {
+        for (attempt in 0 until 5) {
             if (attempt > 0) kotlinx.coroutines.delay(20_000L * attempt)
             val t0 = nowMillis()
             var whole = true
@@ -709,7 +709,7 @@ fun RouteCharges(route: Route) {
                 if (got.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + got
                 if (whole) { unchecked = false; break }
                 if (RouteChargesDemo.charges.isEmpty()) unchecked = true
-            }
+            } else if (attempt == 2 && charges.size == home.size) unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }
         }
         if (abroad == null && charges.size == home.size)
             unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }

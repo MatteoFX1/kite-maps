@@ -43,7 +43,7 @@ class StepWordsTests {
         val bends = "Station Rd turns left and becomes High St"
         for (l in I18n.supported) {
             I18n.lang = l
-            for (d in listOf("In 200 meters, ", "In 1.5 miles, ", "In 400 yards, ")) assertTrue(tr(d + bends).endsWith(tr(bends)) && !tr(d + bends).startsWith(d), "$l: ${tr(d + bends)}")
+            for (d in listOf("In 200 meters, ", "In 1.5 miles, ", "In three quarters of a mile, ", "In 400 yards, ")) assertTrue(tr(d + bends).endsWith(tr(bends)) && !tr(d + bends).startsWith(d), "$l: ${tr(d + bends)}")
         }
     }
 

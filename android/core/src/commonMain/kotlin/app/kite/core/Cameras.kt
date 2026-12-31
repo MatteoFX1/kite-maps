@@ -83,8 +83,10 @@ object Overpass {
     data class AlongRoute(val cameras: List<RoadCamera>, val ways: List<LimitWay>, val zones: List<AverageSpeedZone>, val signals: List<LatLng>,
         /** Where the route crosses a railway on the level. */
         val crossings: List<LatLng> = emptyList(),
-        /** Stretches no map server answered for (no limits or cameras known there yet). */
-        val missed: Int = 0)
+        /** Stretches no map server answered for (no limits or cameras known there yet): see [fillIn]. */
+        val missing: List<List<LatLng>> = emptyList()) {
+        val missed: Int get() = missing.size
+    }
 
     /** Cameras in a box. Null when every mirror failed, so the caller can retry later. */
     suspend fun cameras(south: Double, west: Double, north: Double, east: Double, speed: Boolean, plate: Boolean): List<RoadCamera>? {
@@ -104,14 +106,35 @@ object Overpass {
         mapped?.copy(cameras = WazeCameras.merge(mapped.cameras, extra))
     }
 
+    /**
+     * [had], with the stretches it was [AlongRoute.missing] asked for again (only those). Unchanged
+     * when the map servers are still busy; what it already held always stays. The stretch nearest [car]
+     * is asked first, a later one on each [turn]: one the servers choke on never holds up the others.
+     */
+    suspend fun fillIn(had: AlongRoute, line: List<LatLng>, speed: Boolean, plate: Boolean, limits: Boolean = true,
+        car: LatLng? = null, turn: Int = 0): AlongRoute {
+        val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
+        for (piece in askOrder(had.missing, car, turn)) alongQuery(piece, speed, plate, limits)?.let { stretches.add(piece to it) }
+        if (stretches.isEmpty()) return had
+        val done = stretches.map { it.first }
+        val failed = had.missing.filter { m -> done.none { it === m } }
+        val more = gather(stretches, line, speed, plate)
+        val (waze, mapped) = had.cameras.partition { WazeCameras.isWaze(it) }
+        return AlongRoute(
+            WazeCameras.merge((mapped + more.cameras).distinctBy { it.id }, waze), had.ways + more.ways,
+            CameraAlerts.merge(had.zones, more.zones), signalsOnRoute(had.signals + more.signals, line),
+            crossingsOnRoute(had.crossings + more.crossings, line), failed)
+    }
+
+    internal fun askOrder(missing: List<List<LatLng>>, car: LatLng?, turn: Int): List<List<LatLng>> {
+        if (missing.size < 2) return missing
+        val near = if (car == null) 0 else missing.indices.minBy { i -> missing[i].minOf { it.distanceTo(car) } }
+        val from = (near + turn) % missing.size
+        return missing.drop(from) + missing.take(from)
+    }
+
     private suspend fun alongRouteMapped(line: List<LatLng>, speed: Boolean, plate: Boolean, limits: Boolean): AlongRoute? {
         if (line.size < 2) return AlongRoute(emptyList(), emptyList(), emptyList(), emptyList())
-        val cams = LinkedHashMap<Long, RoadCamera>()
-        val ways = mutableListOf<LimitWay>()
-        val zones = mutableListOf<AverageSpeedZone>()
-        val signals = mutableListOf<LatLng>()
-        val crossings = mutableListOf<LatLng>()
-        var answered = false
         // A 40 km stretch a busy server gives up on ("timed out") is asked again as two halves.
         val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
         val failed = mutableListOf<List<LatLng>>()
@@ -124,12 +147,23 @@ object Overpass {
         // A busy server (504s) often answers a moment later: the stretches it missed are asked once more,
         // so a stretch of motorway isn't left with no speed limit at all.
         if (failed.isNotEmpty() && stretches.isNotEmpty()) {
-            delay(10_000)
+            // Resting servers are waited for (not for ever: the rest of the answer is ready to be shown).
+            delay(rest.soonest(endpoints).coerceIn(10_000, 45_000) + 50)
             val still = failed.toList(); failed.clear()
             for (piece in still) alongQuery(piece, speed, plate, limits)?.let { stretches.add(piece to it) } ?: failed.add(piece)
         }
+        if (stretches.isEmpty()) return null
+        return gather(stretches, line, speed, plate).copy(missing = failed.toList())
+    }
+
+    /** What the answers for these stretches of [line] hold, all together. */
+    private fun gather(stretches: List<Pair<List<LatLng>, ByteArray>>, line: List<LatLng>, speed: Boolean, plate: Boolean): AlongRoute {
+        val cams = LinkedHashMap<Long, RoadCamera>()
+        val ways = mutableListOf<LimitWay>()
+        val zones = mutableListOf<AverageSpeedZone>()
+        val signals = mutableListOf<LatLng>()
+        val crossings = mutableListOf<LatLng>()
         for ((piece, data) in stretches) {
-            answered = true
             val found = parse(data) ?: emptyList()
             val w = parseWays(data)
             val lights = parseSignalNodes(data)
@@ -142,8 +176,7 @@ object Overpass {
             // This stretch's answer is the whole truth about its cameras: one the map has dropped goes.
             RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
         }
-        if (!answered) return null
-        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line), failed.size)
+        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line))
     }
 
     /** [line] cut into runs of about [meters], each sharing its first point with the last run's end. */
@@ -191,16 +224,27 @@ object Overpass {
     /**
      * Asks the mirrors one after another, but without waiting out a slow one: each next mirror is
      * asked [stagger] seconds after the last, and the first good answer wins. One that lately said
-     * "busy" or "too many requests" is left out; when they all did, the first to be free again is
-     * waited for (not for long: past that it's a failure, and the caller tries again later).
+     * "busy" or "too many requests" is left out at first; when the others don't answer either, the first
+     * to be free again is waited for (not for long: past that it's a failure, and the caller tries
+     * again later). Each is asked once.
      */
-    suspend fun firstAnswer(q: String, stagger: Double = 8.0, valid: (ByteArray) -> Boolean): ByteArray? = coroutineScope {
-        if (endpoints.all { rest.resting(it) }) {
-            val soonest = endpoints.minOf { rest.wait(it) }
-            if (soonest > 20_000) return@coroutineScope null
-            delay(soonest + 50)
+    suspend fun firstAnswer(q: String, stagger: Double = 8.0, valid: (ByteArray) -> Boolean): ByteArray? {
+        var left = endpoints
+        while (left.isNotEmpty()) {
+            val open = left.filter { !rest.resting(it) }
+            if (open.isEmpty()) {
+                val soonest = rest.soonest(left)
+                if (soonest > 20_000) return null
+                delay(soonest + 50)
+                continue
+            }
+            firstOf(open, q, stagger, valid)?.let { return it }
+            left = left - open.toSet()
         }
-        val open = endpoints.filter { !rest.resting(it) }
+        return null
+    }
+
+    private suspend fun firstOf(open: List<String>, q: String, stagger: Double, valid: (ByteArray) -> Boolean): ByteArray? = coroutineScope {
         val results = Channel<ByteArray?>(maxOf(open.size, 1))
         val jobs = open.mapIndexed { i, ep ->
             launch {

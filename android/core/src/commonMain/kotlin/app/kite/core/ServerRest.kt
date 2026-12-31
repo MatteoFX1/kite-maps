@@ -9,11 +9,15 @@ class ServerRest(private val now: () -> Long = ::nowMillis) {
     private class State(var until: Long, var times: Int)
     private val lock = KLock()
     private val states = mutableMapOf<String, State>()
+    private val FORGET = 600_000L
 
     fun resting(server: String): Boolean = lock.locked { (states[server]?.until ?: 0L) > now() }
 
     /** How long until [server] may be asked again, in milliseconds (0: now). */
     fun wait(server: String): Long = lock.locked { maxOf(0L, (states[server]?.until ?: 0L) - now()) }
+
+    /** How long until the first of the resting [servers] may be asked again, in milliseconds (0: none rest). */
+    fun soonest(servers: List<String>): Long = servers.map(::wait).filter { it > 0 }.minOrNull() ?: 0L
 
     /** Notes a server's answer: [retryAfter] is its own Retry-After header, in seconds, when it sent one. */
     fun answered(server: String, code: Int, retryAfter: String? = null) = lock.locked {
@@ -23,10 +27,13 @@ class ServerRest(private val now: () -> Long = ::nowMillis) {
                 val t = now()
                 // Several requests out at once all come back refused: that is one refusal, not several.
                 val first = s == null || s.until <= t
-                val times = if (first) (s?.times ?: 0) + 1 else s!!.times
+                // Refused a good while ago: that busy spell is over, so it counts from the start again.
+                val before = s?.times?.takeIf { t - s.until < FORGET } ?: 0
+                val times = if (first) before + 1 else s!!.times
                 val said = retryAfter?.trim()?.toLongOrNull()?.takeIf { it > 0 }
-                // Often only "both your places are taken" for a few seconds: short at first, longer each time.
-                val seconds = (said ?: (15L shl minOf(times - 1, 5))).coerceAtMost(3600)
+                // Often only "both your places are taken" for a few seconds: short at first, longer each time,
+                // but never long on Kite's own guess: every road question waits on these few servers.
+                val seconds = (said ?: (15L shl minOf(times - 1, 3))).coerceAtMost(3600)
                 states[server] = State(maxOf(s?.until ?: 0L, t + seconds * 1000), times)
             }
             code in 200..299 -> states.remove(server)

@@ -54,6 +54,9 @@ private fun String.lowercasedFirst(): String {
     return if (first in instructionWords) substring(0, 1).lowercase() + substring(1) else this
 }
 
+/** When busy map servers are asked for the route's road data again: less often each time. */
+private val roadDataWaits = listOf(60_000L, 120_000L, 240_000L, 480_000L)
+
 /**
  * One drive, walk or ride: follows the user along the route, speaks the turns, and reroutes
  * when they leave it. The same rules as the iPhone app, line for line.
@@ -657,14 +660,14 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
                 scope.launch { WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() } }
                 // Its servers can be busy for minutes on end: asked again now and then for the rest of a while,
                 // less often each time, or one bad moment at the start leaves the whole drive without its data.
-                for (wait in listOf(60_000L, 120_000L, 240_000L, 480_000L)) {
+                for (wait in roadDataWaits) {
                     delay(wait)
                     if (stopped || arrived || route.id != id) return@launch
                     result = Overpass.alongRoute(line, speed, plate, limits)
                     if (result != null) break
                 }
             }
-            val found = result ?: return@launch
+            var found = result ?: return@launch
             if (route.id != id) return@launch
             klog("KiteTrace", "road data along route: ${found.ways.size} roads, ${found.ways.count { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }} with no limit, " +
                 "${found.cameras.size} cameras, ${found.missed} stretches unanswered")
@@ -675,9 +678,33 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             routeSignals = found.signals
             routeCrossings = found.crossings
             camerasTick++
+            var official = emptyList<RoadCamera>()
+            // Some stretches of a long drive went unanswered: asked for again now and then, only those,
+            // or the miles past the first ones would have no cameras or limits for the whole drive.
+            if (found.missed > 0) scope.launch {
+                for ((turn, wait) in roadDataWaits.withIndex()) {
+                    delay(wait)
+                    if (stopped || arrived || route.id != id) return@launch
+                    val more = Overpass.fillIn(found, line, speed, plate, limits, progress?.let { Geo.point(line, it.alongMeters) }, turn)
+                    if (route.id != id) return@launch
+                    if (more === found) continue
+                    found = more
+                    klog("KiteTrace", "road data filled in: ${more.cameras.size} cameras, ${more.missed} stretches unanswered")
+                    val extra = if (!speed) emptyList() else if (WazeCameras.enabled) WazeCameras.shared.known(line) else official
+                    val all = withContext(Dispatchers.Default) { CameraAlerts.project(WazeCameras.merge(more.cameras, extra).filter(::wanted), line) }
+                    if (route.id != id) return@launch
+                    routeCameras = onOurSide(all)
+                    if (!matchedLimits) setLimits(Overpass.speedLimits(more.ways, line))
+                    zones = CameraAlerts.merge(more.zones, CameraAlerts.averageZones(routeCameras))
+                    routeSignals = more.signals
+                    routeCrossings = more.crossings
+                    camerasTick++
+                    if (more.missed == 0) return@launch
+                }
+            }
             // Spain's official cameras, with Waze on or off (with it on, Waze's list below holds them too).
             if (speed && !WazeCameras.enabled) {
-                val official = withContext(Dispatchers.IO) { OfficialCameras.along(line) }
+                official = withContext(Dispatchers.IO) { OfficialCameras.along(line) }
                 if (official.isNotEmpty() && route.id == id) {
                     routeCameras = onOurSide(withContext(Dispatchers.Default) {
                         CameraAlerts.project(WazeCameras.merge(found.cameras, official).filter(::wanted), line)
@@ -689,9 +716,14 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             }
             // A long drive: Waze's cameras past the first couple of hundred miles come in as you go.
             WazeCameras.loadRest(line, going = { !stopped && route.id == id }) {
-                val all = withContext(Dispatchers.Default) {
-                    CameraAlerts.project(WazeCameras.merge(found.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
-                }
+                var all: List<PlacedCamera>
+                do {
+                    // Worked out again if the road data was filled in meanwhile: older cameras never replace newer.
+                    val base = found
+                    all = withContext(Dispatchers.Default) {
+                        CameraAlerts.project(WazeCameras.merge(base.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
+                    }
+                } while (base !== found)
                 if (route.id != id) return@loadRest
                 routeCameras = onOurSide(all)
                 // A long drive's later average speed checks (Spain's, from Waze's list) come with them.

@@ -195,10 +195,26 @@ class BugHunt093ServerRestTests {
         t += 15_000; assertFalse(rest.resting("a"))
     }
 
+    @Test fun neverLongOnItsOwnGuessAndForgottenAfterAWhile() {
+        repeat(8) { rest.answered("a", 504); t += rest.wait("a") }
+        rest.answered("a", 504); assertEquals(120_000, rest.wait("a"))
+        assertEquals(120_000, rest.soonest(listOf("a", "b"))); assertEquals(0, rest.soonest(listOf("b")))
+        t += 120_000 + 600_000
+        rest.answered("a", 504); assertEquals(15_000, rest.wait("a"))
+    }
+
     @Test fun busyRestsTooButNotOtherFailures() {
         rest.answered("a", 504); assertEquals(15_000, rest.wait("a"))
         rest.answered("b", 400); assertFalse(rest.resting("b"))
         assertEquals(Overpass.endpoints.size, Overpass.endpoints.toSet().size)
         assertFalse(Overpass.endpoints.any { "private.coffee" in it })   // the same machine as kumi.systems
+    }
+
+    @Test fun missedStretchesAreAskedFromTheCarOnAndNeverTheSameOneFirst() {
+        fun piece(k: Int) = listOf(LatLng(50.0 + k, 0.0), LatLng(50.5 + k, 0.0))
+        val m = List(4) { piece(it) }
+        assertEquals(listOf(m[2], m[3], m[0], m[1]), Overpass.askOrder(m, LatLng(52.2, 0.0), 0))
+        assertEquals((0..3).toSet(), (0..3).map { m.indexOf(Overpass.askOrder(m, LatLng(52.2, 0.0), it).first()) }.toSet())
+        assertEquals(m, Overpass.askOrder(m, null, 0))
     }
 }
