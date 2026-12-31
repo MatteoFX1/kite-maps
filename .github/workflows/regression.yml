@@ -59,8 +59,21 @@ jobs:
           # A simulator called KiteTest, as run.sh expects: the newest iPhone Pro this Xcode has.
           # The newest iOS, and the newest iPhone Pro that iOS supports (the full device list also has old
           # phones like the iPhone 11 Pro that a new iOS can't run: "Incompatible device").
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
-          TY=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']][-1]; t=[x for x in r.get('supportedDeviceTypes', []) if x['name'].startswith('iPhone') and x['name'].endswith('Pro')]; print(t[-1]['identifier'])")
+          # Some machines list a newest iOS with no iPhone Pro it can run: then the newest one that has some.
+          xcrun simctl list runtimes -j > /tmp/runtimes.json
+          python3 - > /tmp/sim.txt <<'PY'
+          import json
+          runtimes = [r for r in json.load(open('/tmp/runtimes.json'))['runtimes'] if r['platform'] == 'iOS' and r['isAvailable']]
+          for r in runtimes:
+              print('iOS', r['version'], 'phones:', ', '.join(d['name'] for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone')), file=__import__('sys').stderr)
+          picks = []
+          for ends in ('Pro', ''):
+              for r in reversed(runtimes):
+                  phones = [d for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone') and d['name'].endswith(ends)]
+                  if phones: picks.append((phones[-1]['identifier'], r['identifier']))
+          print(*picks[0])
+          PY
+          read -r TY RT < /tmp/sim.txt
           xcrun simctl create KiteTest "$TY" "$RT"
           bash tools/regression/run.sh --ios-only out || echo failed > out/RESULT
           cp ~/Library/Logs/DiagnosticReports/Kite* out/ios/ 2>/dev/null || true
