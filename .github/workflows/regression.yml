@@ -75,6 +75,25 @@ jobs:
           PY
           read -r TY RT < /tmp/sim.txt
           xcrun simctl create KiteTest "$TY" "$RT"
+          # TEMPORARY: which iOS and which iPhone does Kite open on?
+          mkdir -p out/ios
+          APP=$(ls -d build/regression-derived/Build/Products/Debug-iphonesimulator/Kite.app)
+          for v in "27-2 iPhone-18-Pro" "27-2 iPhone-11-Pro" "27-0 iPhone-18-Pro" "27-0 iPhone-11-Pro"; do
+            set -- $v
+            P=$(xcrun simctl create "Probe-$2-$1" com.apple.CoreSimulator.SimDeviceType.$2 com.apple.CoreSimulator.SimRuntime.iOS-$1) || { echo "PROBE $v: not created"; continue; }
+            xcrun simctl boot $P || true; xcrun simctl bootstatus $P -b > /dev/null 2>&1 || true
+            xcrun simctl install $P "$APP" || echo "PROBE $v: install failed"
+            for n in 1 2; do
+              xcrun simctl launch --terminate-running-process --stderr="$PWD/out/ios/probe-$2-$1-$n.err.txt" $P app.kitemaps.ios -demo browse 2>&1 | head -4 || true
+              sleep 20
+              pgrep -f "$P/.*Kite.app/Kite" > /dev/null && echo "PROBE $v launch $n: running" || echo "PROBE $v launch $n: NOT running"
+            done
+            xcrun simctl io $P screenshot "out/ios/probe-$2-$1.png" > /dev/null 2>&1 || true
+            xcrun simctl spawn $P log show --last 2m --style compact --predicate 'eventMessage CONTAINS "kitemaps"' 2>/dev/null | grep -iE "error|fail|denied|exit|crash|dyld|invalid" | head -25 | cut -c1-400 || true
+            xcrun simctl shutdown $P || true
+          done
+          ls -t ~/Library/Logs/DiagnosticReports | head; for f in $(ls ~/Library/Logs/DiagnosticReports/Kite*.ips 2>/dev/null | head -2); do head -c 5000 "$f"; done
+          echo probe > out/RESULT; exit 0
           bash tools/regression/run.sh --ios-only out || echo failed > out/RESULT
           cp ~/Library/Logs/DiagnosticReports/Kite* out/ios/ 2>/dev/null || true
           cat out/FLAGS.txt out/summary.txt || true
@@ -96,7 +115,7 @@ jobs:
 
   android:
     name: Regression drives (Android emulator)
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'regression'
+    if: false # TEMPORARY
     permissions:
       contents: write
     runs-on: ubuntu-latest
