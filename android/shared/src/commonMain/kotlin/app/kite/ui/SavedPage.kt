@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -483,7 +484,10 @@ private fun FolderEditor(folder: SavedFolder?, onDone: (String?) -> Unit, onCanc
     var icon by remember { mutableStateOf(folder?.icon ?: "folder") }
     val ok = SavedFolders.cleanName(name.text).isNotEmpty()
     val swatch = Color(0xFF000000 or SavedFolders.colors[color].toLong())
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp),
+    // The keyboard can cover "Make folder" (iPhone): its Done key, or a tap anywhere else on the sheet, puts it away.
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding().imePadding().padding(bottom = 16.dp)
+        .pointerInput(Unit) { androidx.compose.foundation.gestures.detectTapGestures { focus.clearFocus() } },
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(58.dp).clip(CircleShape).background(swatch), contentAlignment = Alignment.Center) {
@@ -494,6 +498,8 @@ private fun FolderEditor(folder: SavedFolder?, onDone: (String?) -> Unit, onCanc
         }
         OutlinedTextField(name, { name = if (it.text.length <= SavedFolders.MAX_NAME) it else SavedFolders.cut(it.text).let { t -> it.copy(text = t, selection = TextRange(t.length)) } }, singleLine = true, label = { Text("Name") },
             placeholder = { Text("Like Food or Holiday") }, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { focus.clearFocus() }),
             textStyle = androidx.compose.ui.text.TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, color = primaryText, fontFamily = Rounded))
         Text("Colour", fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold, color = secondaryText)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
