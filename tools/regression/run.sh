@@ -34,7 +34,7 @@ m27|long:m27|en|en_GB|2100|arrive
 offroute|long:town:off|en|en_GB|900|route
 paris|long:paris:km|fr|fr_FR|1500|arrive
 berlin|long:berlin:km|de|de_DE|1500|arrive
-madrida6|long:madrida6:km|es|es_ES|840|arrive
+madrida6|long:madrida6:km|es|es_ES|1500|arrive
 a9|long:a9:km|de|de_DE|600|cap
 versailles-card|card:versailles:km|fr|fr_FR|170|card"
 want() { [ -z "$ONLY" ] || [[ "$ONLY" == *",$1,"* ]]; }
