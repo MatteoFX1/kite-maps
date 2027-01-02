@@ -1,0 +1,19 @@
+11:31:13 regression set on 88f53cd into /home/runner/work/kite-maps/kite-maps/out
+11:31:28 android: kite, Kite 88f53cd installed
+11:31:28 android town started
+11:44:35 android town: finished after 710 s
+11:44:37 android m27 started
+12:18:47 android m27: finished after 1940 s
+12:18:49 android offroute started
+12:33:23 android offroute: finished after 830 s
+12:33:24 android paris started
+12:50:51 android paris: finished after 1000 s
+12:50:52 android berlin started
+13:07:04 android berlin: finished after 930 s
+13:07:06 android madrida6 started
+13:20:49 android madrida6: finished after 790 s
+13:20:51 android a9 started
+13:31:13 android a9: cap reached after 600 s
+13:31:14 android versailles-card started
+13:34:08 android versailles-card: cap reached after 170 s
+13:34:08 done: 0 flag(s). Screenshots and traces in /home/runner/work/kite-maps/kite-maps/out

@@ -1,0 +1,378 @@
+--------- beginning of main
+routes DRIVE: 3 in 4548 ms (google 3 1747, open 2790, steps 3 2897, plain 2 2897, fitted 4345, settled 4397, )
+test drive paris:km (DRIVE): 6 km, 28 min, 13 steps
+say: Starting route to Musée du Louvre. In 100 meters, turn right onto Rue Gandon.
+say: Starting route to Musée du Louvre. In 100 meters, turn right onto Rue Gandon. | fr: Début de l'itinéraire vers Musée du Louvre. Dans 100 mètres, tournez à droite sur Rue Gandon. | voice: fr-FR-language
+banner: Turn right onto Rue Gandon | type TURN_RIGHT road Rue Gandon exit null lanes 0 hint null in 76 m
+at 48.82050,2.36010 along 0 off 9 next 1 in 76 offRoute false speed 0
+routes BIKE: 3 in 6206 ms (open 578, google 3 2906, steps 3 4491, plain 1 4491, fitted 6200, settled 6205, )
+routes WALK: 2 in 6224 ms (open 636, google 2 2875, steps 2 4573, plain 1 4573, fitted 6218, settled 6220, )
+map: 1 route cameras not in the map's own list, drawn from the route's: -32822588622771 RED_LIGHT 48.861132,2.340958
+at 48.82060,2.36013 along 5 off 0 next 1 in 71 offRoute false speed 5
+at 48.82063,2.36033 along 20 off 0 next 1 in 56 offRoute false speed 8
+at 48.82067,2.36054 along 35 off 0 next 1 in 41 offRoute false speed 7
+say: Turn right onto Rue Gandon
+say: Turn right onto Rue Gandon | fr: Tournez à droite sur Rue Gandon | voice: fr-FR-language
+road data along route: 0 roads, 0 with no limit, 2 cameras, 0 stretches unanswered
+at 48.82073,2.36084 along 59 off 0 next 1 in 17 offRoute false speed 7
+banner: Turn right onto Bd Masséna | type TURN_RIGHT road Bd Masséna exit null lanes 0 hint null in 179 m
+at 48.82076,2.36099 along 70 off 0 next 2 in 179 offRoute false speed 5
+say: In 200 meters, turn right onto Bd Masséna
+say: In 200 meters, turn right onto Bd Masséna | fr: Dans 200 mètres, tournez à droite sur Bd Masséna | voice: fr-FR-language
+at 48.82075,2.36109 along 80 off 0 next 2 in 169 offRoute false speed 5
+at 48.82056,2.36122 along 102 off 0 next 2 in 147 offRoute false speed 7
+at 48.82037,2.36136 along 126 off 0 next 2 in 123 offRoute false speed 7
+at 48.82017,2.36148 along 150 off 0 next 2 in 99 offRoute false speed 7
+at 48.82004,2.36156 along 166 off 0 next 2 in 83 offRoute false speed 7
+at 48.81984,2.36168 along 189 off 0 next 2 in 60 offRoute false speed 7
+at 48.81964,2.36180 along 213 off 0 next 2 in 36 offRoute false speed 7
+say: Turn right onto Bd Masséna
+say: Turn right onto Bd Masséna | fr: Tournez à droite sur Bd Masséna | voice: fr-FR-language
+at 48.81945,2.36191 along 235 off 0 next 2 in 14 offRoute false speed 6
+banner: Turn right onto Av. d'Italie | type TURN_RIGHT road Av. d exit null lanes 0 hint null in 185 m
+at 48.81937,2.36196 along 245 off 0 next 3 in 185 offRoute false speed 5
+say: In 200 meters, turn right onto Av. d'Italie
+say: In 200 meters, turn right onto Av. d'Italie | fr: Dans 200 mètres, tournez à droite sur Av. d'Italie | voice: fr-FR-language
+at 48.81933,2.36187 along 257 off 0 next 3 in 173 offRoute false speed 7
+at 48.81930,2.36166 along 273 off 0 next 3 in 157 offRoute false speed 7
+at 48.81927,2.36142 along 291 off 0 next 3 in 139 offRoute false speed 9
+at 48.81924,2.36108 along 316 off 0 next 3 in 114 offRoute false speed 13
+at 48.81922,2.36054 along 356 off 0 next 3 in 74 offRoute false speed 13
+say: Turn right onto Av. d'Italie
+say: Turn right onto Av. d'Italie | fr: Tournez à droite sur Av. d'Italie | voice: fr-FR-language
+at 48.81919,2.36003 along 393 off 0 next 3 in 37 offRoute false speed 11
+at 48.81916,2.35971 along 417 off 0 next 3 in 13 offRoute false speed 6
+banner: 1re sortie | type ROUNDABOUT road Boulevard de l'Hôpital exit 1 lanes 0 hint null in 1368 m
+at 48.81917,2.35952 along 432 off 0 next 4 in 1363 offRoute false speed 5
+at 48.81931,2.35947 along 448 off 0 next 4 in 1347 offRoute false speed 9
+at 48.81954,2.35939 along 475 off 0 next 4 in 1320 offRoute false speed 7
+at 48.81975,2.35932 along 499 off 0 next 4 in 1296 offRoute false speed 7
+at 48.81996,2.35926 along 522 off 0 next 4 in 1273 offRoute false speed 7
+at 48.82017,2.35919 along 546 off 0 next 4 in 1249 offRoute false speed 7
+at 48.82038,2.35912 along 570 off 0 next 4 in 1225 offRoute false speed 7
+at 48.82059,2.35906 along 594 off 0 next 4 in 1201 offRoute false speed 7
+at 48.82080,2.35900 along 617 off 0 next 4 in 1178 offRoute false speed 7
+at 48.82101,2.35893 along 641 off 0 next 4 in 1154 offRoute false speed 7
+at 48.82122,2.35887 along 665 off 0 next 4 in 1130 offRoute false speed 7
+at 48.82143,2.35881 along 689 off 0 next 4 in 1106 offRoute false speed 7
+at 48.82163,2.35874 along 712 off 0 next 4 in 1083 offRoute false speed 7
+at 48.82184,2.35867 along 736 off 0 next 4 in 1059 offRoute false speed 7
+at 48.82205,2.35861 along 760 off 0 next 4 in 1035 offRoute false speed 7
+at 48.82226,2.35855 along 784 off 0 next 4 in 1011 offRoute false speed 7
+say: In 1 kilometer, at the roundabout, take the 1st exit onto Boulevard de l'Hôpital
+say: In 1 kilometer, at the roundabout, take the 1st exit onto Boulevard de l'Hôpital | fr: Dans 1 kilomètre, au rond-point, prenez la 1re sortie sur Boulevard de l'Hôpital | voice: fr-FR-language
+at 48.82247,2.35850 along 807 off 0 next 4 in 988 offRoute false speed 7
+at 48.82268,2.35844 along 831 off 0 next 4 in 964 offRoute false speed 7
+at 48.82289,2.35838 along 855 off 0 next 4 in 940 offRoute false speed 7
+at 48.82310,2.35831 along 879 off 0 next 4 in 916 offRoute false speed 7
+at 48.82331,2.35822 along 902 off 0 next 4 in 893 offRoute false speed 7
+at 48.82352,2.35816 along 926 off 0 next 4 in 869 offRoute false speed 7
+at 48.82373,2.35809 along 950 off 0 next 4 in 845 offRoute false speed 7
+at 48.82394,2.35802 along 974 off 0 next 4 in 821 offRoute false speed 7
+at 48.82414,2.35795 along 997 off 0 next 4 in 798 offRoute false speed 7
+at 48.82435,2.35788 along 1021 off 0 next 4 in 774 offRoute false speed 7
+at 48.82456,2.35782 along 1045 off 0 next 4 in 750 offRoute false speed 7
+at 48.82477,2.35775 along 1069 off 0 next 4 in 726 offRoute false speed 7
+at 48.82498,2.35768 along 1092 off 0 next 4 in 703 offRoute false speed 7
+at 48.82519,2.35763 along 1116 off 0 next 4 in 679 offRoute false speed 7
+at 48.82540,2.35757 along 1140 off 0 next 4 in 655 offRoute false speed 7
+at 48.82561,2.35751 along 1164 off 0 next 4 in 631 offRoute false speed 7
+at 48.82582,2.35746 along 1187 off 0 next 4 in 608 offRoute false speed 7
+at 48.82603,2.35738 along 1211 off 0 next 4 in 584 offRoute false speed 7
+at 48.82624,2.35731 along 1235 off 0 next 4 in 560 offRoute false speed 7
+at 48.82644,2.35724 along 1259 off 0 next 4 in 536 offRoute false speed 7
+at 48.82664,2.35714 along 1282 off 0 next 4 in 513 offRoute false speed 7
+at 48.82685,2.35708 along 1306 off 0 next 4 in 489 offRoute false speed 7
+at 48.82706,2.35701 along 1330 off 0 next 4 in 465 offRoute false speed 7
+at 48.82727,2.35694 along 1354 off 0 next 4 in 441 offRoute false speed 7
+at 48.82748,2.35687 along 1377 off 0 next 4 in 418 offRoute false speed 7
+at 48.82769,2.35681 along 1401 off 0 next 4 in 394 offRoute false speed 7
+at 48.82790,2.35674 along 1425 off 0 next 4 in 370 offRoute false speed 7
+at 48.82811,2.35668 along 1449 off 0 next 4 in 346 offRoute false speed 7
+at 48.82832,2.35662 along 1472 off 0 next 4 in 323 offRoute false speed 7
+at 48.82852,2.35655 along 1496 off 0 next 4 in 299 offRoute false speed 7
+at 48.82873,2.35649 along 1520 off 0 next 4 in 275 offRoute false speed 7
+at 48.82887,2.35644 along 1536 off 0 next 4 in 259 offRoute false speed 7
+at 48.82901,2.35640 along 1551 off 0 next 4 in 243 offRoute false speed 7
+say: In 250 meters, at the roundabout, take the 1st exit onto Boulevard de l'Hôpital. Use the right lane
+say: In 250 meters, at the roundabout, take the 1st exit onto Boulevard de l'Hôpital. Use the right lane | fr: Dans 250 mètres, au rond-point, prenez la 1re sortie sur Boulevard de l'Hôpital. Prenez la voie de droite | voice: fr-FR-language
+at 48.82915,2.35635 along 1567 off 0 next 4 in 228 offRoute false speed 7
+at 48.82936,2.35629 along 1591 off 0 next 4 in 204 offRoute false speed 7
+at 48.82950,2.35625 along 1607 off 0 next 4 in 188 offRoute false speed 7
+at 48.82964,2.35620 along 1623 off 0 next 4 in 172 offRoute false speed 7
+at 48.82985,2.35613 along 1646 off 0 next 4 in 148 offRoute false speed 7
+at 48.82999,2.35609 along 1662 off 0 next 4 in 133 offRoute false speed 7
+at 48.83020,2.35603 along 1686 off 0 next 4 in 109 offRoute false speed 7
+at 48.83041,2.35602 along 1710 off 0 next 4 in 85 offRoute false speed 7
+at 48.83062,2.35598 along 1734 off 0 next 4 in 61 offRoute false speed 7
+at 48.83083,2.35602 along 1757 off 0 next 4 in 38 offRoute false speed 7
+say: At the roundabout, take the 1st exit onto Boulevard de l'Hôpital
+say: At the roundabout, take the 1st exit onto Boulevard de l'Hôpital | fr: Au rond-point, prenez la 1re sortie sur Boulevard de l'Hôpital | voice: fr-FR-language
+at 48.83102,2.35616 along 1781 off 0 next 4 in 14 offRoute false speed 7
+banner: 1re sortie | type ROUNDABOUT road Boulevard de l'Hôpital exit 1 lanes 0 hint null in 94 m
+at 48.83112,2.35612 along 1793 off 0 next 5 in 94 offRoute false speed 6
+at 48.83122,2.35622 along 1807 off 0 next 5 in 80 offRoute false speed 7
+at 48.83142,2.35630 along 1830 off 0 next 5 in 56 offRoute false speed 7
+at 48.83156,2.35629 along 1846 off 0 next 5 in 41 offRoute false speed 7
+at 48.83169,2.35620 along 1862 off 0 next 5 in 25 offRoute false speed 7
+at 48.83178,2.35606 along 1877 off 0 next 5 in 10 offRoute false speed 6
+banner: 2e sortie | type ROUNDABOUT road Quai Saint-Bernard exit 2 lanes 0 hint null in 1494 m
+at 48.83193,2.35596 along 1896 off 0 next 6 in 1480 offRoute false speed 7
+at 48.83207,2.35602 along 1912 off 0 next 6 in 1464 offRoute false speed 7
+at 48.83220,2.35610 along 1928 off 0 next 6 in 1448 offRoute false speed 7
+at 48.83239,2.35624 along 1952 off 0 next 6 in 1424 offRoute false speed 7
+at 48.83258,2.35639 along 1976 off 0 next 6 in 1401 offRoute false speed 7
+at 48.83277,2.35653 along 1999 off 0 next 6 in 1377 offRoute false speed 7
+at 48.83297,2.35666 along 2023 off 0 next 6 in 1353 offRoute false speed 7
+at 48.83316,2.35677 along 2047 off 0 next 6 in 1329 offRoute false speed 7
+at 48.83336,2.35690 along 2071 off 0 next 6 in 1306 offRoute false speed 7
+at 48.83355,2.35704 along 2094 off 0 next 6 in 1282 offRoute false speed 7
+at 48.83374,2.35718 along 2118 off 0 next 6 in 1258 offRoute false speed 7
+at 48.83394,2.35732 along 2142 off 0 next 6 in 1234 offRoute false speed 7
+at 48.83413,2.35746 along 2166 off 0 next 6 in 1211 offRoute false speed 7
+at 48.83432,2.35760 along 2189 off 0 next 6 in 1187 offRoute false speed 7
+at 48.83451,2.35774 along 2213 off 0 next 6 in 1163 offRoute false speed 7
+at 48.83470,2.35788 along 2237 off 0 next 6 in 1139 offRoute false speed 7
+at 48.83489,2.35804 along 2261 off 0 next 6 in 1116 offRoute false speed 7
+at 48.83508,2.35819 along 2284 off 0 next 6 in 1092 offRoute false speed 7
+at 48.83527,2.35833 along 2308 off 0 next 6 in 1068 offRoute false speed 7
+at 48.83547,2.35846 along 2332 off 0 next 6 in 1044 offRoute false speed 7
+at 48.83566,2.35860 along 2356 off 0 next 6 in 1021 offRoute false speed 7
+at 48.83585,2.35876 along 2379 off 0 next 6 in 997 offRoute false speed 7
+say: In 1 kilometer, at the roundabout, take the 2nd exit onto Quai Saint-Bernard
+say: In 1 kilometer, at the roundabout, take the 2nd exit onto Quai Saint-Bernard | fr: Dans 1 kilomètre, au rond-point, prenez la 2e sortie sur Quai Saint-Bernard | voice: fr-FR-language
+at 48.83604,2.35890 along 2403 off 0 next 6 in 973 offRoute false speed 7
+at 48.83623,2.35904 along 2427 off 0 next 6 in 949 offRoute false speed 7
+at 48.83642,2.35918 along 2451 off 0 next 6 in 926 offRoute false speed 7
+at 48.83662,2.35932 along 2474 off 0 next 6 in 902 offRoute false speed 7
+at 48.83681,2.35946 along 2498 off 0 next 6 in 878 offRoute false speed 7
+at 48.83700,2.35961 along 2522 off 0 next 6 in 854 offRoute false speed 7
+at 48.83719,2.35975 along 2546 off 0 next 6 in 831 offRoute false speed 7
+at 48.83738,2.35989 along 2569 off 0 next 6 in 807 offRoute false speed 7
+at 48.83757,2.36004 along 2593 off 0 next 6 in 783 offRoute false speed 7
+at 48.83777,2.36018 along 2617 off 0 next 6 in 759 offRoute false speed 7
+at 48.83796,2.36032 along 2641 off 0 next 6 in 736 offRoute false speed 7
+at 48.83815,2.36047 along 2664 off 0 next 6 in 712 offRoute false speed 7
+at 48.83834,2.36061 along 2688 off 0 next 6 in 688 offRoute false speed 7
+at 48.83853,2.36075 along 2712 off 0 next 6 in 664 offRoute false speed 7
+at 48.83873,2.36089 along 2736 off 0 next 6 in 641 offRoute false speed 7
+at 48.83892,2.36102 along 2759 off 0 next 6 in 617 offRoute false speed 7
+at 48.83911,2.36117 along 2783 off 0 next 6 in 593 offRoute false speed 7
+at 48.83930,2.36131 along 2807 off 0 next 6 in 569 offRoute false speed 7
+at 48.83950,2.36145 along 2831 off 0 next 6 in 546 offRoute false speed 7
+at 48.83969,2.36159 along 2854 off 0 next 6 in 522 offRoute false speed 7
+at 48.83989,2.36172 along 2878 off 0 next 6 in 498 offRoute false speed 7
+at 48.84008,2.36185 along 2902 off 0 next 6 in 474 offRoute false speed 7
+at 48.84027,2.36201 along 2926 off 0 next 6 in 451 offRoute false speed 7
+at 48.84046,2.36216 along 2949 off 0 next 6 in 427 offRoute false speed 7
+at 48.84065,2.36231 along 2973 off 0 next 6 in 403 offRoute false speed 7
+at 48.84084,2.36246 along 2997 off 0 next 6 in 379 offRoute false speed 7
+at 48.84103,2.36260 along 3021 off 0 next 6 in 356 offRoute false speed 7
+at 48.84122,2.36274 along 3044 off 0 next 6 in 332 offRoute false speed 7
+at 48.84141,2.36288 along 3068 off 0 next 6 in 308 offRoute false speed 7
+at 48.84161,2.36302 along 3092 off 0 next 6 in 284 offRoute false speed 7
+at 48.84180,2.36316 along 3116 off 0 next 6 in 261 offRoute false speed 7
+at 48.84193,2.36325 along 3131 off 0 next 6 in 245 offRoute false speed 7
+say: In 250 meters, at the roundabout, take the 2nd exit onto Quai Saint-Bernard. Use the left lane
+say: In 250 meters, at the roundabout, take the 2nd exit onto Quai Saint-Bernard. Use the left lane | fr: Dans 250 mètres, au rond-point, prenez la 2e sortie sur Quai Saint-Bernard. Prenez la voie de gauche | voice: fr-FR-language
+at 48.84206,2.36334 along 3147 off 0 next 6 in 229 offRoute false speed 7
+at 48.84219,2.36343 along 3163 off 0 next 6 in 213 offRoute false speed 7
+at 48.84231,2.36353 along 3179 off 0 next 6 in 197 offRoute false speed 7
+at 48.84250,2.36367 along 3203 off 0 next 6 in 174 offRoute false speed 7
+at 48.84270,2.36381 along 3226 off 0 next 6 in 150 offRoute false speed 7
+at 48.84289,2.36396 along 3250 off 0 next 6 in 126 offRoute false speed 7
+at 48.84308,2.36409 along 3274 off 0 next 6 in 102 offRoute false speed 7
+at 48.84327,2.36423 along 3298 off 0 next 6 in 79 offRoute false speed 7
+at 48.84346,2.36439 along 3321 off 0 next 6 in 55 offRoute false speed 7
+at 48.84357,2.36452 along 3337 off 0 next 6 in 39 offRoute false speed 7
+say: At the roundabout, take the 2nd exit onto Quai Saint-Bernard
+say: At the roundabout, take the 2nd exit onto Quai Saint-Bernard | fr: Au rond-point, prenez la 2e sortie sur Quai Saint-Bernard | voice: fr-FR-language
+at 48.84376,2.36468 along 3361 off 0 next 6 in 15 offRoute false speed 7
+banner: Continue on Quai de la Tournelle | type STRAIGHT road Quai de la Tournelle exit null lanes 3 hint null in 884 m
+at 48.84386,2.36476 along 3373 off 0 next 7 in 884 offRoute false speed 6
+say: In 900 meters, continue on Quai de la Tournelle
+say: In 900 meters, continue on Quai de la Tournelle | fr: Dans 900 mètres, continuez sur Quai de la Tournelle | voice: fr-FR-language
+at 48.84395,2.36488 along 3387 off 0 next 7 in 870 offRoute false speed 7
+at 48.84408,2.36494 along 3403 off 0 next 7 in 854 offRoute false speed 7
+at 48.84419,2.36472 along 3427 off 0 next 7 in 830 offRoute false speed 7
+at 48.84432,2.36470 along 3443 off 0 next 7 in 815 offRoute false speed 7
+at 48.84448,2.36448 along 3466 off 0 next 7 in 791 offRoute false speed 7
+at 48.84461,2.36423 along 3490 off 0 next 7 in 767 offRoute false speed 7
+at 48.84477,2.36402 along 3514 off 0 next 7 in 743 offRoute false speed 7
+at 48.84492,2.36380 along 3538 off 0 next 7 in 720 offRoute false speed 7
+at 48.84508,2.36357 along 3561 off 0 next 7 in 696 offRoute false speed 7
+at 48.84523,2.36335 along 3585 off 0 next 7 in 672 offRoute false speed 7
+at 48.84538,2.36312 along 3609 off 0 next 7 in 648 offRoute false speed 7
+at 48.84554,2.36289 along 3633 off 0 next 7 in 625 offRoute false speed 7
+at 48.84569,2.36267 along 3656 off 0 next 7 in 601 offRoute false speed 7
+at 48.84584,2.36244 along 3680 off 0 next 7 in 577 offRoute false speed 7
+at 48.84599,2.36221 along 3704 off 0 next 7 in 553 offRoute false speed 7
+at 48.84615,2.36198 along 3728 off 0 next 7 in 530 offRoute false speed 7
+camera due id=6773693244 SPEED limit=30.0
+say: Speed camera ahead, limit 30 kilometers per hour.
+say: Speed camera ahead, limit 30 kilometers per hour. | fr: Radar en approche, limite 30 kilomètres heure. | voice: fr-FR-language
+glow yellow camera SPEED 147 m limit 30 speed 28 km/h
+at 48.84625,2.36183 along 3743 off 0 next 7 in 514 offRoute false speed 7
+at 48.84635,2.36168 along 3759 off 0 next 7 in 498 offRoute false speed 7
+at 48.84645,2.36153 along 3775 off 0 next 7 in 482 offRoute false speed 7
+at 48.84655,2.36138 along 3791 off 0 next 7 in 466 offRoute false speed 7
+at 48.84666,2.36123 along 3807 off 0 next 7 in 450 offRoute false speed 7
+at 48.84676,2.36108 along 3823 off 0 next 7 in 435 offRoute false speed 7
+at 48.84686,2.36093 along 3838 off 0 next 7 in 419 offRoute false speed 7
+at 48.84697,2.36078 along 3854 off 0 next 7 in 403 offRoute false speed 7
+at 48.84707,2.36063 along 3870 off 0 next 7 in 387 offRoute false speed 7
+glow teal
+at 48.84717,2.36048 along 3886 off 0 next 7 in 371 offRoute false speed 7
+glow off
+at 48.84732,2.36025 along 3910 off 0 next 7 in 348 offRoute false speed 7
+at 48.84747,2.36002 along 3933 off 0 next 7 in 324 offRoute false speed 7
+at 48.84762,2.35979 along 3957 off 0 next 7 in 300 offRoute false speed 7
+at 48.84778,2.35956 along 3981 off 0 next 7 in 276 offRoute false speed 7
+at 48.84793,2.35934 along 4005 off 0 next 7 in 253 offRoute false speed 7
+say: In 250 meters, continue on Quai de la Tournelle. Use the left 2 lanes
+say: In 250 meters, continue on Quai de la Tournelle. Use the left 2 lanes | fr: Dans 250 mètres, continuez sur Quai de la Tournelle. Prenez les 2 voies de gauche | voice: fr-FR-language
+at 48.84808,2.35911 along 4028 off 0 next 7 in 229 offRoute false speed 7
+at 48.84823,2.35888 along 4052 off 0 next 7 in 205 offRoute false speed 7
+at 48.84839,2.35866 along 4076 off 0 next 7 in 181 offRoute false speed 7
+at 48.84854,2.35843 along 4100 off 0 next 7 in 158 offRoute false speed 7
+at 48.84870,2.35821 along 4123 off 0 next 7 in 134 offRoute false speed 7
+at 48.84886,2.35800 along 4147 off 0 next 7 in 110 offRoute false speed 7
+at 48.84900,2.35776 along 4171 off 0 next 7 in 86 offRoute false speed 7
+at 48.84914,2.35752 along 4195 off 0 next 7 in 63 offRoute false speed 7
+at 48.84925,2.35724 along 4218 off 0 next 7 in 39 offRoute false speed 7
+say: Continue on Quai de la Tournelle
+say: Continue on Quai de la Tournelle | fr: Continuez sur Quai de la Tournelle | voice: fr-FR-language
+at 48.84935,2.35695 along 4242 off 0 next 7 in 15 offRoute false speed 7
+banner: Turn right onto Pont de l'Archevêché | type TURN_RIGHT road Pont de l'Archevêché exit null lanes 0 hint null in 449 m
+say: In 450 meters, turn right onto Pont de l'Archevêché
+say: In 450 meters, turn right onto Pont de l'Archevêché | fr: Dans 450 mètres, tournez à droite sur Pont de l'Archevêché | voice: fr-FR-language
+at 48.84945,2.35666 along 4266 off 0 next 8 in 433 offRoute false speed 7
+at 48.84954,2.35637 along 4290 off 0 next 8 in 409 offRoute false speed 7
+at 48.84963,2.35607 along 4313 off 0 next 8 in 385 offRoute false speed 7
+at 48.84972,2.35578 along 4337 off 0 next 8 in 361 offRoute false speed 7
+at 48.84981,2.35549 along 4361 off 0 next 8 in 338 offRoute false speed 7
+at 48.84991,2.35519 along 4385 off 0 next 8 in 314 offRoute false speed 7
+at 48.85000,2.35490 along 4408 off 0 next 8 in 290 offRoute false speed 7
+at 48.85009,2.35461 along 4432 off 0 next 8 in 266 offRoute false speed 7
+at 48.85018,2.35431 along 4456 off 0 next 8 in 243 offRoute false speed 7
+say: In 250 meters, turn right onto Pont de l'Archevêché
+say: In 250 meters, turn right onto Pont de l'Archevêché | fr: Dans 250 mètres, tournez à droite sur Pont de l'Archevêché | voice: fr-FR-language
+at 48.85024,2.35412 along 4472 off 0 next 8 in 227 offRoute false speed 7
+at 48.85030,2.35392 along 4488 off 0 next 8 in 211 offRoute false speed 7
+at 48.85039,2.35363 along 4511 off 0 next 8 in 187 offRoute false speed 7
+at 48.85048,2.35333 along 4535 off 0 next 8 in 164 offRoute false speed 7
+at 48.85057,2.35304 along 4559 off 0 next 8 in 140 offRoute false speed 7
+at 48.85063,2.35284 along 4575 off 0 next 8 in 124 offRoute false speed 7
+at 48.85072,2.35255 along 4598 off 0 next 8 in 100 offRoute false speed 7
+at 48.85082,2.35226 along 4622 off 0 next 8 in 76 offRoute false speed 7
+at 48.85092,2.35197 along 4646 off 0 next 8 in 53 offRoute false speed 7
+say: Turn right onto Pont de l'Archevêché
+say: Turn right onto Pont de l'Archevêché | fr: Tournez à droite sur Pont de l'Archevêché | voice: fr-FR-language
+at 48.85101,2.35168 along 4670 off 0 next 8 in 29 offRoute false speed 7
+at 48.85109,2.35144 along 4689 off 0 next 8 in 9 offRoute false speed 5
+banner: At the end of the road, turn right onto Pont au Change | type TURN_RIGHT road Pont au Change exit null lanes 0 hint null in 809 m
+say: In 800 meters, at the end of the road, turn right onto Pont au Change
+say: In 800 meters, at the end of the road, turn right onto Pont au Change | fr: Dans 800 mètres, au bout de la route, tournez à droite sur Pont au Change | voice: fr-FR-language
+at 48.85113,2.35132 along 4699 off 0 next 10 in 804 offRoute false speed 5
+at 48.85125,2.35138 along 4714 off 0 next 10 in 790 offRoute false speed 7
+at 48.85138,2.35147 along 4730 off 0 next 10 in 774 offRoute false speed 7
+at 48.85158,2.35159 along 4754 off 0 next 10 in 750 offRoute false speed 7
+at 48.85177,2.35171 along 4777 off 0 next 10 in 726 offRoute false speed 7
+at 48.85197,2.35184 along 4801 off 0 next 10 in 702 offRoute false speed 7
+at 48.85217,2.35196 along 4825 off 0 next 10 in 679 offRoute false speed 7
+at 48.85236,2.35209 along 4849 off 0 next 10 in 655 offRoute false speed 7
+at 48.85256,2.35221 along 4872 off 0 next 10 in 631 offRoute false speed 7
+at 48.85277,2.35219 along 4896 off 0 next 10 in 607 offRoute false speed 7
+at 48.85299,2.35216 along 4920 off 0 next 10 in 584 offRoute false speed 7
+at 48.85320,2.35213 along 4944 off 0 next 10 in 560 offRoute false speed 7
+at 48.85341,2.35209 along 4967 off 0 next 10 in 536 offRoute false speed 7
+at 48.85362,2.35202 along 4991 off 0 next 10 in 512 offRoute false speed 7
+at 48.85382,2.35191 along 5015 off 0 next 10 in 489 offRoute false speed 7
+at 48.85402,2.35178 along 5039 off 0 next 10 in 465 offRoute false speed 7
+at 48.85420,2.35160 along 5062 off 0 next 10 in 441 offRoute false speed 7
+at 48.85438,2.35143 along 5086 off 0 next 10 in 417 offRoute false speed 7
+at 48.85455,2.35124 along 5110 off 0 next 10 in 394 offRoute false speed 7
+at 48.85470,2.35101 along 5134 off 0 next 10 in 370 offRoute false speed 7
+at 48.85484,2.35077 along 5157 off 0 next 10 in 346 offRoute false speed 7
+at 48.85497,2.35051 along 5181 off 0 next 10 in 322 offRoute false speed 7
+at 48.85508,2.35023 along 5205 off 0 next 10 in 299 offRoute false speed 7
+at 48.85515,2.35005 along 5221 off 0 next 10 in 283 offRoute false speed 7
+at 48.85523,2.34986 along 5237 off 0 next 10 in 267 offRoute false speed 7
+at 48.85530,2.34967 along 5252 off 0 next 10 in 251 offRoute false speed 7
+say: In 250 meters, at the end of the road, turn right onto Pont au Change
+say: In 250 meters, at the end of the road, turn right onto Pont au Change | fr: Dans 250 mètres, au bout de la route, tournez à droite sur Pont au Change | voice: fr-FR-language
+at 48.85539,2.34938 along 5276 off 0 next 10 in 227 offRoute false speed 7
+at 48.85547,2.34908 along 5300 off 0 next 10 in 204 offRoute false speed 7
+at 48.85555,2.34878 along 5324 off 0 next 10 in 180 offRoute false speed 7
+at 48.85563,2.34848 along 5347 off 0 next 10 in 156 offRoute false speed 7
+at 48.85571,2.34818 along 5371 off 0 next 10 in 132 offRoute false speed 7
+at 48.85577,2.34798 along 5387 off 0 next 10 in 117 offRoute false speed 7
+at 48.85585,2.34768 along 5411 off 0 next 10 in 93 offRoute false speed 7
+at 48.85591,2.34748 along 5427 off 0 next 10 in 77 offRoute false speed 7
+at 48.85601,2.34720 along 5450 off 0 next 10 in 53 offRoute false speed 7
+at 48.85607,2.34700 along 5466 off 0 next 10 in 37 offRoute false speed 7
+say: At the end of the road, turn right onto Pont au Change
+say: At the end of the road, turn right onto Pont au Change | fr: Au bout de la route, tournez à droite sur Pont au Change | voice: fr-FR-language
+at 48.85615,2.34672 along 5489 off 0 next 10 in 15 offRoute false speed 6
+banner: Turn left onto Rue de Rivoli | type TURN_LEFT road Rue de Rivoli exit null lanes 0 hint null in 305 m
+at 48.85621,2.34653 along 5504 off 0 next 11 in 300 offRoute false speed 5
+at 48.85631,2.34659 along 5516 off 0 next 11 in 288 offRoute false speed 7
+at 48.85644,2.34667 along 5532 off 0 next 11 in 272 offRoute false speed 7
+at 48.85657,2.34675 along 5548 off 0 next 11 in 256 offRoute false speed 7
+say: In 250 meters, turn left onto Rue de Rivoli
+say: In 250 meters, turn left onto Rue de Rivoli | fr: Dans 250 mètres, tournez à gauche sur Rue de Rivoli | voice: fr-FR-language
+at 48.85677,2.34687 along 5571 off 0 next 11 in 232 offRoute false speed 7
+at 48.85697,2.34699 along 5595 off 0 next 11 in 209 offRoute false speed 7
+at 48.85716,2.34714 along 5619 off 0 next 11 in 185 offRoute false speed 7
+at 48.85718,2.34732 along 5635 off 0 next 11 in 169 offRoute false speed 7
+at 48.85726,2.34748 along 5651 off 0 next 11 in 153 offRoute false speed 7
+at 48.85738,2.34761 along 5666 off 0 next 11 in 137 offRoute false speed 7
+at 48.85751,2.34769 along 5682 off 0 next 11 in 122 offRoute false speed 7
+at 48.85771,2.34781 along 5706 off 0 next 11 in 98 offRoute false speed 7
+at 48.85784,2.34788 along 5722 off 0 next 11 in 82 offRoute false speed 7
+at 48.85804,2.34799 along 5746 off 0 next 11 in 58 offRoute false speed 7
+at 48.85824,2.34811 along 5769 off 0 next 11 in 35 offRoute false speed 7
+say: Turn left onto Rue de Rivoli
+say: Turn left onto Rue de Rivoli | fr: Tournez à gauche sur Rue de Rivoli | voice: fr-FR-language
+at 48.85843,2.34821 along 5791 off 0 next 11 in 13 offRoute false speed 6
+banner: You have arrived | type ARRIVE road Rue de Rivoli exit null lanes 0 hint null in 801 m
+at 48.85851,2.34826 along 5801 off 0 next 12 in 801 offRoute false speed 5
+at 48.85856,2.34811 along 5813 off 0 next 12 in 789 offRoute false speed 7
+at 48.85865,2.34782 along 5837 off 0 next 12 in 765 offRoute false speed 7
+at 48.85875,2.34753 along 5861 off 0 next 12 in 742 offRoute false speed 7
+at 48.85881,2.34734 along 5877 off 0 next 12 in 726 offRoute false speed 7
+at 48.85891,2.34705 along 5900 off 0 next 12 in 702 offRoute false speed 7
+at 48.85901,2.34676 along 5924 off 0 next 12 in 678 offRoute false speed 7
+at 48.85911,2.34647 along 5948 off 0 next 12 in 655 offRoute false speed 7
+at 48.85920,2.34618 along 5972 off 0 next 12 in 631 offRoute false speed 7
+at 48.85930,2.34589 along 5995 off 0 next 12 in 607 offRoute false speed 7
+at 48.85939,2.34560 along 6019 off 0 next 12 in 583 offRoute false speed 7
+at 48.85948,2.34530 along 6043 off 0 next 12 in 560 offRoute false speed 7
+at 48.85957,2.34501 along 6067 off 0 next 12 in 536 offRoute false speed 7
+at 48.85966,2.34471 along 6090 off 0 next 12 in 512 offRoute false speed 7
+at 48.85976,2.34442 along 6114 off 0 next 12 in 488 offRoute false speed 7
+at 48.85985,2.34413 along 6138 off 0 next 12 in 465 offRoute false speed 7
+at 48.85995,2.34384 along 6162 off 0 next 12 in 441 offRoute false speed 7
+at 48.86004,2.34355 along 6185 off 0 next 12 in 417 offRoute false speed 7
+at 48.86013,2.34326 along 6209 off 0 next 12 in 393 offRoute false speed 7
+at 48.86023,2.34297 along 6233 off 0 next 12 in 370 offRoute false speed 7
+at 48.86033,2.34268 along 6257 off 0 next 12 in 346 offRoute false speed 7
+at 48.86042,2.34239 along 6280 off 0 next 12 in 322 offRoute false speed 7
+at 48.86052,2.34210 along 6304 off 0 next 12 in 298 offRoute false speed 7
+at 48.86061,2.34181 along 6328 off 0 next 12 in 275 offRoute false speed 7
+at 48.86071,2.34152 along 6352 off 0 next 12 in 251 offRoute false speed 7
+say: In 250 meters, your destination is on the left
+say: In 250 meters, your destination is on the left | fr: Dans 250 mètres, votre destination est sur la gauche | voice: fr-FR-language
+at 48.86080,2.34123 along 6375 off 0 next 12 in 227 offRoute false speed 7
+at 48.86090,2.34094 along 6399 off 0 next 12 in 203 offRoute false speed 7
+at 48.86099,2.34065 along 6423 off 0 next 12 in 180 offRoute false speed 7
+at 48.86109,2.34036 along 6447 off 0 next 12 in 156 offRoute false speed 7
+at 48.86119,2.34007 along 6470 off 0 next 12 in 132 offRoute false speed 7
+at 48.86128,2.33978 along 6494 off 0 next 12 in 108 offRoute false speed 7
+at 48.86138,2.33949 along 6518 off 0 next 12 in 85 offRoute false speed 7
+at 48.86147,2.33920 along 6542 off 0 next 12 in 61 offRoute false speed 7
+at 48.86157,2.33890 along 6565 off 0 next 12 in 37 offRoute false speed 7
+say: You have arrived at Musée du Louvre, on the left.
+say: You have arrived at Musée du Louvre, on the left. | fr: Vous êtes arrivé à Musée du Louvre, sur la gauche. | voice: fr-FR-language
+test drive over: still driving
+test drive paris:km took 16 min

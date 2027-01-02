@@ -1,0 +1,346 @@
+--------- beginning of main
+routes DRIVE: 3 in 7192 ms (open 2102, google 3 4661, steps 3 5478, plain 1 5479, fitted 7165, settled 7178, )
+test drive berlin:km (DRIVE): 9 km, 30 min, 15 steps
+say: Starting route to Alexanderplatz. In 3.1 kilometers, at the roundabout, take the 2nd exit onto Straße des 17. Juni.
+say: Starting route to Alexanderplatz. In 3.1 kilometers, at the roundabout, take the 2nd exit onto Straße des 17. Juni. | de: Route nach Alexanderplatz gestartet. In 3,1 Kilometern im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen. | voice: de-DE-language
+banner: 2. Ausfahrt | type ROUNDABOUT road Straße des 17. Juni exit 2 lanes 0 hint null in 3057 m
+at 52.50960,13.27600 along 0 off 4 next 2 in 3057 offRoute false speed 0
+say: Continue for 3.1 kilometers.
+say: Continue for 3.1 kilometers. | de: Der Straße auf 3,1 Kilometern folgen. | voice: de-DE-language
+map: 1 route cameras not in the map's own list, drawn from the route's: -34791825160670 SPEED 52.510105,13.282057
+routes WALK: 1 in 6601 ms (open 2214, google 1 3258, steps 1 4015, plain 1 4015, fitted 6140, settled 6438, )
+at 52.50956,13.27608 along 5 off 0 next 2 in 3052 offRoute false speed 5
+routes BIKE: 2 in 7613 ms (open 2375, google 2 5208, steps 2 6560, plain 1 6570, fitted 7594, settled 7596, )
+map: 1 route cameras not in the map's own list, drawn from the route's: -34791825160670 SPEED 52.510105,13.282057
+at 52.50958,13.27642 along 28 off 0 next 2 in 3029 offRoute false speed 8
+at 52.50960,13.27677 along 52 off 0 next 2 in 3005 offRoute false speed 8
+at 52.50964,13.27729 along 87 off 0 next 2 in 2970 offRoute false speed 13
+at 52.50967,13.27787 along 126 off 0 next 2 in 2931 offRoute false speed 13
+at 52.50971,13.27845 along 166 off 0 next 2 in 2891 offRoute false speed 13
+at 52.50974,13.27903 along 205 off 0 next 2 in 2851 offRoute false speed 13
+camera due id=6089171136 SPEED limit=50.0
+say: Speed camera ahead, limit 50 kilometers per hour.
+say: Speed camera ahead, limit 50 kilometers per hour. | de: Blitzer voraus, Limit 50 Kilometer pro Stunde. | voice: de-DE-language
+glow yellow camera SPEED 155 m limit 50 speed 47 km/h
+at 52.50978,13.27962 along 245 off 0 next 2 in 2812 offRoute false speed 13
+at 52.50981,13.28000 along 271 off 0 next 2 in 2785 offRoute false speed 13
+at 52.50983,13.28039 along 298 off 0 next 2 in 2759 offRoute false speed 13
+at 52.50985,13.28078 along 324 off 0 next 2 in 2733 offRoute false speed 13
+at 52.50988,13.28117 along 351 off 0 next 2 in 2706 offRoute false speed 13
+at 52.50990,13.28156 along 377 off 0 next 2 in 2680 offRoute false speed 13
+glow teal
+glow off
+at 52.50993,13.28194 along 403 off 0 next 2 in 2653 offRoute false speed 13
+road data along route: 0 roads, 0 with no limit, 5 cameras, 0 stretches unanswered
+at 52.50997,13.28253 along 443 off 0 next 2 in 2614 offRoute false speed 13
+at 52.51000,13.28311 along 483 off 0 next 2 in 2574 offRoute false speed 13
+at 52.51004,13.28369 along 522 off 0 next 2 in 2535 offRoute false speed 13
+at 52.51007,13.28427 along 562 off 0 next 2 in 2495 offRoute false speed 13
+at 52.51011,13.28485 along 601 off 0 next 2 in 2456 offRoute false speed 13
+at 52.51015,13.28543 along 641 off 0 next 2 in 2416 offRoute false speed 13
+at 52.51019,13.28601 along 680 off 0 next 2 in 2376 offRoute false speed 13
+at 52.51022,13.28660 along 720 off 0 next 2 in 2337 offRoute false speed 13
+at 52.51026,13.28718 along 760 off 0 next 2 in 2297 offRoute false speed 13
+at 52.51029,13.28776 along 799 off 0 next 2 in 2258 offRoute false speed 13
+at 52.51033,13.28834 along 839 off 0 next 2 in 2218 offRoute false speed 13
+at 52.51037,13.28892 along 878 off 0 next 2 in 2178 offRoute false speed 13
+at 52.51040,13.28951 along 918 off 0 next 2 in 2139 offRoute false speed 13
+at 52.51044,13.29009 along 958 off 0 next 2 in 2099 offRoute false speed 13
+at 52.51048,13.29067 along 997 off 0 next 2 in 2060 offRoute false speed 13
+at 52.51051,13.29125 along 1037 off 0 next 2 in 2020 offRoute false speed 13
+at 52.51055,13.29183 along 1076 off 0 next 2 in 1981 offRoute false speed 13
+at 52.51058,13.29242 along 1116 off 0 next 2 in 1941 offRoute false speed 13
+at 52.51062,13.29300 along 1155 off 0 next 2 in 1901 offRoute false speed 13
+at 52.51065,13.29358 along 1195 off 0 next 2 in 1862 offRoute false speed 13
+at 52.51069,13.29416 along 1235 off 0 next 2 in 1822 offRoute false speed 13
+at 52.51073,13.29474 along 1274 off 0 next 2 in 1783 offRoute false speed 13
+at 52.51077,13.29533 along 1314 off 0 next 2 in 1743 offRoute false speed 13
+at 52.51081,13.29591 along 1353 off 0 next 2 in 1703 offRoute false speed 13
+at 52.51084,13.29649 along 1393 off 0 next 2 in 1664 offRoute false speed 13
+at 52.51088,13.29707 along 1433 off 0 next 2 in 1624 offRoute false speed 13
+at 52.51092,13.29765 along 1472 off 0 next 2 in 1585 offRoute false speed 13
+at 52.51096,13.29823 along 1512 off 0 next 2 in 1545 offRoute false speed 13
+at 52.51100,13.29881 along 1551 off 0 next 2 in 1506 offRoute false speed 13
+at 52.51104,13.29940 along 1591 off 0 next 2 in 1466 offRoute false speed 13
+at 52.51107,13.29998 along 1630 off 0 next 2 in 1426 offRoute false speed 13
+at 52.51111,13.30056 along 1670 off 0 next 2 in 1387 offRoute false speed 13
+at 52.51115,13.30114 along 1710 off 0 next 2 in 1347 offRoute false speed 13
+at 52.51119,13.30172 along 1749 off 0 next 2 in 1308 offRoute false speed 13
+at 52.51124,13.30230 along 1789 off 0 next 2 in 1268 offRoute false speed 13
+at 52.51128,13.30288 along 1828 off 0 next 2 in 1228 offRoute false speed 13
+at 52.51132,13.30346 along 1868 off 0 next 2 in 1189 offRoute false speed 13
+at 52.51136,13.30404 along 1908 off 0 next 2 in 1149 offRoute false speed 13
+at 52.51140,13.30463 along 1947 off 0 next 2 in 1110 offRoute false speed 13
+at 52.51144,13.30521 along 1987 off 0 next 2 in 1070 offRoute false speed 13
+at 52.51147,13.30579 along 2026 off 0 next 2 in 1031 offRoute false speed 13
+at 52.51151,13.30637 along 2066 off 0 next 2 in 991 offRoute false speed 13
+say: In 1 kilometer, at the roundabout, take the 2nd exit onto Straße des 17. Juni
+say: In 1 kilometer, at the roundabout, take the 2nd exit onto Straße des 17. Juni | de: In 1 Kilometer im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen | voice: de-DE-language
+at 52.51155,13.30695 along 2105 off 0 next 2 in 951 offRoute false speed 13
+at 52.51159,13.30753 along 2145 off 0 next 2 in 912 offRoute false speed 13
+at 52.51163,13.30812 along 2185 off 0 next 2 in 872 offRoute false speed 13
+at 52.51167,13.30870 along 2224 off 0 next 2 in 833 offRoute false speed 13
+at 52.51169,13.30928 along 2264 off 0 next 2 in 793 offRoute false speed 13
+at 52.51173,13.30986 along 2303 off 0 next 2 in 753 offRoute false speed 13
+at 52.51176,13.31044 along 2343 off 0 next 2 in 714 offRoute false speed 13
+at 52.51180,13.31103 along 2383 off 0 next 2 in 674 offRoute false speed 13
+at 52.51184,13.31161 along 2422 off 0 next 2 in 635 offRoute false speed 13
+at 52.51188,13.31219 along 2462 off 0 next 2 in 595 offRoute false speed 13
+at 52.51193,13.31277 along 2501 off 0 next 2 in 556 offRoute false speed 13
+at 52.51197,13.31335 along 2541 off 0 next 2 in 516 offRoute false speed 13
+at 52.51201,13.31393 along 2580 off 0 next 2 in 476 offRoute false speed 13
+at 52.51205,13.31451 along 2620 off 0 next 2 in 437 offRoute false speed 13
+at 52.51208,13.31509 along 2660 off 0 next 2 in 397 offRoute false speed 13
+at 52.51211,13.31568 along 2699 off 0 next 2 in 358 offRoute false speed 13
+at 52.51215,13.31626 along 2739 off 0 next 2 in 318 offRoute false speed 13
+at 52.51219,13.31684 along 2778 off 0 next 2 in 278 offRoute false speed 13
+at 52.51222,13.31742 along 2818 off 0 next 2 in 239 offRoute false speed 13
+say: In 250 meters, at the roundabout, take the 2nd exit onto Straße des 17. Juni. Use the right 2 lanes
+say: In 250 meters, at the roundabout, take the 2nd exit onto Straße des 17. Juni. Use the right 2 lanes | de: In 250 Metern im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen. Nutze die 2 rechten Spuren | voice: de-DE-language
+at 52.51226,13.31800 along 2858 off 0 next 2 in 199 offRoute false speed 13
+at 52.51230,13.31858 along 2897 off 0 next 2 in 160 offRoute false speed 13
+at 52.51233,13.31897 along 2924 off 0 next 2 in 133 offRoute false speed 13
+at 52.51235,13.31936 along 2950 off 0 next 2 in 107 offRoute false speed 13
+at 52.51239,13.31994 along 2989 off 0 next 2 in 67 offRoute false speed 13
+say: At the roundabout, take the 2nd exit onto Straße des 17. Juni
+say: At the roundabout, take the 2nd exit onto Straße des 17. Juni | de: Im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen | voice: de-DE-language
+at 52.51242,13.32048 along 3026 off 0 next 2 in 31 offRoute false speed 10
+at 52.51238,13.32072 along 3043 off 0 next 2 in 14 offRoute false speed 7
+banner: 2. Ausfahrt | type ROUNDABOUT road Straße des 17. Juni exit 2 lanes 0 hint null in 163 m
+at 52.51230,13.32093 along 3061 off 0 next 3 in 157 offRoute false speed 6
+at 52.51210,13.32122 along 3091 off 0 next 3 in 127 offRoute false speed 12
+at 52.51201,13.32178 along 3130 off 0 next 3 in 87 offRoute false speed 13
+at 52.51208,13.32235 along 3170 off 0 next 3 in 47 offRoute false speed 13
+say: Exit the roundabout onto Straße des 17. Juni
+say: Exit the roundabout onto Straße des 17. Juni | de: Kreisverkehr verlassen auf Straße des 17. Juni | voice: de-DE-language
+at 52.51218,13.32262 along 3192 off 0 next 3 in 26 offRoute false speed 9
+at 52.51228,13.32277 along 3207 off 0 next 3 in 11 offRoute false speed 6
+banner: 3. Ausfahrt | type ROUNDABOUT road Spreeweg exit 3 lanes 0 hint null in 1816 m
+at 52.51237,13.32286 along 3219 off 0 next 4 in 1810 offRoute false speed 6
+at 52.51248,13.32304 along 3237 off 0 next 4 in 1792 offRoute false speed 10
+at 52.51261,13.32335 along 3262 off 0 next 4 in 1767 offRoute false speed 13
+at 52.51268,13.32392 along 3301 off 0 next 4 in 1727 offRoute false speed 13
+at 52.51272,13.32450 along 3341 off 0 next 4 in 1688 offRoute false speed 13
+at 52.51275,13.32508 along 3380 off 0 next 4 in 1648 offRoute false speed 13
+at 52.51279,13.32567 along 3420 off 0 next 4 in 1609 offRoute false speed 13
+at 52.51283,13.32625 along 3460 off 0 next 4 in 1569 offRoute false speed 13
+at 52.51287,13.32683 along 3499 off 0 next 4 in 1529 offRoute false speed 13
+at 52.51291,13.32741 along 3539 off 0 next 4 in 1490 offRoute false speed 13
+at 52.51294,13.32799 along 3578 off 0 next 4 in 1450 offRoute false speed 13
+at 52.51298,13.32857 along 3618 off 0 next 4 in 1411 offRoute false speed 13
+at 52.51302,13.32916 along 3658 off 0 next 4 in 1371 offRoute false speed 13
+at 52.51306,13.32974 along 3697 off 0 next 4 in 1332 offRoute false speed 13
+at 52.51310,13.33032 along 3737 off 0 next 4 in 1292 offRoute false speed 13
+at 52.51313,13.33090 along 3776 off 0 next 4 in 1252 offRoute false speed 13
+at 52.51316,13.33148 along 3816 off 0 next 4 in 1213 offRoute false speed 13
+at 52.51319,13.33207 along 3855 off 0 next 4 in 1173 offRoute false speed 13
+at 52.51323,13.33265 along 3895 off 0 next 4 in 1134 offRoute false speed 13
+at 52.51327,13.33323 along 3935 off 0 next 4 in 1094 offRoute false speed 13
+at 52.51331,13.33381 along 3974 off 0 next 4 in 1054 offRoute false speed 13
+at 52.51335,13.33439 along 4014 off 0 next 4 in 1015 offRoute false speed 13
+say: In 1 kilometer, at the roundabout, take the 3rd exit onto Spreeweg
+say: In 1 kilometer, at the roundabout, take the 3rd exit onto Spreeweg | de: In 1 Kilometer im Kreisverkehr die 3. Ausfahrt auf Spreeweg nehmen | voice: de-DE-language
+at 52.51339,13.33497 along 4053 off 0 next 4 in 975 offRoute false speed 13
+at 52.51343,13.33555 along 4093 off 0 next 4 in 936 offRoute false speed 13
+at 52.51347,13.33613 along 4133 off 0 next 4 in 896 offRoute false speed 13
+at 52.51351,13.33672 along 4172 off 0 next 4 in 857 offRoute false speed 13
+at 52.51355,13.33730 along 4212 off 0 next 4 in 817 offRoute false speed 13
+at 52.51359,13.33788 along 4251 off 0 next 4 in 777 offRoute false speed 13
+at 52.51363,13.33846 along 4291 off 0 next 4 in 738 offRoute false speed 13
+at 52.51367,13.33904 along 4330 off 0 next 4 in 698 offRoute false speed 13
+at 52.51371,13.33962 along 4370 off 0 next 4 in 659 offRoute false speed 13
+at 52.51375,13.34020 along 4410 off 0 next 4 in 619 offRoute false speed 13
+at 52.51379,13.34078 along 4449 off 0 next 4 in 579 offRoute false speed 13
+at 52.51384,13.34136 along 4489 off 0 next 4 in 540 offRoute false speed 13
+at 52.51388,13.34195 along 4528 off 0 next 4 in 500 offRoute false speed 13
+at 52.51392,13.34253 along 4568 off 0 next 4 in 461 offRoute false speed 13
+at 52.51396,13.34311 along 4608 off 0 next 4 in 421 offRoute false speed 13
+at 52.51400,13.34369 along 4647 off 0 next 4 in 382 offRoute false speed 13
+at 52.51404,13.34427 along 4687 off 0 next 4 in 342 offRoute false speed 13
+at 52.51408,13.34485 along 4726 off 0 next 4 in 302 offRoute false speed 13
+at 52.51412,13.34543 along 4766 off 0 next 4 in 263 offRoute false speed 13
+at 52.51414,13.34582 along 4792 off 0 next 4 in 236 offRoute false speed 13
+say: In 250 meters, at the roundabout, take the 3rd exit onto Spreeweg. Use the left 3 lanes
+say: In 250 meters, at the roundabout, take the 3rd exit onto Spreeweg. Use the left 3 lanes | de: In 250 Metern im Kreisverkehr die 3. Ausfahrt auf Spreeweg nehmen. Nutze 3 links Spuren | voice: de-DE-language
+at 52.51418,13.34640 along 4832 off 0 next 4 in 197 offRoute false speed 13
+at 52.51422,13.34698 along 4871 off 0 next 4 in 157 offRoute false speed 13
+at 52.51426,13.34756 along 4911 off 0 next 4 in 118 offRoute false speed 13
+at 52.51430,13.34815 along 4951 off 0 next 4 in 78 offRoute false speed 13
+at 52.51432,13.34853 along 4977 off 0 next 4 in 52 offRoute false speed 13
+say: At the roundabout, take the 3rd exit onto Spreeweg
+say: At the roundabout, take the 3rd exit onto Spreeweg | de: Im Kreisverkehr die 3. Ausfahrt auf Spreeweg nehmen | voice: de-DE-language
+at 52.51426,13.34897 along 5009 off 0 next 4 in 20 offRoute false speed 8
+banner: 3. Ausfahrt | type ROUNDABOUT road Spreeweg exit 3 lanes 0 hint null in 219 m
+at 52.51417,13.34922 along 5028 off 0 next 5 in 213 offRoute false speed 6
+at 52.51403,13.34949 along 5052 off 0 next 5 in 189 offRoute false speed 10
+at 52.51393,13.34982 along 5077 off 0 next 5 in 164 offRoute false speed 13
+at 52.51393,13.35040 along 5117 off 0 next 5 in 124 offRoute false speed 13
+at 52.51413,13.35087 along 5156 off 0 next 5 in 85 offRoute false speed 13
+at 52.51445,13.35107 along 5196 off 0 next 5 in 45 offRoute false speed 12
+say: Exit the roundabout onto Spreeweg
+say: Exit the roundabout onto Spreeweg | de: Kreisverkehr verlassen auf Spreeweg | voice: de-DE-language
+at 52.51464,13.35105 along 5217 off 0 next 5 in 24 offRoute false speed 9
+banner: Turn right onto John-Foster-Dulles-Allee | type TURN_RIGHT road John-Foster-Dulles-Allee exit null lanes 0 hint null in 370 m
+at 52.51482,13.35097 along 5237 off 0 next 6 in 370 offRoute false speed 6
+at 52.51502,13.35102 along 5261 off 0 next 6 in 346 offRoute false speed 10
+at 52.51523,13.35113 along 5286 off 0 next 6 in 320 offRoute false speed 13
+at 52.51541,13.35139 along 5313 off 0 next 6 in 294 offRoute false speed 13
+at 52.51564,13.35182 along 5352 off 0 next 6 in 254 offRoute false speed 13
+say: In 250 meters, turn right onto John-Foster-Dulles-Allee
+say: In 250 meters, turn right onto John-Foster-Dulles-Allee | de: In 250 Metern rechts abbiegen auf John-Foster-Dulles-Allee | voice: de-DE-language
+at 52.51584,13.35231 along 5392 off 0 next 6 in 215 offRoute false speed 13
+at 52.51597,13.35264 along 5418 off 0 next 6 in 189 offRoute false speed 13
+at 52.51616,13.35313 along 5458 off 0 next 6 in 149 offRoute false speed 13
+at 52.51637,13.35361 along 5497 off 0 next 6 in 109 offRoute false speed 13
+at 52.51651,13.35392 along 5524 off 0 next 6 in 83 offRoute false speed 13
+at 52.51673,13.35436 along 5562 off 0 next 6 in 44 offRoute false speed 12
+say: Turn right onto John-Foster-Dulles-Allee
+say: Turn right onto John-Foster-Dulles-Allee | de: Rechts abbiegen auf John-Foster-Dulles-Allee | voice: de-DE-language
+at 52.51693,13.35458 along 5590 off 0 next 6 in 17 offRoute false speed 7
+banner: At the end of the road, turn right onto Wilhelmstraße | type TURN_RIGHT road Wilhelmstraße exit null lanes 0 hint null in 1789 m
+at 52.51706,13.35467 along 5605 off 0 next 9 in 1784 offRoute false speed 5
+at 52.51703,13.35496 along 5626 off 0 next 9 in 1763 offRoute false speed 9
+at 52.51696,13.35549 along 5664 off 0 next 9 in 1726 offRoute false speed 13
+at 52.51691,13.35607 along 5703 off 0 next 9 in 1686 offRoute false speed 13
+at 52.51688,13.35665 along 5743 off 0 next 9 in 1647 offRoute false speed 13
+at 52.51690,13.35724 along 5782 off 0 next 9 in 1607 offRoute false speed 13
+at 52.51696,13.35782 along 5822 off 0 next 9 in 1567 offRoute false speed 13
+at 52.51704,13.35838 along 5861 off 0 next 9 in 1528 offRoute false speed 13
+at 52.51715,13.35894 along 5901 off 0 next 9 in 1488 offRoute false speed 13
+at 52.51728,13.35949 along 5941 off 0 next 9 in 1449 offRoute false speed 13
+at 52.51740,13.36003 along 5980 off 0 next 9 in 1409 offRoute false speed 13
+at 52.51753,13.36058 along 6020 off 0 next 9 in 1369 offRoute false speed 13
+at 52.51761,13.36115 along 6059 off 0 next 9 in 1330 offRoute false speed 13
+at 52.51766,13.36173 along 6099 off 0 next 9 in 1290 offRoute false speed 13
+at 52.51767,13.36231 along 6139 off 0 next 9 in 1251 offRoute false speed 13
+at 52.51764,13.36289 along 6178 off 0 next 9 in 1211 offRoute false speed 13
+at 52.51761,13.36348 along 6218 off 0 next 9 in 1172 offRoute false speed 13
+at 52.51759,13.36406 along 6257 off 0 next 9 in 1132 offRoute false speed 13
+at 52.51758,13.36465 along 6297 off 0 next 9 in 1092 offRoute false speed 13
+at 52.51754,13.36523 along 6336 off 0 next 9 in 1053 offRoute false speed 13
+at 52.51751,13.36581 along 6376 off 0 next 9 in 1013 offRoute false speed 13
+say: In 1 kilometer, at the end of the road, turn right onto Wilhelmstraße
+say: In 1 kilometer, at the end of the road, turn right onto Wilhelmstraße | de: In 1 Kilometer am Ende der Straße rechts abbiegen auf Wilhelmstraße | voice: de-DE-language
+at 52.51747,13.36639 along 6416 off 0 next 9 in 974 offRoute false speed 13
+at 52.51744,13.36698 along 6455 off 0 next 9 in 934 offRoute false speed 13
+at 52.51741,13.36756 along 6495 off 0 next 9 in 894 offRoute false speed 13
+at 52.51737,13.36814 along 6534 off 0 next 9 in 855 offRoute false speed 13
+at 52.51734,13.36872 along 6574 off 0 next 9 in 815 offRoute false speed 13
+at 52.51740,13.36927 along 6614 off 0 next 9 in 776 offRoute false speed 13
+at 52.51765,13.36969 along 6653 off 0 next 9 in 736 offRoute false speed 13
+at 52.51779,13.37021 along 6693 off 0 next 9 in 697 offRoute false speed 13
+at 52.51778,13.37079 along 6732 off 0 next 9 in 657 offRoute false speed 13
+at 52.51778,13.37138 along 6772 off 0 next 9 in 617 offRoute false speed 13
+at 52.51778,13.37196 along 6811 off 0 next 9 in 578 offRoute false speed 13
+at 52.51778,13.37255 along 6851 off 0 next 9 in 538 offRoute false speed 13
+at 52.51777,13.37313 along 6891 off 0 next 9 in 499 offRoute false speed 13
+at 52.51777,13.37372 along 6930 off 0 next 9 in 459 offRoute false speed 13
+at 52.51777,13.37430 along 6970 off 0 next 9 in 419 offRoute false speed 13
+at 52.51777,13.37489 along 7009 off 0 next 9 in 380 offRoute false speed 13
+at 52.51776,13.37547 along 7049 off 0 next 9 in 340 offRoute false speed 13
+at 52.51776,13.37606 along 7089 off 0 next 9 in 301 offRoute false speed 13
+at 52.51776,13.37664 along 7128 off 0 next 9 in 261 offRoute false speed 13
+say: In 250 meters, at the end of the road, turn right onto Wilhelmstraße
+say: In 250 meters, at the end of the road, turn right onto Wilhelmstraße | de: In 250 Metern am Ende der Straße rechts abbiegen auf Wilhelmstraße | voice: de-DE-language
+at 52.51782,13.37717 along 7165 off 0 next 9 in 225 offRoute false speed 10
+at 52.51788,13.37751 along 7188 off 0 next 9 in 201 offRoute false speed 7
+at 52.51790,13.37774 along 7204 off 0 next 9 in 185 offRoute false speed 7
+at 52.51791,13.37797 along 7220 off 0 next 9 in 169 offRoute false speed 7
+at 52.51793,13.37832 along 7244 off 0 next 9 in 145 offRoute false speed 7
+at 52.51796,13.37867 along 7268 off 0 next 9 in 122 offRoute false speed 7
+at 52.51798,13.37890 along 7283 off 0 next 9 in 106 offRoute false speed 7
+at 52.51800,13.37925 along 7307 off 0 next 9 in 82 offRoute false speed 7
+at 52.51802,13.37960 along 7331 off 0 next 9 in 58 offRoute false speed 7
+at 52.51805,13.37995 along 7355 off 0 next 9 in 35 offRoute false speed 7
+say: At the end of the road, turn right onto Wilhelmstraße
+say: At the end of the road, turn right onto Wilhelmstraße | de: Am Ende der Straße rechts abbiegen auf Wilhelmstraße | voice: de-DE-language
+at 52.51807,13.38018 along 7370 off 0 next 9 in 19 offRoute false speed 7
+banner: Turn left onto Unter den Linden | type TURN_LEFT road Unter den Linden exit null lanes 0 hint null in 165 m
+at 52.51809,13.38041 along 7387 off 0 next 10 in 165 offRoute false speed 5
+say: In 150 meters, turn left onto Unter den Linden
+say: In 150 meters, turn left onto Unter den Linden | de: In 150 Metern links abbiegen auf Unter den Linden | voice: de-DE-language
+at 52.51792,13.38046 along 7407 off 0 next 10 in 145 offRoute false speed 7
+at 52.51771,13.38050 along 7430 off 0 next 10 in 122 offRoute false speed 7
+at 52.51750,13.38054 along 7454 off 0 next 10 in 98 offRoute false speed 7
+at 52.51728,13.38057 along 7478 off 0 next 10 in 74 offRoute false speed 7
+at 52.51707,13.38062 along 7502 off 0 next 10 in 50 offRoute false speed 7
+say: Turn left onto Unter den Linden
+say: Turn left onto Unter den Linden | de: Links abbiegen auf Unter den Linden | voice: de-DE-language
+at 52.51686,13.38066 along 7525 off 0 next 10 in 27 offRoute false speed 7
+at 52.51669,13.38071 along 7544 off 0 next 10 in 8 offRoute false speed 5
+banner: Turn sharp right onto Dircksenstraße | type SHARP_RIGHT road Dircksenstraße exit null lanes 0 hint null in 2203 m
+at 52.51660,13.38073 along 7554 off 0 next 13 in 2198 offRoute false speed 5
+at 52.51647,13.38080 along 7569 off 0 next 13 in 2183 offRoute false speed 7
+at 52.51640,13.38112 along 7599 off 0 next 13 in 2154 offRoute false speed 11
+at 52.51643,13.38171 along 7639 off 0 next 13 in 2114 offRoute false speed 13
+at 52.51647,13.38229 along 7678 off 0 next 13 in 2074 offRoute false speed 13
+at 52.51651,13.38287 along 7718 off 0 next 13 in 2035 offRoute false speed 13
+at 52.51654,13.38345 along 7757 off 0 next 13 in 1995 offRoute false speed 13
+at 52.51658,13.38403 along 7797 off 0 next 13 in 1956 offRoute false speed 13
+at 52.51662,13.38461 along 7836 off 0 next 13 in 1916 offRoute false speed 13
+at 52.51666,13.38520 along 7876 off 0 next 13 in 1876 offRoute false speed 13
+at 52.51670,13.38578 along 7916 off 0 next 13 in 1837 offRoute false speed 13
+at 52.51673,13.38636 along 7955 off 0 next 13 in 1797 offRoute false speed 13
+at 52.51676,13.38694 along 7995 off 0 next 13 in 1758 offRoute false speed 13
+at 52.51680,13.38752 along 8034 off 0 next 13 in 1718 offRoute false speed 13
+at 52.51684,13.38811 along 8074 off 0 next 13 in 1679 offRoute false speed 13
+at 52.51687,13.38869 along 8114 off 0 next 13 in 1639 offRoute false speed 13
+at 52.51690,13.38927 along 8153 off 0 next 13 in 1599 offRoute false speed 13
+at 52.51694,13.38985 along 8193 off 0 next 13 in 1560 offRoute false speed 13
+at 52.51698,13.39043 along 8232 off 0 next 13 in 1520 offRoute false speed 13
+at 52.51701,13.39102 along 8272 off 0 next 13 in 1481 offRoute false speed 13
+at 52.51705,13.39160 along 8311 off 0 next 13 in 1441 offRoute false speed 13
+at 52.51709,13.39218 along 8351 off 0 next 13 in 1401 offRoute false speed 13
+at 52.51714,13.39276 along 8391 off 0 next 13 in 1362 offRoute false speed 13
+at 52.51723,13.39332 along 8430 off 0 next 13 in 1322 offRoute false speed 13
+at 52.51728,13.39390 along 8470 off 0 next 13 in 1283 offRoute false speed 13
+at 52.51731,13.39448 along 8509 off 0 next 13 in 1243 offRoute false speed 13
+at 52.51735,13.39506 along 8549 off 0 next 13 in 1204 offRoute false speed 13
+at 52.51739,13.39564 along 8589 off 0 next 13 in 1164 offRoute false speed 13
+at 52.51742,13.39622 along 8628 off 0 next 13 in 1124 offRoute false speed 13
+at 52.51746,13.39680 along 8668 off 0 next 13 in 1085 offRoute false speed 13
+at 52.51750,13.39739 along 8707 off 0 next 13 in 1045 offRoute false speed 13
+at 52.51754,13.39797 along 8747 off 0 next 13 in 1006 offRoute false speed 13
+say: In 1 kilometer, turn sharp right onto Dircksenstraße
+say: In 1 kilometer, turn sharp right onto Dircksenstraße | de: In 1 Kilometer scharf rechts abbiegen auf Dircksenstraße | voice: de-DE-language
+at 52.51757,13.39855 along 8786 off 0 next 13 in 966 offRoute false speed 13
+at 52.51763,13.39913 along 8826 off 0 next 13 in 926 offRoute false speed 13
+at 52.51774,13.39968 along 8866 off 0 next 13 in 887 offRoute false speed 13
+at 52.51792,13.40019 along 8905 off 0 next 13 in 847 offRoute false speed 13
+at 52.51810,13.40069 along 8945 off 0 next 13 in 808 offRoute false speed 13
+at 52.51829,13.40118 along 8984 off 0 next 13 in 768 offRoute false speed 13
+at 52.51848,13.40168 along 9024 off 0 next 13 in 729 offRoute false speed 13
+at 52.51867,13.40217 along 9064 off 0 next 13 in 689 offRoute false speed 13
+at 52.51887,13.40266 along 9103 off 0 next 13 in 649 offRoute false speed 13
+at 52.51908,13.40313 along 9143 off 0 next 13 in 610 offRoute false speed 13
+at 52.51932,13.40357 along 9182 off 0 next 13 in 570 offRoute false speed 13
+at 52.51955,13.40401 along 9222 off 0 next 13 in 531 offRoute false speed 13
+at 52.51978,13.40446 along 9261 off 0 next 13 in 491 offRoute false speed 13
+at 52.52000,13.40492 along 9301 off 0 next 13 in 451 offRoute false speed 13
+at 52.52022,13.40537 along 9341 off 0 next 13 in 412 offRoute false speed 13
+at 52.52045,13.40583 along 9380 off 0 next 13 in 372 offRoute false speed 13
+at 52.52068,13.40627 along 9420 off 0 next 13 in 333 offRoute false speed 13
+at 52.52091,13.40672 along 9459 off 0 next 13 in 293 offRoute false speed 13
+at 52.52113,13.40717 along 9499 off 0 next 13 in 254 offRoute false speed 13
+say: In 250 meters, turn sharp right onto Dircksenstraße
+say: In 250 meters, turn sharp right onto Dircksenstraße | de: In 250 Metern scharf rechts abbiegen auf Dircksenstraße | voice: de-DE-language
+at 52.52128,13.40747 along 9525 off 0 next 13 in 227 offRoute false speed 13
+at 52.52144,13.40777 along 9552 off 0 next 13 in 201 offRoute false speed 13
+at 52.52166,13.40822 along 9591 off 0 next 13 in 161 offRoute false speed 13
+at 52.52189,13.40867 along 9631 off 0 next 13 in 122 offRoute false speed 13
+at 52.52212,13.40912 along 9670 off 0 next 13 in 82 offRoute false speed 13
+at 52.52233,13.40957 along 9709 off 0 next 13 in 43 offRoute false speed 12
+say: Turn sharp right onto Dircksenstraße
+say: Turn sharp right onto Dircksenstraße | de: Scharf rechts abbiegen auf Dircksenstraße | voice: de-DE-language
+at 52.52249,13.40987 along 9736 off 0 next 13 in 17 offRoute false speed 7
+banner: You have arrived | type ARRIVE road Dircksenstraße exit null lanes 0 hint null in 132 m
+at 52.52255,13.40999 along 9746 off 0 next 14 in 132 offRoute false speed 5
+say: In 150 meters, your destination is ahead
+say: In 150 meters, your destination is ahead | de: In 150 Metern dein Ziel ist geradeaus | voice: de-DE-language
+at 52.52251,13.41017 along 9763 off 0 next 14 in 115 offRoute false speed 7
+at 52.52230,13.41052 along 9796 off 0 next 14 in 82 offRoute false speed 13
+at 52.52205,13.41094 along 9836 off 0 next 14 in 43 offRoute false speed 13
+say: You have arrived at Alexanderplatz.
+say: You have arrived at Alexanderplatz. | de: Du bist angekommen: Alexanderplatz. | voice: de-DE-language
+test drive over: still driving
+test drive berlin:km took 15 min

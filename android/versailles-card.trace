@@ -1,0 +1,6 @@
+--------- beginning of main
+routes DRIVE: 3 in 6084 ms (open 1954, google 3 2973, steps 3 3570, plain 2 3571, fitted 6036, settled 6070, )
+test drive versailles:km:card (DRIVE): 21 km, 54 min, 33 steps
+routes BIKE: 1 in 1709 ms (open 614, google 1 828, steps 1 1173, plain 1 1173, fitted 1194, settled 1200, )
+routes WALK: 3 in 2831 ms (open 598, google 3 1236, steps 3 2723, plain 1 2723, fitted 2755, settled 2797, )
+zones on route (try 1, 3 s): Zone Environnementale Grand Paris, Zone à Circulation Restreinte de la Ville de Paris, Zone à Trafic Limité Paris Centre

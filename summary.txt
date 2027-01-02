@@ -1,0 +1,33 @@
+  android town: test drive town (DRIVE): 4 km, 16 min, 14 steps
+  android town: zones on route (try 1, 0 s): none
+  android town: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+  android town: test drive over: still driving
+  android town: test drive town took 12 min
+  android m27: test drive m27 (DRIVE): 34 km, 44 min, 32 steps
+  android m27: zones on route (try 1, 0 s): none
+  android m27: road data along route: 0 roads, 0 with no limit, 18 cameras, 0 stretches unanswered
+  android m27: test drive over: still driving
+  android m27: test drive m27 took 33 min
+  android offroute: test drive town:off (DRIVE): 4 km, 17 min, 14 steps
+  android offroute: zones on route (try 1, 0 s): none
+  android offroute: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+  android offroute: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+  android offroute: test drive over: still driving
+  android offroute: test drive town:off took 13 min
+  android paris: test drive paris:km (DRIVE): 6 km, 28 min, 13 steps
+  android paris: road data along route: 0 roads, 0 with no limit, 2 cameras, 0 stretches unanswered
+  android paris: test drive over: still driving
+  android paris: test drive paris:km took 16 min
+  android berlin: test drive berlin:km (DRIVE): 9 km, 30 min, 15 steps
+  android berlin: road data along route: 0 roads, 0 with no limit, 5 cameras, 0 stretches unanswered
+  android berlin: test drive over: still driving
+  android berlin: test drive berlin:km took 15 min
+  android madrida6: test drive madrida6:km (DRIVE): 15 km, 13 min, 16 steps
+  android madrida6: road data along route: 0 roads, 0 with no limit, 5 cameras, 0 stretches unanswered
+  android madrida6: test drive over: still driving
+  android madrida6: test drive madrida6:km took 13 min
+  android a9: test drive a9:km (DRIVE): 57 km, 58 min, 12 steps
+  android a9: zones on route (try 1, 1 s): none
+  android a9: road data along route: 0 roads, 0 with no limit, 2 cameras, 0 stretches unanswered
+  android versailles-card: test drive versailles:km:card (DRIVE): 21 km, 54 min, 33 steps
+  android versailles-card: zones on route (try 1, 3 s): Zone Environnementale Grand Paris, Zone à Circulation Restreinte de la Ville de Paris, Zone à Trafic Limité Paris Centre

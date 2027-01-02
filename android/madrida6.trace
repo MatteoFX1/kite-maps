@@ -1,0 +1,320 @@
+--------- beginning of main
+routes DRIVE: 3 in 3846 ms (google 3 879, open 2116, steps 3 2123, plain 1 2124, fitted 3757, settled 3828, )
+test drive madrida6:km (DRIVE): 15 km, 13 min, 16 steps
+say: Starting route to Las Rozas. In 550 meters, turn slightly left.
+say: Starting route to Las Rozas. In 550 meters, turn slightly left. | es: Iniciando ruta a Las Rozas. En 550 metros, gira ligeramente a la izquierda. | voice: es-us-x-sfb-local
+banner: Turn slightly left onto Avenida de la Memoria | type SLIGHT_LEFT road Avenida de la Memoria exit null lanes 0 hint Use the left 2 lanes in 536 m
+at 40.43510,-3.71900 along 0 off 28 next 2 in 536 offRoute false speed 0
+routes WALK: 2 in 4677 ms (open 997, google 2 1673, steps 2 3588, plain 1 3629, fitted 4227, settled 4539, )
+routes BIKE: 3 in 5683 ms (open 987, google 3 3794, steps 2 5491, plain 1 5496, fitted 5529, settled 5626, )
+at 40.43503,-3.71933 along 4 off 0 next 2 in 531 offRoute false speed 5
+at 40.43525,-3.71947 along 31 off 0 next 2 in 504 offRoute false speed 11
+road data along route: 0 roads, 0 with no limit, 5 cameras, 0 stretches unanswered
+at 40.43560,-3.71952 along 71 off 0 next 2 in 464 offRoute false speed 13
+at 40.43591,-3.71971 along 110 off 0 next 2 in 425 offRoute false speed 13
+at 40.43604,-3.71997 along 136 off 0 next 2 in 399 offRoute false speed 7
+at 40.43616,-3.72020 along 160 off 0 next 2 in 375 offRoute false speed 7
+at 40.43628,-3.72043 along 184 off 0 next 2 in 351 offRoute false speed 7
+at 40.43640,-3.72066 along 208 off 0 next 2 in 328 offRoute false speed 7
+at 40.43651,-3.72090 along 231 off 0 next 2 in 304 offRoute false speed 7
+at 40.43661,-3.72115 along 255 off 0 next 2 in 280 offRoute false speed 7
+at 40.43670,-3.72141 along 279 off 0 next 2 in 256 offRoute false speed 7
+say: In 250 meters, turn slightly left. Use the left 2 lanes
+say: In 250 meters, turn slightly left. Use the left 2 lanes | es: En 250 metros, gira ligeramente a la izquierda. Usa los 2 carriles izquierdos | voice: es-us-x-sfb-local
+at 40.43676,-3.72158 along 295 off 0 next 2 in 240 offRoute false speed 7
+at 40.43686,-3.72182 along 319 off 0 next 2 in 217 offRoute false speed 7
+at 40.43694,-3.72197 along 334 off 0 next 2 in 201 offRoute false speed 7
+at 40.43707,-3.72220 along 358 off 0 next 2 in 177 offRoute false speed 7
+at 40.43715,-3.72236 along 374 off 0 next 2 in 161 offRoute false speed 7
+at 40.43727,-3.72259 along 398 off 0 next 2 in 138 offRoute false speed 7
+at 40.43740,-3.72281 along 422 off 0 next 2 in 114 offRoute false speed 7
+camera due id=992003252 SPEED limit=50.0
+say: Speed camera ahead, limit 50 kilometers per hour.
+say: Speed camera ahead, limit 50 kilometers per hour. | es: Radar más adelante, límite 50 kilómetros por hora. | voice: es-us-x-sfb-local
+glow yellow camera SPEED 147 m limit 50 speed 28 km/h
+at 40.43752,-3.72304 along 445 off 0 next 2 in 90 offRoute false speed 7
+at 40.43761,-3.72319 along 461 off 0 next 2 in 74 offRoute false speed 7
+at 40.43770,-3.72333 along 477 off 0 next 2 in 58 offRoute false speed 7
+at 40.43784,-3.72355 along 501 off 0 next 2 in 35 offRoute false speed 7
+say: Turn slightly left
+say: Turn slightly left | es: Gira ligeramente a la izquierda | voice: es-us-x-sfb-local
+at 40.43793,-3.72369 along 517 off 0 next 2 in 19 offRoute false speed 7
+banner: Take the exit toward Las Rozas sur and El Escorial | type RAMP_RIGHT road null exit null lanes 3 hint null in 13351 m
+at 40.43802,-3.72383 along 532 off 0 next 5 in 13351 offRoute false speed 7
+say: Continue for 13.4 kilometers.
+say: Continue for 13.4 kilometers. | es: Sigue durante 13,4 kilómetros. | voice: es-us-x-sfb-local
+at 40.43809,-3.72406 along 554 off 0 next 5 in 13329 offRoute false speed 11
+at 40.43825,-3.72429 along 581 off 0 next 5 in 13302 offRoute false speed 13
+glow teal
+at 40.43841,-3.72451 along 607 off 0 next 5 in 13276 offRoute false speed 13
+glow off
+at 40.43866,-3.72485 along 647 off 0 next 5 in 13236 offRoute false speed 13
+at 40.43895,-3.72523 along 692 off 0 next 5 in 13191 offRoute false speed 17
+at 40.43934,-3.72574 along 754 off 0 next 5 in 13129 offRoute false speed 21
+at 40.43973,-3.72628 along 817 off 0 next 5 in 13066 offRoute false speed 21
+at 40.44009,-3.72687 along 880 off 0 next 5 in 13003 offRoute false speed 21
+at 40.44041,-3.72748 along 944 off 0 next 5 in 12939 offRoute false speed 21
+at 40.44074,-3.72810 along 1007 off 0 next 5 in 12876 offRoute false speed 21
+at 40.44106,-3.72871 along 1070 off 0 next 5 in 12813 offRoute false speed 21
+at 40.44140,-3.72931 along 1134 off 0 next 5 in 12749 offRoute false speed 21
+at 40.44179,-3.72986 along 1197 off 0 next 5 in 12686 offRoute false speed 21
+at 40.44222,-3.73035 along 1260 off 0 next 5 in 12623 offRoute false speed 21
+at 40.44269,-3.73077 along 1324 off 0 next 5 in 12559 offRoute false speed 21
+at 40.44317,-3.73118 along 1387 off 0 next 5 in 12496 offRoute false speed 21
+at 40.44364,-3.73159 along 1450 off 0 next 5 in 12433 offRoute false speed 21
+at 40.44412,-3.73201 along 1514 off 0 next 5 in 12369 offRoute false speed 21
+at 40.44459,-3.73242 along 1577 off 0 next 5 in 12306 offRoute false speed 21
+at 40.44506,-3.73284 along 1640 off 0 next 5 in 12243 offRoute false speed 21
+at 40.44554,-3.73325 along 1704 off 0 next 5 in 12179 offRoute false speed 21
+at 40.44601,-3.73366 along 1767 off 0 next 5 in 12116 offRoute false speed 21
+at 40.44648,-3.73409 along 1830 off 0 next 5 in 12053 offRoute false speed 21
+at 40.44696,-3.73450 along 1894 off 0 next 5 in 11989 offRoute false speed 21
+at 40.44743,-3.73492 along 1957 off 0 next 5 in 11926 offRoute false speed 21
+at 40.44790,-3.73533 along 2020 off 0 next 5 in 11863 offRoute false speed 21
+at 40.44837,-3.73576 along 2084 off 0 next 5 in 11799 offRoute false speed 21
+at 40.44880,-3.73625 along 2147 off 0 next 5 in 11736 offRoute false speed 21
+at 40.44918,-3.73681 along 2210 off 0 next 5 in 11673 offRoute false speed 21
+at 40.44953,-3.73740 along 2274 off 0 next 5 in 11609 offRoute false speed 21
+at 40.44987,-3.73800 along 2337 off 0 next 5 in 11546 offRoute false speed 21
+at 40.45022,-3.73859 along 2400 off 0 next 5 in 11483 offRoute false speed 21
+at 40.45057,-3.73918 along 2464 off 0 next 5 in 11419 offRoute false speed 21
+at 40.45092,-3.73977 along 2527 off 0 next 5 in 11356 offRoute false speed 21
+at 40.45127,-3.74036 along 2590 off 0 next 5 in 11293 offRoute false speed 21
+at 40.45162,-3.74095 along 2654 off 0 next 5 in 11229 offRoute false speed 21
+at 40.45199,-3.74152 along 2717 off 0 next 5 in 11166 offRoute false speed 21
+at 40.45238,-3.74206 along 2780 off 0 next 5 in 11103 offRoute false speed 21
+at 40.45281,-3.74256 along 2844 off 0 next 5 in 11039 offRoute false speed 21
+at 40.45325,-3.74304 along 2907 off 0 next 5 in 10976 offRoute false speed 21
+at 40.45370,-3.74349 along 2970 off 0 next 5 in 10913 offRoute false speed 21
+at 40.45416,-3.74393 along 3034 off 0 next 5 in 10849 offRoute false speed 21
+at 40.45463,-3.74435 along 3097 off 0 next 5 in 10786 offRoute false speed 21
+at 40.45511,-3.74475 along 3160 off 0 next 5 in 10723 offRoute false speed 21
+at 40.45560,-3.74513 along 3224 off 0 next 5 in 10659 offRoute false speed 21
+at 40.45610,-3.74548 along 3287 off 0 next 5 in 10596 offRoute false speed 21
+at 40.45660,-3.74585 along 3350 off 0 next 5 in 10533 offRoute false speed 21
+at 40.45709,-3.74622 along 3414 off 0 next 5 in 10469 offRoute false speed 21
+at 40.45757,-3.74664 along 3477 off 0 next 5 in 10406 offRoute false speed 21
+at 40.45801,-3.74711 along 3540 off 0 next 5 in 10343 offRoute false speed 21
+at 40.45842,-3.74763 along 3604 off 0 next 5 in 10279 offRoute false speed 21
+at 40.45878,-3.74821 along 3667 off 0 next 5 in 10216 offRoute false speed 21
+at 40.45910,-3.74883 along 3730 off 0 next 5 in 10153 offRoute false speed 21
+at 40.45938,-3.74948 along 3794 off 0 next 5 in 10089 offRoute false speed 21
+at 40.45961,-3.75016 along 3857 off 0 next 5 in 10026 offRoute false speed 21
+at 40.45980,-3.75087 along 3920 off 0 next 5 in 9963 offRoute false speed 21
+at 40.45994,-3.75159 along 3984 off 0 next 5 in 9899 offRoute false speed 21
+at 40.46003,-3.75233 along 4047 off 0 next 5 in 9836 offRoute false speed 21
+at 40.46012,-3.75307 along 4110 off 0 next 5 in 9773 offRoute false speed 21
+camera due id=992004075 SPEED limit=100.0
+say: Speed camera ahead, limit 100 kilometers per hour.
+say: Speed camera ahead, limit 100 kilometers per hour. | es: Radar más adelante, límite 100 kilómetros por hora. | voice: es-us-x-sfb-local
+glow yellow camera SPEED 235 m limit 100 speed 76 km/h
+at 40.46021,-3.75381 along 4174 off 0 next 5 in 9709 offRoute false speed 21
+at 40.46027,-3.75430 along 4216 off 0 next 5 in 9667 offRoute false speed 21
+at 40.46033,-3.75487 along 4264 off 0 next 5 in 9619 offRoute false speed 25
+at 40.46039,-3.75553 along 4320 off 0 next 5 in 9563 offRoute false speed 29
+glow red camera SPEED 46 m limit 100 speed 104 km/h
+at 40.46046,-3.75626 along 4383 off 0 next 5 in 9500 offRoute false speed 31
+glow off
+at 40.46058,-3.75738 along 4478 off 0 next 5 in 9405 offRoute false speed 31
+at 40.46072,-3.75848 along 4573 off 0 next 5 in 9310 offRoute false speed 31
+at 40.46090,-3.75958 along 4668 off 0 next 5 in 9215 offRoute false speed 31
+at 40.46106,-3.76069 along 4763 off 0 next 5 in 9120 offRoute false speed 31
+at 40.46119,-3.76180 along 4858 off 0 next 5 in 9025 offRoute false speed 31
+at 40.46131,-3.76291 along 4953 off 0 next 5 in 8930 offRoute false speed 31
+at 40.46143,-3.76402 along 5048 off 0 next 5 in 8835 offRoute false speed 31
+at 40.46156,-3.76513 along 5143 off 0 next 5 in 8740 offRoute false speed 31
+at 40.46169,-3.76624 along 5238 off 0 next 5 in 8645 offRoute false speed 31
+at 40.46182,-3.76735 along 5333 off 0 next 5 in 8550 offRoute false speed 31
+at 40.46195,-3.76846 along 5428 off 0 next 5 in 8455 offRoute false speed 31
+at 40.46208,-3.76957 along 5523 off 0 next 5 in 8360 offRoute false speed 31
+at 40.46221,-3.77068 along 5618 off 0 next 5 in 8265 offRoute false speed 31
+at 40.46234,-3.77179 along 5713 off 0 next 5 in 8170 offRoute false speed 31
+at 40.46246,-3.77290 along 5808 off 0 next 5 in 8075 offRoute false speed 31
+at 40.46260,-3.77401 along 5903 off 0 next 5 in 7980 offRoute false speed 31
+at 40.46273,-3.77512 along 5998 off 0 next 5 in 7885 offRoute false speed 31
+at 40.46286,-3.77623 along 6093 off 0 next 5 in 7790 offRoute false speed 31
+at 40.46299,-3.77734 along 6188 off 0 next 5 in 7695 offRoute false speed 31
+at 40.46310,-3.77845 along 6283 off 0 next 5 in 7600 offRoute false speed 31
+at 40.46322,-3.77956 along 6378 off 0 next 5 in 7505 offRoute false speed 31
+at 40.46335,-3.78067 along 6473 off 0 next 5 in 7410 offRoute false speed 31
+at 40.46348,-3.78178 along 6568 off 0 next 5 in 7315 offRoute false speed 31
+at 40.46360,-3.78289 along 6663 off 0 next 5 in 7220 offRoute false speed 31
+at 40.46374,-3.78400 along 6758 off 0 next 5 in 7125 offRoute false speed 31
+at 40.46386,-3.78511 along 6853 off 0 next 5 in 7030 offRoute false speed 31
+at 40.46399,-3.78622 along 6948 off 0 next 5 in 6935 offRoute false speed 31
+at 40.46412,-3.78733 along 7043 off 0 next 5 in 6840 offRoute false speed 31
+at 40.46425,-3.78844 along 7138 off 0 next 5 in 6745 offRoute false speed 31
+at 40.46437,-3.78955 along 7233 off 0 next 5 in 6650 offRoute false speed 31
+at 40.46450,-3.79066 along 7328 off 0 next 5 in 6555 offRoute false speed 31
+at 40.46462,-3.79178 along 7423 off 0 next 5 in 6460 offRoute false speed 31
+at 40.46474,-3.79289 along 7518 off 0 next 5 in 6365 offRoute false speed 31
+at 40.46486,-3.79400 along 7613 off 0 next 5 in 6270 offRoute false speed 31
+at 40.46499,-3.79511 along 7708 off 0 next 5 in 6175 offRoute false speed 31
+at 40.46512,-3.79622 along 7803 off 0 next 5 in 6080 offRoute false speed 31
+at 40.46527,-3.79732 along 7898 off 0 next 5 in 5985 offRoute false speed 31
+at 40.46540,-3.79843 along 7993 off 0 next 5 in 5890 offRoute false speed 31
+at 40.46550,-3.79955 along 8088 off 0 next 5 in 5795 offRoute false speed 31
+at 40.46561,-3.80066 along 8183 off 0 next 5 in 5700 offRoute false speed 31
+at 40.46572,-3.80177 along 8278 off 0 next 5 in 5605 offRoute false speed 31
+at 40.46584,-3.80289 along 8373 off 0 next 5 in 5510 offRoute false speed 31
+at 40.46597,-3.80400 along 8468 off 0 next 5 in 5415 offRoute false speed 31
+at 40.46611,-3.80510 along 8563 off 0 next 5 in 5320 offRoute false speed 31
+at 40.46624,-3.80621 along 8658 off 0 next 5 in 5225 offRoute false speed 31
+at 40.46637,-3.80732 along 8753 off 0 next 5 in 5130 offRoute false speed 31
+at 40.46652,-3.80843 along 8848 off 0 next 5 in 5035 offRoute false speed 31
+at 40.46667,-3.80953 along 8943 off 0 next 5 in 4940 offRoute false speed 31
+at 40.46689,-3.81062 along 9038 off 0 next 5 in 4845 offRoute false speed 31
+at 40.46720,-3.81166 along 9133 off 0 next 5 in 4750 offRoute false speed 31
+at 40.46760,-3.81266 along 9228 off 0 next 5 in 4655 offRoute false speed 31
+at 40.46804,-3.81362 along 9323 off 0 next 5 in 4560 offRoute false speed 31
+at 40.46848,-3.81458 along 9418 off 0 next 5 in 4465 offRoute false speed 31
+at 40.46893,-3.81553 along 9513 off 0 next 5 in 4370 offRoute false speed 31
+at 40.46937,-3.81650 along 9608 off 0 next 5 in 4275 offRoute false speed 31
+at 40.46981,-3.81746 along 9703 off 0 next 5 in 4180 offRoute false speed 31
+at 40.47026,-3.81842 along 9798 off 0 next 5 in 4085 offRoute false speed 31
+at 40.47069,-3.81938 along 9893 off 0 next 5 in 3990 offRoute false speed 31
+at 40.47112,-3.82036 along 9988 off 0 next 5 in 3895 offRoute false speed 31
+at 40.47150,-3.82136 along 10083 off 0 next 5 in 3800 offRoute false speed 31
+at 40.47187,-3.82238 along 10178 off 0 next 5 in 3705 offRoute false speed 31
+at 40.47223,-3.82339 along 10273 off 0 next 5 in 3610 offRoute false speed 31
+at 40.47259,-3.82441 along 10368 off 0 next 5 in 3515 offRoute false speed 31
+at 40.47296,-3.82542 along 10463 off 0 next 5 in 3420 offRoute false speed 31
+at 40.47332,-3.82644 along 10558 off 0 next 5 in 3325 offRoute false speed 31
+at 40.47368,-3.82746 along 10653 off 0 next 5 in 3230 offRoute false speed 31
+at 40.47399,-3.82851 along 10748 off 0 next 5 in 3135 offRoute false speed 31
+at 40.47426,-3.82957 along 10843 off 0 next 5 in 3040 offRoute false speed 31
+at 40.47447,-3.83066 along 10938 off 0 next 5 in 2945 offRoute false speed 31
+at 40.47465,-3.83176 along 11033 off 0 next 5 in 2850 offRoute false speed 31
+at 40.47483,-3.83286 along 11128 off 0 next 5 in 2755 offRoute false speed 31
+at 40.47498,-3.83380 along 11209 off 0 next 5 in 2673 offRoute false speed 26
+at 40.47513,-3.83471 along 11289 off 0 next 5 in 2594 offRoute false speed 26
+at 40.47528,-3.83563 along 11368 off 0 next 5 in 2515 offRoute false speed 26
+at 40.47544,-3.83654 along 11447 off 0 next 5 in 2436 offRoute false speed 26
+at 40.47562,-3.83744 along 11526 off 0 next 5 in 2357 offRoute false speed 26
+at 40.47585,-3.83833 along 11605 off 0 next 5 in 2278 offRoute false speed 26
+at 40.47612,-3.83919 along 11684 off 0 next 5 in 2198 offRoute false speed 26
+at 40.47642,-3.84004 along 11764 off 0 next 5 in 2119 offRoute false speed 26
+at 40.47674,-3.84088 along 11843 off 0 next 5 in 2040 offRoute false speed 26
+at 40.47706,-3.84172 along 11922 off 0 next 5 in 1961 offRoute false speed 26
+at 40.47740,-3.84262 along 12007 off 0 next 5 in 1876 offRoute false speed 30
+at 40.47777,-3.84363 along 12102 off 0 next 5 in 1781 offRoute false speed 31
+at 40.47815,-3.84464 along 12197 off 0 next 5 in 1686 offRoute false speed 31
+at 40.47853,-3.84564 along 12292 off 0 next 5 in 1591 offRoute false speed 31
+at 40.47892,-3.84665 along 12387 off 0 next 5 in 1496 offRoute false speed 31
+at 40.47930,-3.84765 along 12482 off 0 next 5 in 1401 offRoute false speed 31
+at 40.47968,-3.84866 along 12577 off 0 next 5 in 1306 offRoute false speed 31
+say: In 1.2 kilometers, take the exit toward Las Rozas sur and El Escorial
+say: In 1.2 kilometers, take the exit toward Las Rozas sur and El Escorial | es: En 1,2 kilómetros, toma la salida hacia Las Rozas sur y El Escorial | voice: es-us-x-sfb-local
+at 40.48006,-3.84966 along 12672 off 0 next 5 in 1211 offRoute false speed 31
+at 40.48044,-3.85067 along 12767 off 0 next 5 in 1116 offRoute false speed 31
+at 40.48082,-3.85167 along 12862 off 0 next 5 in 1021 offRoute false speed 31
+camera due id=4913375407 SPEED limit=120.0
+say: Speed camera ahead, limit 120 kilometers per hour.
+say: Speed camera ahead, limit 120 kilometers per hour. | es: Radar más adelante, límite 120 kilómetros por hora. | voice: es-us-x-sfb-local
+glow yellow camera SPEED 366 m limit 120 speed 114 km/h
+at 40.48120,-3.85268 along 12957 off 0 next 5 in 926 offRoute false speed 31
+at 40.48145,-3.85335 along 13020 off 0 next 5 in 862 offRoute false speed 31
+at 40.48170,-3.85402 along 13084 off 0 next 5 in 799 offRoute false speed 31
+at 40.48196,-3.85469 along 13147 off 0 next 5 in 736 offRoute false speed 31
+at 40.48221,-3.85537 along 13210 off 0 next 5 in 672 offRoute false speed 31
+at 40.48246,-3.85604 along 13274 off 0 next 5 in 609 offRoute false speed 31
+glow teal
+glow off
+at 40.48271,-3.85671 along 13337 off 0 next 5 in 546 offRoute false speed 31
+at 40.48309,-3.85772 along 13432 off 0 next 5 in 451 offRoute false speed 31
+at 40.48346,-3.85869 along 13524 off 0 next 5 in 359 offRoute false speed 28
+at 40.48375,-3.85947 along 13597 off 0 next 5 in 286 offRoute false speed 23
+say: In 250 meters, take the exit toward Las Rozas sur and El Escorial. Use the right lane
+say: In 250 meters, take the exit toward Las Rozas sur and El Escorial. Use the right lane | es: En 250 metros, toma la salida hacia Las Rozas sur y El Escorial. Usa el carril derecho | voice: es-us-x-sfb-local
+at 40.48394,-3.85997 along 13645 off 0 next 5 in 238 offRoute false speed 23
+at 40.48413,-3.86047 along 13692 off 0 next 5 in 191 offRoute false speed 23
+at 40.48441,-3.86123 along 13764 off 0 next 5 in 119 offRoute false speed 23
+say: Take the exit toward Las Rozas sur and El Escorial
+say: Take the exit toward Las Rozas sur and El Escorial | es: Toma la salida hacia Las Rozas sur y El Escorial | voice: es-us-x-sfb-local
+at 40.48469,-3.86199 along 13835 off 0 next 5 in 48 offRoute false speed 23
+banner: Take the slip road to Carr. de El Escorial | type RAMP_RIGHT road null exit null lanes 0 hint Use the left lane in 268 m
+at 40.48501,-3.86252 along 13896 off 0 next 6 in 250 offRoute false speed 17
+say: In 250 meters, take the slip road to Carr. de El Escorial. Use the left lane
+say: In 250 meters, take the slip road to Carr. de El Escorial. Use the left lane | es: En 250 metros, toma la vía de acceso a Carr. de El Escorial. Usa el carril izquierdo | voice: es-us-x-sfb-local
+at 40.48531,-3.86291 along 13943 off 0 next 6 in 203 offRoute false speed 15
+at 40.48566,-3.86324 along 13991 off 0 next 6 in 155 offRoute false speed 15
+at 40.48604,-3.86350 along 14038 off 0 next 6 in 108 offRoute false speed 15
+at 40.48630,-3.86365 along 14070 off 0 next 6 in 76 offRoute false speed 15
+say: Take the slip road to Carr. de El Escorial
+say: Take the slip road to Carr. de El Escorial | es: Toma la vía de acceso a Carr. de El Escorial | voice: es-us-x-sfb-local
+at 40.48669,-3.86388 along 14117 off 0 next 6 in 29 offRoute false speed 15
+banner: Keep left at the fork | type FORK_LEFT road null exit null lanes 0 hint Use the left lane in 70 m
+at 40.48708,-3.86412 along 14165 off 0 next 7 in 54 offRoute false speed 15
+say: Keep left at the fork
+say: Keep left at the fork | es: Mantente a la izquierda en la bifurcación | voice: es-us-x-sfb-local
+at 40.48733,-3.86427 along 14197 off 0 next 7 in 23 offRoute false speed 15
+banner: Keep left at the fork onto Carretera de El Escorial | type FORK_LEFT road Carretera de El Escorial exit null lanes 2 hint null in 353 m
+at 40.48758,-3.86445 along 14228 off 0 next 9 in 337 offRoute false speed 15
+at 40.48784,-3.86460 along 14260 off 0 next 9 in 305 offRoute false speed 15
+at 40.48822,-3.86486 along 14307 off 0 next 9 in 258 offRoute false speed 15
+say: In 250 meters, keep left at the fork onto Carretera de El Escorial. Use the left lane
+say: In 250 meters, keep left at the fork onto Carretera de El Escorial. Use the left lane | es: En 250 metros, mantente a la izquierda en la bifurcación hacia Carretera de El Escorial. Usa el carril izquierdo | voice: es-us-x-sfb-local
+at 40.48852,-3.86526 along 14355 off 0 next 9 in 210 offRoute false speed 15
+at 40.48868,-3.86577 along 14402 off 0 next 9 in 163 offRoute false speed 15
+at 40.48865,-3.86633 along 14450 off 0 next 9 in 115 offRoute false speed 15
+at 40.48845,-3.86682 along 14497 off 0 next 9 in 68 offRoute false speed 15
+say: Keep left at the fork onto Carretera de El Escorial
+say: Keep left at the fork onto Carretera de El Escorial | es: Mantente a la izquierda en la bifurcación hacia Carretera de El Escorial | voice: es-us-x-sfb-local
+at 40.48829,-3.86713 along 14529 off 0 next 9 in 36 offRoute false speed 15
+banner: Take the exit | type RAMP_RIGHT road Carretera de El Escorial exit null lanes 0 hint null in 554 m
+say: In 550 meters, take the exit
+say: In 550 meters, take the exit | es: En 550 metros, toma la salida | voice: es-us-x-sfb-local
+at 40.48806,-3.86760 along 14577 off 0 next 10 in 538 offRoute false speed 15
+at 40.48788,-3.86811 along 14624 off 0 next 10 in 491 offRoute false speed 15
+at 40.48777,-3.86865 along 14672 off 0 next 10 in 443 offRoute false speed 15
+at 40.48776,-3.86921 along 14719 off 0 next 10 in 396 offRoute false speed 15
+at 40.48780,-3.86958 along 14751 off 0 next 10 in 364 offRoute false speed 15
+at 40.48788,-3.86994 along 14782 off 0 next 10 in 333 offRoute false speed 15
+at 40.48797,-3.87029 along 14814 off 0 next 10 in 301 offRoute false speed 15
+at 40.48822,-3.87091 along 14873 off 0 next 10 in 242 offRoute false speed 21
+say: In 250 meters, take the exit, then keep right onto Calle de las Cruces
+say: In 250 meters, take the exit, then keep right onto Calle de las Cruces | es: En 250 metros, toma la salida, y después mantente a la derecha hacia Calle de las Cruces | voice: es-us-x-sfb-local
+at 40.48852,-3.87155 along 14936 off 0 next 10 in 179 offRoute false speed 21
+at 40.48881,-3.87219 along 15000 off 0 next 10 in 116 offRoute false speed 21
+say: Take the exit, then keep right onto Calle de las Cruces
+say: Take the exit, then keep right onto Calle de las Cruces | es: Toma la salida, y después mantente a la derecha hacia Calle de las Cruces | voice: es-us-x-sfb-local
+at 40.48911,-3.87283 along 15063 off 0 next 10 in 52 offRoute false speed 21
+banner: Keep right onto Calle de las Cruces | type KEEP_RIGHT road Calle de las Cruces exit null lanes 0 hint null in 58 m
+at 40.48939,-3.87346 along 15125 off 0 next 11 in 58 offRoute false speed 20
+say: Keep right onto Calle de las Cruces
+say: Keep right onto Calle de las Cruces | es: Mantente a la derecha hacia Calle de las Cruces | voice: es-us-x-sfb-local
+banner: Turn right onto Cuesta de San Francisco | type TURN_RIGHT road Cuesta de San Francisco exit null lanes 0 hint null in 247 m
+at 40.48983,-3.87377 along 15188 off 0 next 12 in 247 offRoute false speed 21
+say: In 250 meters, turn right onto Cuesta de San Francisco
+say: In 250 meters, turn right onto Cuesta de San Francisco | es: En 250 metros, gira a la derecha hacia Cuesta de San Francisco | voice: es-us-x-sfb-local
+at 40.49017,-3.87354 along 15231 off 0 next 12 in 204 offRoute false speed 21
+at 40.49053,-3.87339 along 15273 off 0 next 12 in 162 offRoute false speed 21
+at 40.49106,-3.87323 along 15333 off 0 next 12 in 102 offRoute false speed 18
+at 40.49146,-3.87310 along 15379 off 0 next 12 in 56 offRoute false speed 13
+say: Turn right onto Cuesta de San Francisco
+say: Turn right onto Cuesta de San Francisco | es: Gira a la derecha hacia Cuesta de San Francisco | voice: es-us-x-sfb-local
+at 40.49166,-3.87302 along 15402 off 0 next 12 in 33 offRoute false speed 10
+at 40.49185,-3.87300 along 15424 off 0 next 12 in 11 offRoute false speed 5
+banner: Turn left onto Calle del Caño | type TURN_LEFT road Calle del Caño exit null lanes 0 hint null in 81 m
+say: In 100 meters, turn left onto Calle del Caño
+say: In 100 meters, turn left onto Calle del Caño | es: En 100 metros, gira a la izquierda hacia Calle del Caño | voice: es-us-x-sfb-local
+at 40.49193,-3.87291 along 15439 off 0 next 13 in 71 offRoute false speed 5
+at 40.49204,-3.87262 along 15466 off 0 next 13 in 44 offRoute false speed 11
+say: Turn left onto Calle del Caño
+say: Turn left onto Calle del Caño | es: Gira a la izquierda hacia Calle del Caño | voice: es-us-x-sfb-local
+at 40.49217,-3.87235 along 15493 off 0 next 13 in 17 offRoute false speed 7
+banner: At the end of the road, turn left onto Avenida del Doctor Toledo | type TURN_LEFT road Avenida del Doctor Toledo exit null lanes 0 hint null in 212 m
+say: In 200 meters, at the end of the road, turn left onto Avenida del Doctor Toledo
+say: In 200 meters, at the end of the road, turn left onto Avenida del Doctor Toledo | es: En 200 metros, al final de la calle, gira a la izquierda hacia Avenida del Doctor Toledo | voice: es-us-x-sfb-local
+at 40.49222,-3.87218 along 15509 off 0 next 14 in 207 offRoute false speed 5
+at 40.49225,-3.87211 along 15521 off 0 next 14 in 195 offRoute false speed 7
+at 40.49240,-3.87225 along 15541 off 0 next 14 in 175 offRoute false speed 11
+at 40.49254,-3.87252 along 15569 off 0 next 14 in 147 offRoute false speed 15
+at 40.49285,-3.87301 along 15622 off 0 next 14 in 93 offRoute false speed 17
+at 40.49304,-3.87346 along 15666 off 0 next 14 in 50 offRoute false speed 13
+say: At the end of the road, turn left onto Avenida del Doctor Toledo
+say: At the end of the road, turn left onto Avenida del Doctor Toledo | es: Al final de la calle, gira a la izquierda hacia Avenida del Doctor Toledo | voice: es-us-x-sfb-local
+say: You have arrived at Las Rozas, on the left.
+say: You have arrived at Las Rozas, on the left. | es: Has llegado a Las Rozas, a la izquierda. | voice: es-us-x-sfb-local
+test drive over: still driving
+test drive madrida6:km took 13 min
