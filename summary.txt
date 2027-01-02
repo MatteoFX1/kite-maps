@@ -1,0 +1,35 @@
+  ios town: zones on route (try 1, 0 s): none
+  ios town: test drive town (DRIVE): 4 km, 17 min, 17 steps
+  ios town: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+  ios town: test drive over: still driving
+  ios town: test drive town took 9 min
+  ios m27: test drive m27 (DRIVE): 32 km, 46 min, 34 steps
+  ios m27: zones on route (try 1, 0 s): none
+  ios m27: road data along route: 0 roads, 0 with no limit, 14 cameras, 0 stretches unanswered
+  ios m27: test drive over: still driving
+  ios m27: test drive m27 took 29 min
+  ios offroute: zones on route (try 1, 0 s): none
+  ios offroute: test drive town:off (DRIVE): 4 km, 17 min, 20 steps
+  ios offroute: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+  ios offroute: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+  ios offroute: test drive over: still driving
+  ios offroute: test drive town:off took 9 min
+  ios paris: test drive paris:km (DRIVE): 8 km, 32 min, 19 steps
+  ios paris: zones on route (try 1, 1 s): Zone à Circulation Restreinte de la Ville de Paris, Zone Environnementale Grand Paris, Zone à Trafic Limité Paris Centre
+  ios paris: road data along route: 0 roads, 0 with no limit, 1 cameras, 0 stretches unanswered
+  ios paris: test drive over: still driving
+  ios paris: test drive paris:km took 17 min
+  ios berlin: test drive berlin:km (DRIVE): 10 km, 30 min, 17 steps
+  ios berlin: zones on route (try 1, 0 s): Umweltzone Berlin
+  ios berlin: road data along route: 0 roads, 0 with no limit, 6 cameras, 0 stretches unanswered
+  ios berlin: test drive over: still driving
+  ios berlin: test drive berlin:km took 15 min
+  ios madrida6: test drive madrida6:km (DRIVE): 15 km, 13 min, 16 steps
+  ios madrida6: zones on route (try 1, 1 s): Madrid Zona de Bajas Emisiones
+  ios madrida6: road data along route: 0 roads, 0 with no limit, 5 cameras, 0 stretches unanswered
+  ios madrida6: test drive over: still driving
+  ios madrida6: test drive madrida6:km took 11 min
+  ios a9: test drive a9:km (DRIVE): 57 km, 54 min, 12 steps
+  ios a9: road data along route: 0 roads, 0 with no limit, 2 cameras, 0 stretches unanswered
+  ios versailles-card: test drive versailles:km:card (DRIVE): 21 km, 54 min, 33 steps
+  ios versailles-card: zones on route (try 1, 15 s): Zone Environnementale Grand Paris, Zone à Circulation Restreinte de la Ville de Paris, Zone à Trafic Limité Paris Centre

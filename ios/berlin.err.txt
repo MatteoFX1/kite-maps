@@ -1,0 +1,387 @@
+2027-01-02 13:01:01.093 Kite[80066:217911] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2027-01-02 13:01:01.160 Kite[80066:217911] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2027-01-02 13:01:02.361 Kite[80066:217912] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2027-01-02 13:01:04.188 Kite[80066:217961] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2027-01-02 13:01:13.480 Kite[80066:217846] KiteTrace: routes DRIVE: 3 in 1035 ms (google 3 467, open 862, steps 3 877, plain 1 877, fitted 1030, settled 1034, )
+2027-01-02 13:01:14.130 Kite[80066:217846] KiteTrace: routes WALK: 1 in 646 ms (open 211, google 1 350, steps 1 611, plain 1 611, fitted 621, settled 624, )
+2027-01-02 13:01:14.458 Kite[80066:217846] KiteTrace: test drive berlin:km (DRIVE): 10 km, 30 min, 17 steps
+2027-01-02 13:01:14.809 Kite[80066:217846] KiteTrace: routes BIKE: 2 in 1324 ms (open 220, google 2 626, steps 2 925, plain 1 925, fitted 1316, settled 1324, )
+2027-01-02 13:01:15.097 Kite[80066:217846] KiteTrace: zones on route (try 1, 0 s): Umweltzone Berlin
+2027-01-02 13:01:16.505 Kite[80066:217846] KiteTrace: say: Starting route to Alexanderplatz. In 3.1 kilometers, at the roundabout, take the 2nd exit onto Straße des 17. Juni.
+2027-01-02 13:01:16.579 Kite[80066:217846] KiteVoice: say: Starting route to Alexanderplatz. In 3.1 kilometers, at the roundabout, take the 2nd exit onto Straße des 17. Juni. | de: Route nach Alexanderplatz gestartet. In 3,1 Kilometern im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen. | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:01:16.585 Kite[80066:217846] KiteTrace: banner: 2. Ausfahrt | type ROUNDABOUT road Straße des 17. Juni exit 2 lanes 0 hint null in 3057 m
+2027-01-02 13:01:16.586 Kite[80066:217846] KiteTrace: at 52.50960,13.27600 along 0 off 4 next 1 in 3057 offRoute false speed 0
+2027-01-02 13:01:16.586 Kite[80066:217846] KiteTrace: say: Continue on Kaiserdamm for 3.1 kilometers.
+2027-01-02 13:01:16.631 Kite[80066:217846] KiteVoice: say: Continue on Kaiserdamm for 3.1 kilometers. | de: Kaiserdamm auf 3,1 Kilometern folgen. | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:01:16.977 Kite[80066:217846] KiteTrace: map: 1 route cameras not in the map's own list, drawn from the route's: -34791825160670 SPEED 52.510105,13.282057
+2027-01-02 13:01:19.637 Kite[80066:217846] KiteTrace: at 52.50956,13.27608 along 5 off 0 next 1 in 3052 offRoute false speed 5
+2027-01-02 13:01:22.803 Kite[80066:217846] KiteTrace: at 52.50958,13.27648 along 32 off 0 next 1 in 3025 offRoute false speed 11
+2027-01-02 13:01:25.902 Kite[80066:217846] KiteTrace: at 52.50962,13.27706 along 71 off 0 next 1 in 2986 offRoute false speed 13
+2027-01-02 13:01:29.018 Kite[80066:217846] KiteTrace: at 52.50966,13.27764 along 110 off 0 next 1 in 2946 offRoute false speed 13
+2027-01-02 13:01:32.114 Kite[80066:217846] KiteTrace: at 52.50969,13.27822 along 150 off 0 next 1 in 2907 offRoute false speed 13
+2027-01-02 13:01:35.210 Kite[80066:217846] KiteTrace: at 52.50973,13.27880 along 190 off 0 next 1 in 2867 offRoute false speed 13
+2027-01-02 13:01:38.316 Kite[80066:217846] KiteTrace: at 52.50977,13.27938 along 229 off 0 next 1 in 2828 offRoute false speed 13
+2027-01-02 13:01:41.472 Kite[80066:217846] KiteTrace: at 52.50980,13.27997 along 269 off 0 next 1 in 2788 offRoute false speed 13
+2027-01-02 13:01:43.529 Kite[80066:217846] KiteTrace: camera due id=6089171136 SPEED limit=50.0
+2027-01-02 13:01:43.529 Kite[80066:217846] KiteTrace: say: Speed camera ahead, limit 50 kilometers per hour.
+2027-01-02 13:01:43.594 Kite[80066:217846] KiteVoice: say: Speed camera ahead, limit 50 kilometers per hour. | de: Blitzer voraus, Limit 50 Kilometer pro Stunde. | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:01:43.643 Kite[80066:217846] KiteTrace: glow yellow camera SPEED 78 m limit 50 speed 47 km/h
+2027-01-02 13:01:44.620 Kite[80066:217846] KiteTrace: at 52.50984,13.28055 along 308 off 0 next 1 in 2748 offRoute false speed 13
+2027-01-02 13:01:47.750 Kite[80066:217846] KiteTrace: at 52.50988,13.28113 along 348 off 0 next 1 in 2709 offRoute false speed 13
+2027-01-02 13:01:48.020 Kite[80066:217846] KiteTrace: road data along route: 0 roads, 0 with no limit, 6 cameras, 0 stretches unanswered
+2027-01-02 13:01:49.986 Kite[80066:217846] KiteTrace: glow teal
+2027-01-02 13:01:50.983 Kite[80066:217846] KiteTrace: at 52.50991,13.28171 along 388 off 0 next 1 in 2669 offRoute false speed 13
+2027-01-02 13:01:51.584 Kite[80066:217846] KiteTrace: glow off
+2027-01-02 13:01:54.104 Kite[80066:217846] KiteTrace: at 52.50995,13.28229 along 427 off 0 next 1 in 2630 offRoute false speed 13
+2027-01-02 13:01:57.241 Kite[80066:217846] KiteTrace: at 52.50999,13.28287 along 467 off 0 next 1 in 2590 offRoute false speed 13
+2027-01-02 13:02:00.364 Kite[80066:217846] KiteTrace: at 52.51002,13.28346 along 506 off 0 next 1 in 2550 offRoute false speed 13
+2027-01-02 13:02:03.537 Kite[80066:217846] KiteTrace: at 52.51006,13.28404 along 546 off 0 next 1 in 2511 offRoute false speed 13
+2027-01-02 13:02:06.621 Kite[80066:217846] KiteTrace: at 52.51009,13.28462 along 585 off 0 next 1 in 2471 offRoute false speed 13
+2027-01-02 13:02:09.707 Kite[80066:217846] KiteTrace: at 52.51014,13.28520 along 625 off 0 next 1 in 2432 offRoute false speed 13
+2027-01-02 13:02:12.829 Kite[80066:217846] KiteTrace: at 52.51018,13.28578 along 665 off 0 next 1 in 2392 offRoute false speed 13
+2027-01-02 13:02:15.909 Kite[80066:217846] KiteTrace: at 52.51021,13.28636 along 704 off 0 next 1 in 2353 offRoute false speed 13
+2027-01-02 13:02:19.017 Kite[80066:217846] KiteTrace: at 52.51024,13.28695 along 744 off 0 next 1 in 2313 offRoute false speed 13
+2027-01-02 13:02:22.147 Kite[80066:217846] KiteTrace: at 52.51028,13.28753 along 783 off 0 next 1 in 2273 offRoute false speed 13
+2027-01-02 13:02:25.264 Kite[80066:217846] KiteTrace: at 52.51032,13.28811 along 823 off 0 next 1 in 2234 offRoute false speed 13
+2027-01-02 13:02:28.370 Kite[80066:217846] KiteTrace: at 52.51035,13.28869 along 863 off 0 next 1 in 2194 offRoute false speed 13
+2027-01-02 13:02:31.481 Kite[80066:217846] KiteTrace: at 52.51039,13.28927 along 902 off 0 next 1 in 2155 offRoute false speed 13
+2027-01-02 13:02:34.587 Kite[80066:217846] KiteTrace: at 52.51043,13.28986 along 942 off 0 next 1 in 2115 offRoute false speed 13
+2027-01-02 13:02:37.687 Kite[80066:217846] KiteTrace: at 52.51046,13.29044 along 981 off 0 next 1 in 2075 offRoute false speed 13
+2027-01-02 13:02:40.782 Kite[80066:217846] KiteTrace: at 52.51050,13.29102 along 1021 off 0 next 1 in 2036 offRoute false speed 13
+2027-01-02 13:02:43.909 Kite[80066:217846] KiteTrace: at 52.51053,13.29160 along 1060 off 0 next 1 in 1996 offRoute false speed 13
+2027-01-02 13:02:47.070 Kite[80066:217846] KiteTrace: at 52.51057,13.29218 along 1100 off 0 next 1 in 1957 offRoute false speed 13
+2027-01-02 13:02:50.173 Kite[80066:217846] KiteTrace: at 52.51061,13.29277 along 1140 off 0 next 1 in 1917 offRoute false speed 13
+2027-01-02 13:02:53.302 Kite[80066:217846] KiteTrace: at 52.51064,13.29335 along 1179 off 0 next 1 in 1878 offRoute false speed 13
+2027-01-02 13:02:56.407 Kite[80066:217846] KiteTrace: at 52.51068,13.29393 along 1219 off 0 next 1 in 1838 offRoute false speed 13
+2027-01-02 13:02:59.530 Kite[80066:217846] KiteTrace: at 52.51071,13.29451 along 1258 off 0 next 1 in 1798 offRoute false speed 13
+2027-01-02 13:03:02.650 Kite[80066:217846] KiteTrace: at 52.51075,13.29509 along 1298 off 0 next 1 in 1759 offRoute false speed 13
+2027-01-02 13:03:05.802 Kite[80066:217846] KiteTrace: at 52.51079,13.29567 along 1338 off 0 next 1 in 1719 offRoute false speed 13
+2027-01-02 13:03:08.924 Kite[80066:217846] KiteTrace: at 52.51083,13.29626 along 1377 off 0 next 1 in 1680 offRoute false speed 13
+2027-01-02 13:03:12.078 Kite[80066:217846] KiteTrace: at 52.51086,13.29684 along 1417 off 0 next 1 in 1640 offRoute false speed 13
+2027-01-02 13:03:15.196 Kite[80066:217846] KiteTrace: at 52.51090,13.29742 along 1456 off 0 next 1 in 1600 offRoute false speed 13
+2027-01-02 13:03:18.340 Kite[80066:217846] KiteTrace: at 52.51094,13.29800 along 1496 off 0 next 1 in 1561 offRoute false speed 13
+2027-01-02 13:03:21.430 Kite[80066:217846] KiteTrace: at 52.51098,13.29858 along 1535 off 0 next 1 in 1521 offRoute false speed 13
+2027-01-02 13:03:24.543 Kite[80066:217846] KiteTrace: at 52.51102,13.29916 along 1575 off 0 next 1 in 1482 offRoute false speed 13
+2027-01-02 13:03:27.668 Kite[80066:217846] KiteTrace: at 52.51106,13.29974 along 1615 off 0 next 1 in 1442 offRoute false speed 13
+2027-01-02 13:03:30.807 Kite[80066:217846] KiteTrace: at 52.51110,13.30033 along 1654 off 0 next 1 in 1403 offRoute false speed 13
+2027-01-02 13:03:34.000 Kite[80066:217846] KiteTrace: at 52.51114,13.30091 along 1694 off 0 next 1 in 1363 offRoute false speed 13
+2027-01-02 13:03:37.105 Kite[80066:217846] KiteTrace: at 52.51118,13.30149 along 1733 off 0 next 1 in 1323 offRoute false speed 13
+2027-01-02 13:03:40.233 Kite[80066:217846] KiteTrace: at 52.51122,13.30207 along 1773 off 0 next 1 in 1284 offRoute false speed 13
+2027-01-02 13:03:43.341 Kite[80066:217846] KiteTrace: at 52.51126,13.30265 along 1813 off 0 next 1 in 1244 offRoute false speed 13
+2027-01-02 13:03:46.442 Kite[80066:217846] KiteTrace: at 52.51130,13.30323 along 1852 off 0 next 1 in 1205 offRoute false speed 13
+2027-01-02 13:03:49.572 Kite[80066:217846] KiteTrace: at 52.51134,13.30381 along 1892 off 0 next 1 in 1165 offRoute false speed 13
+2027-01-02 13:03:52.686 Kite[80066:217846] KiteTrace: at 52.51138,13.30439 along 1931 off 0 next 1 in 1125 offRoute false speed 13
+2027-01-02 13:03:55.800 Kite[80066:217846] KiteTrace: at 52.51142,13.30497 along 1971 off 0 next 1 in 1086 offRoute false speed 13
+2027-01-02 13:03:59.059 Kite[80066:217846] KiteTrace: at 52.51146,13.30556 along 2010 off 0 next 1 in 1046 offRoute false speed 13
+2027-01-02 13:04:02.180 Kite[80066:217846] KiteTrace: at 52.51150,13.30614 along 2050 off 0 next 1 in 1007 offRoute false speed 13
+2027-01-02 13:04:03.217 Kite[80066:217846] KiteTrace: say: In 1 kilometer, at the roundabout, take the 2nd exit onto Straße des 17. Juni
+2027-01-02 13:04:03.280 Kite[80066:217846] KiteVoice: say: In 1 kilometer, at the roundabout, take the 2nd exit onto Straße des 17. Juni | de: In 1 Kilometer im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:04:05.353 Kite[80066:217846] KiteTrace: at 52.51153,13.30672 along 2090 off 0 next 1 in 967 offRoute false speed 13
+2027-01-02 13:04:08.453 Kite[80066:217846] KiteTrace: at 52.51157,13.30730 along 2129 off 0 next 1 in 928 offRoute false speed 13
+2027-01-02 13:04:11.591 Kite[80066:217846] KiteTrace: at 52.51161,13.30788 along 2169 off 0 next 1 in 888 offRoute false speed 13
+2027-01-02 13:04:14.741 Kite[80066:217846] KiteTrace: at 52.51165,13.30846 along 2208 off 0 next 1 in 848 offRoute false speed 13
+2027-01-02 13:04:17.860 Kite[80066:217846] KiteTrace: at 52.51169,13.30905 along 2248 off 0 next 1 in 809 offRoute false speed 13
+2027-01-02 13:04:20.980 Kite[80066:217846] KiteTrace: at 52.51171,13.30963 along 2288 off 0 next 1 in 769 offRoute false speed 13
+2027-01-02 13:04:24.099 Kite[80066:217846] KiteTrace: at 52.51175,13.31021 along 2327 off 0 next 1 in 730 offRoute false speed 13
+2027-01-02 13:04:27.268 Kite[80066:217846] KiteTrace: at 52.51179,13.31079 along 2367 off 0 next 1 in 690 offRoute false speed 13
+2027-01-02 13:04:30.365 Kite[80066:217846] KiteTrace: at 52.51182,13.31137 along 2406 off 0 next 1 in 650 offRoute false speed 13
+2027-01-02 13:04:33.522 Kite[80066:217846] KiteTrace: at 52.51187,13.31196 along 2446 off 0 next 1 in 611 offRoute false speed 13
+2027-01-02 13:04:36.642 Kite[80066:217846] KiteTrace: at 52.51191,13.31254 along 2485 off 0 next 1 in 571 offRoute false speed 13
+2027-01-02 13:04:39.775 Kite[80066:217846] KiteTrace: at 52.51195,13.31312 along 2525 off 0 next 1 in 532 offRoute false speed 13
+2027-01-02 13:04:42.898 Kite[80066:217846] KiteTrace: at 52.51199,13.31370 along 2565 off 0 next 1 in 492 offRoute false speed 13
+2027-01-02 13:04:45.999 Kite[80066:217846] KiteTrace: at 52.51203,13.31428 along 2604 off 0 next 1 in 453 offRoute false speed 13
+2027-01-02 13:04:49.109 Kite[80066:217846] KiteTrace: at 52.51207,13.31486 along 2644 off 0 next 1 in 413 offRoute false speed 13
+2027-01-02 13:04:52.230 Kite[80066:217846] KiteTrace: at 52.51210,13.31544 along 2683 off 0 next 1 in 373 offRoute false speed 13
+2027-01-02 13:04:55.349 Kite[80066:217846] KiteTrace: at 52.51214,13.31603 along 2723 off 0 next 1 in 334 offRoute false speed 13
+2027-01-02 13:04:58.488 Kite[80066:217846] KiteTrace: at 52.51217,13.31661 along 2763 off 0 next 1 in 294 offRoute false speed 13
+2027-01-02 13:05:01.591 Kite[80066:217846] KiteTrace: at 52.51221,13.31719 along 2802 off 0 next 1 in 255 offRoute false speed 13
+2027-01-02 13:05:02.631 Kite[80066:217846] KiteTrace: say: In 250 meters, at the roundabout, take the 2nd exit onto Straße des 17. Juni. Use the right 2 lanes
+2027-01-02 13:05:02.701 Kite[80066:217846] KiteVoice: say: In 250 meters, at the roundabout, take the 2nd exit onto Straße des 17. Juni. Use the right 2 lanes | de: In 250 Metern im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen. Nutze die 2 rechten Spuren | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:05:04.786 Kite[80066:217846] KiteTrace: at 52.51225,13.31777 along 2842 off 0 next 1 in 215 offRoute false speed 13
+2027-01-02 13:05:07.906 Kite[80066:217846] KiteTrace: at 52.51228,13.31835 along 2881 off 0 next 1 in 175 offRoute false speed 13
+2027-01-02 13:05:11.026 Kite[80066:217846] KiteTrace: at 52.51232,13.31893 along 2921 off 0 next 1 in 136 offRoute false speed 13
+2027-01-02 13:05:14.151 Kite[80066:217846] KiteTrace: at 52.51236,13.31952 along 2960 off 0 next 1 in 96 offRoute false speed 13
+2027-01-02 13:05:17.291 Kite[80066:217846] KiteTrace: at 52.51240,13.32010 along 3000 off 0 next 1 in 57 offRoute false speed 13
+2027-01-02 13:05:18.338 Kite[80066:217846] KiteTrace: say: At the roundabout, take the 2nd exit onto Straße des 17. Juni
+2027-01-02 13:05:18.398 Kite[80066:217846] KiteVoice: say: At the roundabout, take the 2nd exit onto Straße des 17. Juni | de: Im Kreisverkehr die 2. Ausfahrt auf Straße des 17. Juni nehmen | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:05:20.484 Kite[80066:217846] KiteTrace: at 52.51241,13.32059 along 3034 off 0 next 1 in 23 offRoute false speed 9
+2027-01-02 13:05:23.599 Kite[80066:217846] KiteTrace: banner: 2. Ausfahrt | type ROUNDABOUT road Straße des 17. Juni exit 2 lanes 0 hint null in 164 m
+2027-01-02 13:05:23.600 Kite[80066:217846] KiteTrace: at 52.51234,13.32086 along 3054 off 0 next 2 in 164 offRoute false speed 6
+2027-01-02 13:05:26.680 Kite[80066:217846] KiteTrace: at 52.51218,13.32108 along 3078 off 0 next 2 in 140 offRoute false speed 10
+2027-01-02 13:05:29.747 Kite[80066:217846] KiteTrace: at 52.51202,13.32157 along 3116 off 0 next 2 in 101 offRoute false speed 13
+2027-01-02 13:05:32.833 Kite[80066:217846] KiteTrace: at 52.51204,13.32215 along 3156 off 0 next 2 in 62 offRoute false speed 13
+2027-01-02 13:05:33.858 Kite[80066:217846] KiteTrace: say: Exit the roundabout onto Straße des 17. Juni
+2027-01-02 13:05:33.924 Kite[80066:217846] KiteVoice: say: Exit the roundabout onto Straße des 17. Juni | de: Kreisverkehr verlassen auf Straße des 17. Juni | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:05:35.969 Kite[80066:217846] KiteTrace: at 52.51217,13.32261 along 3191 off 0 next 2 in 27 offRoute false speed 10
+2027-01-02 13:05:39.036 Kite[80066:217846] KiteTrace: banner: 1. Ausfahrt | type ROUNDABOUT road Helmut-Kohl-Allee exit 1 lanes 0 hint null in 1817 m
+2027-01-02 13:05:39.036 Kite[80066:217846] KiteTrace: at 52.51232,13.32282 along 3212 off 0 next 3 in 1817 offRoute false speed 6
+2027-01-02 13:05:42.156 Kite[80066:217846] KiteTrace: at 52.51248,13.32303 along 3236 off 0 next 3 in 1793 offRoute false speed 10
+2027-01-02 13:05:45.264 Kite[80066:217846] KiteTrace: at 52.51264,13.32353 along 3274 off 0 next 3 in 1754 offRoute false speed 13
+2027-01-02 13:05:48.379 Kite[80066:217846] KiteTrace: at 52.51269,13.32411 along 3314 off 0 next 3 in 1715 offRoute false speed 13
+2027-01-02 13:05:51.493 Kite[80066:217846] KiteTrace: at 52.51273,13.32469 along 3354 off 0 next 3 in 1675 offRoute false speed 13
+2027-01-02 13:05:54.600 Kite[80066:217846] KiteTrace: at 52.51277,13.32527 along 3393 off 0 next 3 in 1636 offRoute false speed 13
+2027-01-02 13:05:57.721 Kite[80066:217846] KiteTrace: at 52.51281,13.32585 along 3433 off 0 next 3 in 1596 offRoute false speed 13
+2027-01-02 13:06:00.822 Kite[80066:217846] KiteTrace: at 52.51284,13.32643 along 3472 off 0 next 3 in 1556 offRoute false speed 13
+2027-01-02 13:06:03.942 Kite[80066:217846] KiteTrace: at 52.51288,13.32701 along 3512 off 0 next 3 in 1517 offRoute false speed 13
+2027-01-02 13:06:07.065 Kite[80066:217846] KiteTrace: at 52.51292,13.32760 along 3551 off 0 next 3 in 1477 offRoute false speed 13
+2027-01-02 13:06:10.181 Kite[80066:217846] KiteTrace: at 52.51296,13.32818 along 3591 off 0 next 3 in 1438 offRoute false speed 13
+2027-01-02 13:06:13.299 Kite[80066:217846] KiteTrace: at 52.51299,13.32876 along 3631 off 0 next 3 in 1398 offRoute false speed 13
+2027-01-02 13:06:16.416 Kite[80066:217846] KiteTrace: at 52.51303,13.32934 along 3670 off 0 next 3 in 1358 offRoute false speed 13
+2027-01-02 13:06:19.569 Kite[80066:217846] KiteTrace: at 52.51307,13.32992 along 3710 off 0 next 3 in 1319 offRoute false speed 13
+2027-01-02 13:06:22.669 Kite[80066:217846] KiteTrace: at 52.51311,13.33050 along 3749 off 0 next 3 in 1279 offRoute false speed 13
+2027-01-02 13:06:25.771 Kite[80066:217846] KiteTrace: at 52.51314,13.33109 along 3789 off 0 next 3 in 1240 offRoute false speed 13
+2027-01-02 13:06:28.874 Kite[80066:217846] KiteTrace: at 52.51317,13.33167 along 3829 off 0 next 3 in 1200 offRoute false speed 13
+2027-01-02 13:06:32.061 Kite[80066:217846] KiteTrace: at 52.51321,13.33225 along 3868 off 0 next 3 in 1161 offRoute false speed 13
+2027-01-02 13:06:35.163 Kite[80066:217846] KiteTrace: at 52.51325,13.33283 along 3908 off 0 next 3 in 1121 offRoute false speed 13
+2027-01-02 13:06:38.254 Kite[80066:217846] KiteTrace: at 52.51328,13.33341 along 3947 off 0 next 3 in 1081 offRoute false speed 13
+2027-01-02 13:06:41.355 Kite[80066:217846] KiteTrace: at 52.51332,13.33400 along 3987 off 0 next 3 in 1042 offRoute false speed 13
+2027-01-02 13:06:44.468 Kite[80066:217846] KiteTrace: at 52.51336,13.33458 along 4026 off 0 next 3 in 1002 offRoute false speed 13
+2027-01-02 13:06:45.501 Kite[80066:217846] KiteTrace: say: In 1 kilometer, at the roundabout, take the 1st exit onto Helmut-Kohl-Allee
+2027-01-02 13:06:45.556 Kite[80066:217846] KiteVoice: say: In 1 kilometer, at the roundabout, take the 1st exit onto Helmut-Kohl-Allee | de: In 1 Kilometer im Kreisverkehr die 1. Ausfahrt auf Helmut-Kohl-Allee nehmen | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:06:47.626 Kite[80066:217846] KiteTrace: at 52.51340,13.33516 along 4066 off 0 next 3 in 963 offRoute false speed 13
+2027-01-02 13:06:50.718 Kite[80066:217846] KiteTrace: at 52.51344,13.33574 along 4106 off 0 next 3 in 923 offRoute false speed 13
+2027-01-02 13:06:53.818 Kite[80066:217846] KiteTrace: at 52.51349,13.33632 along 4145 off 0 next 3 in 883 offRoute false speed 13
+2027-01-02 13:06:56.932 Kite[80066:217846] KiteTrace: at 52.51352,13.33690 along 4185 off 0 next 3 in 844 offRoute false speed 13
+2027-01-02 13:07:00.051 Kite[80066:217846] KiteTrace: at 52.51356,13.33748 along 4224 off 0 next 3 in 804 offRoute false speed 13
+2027-01-02 13:07:03.170 Kite[80066:217846] KiteTrace: at 52.51360,13.33806 along 4264 off 0 next 3 in 765 offRoute false speed 13
+2027-01-02 13:07:06.273 Kite[80066:217846] KiteTrace: at 52.51364,13.33864 along 4304 off 0 next 3 in 725 offRoute false speed 13
+2027-01-02 13:07:09.372 Kite[80066:217846] KiteTrace: at 52.51369,13.33923 along 4343 off 0 next 3 in 686 offRoute false speed 13
+2027-01-02 13:07:12.479 Kite[80066:217846] KiteTrace: at 52.51373,13.33981 along 4383 off 0 next 3 in 646 offRoute false speed 13
+2027-01-02 13:07:15.571 Kite[80066:217846] KiteTrace: at 52.51377,13.34039 along 4422 off 0 next 3 in 606 offRoute false speed 13
+2027-01-02 13:07:18.740 Kite[80066:217846] KiteTrace: at 52.51381,13.34097 along 4462 off 0 next 3 in 567 offRoute false speed 13
+2027-01-02 13:07:21.841 Kite[80066:217846] KiteTrace: at 52.51385,13.34155 along 4501 off 0 next 3 in 527 offRoute false speed 13
+2027-01-02 13:07:24.962 Kite[80066:217846] KiteTrace: at 52.51389,13.34213 along 4541 off 0 next 3 in 488 offRoute false speed 13
+2027-01-02 13:07:28.076 Kite[80066:217846] KiteTrace: at 52.51393,13.34271 along 4581 off 0 next 3 in 448 offRoute false speed 13
+2027-01-02 13:07:31.171 Kite[80066:217846] KiteTrace: at 52.51397,13.34329 along 4620 off 0 next 3 in 408 offRoute false speed 13
+2027-01-02 13:07:34.427 Kite[80066:217846] KiteTrace: at 52.51401,13.34388 along 4660 off 0 next 3 in 369 offRoute false speed 13
+2027-01-02 13:07:37.567 Kite[80066:217846] KiteTrace: at 52.51405,13.34446 along 4699 off 0 next 3 in 329 offRoute false speed 13
+2027-01-02 13:07:40.673 Kite[80066:217846] KiteTrace: at 52.51409,13.34504 along 4739 off 0 next 3 in 290 offRoute false speed 13
+2027-01-02 13:07:43.805 Kite[80066:217846] KiteTrace: at 52.51413,13.34562 along 4779 off 0 next 3 in 250 offRoute false speed 13
+2027-01-02 13:07:44.847 Kite[80066:217846] KiteTrace: say: In 250 meters, at the roundabout, take the 1st exit onto Helmut-Kohl-Allee. Use the right 2 lanes
+2027-01-02 13:07:44.911 Kite[80066:217846] KiteVoice: say: In 250 meters, at the roundabout, take the 1st exit onto Helmut-Kohl-Allee. Use the right 2 lanes | de: In 250 Metern im Kreisverkehr die 1. Ausfahrt auf Helmut-Kohl-Allee nehmen. Nutze die 2 rechten Spuren | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:07:46.985 Kite[80066:217846] KiteTrace: at 52.51417,13.34620 along 4818 off 0 next 3 in 211 offRoute false speed 13
+2027-01-02 13:07:50.137 Kite[80066:217846] KiteTrace: at 52.51421,13.34678 along 4858 off 0 next 3 in 171 offRoute false speed 13
+2027-01-02 13:07:53.272 Kite[80066:217846] KiteTrace: at 52.51425,13.34736 along 4897 off 0 next 3 in 131 offRoute false speed 13
+2027-01-02 13:07:56.375 Kite[80066:217846] KiteTrace: at 52.51429,13.34794 along 4937 off 0 next 3 in 92 offRoute false speed 13
+2027-01-02 13:07:59.486 Kite[80066:217846] KiteTrace: at 52.51432,13.34853 along 4976 off 0 next 3 in 52 offRoute false speed 13
+2027-01-02 13:07:59.487 Kite[80066:217846] KiteTrace: say: At the roundabout, take the 1st exit onto Helmut-Kohl-Allee
+2027-01-02 13:07:59.543 Kite[80066:217846] KiteVoice: say: At the roundabout, take the 1st exit onto Helmut-Kohl-Allee | de: Im Kreisverkehr die 1. Ausfahrt auf Helmut-Kohl-Allee nehmen | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:08:02.686 Kite[80066:217846] KiteTrace: at 52.51426,13.34897 along 5008 off 0 next 3 in 20 offRoute false speed 8
+2027-01-02 13:08:04.741 Kite[80066:217846] KiteTrace: banner: 1. Ausfahrt | type ROUNDABOUT road Helmut-Kohl-Allee exit 1 lanes 0 hint null in 63 m
+2027-01-02 13:08:05.766 Kite[80066:217846] KiteTrace: at 52.51417,13.34921 along 5028 off 0 next 4 in 57 offRoute false speed 6
+2027-01-02 13:08:08.833 Kite[80066:217846] KiteTrace: at 52.51404,13.34949 along 5052 off 0 next 4 in 33 offRoute false speed 10
+2027-01-02 13:08:11.909 Kite[80066:217846] KiteTrace: at 52.51390,13.34974 along 5075 off 0 next 4 in 9 offRoute false speed 6
+2027-01-02 13:08:12.945 Kite[80066:217846] KiteTrace: banner: Turn left onto Tiergartenstraße | type TURN_LEFT road Tiergartenstraße exit null lanes 4 hint null in 486 m
+2027-01-02 13:08:12.946 Kite[80066:217846] KiteTrace: say: In 500 meters, turn left onto Tiergartenstraße
+2027-01-02 13:08:13.022 Kite[80066:217846] KiteVoice: say: In 500 meters, turn left onto Tiergartenstraße | de: In 500 Metern links abbiegen auf Tiergartenstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:08:15.080 Kite[80066:217846] KiteTrace: at 52.51380,13.34998 along 5095 off 0 next 5 in 472 offRoute false speed 8
+2027-01-02 13:08:18.160 Kite[80066:217846] KiteTrace: at 52.51356,13.35026 along 5130 off 0 next 5 in 437 offRoute false speed 13
+2027-01-02 13:08:21.222 Kite[80066:217846] KiteTrace: at 52.51320,13.35035 along 5170 off 0 next 5 in 397 offRoute false speed 13
+2027-01-02 13:08:24.305 Kite[80066:217846] KiteTrace: at 52.51285,13.35044 along 5210 off 0 next 5 in 358 offRoute false speed 13
+2027-01-02 13:08:27.385 Kite[80066:217846] KiteTrace: at 52.51250,13.35053 along 5249 off 0 next 5 in 318 offRoute false speed 13
+2027-01-02 13:08:30.491 Kite[80066:217846] KiteTrace: at 52.51215,13.35062 along 5289 off 0 next 5 in 279 offRoute false speed 13
+2027-01-02 13:08:33.576 Kite[80066:217846] KiteTrace: at 52.51180,13.35071 along 5328 off 0 next 5 in 239 offRoute false speed 13
+2027-01-02 13:08:33.577 Kite[80066:217846] KiteTrace: say: In 250 meters, turn left onto Tiergartenstraße. Use the left lane
+2027-01-02 13:08:33.643 Kite[80066:217846] KiteVoice: say: In 250 meters, turn left onto Tiergartenstraße. Use the left lane | de: In 250 Metern links abbiegen auf Tiergartenstraße. Nutze die linke Spur | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:08:36.754 Kite[80066:217846] KiteTrace: at 52.51145,13.35080 along 5368 off 0 next 5 in 200 offRoute false speed 13
+2027-01-02 13:08:39.821 Kite[80066:217846] KiteTrace: at 52.51109,13.35090 along 5407 off 0 next 5 in 160 offRoute false speed 13
+2027-01-02 13:08:42.897 Kite[80066:217846] KiteTrace: at 52.51074,13.35099 along 5447 off 0 next 5 in 120 offRoute false speed 13
+2027-01-02 13:08:45.964 Kite[80066:217846] KiteTrace: at 52.51039,13.35108 along 5487 off 0 next 5 in 81 offRoute false speed 13
+2027-01-02 13:08:49.055 Kite[80066:217846] KiteTrace: at 52.51005,13.35115 along 5525 off 0 next 5 in 42 offRoute false speed 12
+2027-01-02 13:08:49.055 Kite[80066:217846] KiteTrace: say: Turn left onto Tiergartenstraße
+2027-01-02 13:08:49.124 Kite[80066:217846] KiteVoice: say: Turn left onto Tiergartenstraße | de: Links abbiegen auf Tiergartenstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:08:52.210 Kite[80066:217846] KiteTrace: at 52.50981,13.35120 along 5551 off 0 next 5 in 16 offRoute false speed 7
+2027-01-02 13:08:54.278 Kite[80066:217846] KiteTrace: banner: Continue on Kemperplatz | type STRAIGHT road Kemperplatz exit null lanes 3 hint null in 1387 m
+2027-01-02 13:08:55.297 Kite[80066:217846] KiteTrace: at 52.50968,13.35123 along 5567 off 0 next 6 in 1382 offRoute false speed 5
+2027-01-02 13:08:58.353 Kite[80066:217846] KiteTrace: at 52.50953,13.35133 along 5588 off 0 next 6 in 1361 offRoute false speed 9
+2027-01-02 13:09:01.407 Kite[80066:217846] KiteTrace: at 52.50958,13.35187 along 5625 off 0 next 6 in 1324 offRoute false speed 13
+2027-01-02 13:09:04.457 Kite[80066:217846] KiteTrace: at 52.50961,13.35245 along 5665 off 0 next 6 in 1284 offRoute false speed 13
+2027-01-02 13:09:07.502 Kite[80066:217846] KiteTrace: at 52.50962,13.35302 along 5704 off 0 next 6 in 1244 offRoute false speed 13
+2027-01-02 13:09:10.554 Kite[80066:217846] KiteTrace: at 52.50960,13.35361 along 5744 off 0 next 6 in 1205 offRoute false speed 13
+2027-01-02 13:09:13.606 Kite[80066:217846] KiteTrace: at 52.50965,13.35419 along 5783 off 0 next 6 in 1165 offRoute false speed 13
+2027-01-02 13:09:16.651 Kite[80066:217846] KiteTrace: at 52.50970,13.35477 along 5823 off 0 next 6 in 1126 offRoute false speed 13
+2027-01-02 13:09:19.705 Kite[80066:217846] KiteTrace: at 52.50974,13.35535 along 5863 off 0 next 6 in 1086 offRoute false speed 13
+2027-01-02 13:09:22.764 Kite[80066:217846] KiteTrace: at 52.50980,13.35593 along 5902 off 0 next 6 in 1047 offRoute false speed 13
+2027-01-02 13:09:25.823 Kite[80066:217846] KiteTrace: at 52.50985,13.35651 along 5942 off 0 next 6 in 1007 offRoute false speed 13
+2027-01-02 13:09:26.837 Kite[80066:217846] KiteTrace: say: In 1 kilometer, continue on Kemperplatz
+2027-01-02 13:09:26.897 Kite[80066:217846] KiteVoice: say: In 1 kilometer, continue on Kemperplatz | de: In 1 Kilometer weiter auf Kemperplatz | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:09:28.938 Kite[80066:217846] KiteTrace: at 52.50988,13.35709 along 5981 off 0 next 6 in 967 offRoute false speed 13
+2027-01-02 13:09:32.004 Kite[80066:217846] KiteTrace: at 52.50990,13.35767 along 6021 off 0 next 6 in 928 offRoute false speed 13
+2027-01-02 13:09:35.057 Kite[80066:217846] KiteTrace: at 52.50991,13.35826 along 6060 off 0 next 6 in 888 offRoute false speed 13
+2027-01-02 13:09:38.102 Kite[80066:217846] KiteTrace: at 52.50988,13.35884 along 6100 off 0 next 6 in 849 offRoute false speed 13
+2027-01-02 13:09:41.347 Kite[80066:217846] KiteTrace: at 52.50986,13.35942 along 6140 off 0 next 6 in 809 offRoute false speed 13
+2027-01-02 13:09:44.385 Kite[80066:217846] KiteTrace: at 52.50985,13.36001 along 6179 off 0 next 6 in 769 offRoute false speed 13
+2027-01-02 13:09:47.435 Kite[80066:217846] KiteTrace: at 52.50984,13.36059 along 6219 off 0 next 6 in 730 offRoute false speed 13
+2027-01-02 13:09:50.486 Kite[80066:217846] KiteTrace: at 52.50982,13.36118 along 6258 off 0 next 6 in 690 offRoute false speed 13
+2027-01-02 13:09:53.552 Kite[80066:217846] KiteTrace: at 52.50981,13.36176 along 6298 off 0 next 6 in 651 offRoute false speed 13
+2027-01-02 13:09:56.613 Kite[80066:217846] KiteTrace: at 52.50980,13.36234 along 6338 off 0 next 6 in 611 offRoute false speed 13
+2027-01-02 13:09:59.663 Kite[80066:217846] KiteTrace: at 52.50978,13.36293 along 6377 off 0 next 6 in 572 offRoute false speed 13
+2027-01-02 13:10:02.914 Kite[80066:217846] KiteTrace: at 52.50985,13.36350 along 6417 off 0 next 6 in 532 offRoute false speed 13
+2027-01-02 13:10:05.964 Kite[80066:217846] KiteTrace: at 52.50995,13.36406 along 6456 off 0 next 6 in 492 offRoute false speed 13
+2027-01-02 13:10:09.013 Kite[80066:217846] KiteTrace: at 52.51004,13.36463 along 6496 off 0 next 6 in 453 offRoute false speed 13
+2027-01-02 13:10:12.064 Kite[80066:217846] KiteTrace: at 52.51014,13.36519 along 6535 off 0 next 6 in 413 offRoute false speed 13
+2027-01-02 13:10:15.104 Kite[80066:217846] KiteTrace: at 52.51023,13.36575 along 6575 off 0 next 6 in 374 offRoute false speed 13
+2027-01-02 13:10:18.164 Kite[80066:217846] KiteTrace: at 52.51032,13.36632 along 6615 off 0 next 6 in 334 offRoute false speed 13
+2027-01-02 13:10:21.215 Kite[80066:217846] KiteTrace: at 52.51042,13.36688 along 6654 off 0 next 6 in 294 offRoute false speed 13
+2027-01-02 13:10:24.276 Kite[80066:217846] KiteTrace: at 52.51051,13.36745 along 6694 off 0 next 6 in 255 offRoute false speed 13
+2027-01-02 13:10:25.293 Kite[80066:217846] KiteTrace: say: In 250 meters, continue on Kemperplatz. Use the left 2 lanes
+2027-01-02 13:10:25.353 Kite[80066:217846] KiteVoice: say: In 250 meters, continue on Kemperplatz. Use the left 2 lanes | de: In 250 Metern weiter auf Kemperplatz. Nutze die 2 linken Spuren | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:10:27.389 Kite[80066:217846] KiteTrace: at 52.51061,13.36801 along 6733 off 0 next 6 in 215 offRoute false speed 13
+2027-01-02 13:10:30.428 Kite[80066:217846] KiteTrace: at 52.51070,13.36857 along 6773 off 0 next 6 in 176 offRoute false speed 13
+2027-01-02 13:10:33.471 Kite[80066:217846] KiteTrace: at 52.51080,13.36914 along 6813 off 0 next 6 in 136 offRoute false speed 13
+2027-01-02 13:10:36.519 Kite[80066:217846] KiteTrace: at 52.51089,13.36970 along 6852 off 0 next 6 in 97 offRoute false speed 13
+2027-01-02 13:10:39.564 Kite[80066:217846] KiteTrace: at 52.51098,13.37027 along 6892 off 0 next 6 in 57 offRoute false speed 13
+2027-01-02 13:10:40.580 Kite[80066:217846] KiteTrace: say: Continue on Kemperplatz
+2027-01-02 13:10:40.634 Kite[80066:217846] KiteVoice: say: Continue on Kemperplatz | de: Weiter auf Kemperplatz | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:10:42.668 Kite[80066:217846] KiteTrace: at 52.51107,13.37083 along 6931 off 0 next 6 in 17 offRoute false speed 13
+2027-01-02 13:10:43.685 Kite[80066:217846] KiteTrace: banner: Turn left onto Ebertstraße | type TURN_LEFT road Ebertstraße exit null lanes 0 hint null in 440 m
+2027-01-02 13:10:43.685 Kite[80066:217846] KiteTrace: say: In 450 meters, turn left onto Ebertstraße
+2027-01-02 13:10:43.728 Kite[80066:217846] KiteVoice: say: In 450 meters, turn left onto Ebertstraße | de: In 450 Metern links abbiegen auf Ebertstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:10:45.756 Kite[80066:217846] KiteTrace: at 52.51117,13.37140 along 6971 off 0 next 8 in 413 offRoute false speed 13
+2027-01-02 13:10:48.799 Kite[80066:217846] KiteTrace: at 52.51125,13.37196 along 7010 off 0 next 8 in 374 offRoute false speed 13
+2027-01-02 13:10:51.891 Kite[80066:217846] KiteTrace: at 52.51132,13.37254 along 7050 off 0 next 8 in 334 offRoute false speed 13
+2027-01-02 13:10:54.940 Kite[80066:217846] KiteTrace: at 52.51140,13.37311 along 7090 off 0 next 8 in 294 offRoute false speed 13
+2027-01-02 13:10:58.000 Kite[80066:217846] KiteTrace: at 52.51148,13.37368 along 7129 off 0 next 8 in 255 offRoute false speed 13
+2027-01-02 13:10:59.012 Kite[80066:217846] KiteTrace: say: In 250 meters, turn left onto Ebertstraße
+2027-01-02 13:10:59.056 Kite[80066:217846] KiteVoice: say: In 250 meters, turn left onto Ebertstraße | de: In 250 Metern links abbiegen auf Ebertstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:11:01.080 Kite[80066:217846] KiteTrace: at 52.51158,13.37424 along 7169 off 0 next 8 in 215 offRoute false speed 13
+2027-01-02 13:11:04.149 Kite[80066:217846] KiteTrace: at 52.51171,13.37478 along 7208 off 0 next 8 in 176 offRoute false speed 13
+2027-01-02 13:11:07.204 Kite[80066:217846] KiteTrace: at 52.51184,13.37533 along 7248 off 0 next 8 in 136 offRoute false speed 13
+2027-01-02 13:11:10.281 Kite[80066:217846] KiteTrace: at 52.51197,13.37587 along 7288 off 0 next 8 in 97 offRoute false speed 13
+2027-01-02 13:11:13.333 Kite[80066:217846] KiteTrace: at 52.51222,13.37629 along 7327 off 0 next 8 in 57 offRoute false speed 13
+2027-01-02 13:11:14.352 Kite[80066:217846] KiteTrace: say: Turn left onto Ebertstraße
+2027-01-02 13:11:14.425 Kite[80066:217846] KiteVoice: say: Turn left onto Ebertstraße | de: Links abbiegen auf Ebertstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:11:16.468 Kite[80066:217846] KiteTrace: at 52.51240,13.37666 along 7359 off 0 next 8 in 25 offRoute false speed 9
+2027-01-02 13:11:19.542 Kite[80066:217846] KiteTrace: banner: Turn right onto Hannah-Arendt-Straße | type TURN_RIGHT road Hannah-Arendt-Straße exit null lanes 3 hint null in 86 m
+2027-01-02 13:11:19.542 Kite[80066:217846] KiteTrace: at 52.51242,13.37693 along 7378 off 0 next 9 in 86 offRoute false speed 5
+2027-01-02 13:11:19.543 Kite[80066:217846] KiteTrace: say: In 100 meters, turn right onto Hannah-Arendt-Straße. Use the right lane
+2027-01-02 13:11:19.598 Kite[80066:217846] KiteVoice: say: In 100 meters, turn right onto Hannah-Arendt-Straße. Use the right lane | de: In 100 Metern rechts abbiegen auf Hannah-Arendt-Straße. Nutze die rechte Spur | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:11:22.677 Kite[80066:217846] KiteTrace: at 52.51242,13.37718 along 7395 off 0 next 9 in 69 offRoute false speed 7
+2027-01-02 13:11:25.765 Kite[80066:217846] KiteTrace: at 52.51269,13.37719 along 7426 off 0 next 9 in 37 offRoute false speed 11
+2027-01-02 13:11:25.765 Kite[80066:217846] KiteTrace: say: Turn right onto Hannah-Arendt-Straße
+2027-01-02 13:11:25.813 Kite[80066:217846] KiteVoice: say: Turn right onto Hannah-Arendt-Straße | de: Rechts abbiegen auf Hannah-Arendt-Straße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:11:28.901 Kite[80066:217846] KiteTrace: at 52.51291,13.37719 along 7450 off 0 next 9 in 13 offRoute false speed 6
+2027-01-02 13:11:30.964 Kite[80066:217846] KiteTrace: banner: Turn left onto Schinkelplatz | type TURN_LEFT road Schinkelplatz exit null lanes 0 hint null in 1495 m
+2027-01-02 13:11:31.994 Kite[80066:217846] KiteTrace: at 52.51303,13.37723 along 7465 off 0 next 11 in 1490 offRoute false speed 5
+2027-01-02 13:11:35.054 Kite[80066:217846] KiteTrace: at 52.51308,13.37757 along 7489 off 0 next 11 in 1466 offRoute false speed 7
+2027-01-02 13:11:38.247 Kite[80066:217846] KiteTrace: at 52.51314,13.37790 along 7513 off 0 next 11 in 1443 offRoute false speed 7
+2027-01-02 13:11:41.298 Kite[80066:217846] KiteTrace: at 52.51320,13.37824 along 7536 off 0 next 11 in 1419 offRoute false speed 7
+2027-01-02 13:11:44.366 Kite[80066:217846] KiteTrace: at 52.51327,13.37857 along 7560 off 0 next 11 in 1395 offRoute false speed 7
+2027-01-02 13:11:47.423 Kite[80066:217846] KiteTrace: at 52.51334,13.37891 along 7584 off 0 next 11 in 1371 offRoute false speed 7
+2027-01-02 13:11:50.484 Kite[80066:217846] KiteTrace: at 52.51340,13.37924 along 7608 off 0 next 11 in 1348 offRoute false speed 7
+2027-01-02 13:11:53.545 Kite[80066:217846] KiteTrace: at 52.51347,13.37957 along 7631 off 0 next 11 in 1324 offRoute false speed 7
+2027-01-02 13:11:56.641 Kite[80066:217846] KiteTrace: at 52.51354,13.37991 along 7655 off 0 next 11 in 1300 offRoute false speed 7
+2027-01-02 13:11:59.699 Kite[80066:217846] KiteTrace: at 52.51360,13.38024 along 7679 off 0 next 11 in 1276 offRoute false speed 7
+2027-01-02 13:12:02.788 Kite[80066:217846] KiteTrace: at 52.51367,13.38058 along 7703 off 0 next 11 in 1253 offRoute false speed 7
+2027-01-02 13:12:05.841 Kite[80066:217846] KiteTrace: at 52.51373,13.38091 along 7726 off 0 next 11 in 1229 offRoute false speed 7
+2027-01-02 13:12:08.908 Kite[80066:217846] KiteTrace: at 52.51380,13.38124 along 7750 off 0 next 11 in 1205 offRoute false speed 7
+2027-01-02 13:12:11.957 Kite[80066:217846] KiteTrace: at 52.51386,13.38158 along 7774 off 0 next 11 in 1181 offRoute false speed 7
+2027-01-02 13:12:15.014 Kite[80066:217846] KiteTrace: at 52.51393,13.38191 along 7798 off 0 next 11 in 1158 offRoute false speed 7
+2027-01-02 13:12:18.080 Kite[80066:217846] KiteTrace: at 52.51399,13.38225 along 7821 off 0 next 11 in 1134 offRoute false speed 7
+2027-01-02 13:12:21.257 Kite[80066:217846] KiteTrace: at 52.51406,13.38258 along 7845 off 0 next 11 in 1110 offRoute false speed 7
+2027-01-02 13:12:24.320 Kite[80066:217846] KiteTrace: at 52.51414,13.38291 along 7869 off 0 next 11 in 1086 offRoute false speed 7
+2027-01-02 13:12:27.385 Kite[80066:217846] KiteTrace: at 52.51421,13.38324 along 7893 off 0 next 11 in 1063 offRoute false speed 7
+2027-01-02 13:12:30.449 Kite[80066:217846] KiteTrace: at 52.51428,13.38357 along 7916 off 0 next 11 in 1039 offRoute false speed 7
+2027-01-02 13:12:33.516 Kite[80066:217846] KiteTrace: at 52.51433,13.38391 along 7940 off 0 next 11 in 1015 offRoute false speed 7
+2027-01-02 13:12:35.566 Kite[80066:217846] KiteTrace: say: In 1 kilometer, turn left onto Schinkelplatz
+2027-01-02 13:12:35.627 Kite[80066:217846] KiteVoice: say: In 1 kilometer, turn left onto Schinkelplatz | de: In 1 Kilometer links abbiegen auf Schinkelplatz | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:12:36.646 Kite[80066:217846] KiteTrace: at 52.51437,13.38425 along 7964 off 0 next 11 in 991 offRoute false speed 7
+2027-01-02 13:12:39.705 Kite[80066:217846] KiteTrace: at 52.51442,13.38460 along 7988 off 0 next 11 in 968 offRoute false speed 7
+2027-01-02 13:12:42.781 Kite[80066:217846] KiteTrace: at 52.51446,13.38494 along 8011 off 0 next 11 in 944 offRoute false speed 7
+2027-01-02 13:12:45.848 Kite[80066:217846] KiteTrace: at 52.51450,13.38528 along 8035 off 0 next 11 in 920 offRoute false speed 7
+2027-01-02 13:12:48.918 Kite[80066:217846] KiteTrace: at 52.51453,13.38563 along 8059 off 0 next 11 in 896 offRoute false speed 7
+2027-01-02 13:12:51.981 Kite[80066:217846] KiteTrace: at 52.51455,13.38598 along 8083 off 0 next 11 in 873 offRoute false speed 7
+2027-01-02 13:12:55.045 Kite[80066:217846] KiteTrace: at 52.51458,13.38633 along 8106 off 0 next 11 in 849 offRoute false speed 7
+2027-01-02 13:12:58.102 Kite[80066:217846] KiteTrace: at 52.51461,13.38668 along 8130 off 0 next 11 in 825 offRoute false speed 7
+2027-01-02 13:13:01.171 Kite[80066:217846] KiteTrace: at 52.51463,13.38703 along 8154 off 0 next 11 in 801 offRoute false speed 7
+2027-01-02 13:13:04.319 Kite[80066:217846] KiteTrace: at 52.51465,13.38737 along 8178 off 0 next 11 in 778 offRoute false speed 7
+2027-01-02 13:13:07.388 Kite[80066:217846] KiteTrace: at 52.51467,13.38772 along 8201 off 0 next 11 in 754 offRoute false speed 7
+2027-01-02 13:13:10.459 Kite[80066:217846] KiteTrace: at 52.51469,13.38807 along 8225 off 0 next 11 in 730 offRoute false speed 7
+2027-01-02 13:13:13.513 Kite[80066:217846] KiteTrace: at 52.51471,13.38842 along 8249 off 0 next 11 in 706 offRoute false speed 7
+2027-01-02 13:13:16.571 Kite[80066:217846] KiteTrace: at 52.51474,13.38877 along 8273 off 0 next 11 in 683 offRoute false speed 7
+2027-01-02 13:13:19.640 Kite[80066:217846] KiteTrace: at 52.51476,13.38912 along 8296 off 0 next 11 in 659 offRoute false speed 7
+2027-01-02 13:13:22.710 Kite[80066:217846] KiteTrace: at 52.51478,13.38947 along 8320 off 0 next 11 in 635 offRoute false speed 7
+2027-01-02 13:13:25.820 Kite[80066:217846] KiteTrace: at 52.51481,13.38982 along 8344 off 0 next 11 in 611 offRoute false speed 7
+2027-01-02 13:13:28.893 Kite[80066:217846] KiteTrace: at 52.51483,13.39017 along 8368 off 0 next 11 in 588 offRoute false speed 7
+2027-01-02 13:13:31.953 Kite[80066:217846] KiteTrace: at 52.51485,13.39052 along 8391 off 0 next 11 in 564 offRoute false speed 7
+2027-01-02 13:13:35.024 Kite[80066:217846] KiteTrace: at 52.51487,13.39086 along 8415 off 0 next 11 in 540 offRoute false speed 7
+2027-01-02 13:13:38.079 Kite[80066:217846] KiteTrace: at 52.51489,13.39121 along 8439 off 0 next 11 in 516 offRoute false speed 7
+2027-01-02 13:13:41.132 Kite[80066:217846] KiteTrace: at 52.51491,13.39156 along 8463 off 0 next 11 in 493 offRoute false speed 7
+2027-01-02 13:13:44.180 Kite[80066:217846] KiteTrace: at 52.51494,13.39191 along 8486 off 0 next 11 in 469 offRoute false speed 7
+2027-01-02 13:13:47.258 Kite[80066:217846] KiteTrace: at 52.51496,13.39226 along 8510 off 0 next 11 in 445 offRoute false speed 7
+2027-01-02 13:13:50.314 Kite[80066:217846] KiteTrace: at 52.51498,13.39261 along 8534 off 0 next 11 in 421 offRoute false speed 7
+2027-01-02 13:13:53.390 Kite[80066:217846] KiteTrace: at 52.51500,13.39296 along 8558 off 0 next 11 in 398 offRoute false speed 7
+2027-01-02 13:13:56.539 Kite[80066:217846] KiteTrace: at 52.51502,13.39331 along 8581 off 0 next 11 in 374 offRoute false speed 7
+2027-01-02 13:13:59.607 Kite[80066:217846] KiteTrace: at 52.51505,13.39382 along 8616 off 0 next 11 in 339 offRoute false speed 13
+2027-01-02 13:14:02.680 Kite[80066:217846] KiteTrace: at 52.51509,13.39441 along 8656 off 0 next 11 in 299 offRoute false speed 13
+2027-01-02 13:14:05.740 Kite[80066:217846] KiteTrace: at 52.51513,13.39499 along 8696 off 0 next 11 in 260 offRoute false speed 13
+2027-01-02 13:14:06.758 Kite[80066:217846] KiteTrace: say: In 250 meters, turn left onto Schinkelplatz
+2027-01-02 13:14:06.829 Kite[80066:217846] KiteVoice: say: In 250 meters, turn left onto Schinkelplatz | de: In 250 Metern links abbiegen auf Schinkelplatz | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:14:08.867 Kite[80066:217846] KiteTrace: at 52.51516,13.39557 along 8735 off 0 next 11 in 220 offRoute false speed 13
+2027-01-02 13:14:11.947 Kite[80066:217846] KiteTrace: at 52.51520,13.39615 along 8775 off 0 next 11 in 181 offRoute false speed 13
+2027-01-02 13:14:15.014 Kite[80066:217846] KiteTrace: at 52.51524,13.39673 along 8814 off 0 next 11 in 141 offRoute false speed 13
+2027-01-02 13:14:18.076 Kite[80066:217846] KiteTrace: at 52.51529,13.39731 along 8854 off 0 next 11 in 101 offRoute false speed 13
+2027-01-02 13:14:21.140 Kite[80066:217846] KiteTrace: at 52.51540,13.39787 along 8894 off 0 next 11 in 62 offRoute false speed 13
+2027-01-02 13:14:22.164 Kite[80066:217846] KiteTrace: say: Turn left onto Schinkelplatz
+2027-01-02 13:14:22.213 Kite[80066:217846] KiteVoice: say: Turn left onto Schinkelplatz | de: Links abbiegen auf Schinkelplatz | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:14:24.254 Kite[80066:217846] KiteTrace: at 52.51550,13.39834 along 8927 off 0 next 11 in 28 offRoute false speed 9
+2027-01-02 13:14:27.315 Kite[80066:217846] KiteTrace: at 52.51556,13.39861 along 8947 off 0 next 11 in 9 offRoute false speed 5
+2027-01-02 13:14:28.363 Kite[80066:217846] KiteTrace: banner: At the end of the road, turn right onto Schloßbrücke | type TURN_RIGHT road Schloßbrücke exit null lanes 0 hint null in 230 m
+2027-01-02 13:14:28.363 Kite[80066:217846] KiteTrace: say: In 250 meters, at the end of the road, turn right onto Schloßbrücke
+2027-01-02 13:14:28.440 Kite[80066:217846] KiteVoice: say: In 250 meters, at the end of the road, turn right onto Schloßbrücke | de: In 250 Metern am Ende der Straße rechts abbiegen auf Schloßbrücke | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:14:30.550 Kite[80066:217846] KiteTrace: at 52.51566,13.39869 along 8964 off 0 next 12 in 218 offRoute false speed 7
+2027-01-02 13:14:33.697 Kite[80066:217846] KiteTrace: at 52.51586,13.39857 along 8988 off 0 next 12 in 195 offRoute false speed 7
+2027-01-02 13:14:36.856 Kite[80066:217846] KiteTrace: at 52.51606,13.39846 along 9011 off 0 next 12 in 171 offRoute false speed 7
+2027-01-02 13:14:40.014 Kite[80066:217846] KiteTrace: at 52.51627,13.39843 along 9035 off 0 next 12 in 147 offRoute false speed 7
+2027-01-02 13:14:43.156 Kite[80066:217846] KiteTrace: at 52.51648,13.39840 along 9059 off 0 next 12 in 123 offRoute false speed 7
+2027-01-02 13:14:46.392 Kite[80066:217846] KiteTrace: at 52.51670,13.39837 along 9083 off 0 next 12 in 100 offRoute false speed 7
+2027-01-02 13:14:49.539 Kite[80066:217846] KiteTrace: at 52.51691,13.39833 along 9106 off 0 next 12 in 76 offRoute false speed 7
+2027-01-02 13:14:52.835 Kite[80066:217846] KiteTrace: at 52.51712,13.39828 along 9130 off 0 next 12 in 52 offRoute false speed 7
+2027-01-02 13:14:54.950 Kite[80066:217846] KiteTrace: say: At the end of the road, turn right onto Schloßbrücke
+2027-01-02 13:14:55.017 Kite[80066:217846] KiteVoice: say: At the end of the road, turn right onto Schloßbrücke | de: Am Ende der Straße rechts abbiegen auf Schloßbrücke | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:14:56.063 Kite[80066:217846] KiteTrace: at 52.51733,13.39824 along 9154 off 0 next 12 in 28 offRoute false speed 7
+2027-01-02 13:14:59.217 Kite[80066:217846] KiteTrace: at 52.51749,13.39811 along 9173 off 0 next 12 in 9 offRoute false speed 5
+2027-01-02 13:15:00.292 Kite[80066:217846] KiteTrace: banner: Turn sharp right onto Dircksenstraße | type SHARP_RIGHT road Dircksenstraße exit null lanes 0 hint null in 1002 m
+2027-01-02 13:15:01.313 Kite[80066:217846] KiteTrace: say: In 1 kilometer, turn sharp right onto Dircksenstraße
+2027-01-02 13:15:01.369 Kite[80066:217846] KiteVoice: say: In 1 kilometer, turn sharp right onto Dircksenstraße | de: In 1 Kilometer scharf rechts abbiegen auf Dircksenstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:15:02.398 Kite[80066:217846] KiteTrace: at 52.51755,13.39820 along 9190 off 0 next 15 in 990 offRoute false speed 7
+2027-01-02 13:15:05.484 Kite[80066:217846] KiteTrace: at 52.51757,13.39858 along 9216 off 0 next 15 in 964 offRoute false speed 9
+2027-01-02 13:15:08.569 Kite[80066:217846] KiteTrace: at 52.51763,13.39914 along 9254 off 0 next 15 in 926 offRoute false speed 13
+2027-01-02 13:15:11.647 Kite[80066:217846] KiteTrace: at 52.51774,13.39969 along 9294 off 0 next 15 in 886 offRoute false speed 13
+2027-01-02 13:15:14.725 Kite[80066:217846] KiteTrace: at 52.51792,13.40020 along 9333 off 0 next 15 in 847 offRoute false speed 13
+2027-01-02 13:15:17.877 Kite[80066:217846] KiteTrace: at 52.51811,13.40069 along 9373 off 0 next 15 in 807 offRoute false speed 13
+2027-01-02 13:15:20.992 Kite[80066:217846] KiteTrace: at 52.51830,13.40119 along 9413 off 0 next 15 in 768 offRoute false speed 13
+2027-01-02 13:15:24.069 Kite[80066:217846] KiteTrace: at 52.51849,13.40168 along 9452 off 0 next 15 in 728 offRoute false speed 13
+2027-01-02 13:15:27.164 Kite[80066:217846] KiteTrace: at 52.51868,13.40218 along 9492 off 0 next 15 in 688 offRoute false speed 13
+2027-01-02 13:15:30.386 Kite[80066:217846] KiteTrace: at 52.51887,13.40267 along 9531 off 0 next 15 in 649 offRoute false speed 13
+2027-01-02 13:15:33.466 Kite[80066:217846] KiteTrace: at 52.51908,13.40313 along 9571 off 0 next 15 in 609 offRoute false speed 13
+2027-01-02 13:15:36.543 Kite[80066:217846] KiteTrace: at 52.51932,13.40357 along 9611 off 0 next 15 in 570 offRoute false speed 13
+2027-01-02 13:15:39.628 Kite[80066:217846] KiteTrace: at 52.51955,13.40402 along 9650 off 0 next 15 in 530 offRoute false speed 13
+2027-01-02 13:15:42.714 Kite[80066:217846] KiteTrace: at 52.51978,13.40446 along 9690 off 0 next 15 in 491 offRoute false speed 13
+2027-01-02 13:15:45.818 Kite[80066:217846] KiteTrace: at 52.52000,13.40492 along 9729 off 0 next 15 in 451 offRoute false speed 13
+2027-01-02 13:15:48.908 Kite[80066:217846] KiteTrace: at 52.52022,13.40538 along 9769 off 0 next 15 in 411 offRoute false speed 13
+2027-01-02 13:15:51.988 Kite[80066:217846] KiteTrace: at 52.52045,13.40583 along 9808 off 0 next 15 in 372 offRoute false speed 13
+2027-01-02 13:15:55.062 Kite[80066:217846] KiteTrace: at 52.52068,13.40628 along 9848 off 0 next 15 in 332 offRoute false speed 13
+2027-01-02 13:15:58.142 Kite[80066:217846] KiteTrace: at 52.52091,13.40673 along 9888 off 0 next 15 in 293 offRoute false speed 13
+2027-01-02 13:16:01.294 Kite[80066:217846] KiteTrace: at 52.52114,13.40718 along 9927 off 0 next 15 in 253 offRoute false speed 13
+2027-01-02 13:16:02.311 Kite[80066:217846] KiteTrace: say: In 250 meters, turn sharp right onto Dircksenstraße
+2027-01-02 13:16:02.374 Kite[80066:217846] KiteVoice: say: In 250 meters, turn sharp right onto Dircksenstraße | de: In 250 Metern scharf rechts abbiegen auf Dircksenstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:16:04.426 Kite[80066:217846] KiteTrace: at 52.52136,13.40763 along 9967 off 0 next 15 in 213 offRoute false speed 13
+2027-01-02 13:16:07.516 Kite[80066:217846] KiteTrace: at 52.52159,13.40808 along 10006 off 0 next 15 in 174 offRoute false speed 13
+2027-01-02 13:16:10.614 Kite[80066:217846] KiteTrace: at 52.52182,13.40853 along 10046 off 0 next 15 in 134 offRoute false speed 13
+2027-01-02 13:16:13.681 Kite[80066:217846] KiteTrace: at 52.52204,13.40898 along 10086 off 0 next 15 in 95 offRoute false speed 13
+2027-01-02 13:16:16.764 Kite[80066:217846] KiteTrace: at 52.52227,13.40943 along 10125 off 0 next 15 in 55 offRoute false speed 13
+2027-01-02 13:16:17.805 Kite[80066:217846] KiteTrace: say: Turn sharp right onto Dircksenstraße
+2027-01-02 13:16:17.866 Kite[80066:217846] KiteVoice: say: Turn sharp right onto Dircksenstraße | de: Scharf rechts abbiegen auf Dircksenstraße | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:16:20.225 Kite[80066:217846] KiteTrace: at 52.52245,13.40979 along 10157 off 0 next 15 in 24 offRoute false speed 8
+2027-01-02 13:16:23.327 Kite[80066:217846] KiteTrace: banner: You have arrived | type ARRIVE road Dircksenstraße exit null lanes 0 hint null in 132 m
+2027-01-02 13:16:23.327 Kite[80066:217846] KiteTrace: at 52.52255,13.40999 along 10174 off 0 next 16 in 132 offRoute false speed 5
+2027-01-02 13:16:23.328 Kite[80066:217846] KiteTrace: say: In 150 meters, your destination is ahead
+2027-01-02 13:16:23.384 Kite[80066:217846] KiteVoice: say: In 150 meters, your destination is ahead | de: In 150 Metern dein Ziel ist geradeaus | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:16:26.425 Kite[80066:217846] KiteTrace: at 52.52251,13.41017 along 10191 off 0 next 16 in 115 offRoute false speed 7
+2027-01-02 13:16:29.458 Kite[80066:217846] KiteTrace: at 52.52230,13.41052 along 10224 off 0 next 16 in 82 offRoute false speed 13
+2027-01-02 13:16:32.496 Kite[80066:217846] KiteTrace: at 52.52205,13.41094 along 10264 off 0 next 16 in 42 offRoute false speed 13
+2027-01-02 13:16:34.516 Kite[80066:217846] KiteTrace: say: You have arrived at Alexanderplatz.
+2027-01-02 13:16:34.574 Kite[80066:217846] KiteVoice: say: You have arrived at Alexanderplatz. | de: Du bist angekommen: Alexanderplatz. | voice: com.apple.voice.super-compact.de-DE.Anna
+2027-01-02 13:16:35.578 Kite[80066:217846] KiteTrace: test drive over: still driving
+2027-01-02 13:16:35.579 Kite[80066:217846] KiteTrace: test drive berlin:km took 15 min

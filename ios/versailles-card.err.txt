@@ -1,0 +1,9 @@
+2027-01-02 13:42:59.966 Kite[18174:313253] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2027-01-02 13:43:00.137 Kite[18174:313253] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2027-01-02 13:43:01.733 Kite[18174:313254] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2027-01-02 13:43:01.962 Kite[18174:313332] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2027-01-02 13:43:12.814 Kite[18174:313152] KiteTrace: routes DRIVE: 3 in 1457 ms (google 3 588, open 822, steps 3 1150, plain 2 1150, fitted 1451, settled 1457, )
+2027-01-02 13:43:14.077 Kite[18174:313152] KiteTrace: routes BIKE: 1 in 1258 ms (open 385, google 1 840, steps 1 1052, plain 1 1052, fitted 1053, settled 1054, )
+2027-01-02 13:43:14.079 Kite[18174:313152] KiteTrace: test drive versailles:km:card (DRIVE): 21 km, 54 min, 33 steps
+2027-01-02 13:43:14.410 Kite[18174:313152] KiteTrace: routes WALK: 3 in 1592 ms (open 257, google 3 922, steps 3 1581, plain 1 1581, fitted 1587, settled 1590, )
+2027-01-02 13:43:29.342 Kite[18174:313152] KiteTrace: zones on route (try 1, 15 s): Zone Environnementale Grand Paris, Zone à Circulation Restreinte de la Ville de Paris, Zone à Trafic Limité Paris Centre

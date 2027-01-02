@@ -1,0 +1,810 @@
+routes DRIVE: 3 in 2545 ms (open 1385, google 3 1484, steps 3 1843, plain 1 1843, fitted 2468, settled 2544, )
+test drive m27 (DRIVE): 32 km, 46 min, 34 steps
+zones on route (try 1, 0 s): none
+routes BIKE: 2 in 1363 ms (open 614, google 2 977, steps 1 1338, plain 1 1338, fitted 1343, settled 1363, )
+routes WALK: 3 in 2039 ms (open 969, google 3 1234, steps 3 1987, plain 1 1987, fitted 2000, settled 2039, )
+say: Starting route to Portsmouth Harbour. In 100 yards, turn right onto Park Walk.
+say: Starting route to Portsmouth Harbour. In 100 yards, turn right onto Park Walk. | voice: com.apple.voice.super-compact.en-GB.Daniel
+banner: Turn right onto Park Walk | type TURN_RIGHT road Park Walk exit null lanes 0 hint null in 86 m
+at 50.90970,-1.40440 along 0 off 52 next 1 in 86 offRoute false speed 0
+at 50.90919,-1.40435 along 4 off 0 next 1 in 81 offRoute false speed 5
+at 50.90895,-1.40428 along 31 off 0 next 1 in 54 offRoute false speed 11
+say: Turn right onto Park Walk
+say: Turn right onto Park Walk | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90873,-1.40401 along 63 off 0 next 1 in 23 offRoute false speed 8
+banner: Turn left onto New Rd | type TURN_LEFT road New Rd exit null lanes 0 hint null in 199 m
+at 50.90867,-1.40378 along 80 off 0 next 2 in 199 offRoute false speed 5
+say: In 200 yards, turn left onto New Rd
+say: In 200 yards, turn left onto New Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90855,-1.40372 along 97 off 0 next 2 in 182 offRoute false speed 7
+at 50.90826,-1.40377 along 130 off 0 next 2 in 149 offRoute false speed 12
+at 50.90792,-1.40383 along 168 off 0 next 2 in 111 offRoute false speed 12
+at 50.90758,-1.40389 along 206 off 0 next 2 in 73 offRoute false speed 12
+say: Turn left onto New Rd
+say: Turn left onto New Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90726,-1.40395 along 243 off 0 next 2 in 36 offRoute false speed 11
+road data along route: 0 roads, 0 with no limit, 14 cameras, 0 stretches unanswered
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.90704,-1.40395 along 266 off 0 next 2 in 13 offRoute false speed 6
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+banner: Sharp right onto Kingsway | type SHARP_RIGHT road null exit null lanes 0 hint null in 440 m
+say: In 500 yards, sharp right onto Kingsway
+say: In 500 yards, sharp right onto Kingsway | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90692,-1.40391 along 281 off 0 next 3 in 435 offRoute false speed 5
+at 50.90690,-1.40353 along 308 off 0 next 3 in 408 offRoute false speed 11
+at 50.90695,-1.40300 along 346 off 0 next 3 in 370 offRoute false speed 12
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.90702,-1.40247 along 384 off 0 next 3 in 332 offRoute false speed 12
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.90710,-1.40195 along 422 off 0 next 3 in 294 offRoute false speed 12
+at 50.90713,-1.40141 along 460 off 0 next 3 in 256 offRoute false speed 12
+say: In 250 yards, sharp right onto Kingsway
+say: In 250 yards, sharp right onto Kingsway | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90714,-1.40087 along 498 off 0 next 3 in 218 offRoute false speed 12
+at 50.90716,-1.40032 along 536 off 0 next 3 in 180 offRoute false speed 12
+at 50.90720,-1.39979 along 574 off 0 next 3 in 142 offRoute false speed 12
+at 50.90730,-1.39927 along 612 off 0 next 3 in 104 offRoute false speed 12
+at 50.90752,-1.39887 along 650 off 0 next 3 in 66 offRoute false speed 12
+say: Sharp right onto Kingsway
+say: Sharp right onto Kingsway | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90772,-1.39850 along 685 off 0 next 3 in 31 offRoute false speed 10
+at 50.90782,-1.39824 along 706 off 0 next 3 in 10 offRoute false speed 5
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+banner: Turn left onto Central Bridge | type TURN_LEFT road Central Bridge exit null lanes 0 hint null in 1059 m
+at 50.90789,-1.39805 along 721 off 0 next 4 in 1049 offRoute false speed 5
+at 50.90792,-1.39770 along 748 off 0 next 4 in 1022 offRoute false speed 11
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+say: In 0.6 miles, turn left onto Central Bridge
+say: In 0.6 miles, turn left onto Central Bridge | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90758,-1.39771 along 786 off 0 next 4 in 984 offRoute false speed 12
+at 50.90724,-1.39776 along 824 off 0 next 4 in 946 offRoute false speed 12
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.90690,-1.39782 along 862 off 0 next 4 in 908 offRoute false speed 12
+at 50.90656,-1.39786 along 900 off 0 next 4 in 870 offRoute false speed 12
+at 50.90622,-1.39781 along 938 off 0 next 4 in 832 offRoute false speed 12
+camera due id=8112256271 SPEED limit=48.0
+say: Speed camera ahead, limit 30 miles per hour.
+say: Speed camera ahead, limit 30 miles per hour. | voice: com.apple.voice.super-compact.en-GB.Daniel
+glow yellow camera SPEED 145 m limit 48 speed 45 km/h
+at 50.90589,-1.39774 along 976 off 0 next 4 in 794 offRoute false speed 12
+at 50.90555,-1.39766 along 1014 off 0 next 4 in 756 offRoute false speed 12
+at 50.90521,-1.39758 along 1052 off 0 next 4 in 718 offRoute false speed 12
+at 50.90487,-1.39752 along 1090 off 0 next 4 in 680 offRoute false speed 12
+glow teal
+at 50.90453,-1.39746 along 1128 off 0 next 4 in 642 offRoute false speed 12
+glow off
+at 50.90419,-1.39742 along 1166 off 0 next 4 in 604 offRoute false speed 12
+at 50.90385,-1.39746 along 1204 off 0 next 4 in 566 offRoute false speed 12
+at 50.90351,-1.39756 along 1242 off 0 next 4 in 528 offRoute false speed 12
+at 50.90319,-1.39775 along 1280 off 0 next 4 in 490 offRoute false speed 12
+at 50.90288,-1.39794 along 1318 off 0 next 4 in 452 offRoute false speed 12
+at 50.90254,-1.39796 along 1356 off 0 next 4 in 414 offRoute false speed 12
+at 50.90220,-1.39783 along 1394 off 0 next 4 in 376 offRoute false speed 12
+at 50.90187,-1.39770 along 1432 off 0 next 4 in 338 offRoute false speed 12
+at 50.90155,-1.39755 along 1470 off 0 next 4 in 300 offRoute false speed 12
+at 50.90131,-1.39717 along 1508 off 0 next 4 in 262 offRoute false speed 12
+say: In 250 yards, turn left onto Central Bridge
+say: In 250 yards, turn left onto Central Bridge | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.90110,-1.39674 along 1546 off 0 next 4 in 224 offRoute false speed 12
+at 50.90089,-1.39632 along 1584 off 0 next 4 in 186 offRoute false speed 12
+at 50.90068,-1.39588 along 1622 off 0 next 4 in 148 offRoute false speed 12
+at 50.90049,-1.39544 along 1660 off 0 next 4 in 110 offRoute false speed 12
+at 50.90018,-1.39539 along 1698 off 0 next 4 in 72 offRoute false speed 12
+say: Turn left onto Central Bridge
+say: Turn left onto Central Bridge | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89987,-1.39557 along 1734 off 0 next 4 in 35 offRoute false speed 10
+at 50.89968,-1.39568 along 1757 off 0 next 4 in 12 offRoute false speed 6
+banner: Continue on Itchen Bridge | type STRAIGHT road Itchen Bridge exit null lanes 2 hint null in 281 m
+at 50.89958,-1.39564 along 1772 off 0 next 5 in 271 offRoute false speed 5
+at 50.89948,-1.39529 along 1799 off 0 next 5 in 244 offRoute false speed 11
+say: In 250 yards, continue on Itchen Bridge. Use the right lane
+say: In 250 yards, continue on Itchen Bridge. Use the right lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89935,-1.39479 along 1837 off 0 next 5 in 206 offRoute false speed 12
+at 50.89921,-1.39429 along 1875 off 0 next 5 in 168 offRoute false speed 12
+at 50.89908,-1.39379 along 1913 off 0 next 5 in 130 offRoute false speed 12
+at 50.89895,-1.39329 along 1951 off 0 next 5 in 92 offRoute false speed 12
+at 50.89887,-1.39276 along 1989 off 0 next 5 in 54 offRoute false speed 12
+say: Continue on Itchen Bridge
+say: Continue on Itchen Bridge | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89881,-1.39223 along 2027 off 0 next 5 in 16 offRoute false speed 12
+banner: 2nd exit | type ROUNDABOUT road Portsmouth Road exit 2 lanes 0 hint null in 1205 m
+at 50.89878,-1.39169 along 2065 off 0 next 6 in 1180 offRoute false speed 12
+at 50.89877,-1.39115 along 2103 off 0 next 6 in 1142 offRoute false speed 12
+at 50.89877,-1.39061 along 2141 off 0 next 6 in 1104 offRoute false speed 12
+at 50.89878,-1.39007 along 2179 off 0 next 6 in 1066 offRoute false speed 12
+at 50.89879,-1.38953 along 2217 off 0 next 6 in 1028 offRoute false speed 12
+at 50.89881,-1.38898 along 2255 off 0 next 6 in 990 offRoute false speed 12
+say: In 0.6 miles, at the roundabout, take the 2nd exit onto Portsmouth Road
+say: In 0.6 miles, at the roundabout, take the 2nd exit onto Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89882,-1.38844 along 2293 off 0 next 6 in 952 offRoute false speed 12
+at 50.89883,-1.38790 along 2331 off 0 next 6 in 914 offRoute false speed 12
+at 50.89883,-1.38736 along 2369 off 0 next 6 in 876 offRoute false speed 12
+at 50.89884,-1.38682 along 2407 off 0 next 6 in 838 offRoute false speed 12
+at 50.89884,-1.38628 along 2445 off 0 next 6 in 800 offRoute false speed 12
+at 50.89885,-1.38573 along 2483 off 0 next 6 in 762 offRoute false speed 12
+at 50.89885,-1.38519 along 2521 off 0 next 6 in 724 offRoute false speed 12
+at 50.89886,-1.38465 along 2559 off 0 next 6 in 686 offRoute false speed 12
+at 50.89886,-1.38411 along 2597 off 0 next 6 in 648 offRoute false speed 12
+at 50.89887,-1.38357 along 2635 off 0 next 6 in 610 offRoute false speed 12
+at 50.89887,-1.38302 along 2673 off 0 next 6 in 572 offRoute false speed 12
+at 50.89888,-1.38248 along 2711 off 0 next 6 in 534 offRoute false speed 12
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.89888,-1.38194 along 2749 off 0 next 6 in 496 offRoute false speed 12
+at 50.89889,-1.38140 along 2787 off 0 next 6 in 458 offRoute false speed 12
+at 50.89889,-1.38086 along 2825 off 0 next 6 in 420 offRoute false speed 12
+at 50.89890,-1.38032 along 2863 off 0 next 6 in 382 offRoute false speed 12
+at 50.89891,-1.37977 along 2901 off 0 next 6 in 344 offRoute false speed 12
+at 50.89891,-1.37923 along 2939 off 0 next 6 in 306 offRoute false speed 12
+at 50.89887,-1.37870 along 2977 off 0 next 6 in 268 offRoute false speed 12
+say: In 250 yards, at the roundabout, take the 2nd exit onto Portsmouth Road. Use the left 2 lanes
+say: In 250 yards, at the roundabout, take the 2nd exit onto Portsmouth Road. Use the left 2 lanes | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89877,-1.37818 along 3015 off 0 next 6 in 230 offRoute false speed 12
+at 50.89870,-1.37766 along 3053 off 0 next 6 in 192 offRoute false speed 12
+at 50.89860,-1.37714 along 3091 off 0 next 6 in 154 offRoute false speed 12
+at 50.89852,-1.37662 along 3129 off 0 next 6 in 116 offRoute false speed 12
+at 50.89843,-1.37609 along 3167 off 0 next 6 in 78 offRoute false speed 12
+at 50.89830,-1.37562 along 3205 off 0 next 6 in 40 offRoute false speed 12
+say: At the roundabout, take the 2nd exit onto Portsmouth Road
+say: At the roundabout, take the 2nd exit onto Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89821,-1.37526 along 3232 off 0 next 6 in 13 offRoute false speed 7
+banner: 2nd exit | type ROUNDABOUT road Portsmouth Road exit 2 lanes 0 hint null in 32 m
+at 50.89815,-1.37503 along 3250 off 0 next 7 in 20 offRoute false speed 6
+banner: Keep left to stay on Portsmouth Road | type KEEP_LEFT road Portsmouth Road exit null lanes 0 hint null in 1022 m
+at 50.89802,-1.37488 along 3269 off 0 next 8 in 1016 offRoute false speed 6
+at 50.89789,-1.37462 along 3293 off 0 next 8 in 992 offRoute false speed 10
+say: In 0.6 miles, keep left to stay on Portsmouth Road
+say: In 0.6 miles, keep left to stay on Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89772,-1.37418 along 3330 off 0 next 8 in 954 offRoute false speed 12
+at 50.89766,-1.37365 along 3368 off 0 next 8 in 916 offRoute false speed 12
+at 50.89759,-1.37312 along 3406 off 0 next 8 in 878 offRoute false speed 12
+at 50.89748,-1.37260 along 3444 off 0 next 8 in 840 offRoute false speed 12
+at 50.89734,-1.37211 along 3482 off 0 next 8 in 802 offRoute false speed 12
+at 50.89717,-1.37164 along 3520 off 0 next 8 in 764 offRoute false speed 12
+at 50.89702,-1.37115 along 3558 off 0 next 8 in 726 offRoute false speed 12
+at 50.89687,-1.37066 along 3596 off 0 next 8 in 688 offRoute false speed 12
+at 50.89672,-1.37018 along 3634 off 0 next 8 in 650 offRoute false speed 12
+at 50.89658,-1.36968 along 3672 off 0 next 8 in 612 offRoute false speed 12
+at 50.89647,-1.36917 along 3710 off 0 next 8 in 574 offRoute false speed 12
+at 50.89640,-1.36864 along 3748 off 0 next 8 in 536 offRoute false speed 12
+at 50.89634,-1.36811 along 3786 off 0 next 8 in 498 offRoute false speed 12
+at 50.89628,-1.36758 along 3824 off 0 next 8 in 460 offRoute false speed 12
+at 50.89622,-1.36704 along 3862 off 0 next 8 in 422 offRoute false speed 12
+at 50.89616,-1.36651 along 3900 off 0 next 8 in 384 offRoute false speed 12
+at 50.89609,-1.36598 along 3938 off 0 next 8 in 346 offRoute false speed 12
+at 50.89602,-1.36545 along 3976 off 0 next 8 in 308 offRoute false speed 12
+at 50.89594,-1.36492 along 4014 off 0 next 8 in 270 offRoute false speed 12
+say: In 250 yards, keep left to stay on Portsmouth Road
+say: In 250 yards, keep left to stay on Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89586,-1.36440 along 4052 off 0 next 8 in 232 offRoute false speed 12
+at 50.89577,-1.36387 along 4090 off 0 next 8 in 194 offRoute false speed 12
+at 50.89568,-1.36335 along 4128 off 0 next 8 in 156 offRoute false speed 12
+at 50.89560,-1.36282 along 4166 off 0 next 8 in 118 offRoute false speed 12
+at 50.89553,-1.36229 along 4204 off 0 next 8 in 80 offRoute false speed 12
+at 50.89540,-1.36179 along 4242 off 0 next 8 in 42 offRoute false speed 12
+say: Keep left to stay on Portsmouth Road
+say: Keep left to stay on Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+banner: 1st exit | type ROUNDABOUT road Portsmouth Road exit 1 lanes 0 hint null in 526 m
+at 50.89521,-1.36135 along 4280 off 0 next 9 in 526 offRoute false speed 12
+say: In 600 yards, at the roundabout, take the 1st exit onto Portsmouth Road
+say: In 600 yards, at the roundabout, take the 1st exit onto Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89519,-1.36083 along 4318 off 0 next 9 in 488 offRoute false speed 12
+at 50.89523,-1.36030 along 4356 off 0 next 9 in 450 offRoute false speed 12
+at 50.89528,-1.35976 along 4394 off 0 next 9 in 412 offRoute false speed 12
+at 50.89536,-1.35923 along 4432 off 0 next 9 in 374 offRoute false speed 12
+at 50.89544,-1.35871 along 4470 off 0 next 9 in 336 offRoute false speed 12
+at 50.89551,-1.35818 along 4508 off 0 next 9 in 298 offRoute false speed 12
+at 50.89550,-1.35764 along 4546 off 0 next 9 in 260 offRoute false speed 12
+say: In 250 yards, at the roundabout, take the 1st exit onto Portsmouth Road
+say: In 250 yards, at the roundabout, take the 1st exit onto Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89544,-1.35710 along 4584 off 0 next 9 in 222 offRoute false speed 12
+at 50.89536,-1.35657 along 4622 off 0 next 9 in 184 offRoute false speed 12
+at 50.89529,-1.35605 along 4660 off 0 next 9 in 146 offRoute false speed 12
+at 50.89521,-1.35552 along 4698 off 0 next 9 in 108 offRoute false speed 12
+at 50.89514,-1.35499 along 4736 off 0 next 9 in 70 offRoute false speed 12
+say: At the roundabout, take the 1st exit onto Portsmouth Road
+say: At the roundabout, take the 1st exit onto Portsmouth Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89508,-1.35448 along 4773 off 0 next 9 in 33 offRoute false speed 11
+at 50.89503,-1.35415 along 4797 off 0 next 9 in 9 offRoute false speed 6
+banner: 1st exit | type ROUNDABOUT road Botley Road exit 1 lanes 0 hint null in 438 m
+say: In 500 yards, at the roundabout, take the 1st exit onto Botley Road
+say: In 500 yards, at the roundabout, take the 1st exit onto Botley Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89496,-1.35392 along 4815 off 1 next 10 in 426 offRoute false speed 8
+at 50.89495,-1.35351 along 4843 off 7 next 10 in 398 offRoute false speed 12
+at 50.89484,-1.35303 along 4889 off 0 next 10 in 352 offRoute false speed 12
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.89478,-1.35250 along 4927 off 0 next 10 in 314 offRoute false speed 12
+at 50.89472,-1.35196 along 4965 off 0 next 10 in 276 offRoute false speed 12
+at 50.89465,-1.35143 along 5003 off 0 next 10 in 238 offRoute false speed 12
+say: In 250 yards, at the roundabout, take the 1st exit onto Botley Road. Use the left lane
+say: In 250 yards, at the roundabout, take the 1st exit onto Botley Road. Use the left lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89458,-1.35090 along 5041 off 0 next 10 in 200 offRoute false speed 12
+at 50.89451,-1.35037 along 5079 off 0 next 10 in 162 offRoute false speed 12
+at 50.89441,-1.34985 along 5117 off 0 next 10 in 124 offRoute false speed 12
+at 50.89429,-1.34934 along 5155 off 0 next 10 in 86 offRoute false speed 12
+at 50.89418,-1.34883 along 5193 off 0 next 10 in 48 offRoute false speed 12
+say: At the roundabout, take the 1st exit onto Botley Road
+say: At the roundabout, take the 1st exit onto Botley Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89409,-1.34843 along 5223 off 0 next 10 in 18 offRoute false speed 8
+banner: Turn right onto Bursledon Road | type TURN_RIGHT road Bursledon Road exit null lanes 0 hint null in 1549 m
+at 50.89412,-1.34818 along 5242 off 0 next 11 in 1543 offRoute false speed 6
+at 50.89425,-1.34783 along 5272 off 0 next 11 in 1513 offRoute false speed 12
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.89439,-1.34734 along 5310 off 0 next 11 in 1475 offRoute false speed 12
+at 50.89453,-1.34684 along 5348 off 0 next 11 in 1437 offRoute false speed 12
+at 50.89466,-1.34635 along 5386 off 0 next 11 in 1399 offRoute false speed 12
+at 50.89481,-1.34586 along 5424 off 0 next 11 in 1361 offRoute false speed 12
+at 50.89494,-1.34536 along 5462 off 0 next 11 in 1323 offRoute false speed 12
+at 50.89507,-1.34486 along 5500 off 0 next 11 in 1285 offRoute false speed 12
+at 50.89520,-1.34436 along 5538 off 0 next 11 in 1247 offRoute false speed 12
+at 50.89534,-1.34386 along 5576 off 0 next 11 in 1209 offRoute false speed 12
+at 50.89547,-1.34336 along 5614 off 0 next 11 in 1171 offRoute false speed 12
+at 50.89561,-1.34287 along 5652 off 0 next 11 in 1133 offRoute false speed 12
+at 50.89574,-1.34237 along 5690 off 0 next 11 in 1095 offRoute false speed 12
+at 50.89588,-1.34187 along 5728 off 0 next 11 in 1057 offRoute false speed 12
+at 50.89601,-1.34137 along 5766 off 0 next 11 in 1019 offRoute false speed 12
+say: In 0.6 miles, turn right onto Bursledon Road
+say: In 0.6 miles, turn right onto Bursledon Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89615,-1.34088 along 5804 off 0 next 11 in 981 offRoute false speed 12
+at 50.89629,-1.34038 along 5842 off 0 next 11 in 943 offRoute false speed 12
+at 50.89642,-1.33988 along 5880 off 0 next 11 in 905 offRoute false speed 12
+at 50.89656,-1.33939 along 5918 off 0 next 11 in 867 offRoute false speed 12
+at 50.89670,-1.33889 along 5956 off 0 next 11 in 829 offRoute false speed 12
+at 50.89683,-1.33839 along 5994 off 0 next 11 in 791 offRoute false speed 12
+at 50.89697,-1.33789 along 6032 off 0 next 11 in 753 offRoute false speed 12
+at 50.89710,-1.33740 along 6070 off 0 next 11 in 715 offRoute false speed 12
+at 50.89724,-1.33690 along 6108 off 0 next 11 in 677 offRoute false speed 12
+at 50.89737,-1.33640 along 6146 off 0 next 11 in 639 offRoute false speed 12
+at 50.89751,-1.33590 along 6184 off 0 next 11 in 601 offRoute false speed 12
+at 50.89764,-1.33541 along 6222 off 0 next 11 in 563 offRoute false speed 12
+at 50.89778,-1.33491 along 6260 off 0 next 11 in 525 offRoute false speed 12
+at 50.89792,-1.33441 along 6298 off 0 next 11 in 487 offRoute false speed 12
+at 50.89805,-1.33392 along 6336 off 0 next 11 in 449 offRoute false speed 12
+at 50.89819,-1.33342 along 6374 off 0 next 11 in 411 offRoute false speed 12
+at 50.89832,-1.33292 along 6412 off 0 next 11 in 373 offRoute false speed 12
+at 50.89846,-1.33243 along 6450 off 0 next 11 in 335 offRoute false speed 12
+at 50.89861,-1.33194 along 6488 off 0 next 11 in 297 offRoute false speed 12
+at 50.89874,-1.33144 along 6526 off 0 next 11 in 259 offRoute false speed 12
+say: In 250 yards, turn right onto Bursledon Road
+say: In 250 yards, turn right onto Bursledon Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89888,-1.33095 along 6564 off 0 next 11 in 221 offRoute false speed 12
+at 50.89902,-1.33045 along 6602 off 0 next 11 in 183 offRoute false speed 12
+at 50.89915,-1.32995 along 6640 off 0 next 11 in 145 offRoute false speed 12
+at 50.89929,-1.32946 along 6678 off 0 next 11 in 107 offRoute false speed 12
+at 50.89943,-1.32896 along 6716 off 0 next 11 in 69 offRoute false speed 12
+say: Turn right onto Bursledon Road
+say: Turn right onto Bursledon Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89954,-1.32849 along 6752 off 0 next 11 in 33 offRoute false speed 10
+at 50.89962,-1.32820 along 6774 off 0 next 11 in 11 offRoute false speed 5
+banner: 2nd exit | type ROUNDABOUT road Windhover Roundabout exit 2 lanes 0 hint null in 664 m
+say: In half a mile, at Windhover Roundabout, take the 2nd exit
+say: In half a mile, at Windhover Roundabout, take the 2nd exit | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89964,-1.32800 along 6789 off 0 next 12 in 654 offRoute false speed 5
+at 50.89950,-1.32769 along 6816 off 0 next 12 in 627 offRoute false speed 11
+at 50.89926,-1.32717 along 6861 off 0 next 12 in 582 offRoute false speed 16
+at 50.89898,-1.32660 along 6911 off 0 next 12 in 532 offRoute false speed 16
+at 50.89870,-1.32603 along 6962 off 0 next 12 in 481 offRoute false speed 16
+at 50.89842,-1.32546 along 7013 off 0 next 12 in 430 offRoute false speed 16
+at 50.89814,-1.32489 along 7063 off 0 next 12 in 380 offRoute false speed 16
+at 50.89786,-1.32432 along 7114 off 0 next 12 in 329 offRoute false speed 16
+at 50.89758,-1.32376 along 7165 off 0 next 12 in 278 offRoute false speed 16
+say: In 250 yards, at Windhover Roundabout, take the 2nd exit
+say: In 250 yards, at Windhover Roundabout, take the 2nd exit | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89730,-1.32319 along 7215 off 0 next 12 in 228 offRoute false speed 16
+at 50.89702,-1.32262 along 7266 off 0 next 12 in 177 offRoute false speed 16
+at 50.89675,-1.32204 along 7317 off 0 next 12 in 126 offRoute false speed 16
+at 50.89662,-1.32136 along 7367 off 0 next 12 in 76 offRoute false speed 16
+say: At Windhover Roundabout, take the 2nd exit
+say: At Windhover Roundabout, take the 2nd exit | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89658,-1.32080 along 7407 off 0 next 12 in 36 offRoute false speed 11
+at 50.89657,-1.32044 along 7432 off 0 next 12 in 11 offRoute false speed 6
+banner: 2nd exit | type ROUNDABOUT road Bert Betts Way exit 2 lanes 0 hint null in 171 m
+at 50.89666,-1.32023 along 7452 off 0 next 13 in 157 offRoute false speed 8
+at 50.89687,-1.31984 along 7488 off 0 next 13 in 121 offRoute false speed 14
+at 50.89711,-1.31926 along 7537 off 0 next 13 in 72 offRoute false speed 16
+say: Exit the roundabout onto Bert Betts Way
+say: Exit the roundabout onto Bert Betts Way | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89705,-1.31873 along 7575 off 0 next 13 in 34 offRoute false speed 11
+at 50.89691,-1.31848 along 7599 off 0 next 13 in 10 offRoute false speed 6
+banner: 3rd exit | type ROUNDABOUT road M27 exit 3 lanes 0 hint null in 426 m
+say: In 450 yards, at the roundabout, take the 3rd exit onto M27
+say: In 450 yards, at the roundabout, take the 3rd exit onto M27 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89679,-1.31828 along 7619 off 0 next 14 in 412 offRoute false speed 8
+at 50.89669,-1.31779 along 7655 off 0 next 14 in 376 offRoute false speed 14
+at 50.89680,-1.31711 along 7705 off 0 next 14 in 327 offRoute false speed 16
+at 50.89703,-1.31645 along 7758 off 0 next 14 in 274 offRoute false speed 18
+say: In 250 yards, at the roundabout, take the 3rd exit onto M27. Use the right lane
+say: In 250 yards, at the roundabout, take the 3rd exit onto M27. Use the right lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89733,-1.31560 along 7827 off 0 next 14 in 205 offRoute false speed 24
+at 50.89764,-1.31475 along 7896 off 0 next 14 in 136 offRoute false speed 21
+at 50.89788,-1.31405 along 7951 off 0 next 14 in 81 offRoute false speed 16
+say: At the roundabout, take the 3rd exit onto M27
+say: At the roundabout, take the 3rd exit onto M27 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89808,-1.31356 along 7992 off 0 next 14 in 39 offRoute false speed 12
+at 50.89827,-1.31334 along 8019 off 0 next 14 in 13 offRoute false speed 7
+banner: 3rd exit | type ROUNDABOUT road M27 exit 3 lanes 0 hint null in 254 m
+at 50.89843,-1.31328 along 8037 off 0 next 15 in 242 offRoute false speed 6
+at 50.89867,-1.31311 along 8067 off 0 next 15 in 212 offRoute false speed 12
+at 50.89890,-1.31255 along 8115 off 0 next 15 in 164 offRoute false speed 18
+at 50.89897,-1.31172 along 8175 off 0 next 15 in 104 offRoute false speed 19
+at 50.89870,-1.31121 along 8222 off 0 next 15 in 57 offRoute false speed 14
+say: Exit the roundabout onto M27
+say: Exit the roundabout onto M27 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89841,-1.31110 along 8256 off 0 next 15 in 23 offRoute false speed 9
+banner: Merge onto M27 | type MERGE road M27 exit null lanes 0 hint null in 323 m
+at 50.89824,-1.31116 along 8276 off 0 next 16 in 323 offRoute false speed 6
+at 50.89802,-1.31122 along 8300 off 0 next 16 in 299 offRoute false speed 10
+at 50.89765,-1.31120 along 8342 off 0 next 16 in 257 offRoute false speed 16
+say: In 250 yards, merge onto M27
+say: In 250 yards, merge onto M27 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89713,-1.31097 along 8402 off 0 next 16 in 197 offRoute false speed 22
+at 50.89645,-1.31068 along 8480 off 0 next 16 in 119 offRoute false speed 28
+say: Merge onto M27
+say: Merge onto M27 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89569,-1.31031 along 8569 off 0 next 16 in 29 offRoute false speed 29
+banner: Take exit 12 toward Portsmouth | type RAMP_LEFT road null exit null lanes 0 hint Use the left lane in 17103 m
+say: Continue on M27 for 10.6 miles.
+say: Continue on M27 for 10.6 miles. | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.89494,-1.30994 along 8659 off 0 next 17 in 17044 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.89423,-1.30934 along 8748 off 0 next 17 in 16954 offRoute false speed 29
+at 50.89355,-1.30865 along 8838 off 0 next 17 in 16865 offRoute false speed 29
+at 50.89291,-1.30788 along 8927 off 0 next 17 in 16775 offRoute false speed 29
+at 50.89231,-1.30703 along 9017 off 0 next 17 in 16686 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.89176,-1.30610 along 9106 off 0 next 17 in 16596 offRoute false speed 29
+at 50.89126,-1.30510 along 9196 off 0 next 17 in 16507 offRoute false speed 29
+at 50.89081,-1.30404 along 9285 off 0 next 17 in 16418 offRoute false speed 29
+at 50.89042,-1.30293 along 9375 off 0 next 17 in 16328 offRoute false speed 29
+at 50.89010,-1.30176 along 9464 off 0 next 17 in 16239 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.88984,-1.30056 along 9553 off 0 next 17 in 16149 offRoute false speed 29
+at 50.88962,-1.29933 along 9643 off 0 next 17 in 16060 offRoute false speed 29
+at 50.88943,-1.29809 along 9732 off 0 next 17 in 15970 offRoute false speed 29
+at 50.88923,-1.29685 along 9822 off 0 next 17 in 15881 offRoute false speed 29
+at 50.88901,-1.29563 along 9911 off 0 next 17 in 15791 offRoute false speed 29
+at 50.88872,-1.29444 along 10001 off 0 next 17 in 15702 offRoute false speed 29
+at 50.88837,-1.29330 along 10090 off 0 next 17 in 15612 offRoute false speed 29
+at 50.88795,-1.29220 along 10180 off 0 next 17 in 15523 offRoute false speed 29
+at 50.88748,-1.29117 along 10269 off 0 next 17 in 15434 offRoute false speed 29
+at 50.88697,-1.29019 along 10359 off 0 next 17 in 15344 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.88640,-1.28928 along 10448 off 0 next 17 in 15255 offRoute false speed 29
+at 50.88580,-1.28844 along 10538 off 0 next 17 in 15165 offRoute false speed 29
+at 50.88514,-1.28770 along 10627 off 0 next 17 in 15076 offRoute false speed 29
+at 50.88446,-1.28703 along 10716 off 0 next 17 in 14986 offRoute false speed 29
+at 50.88378,-1.28636 along 10806 off 0 next 17 in 14897 offRoute false speed 29
+at 50.88312,-1.28563 along 10895 off 0 next 17 in 14807 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.88251,-1.28479 along 10985 off 0 next 17 in 14718 offRoute false speed 29
+at 50.88196,-1.28386 along 11074 off 0 next 17 in 14628 offRoute false speed 29
+at 50.88147,-1.28285 along 11164 off 0 next 17 in 14539 offRoute false speed 29
+at 50.88104,-1.28177 along 11253 off 0 next 17 in 14449 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.88068,-1.28063 along 11343 off 0 next 17 in 14360 offRoute false speed 29
+at 50.88034,-1.27948 along 11432 off 0 next 17 in 14271 offRoute false speed 29
+at 50.87999,-1.27833 along 11522 off 0 next 17 in 14181 offRoute false speed 29
+at 50.87963,-1.27719 along 11611 off 0 next 17 in 14092 offRoute false speed 29
+at 50.87928,-1.27604 along 11700 off 0 next 17 in 14002 offRoute false speed 29
+camera due id=-32171008740403 SPEED limit=113.0
+say: Speed camera ahead, limit 70 miles per hour.
+say: Speed camera ahead, limit 70 miles per hour. | voice: com.apple.voice.super-compact.en-GB.Daniel
+glow yellow camera SPEED 335 m limit 113 speed 107 km/h
+at 50.87895,-1.27488 along 11790 off 0 next 17 in 13913 offRoute false speed 29
+at 50.87864,-1.27370 along 11879 off 0 next 17 in 13823 offRoute false speed 29
+at 50.87835,-1.27251 along 11969 off 0 next 17 in 13734 offRoute false speed 29
+at 50.87807,-1.27131 along 12058 off 0 next 17 in 13644 offRoute false speed 29
+glow teal
+at 50.87782,-1.27010 along 12148 off 0 next 17 in 13555 offRoute false speed 29
+glow off
+at 50.87758,-1.26889 along 12237 off 0 next 17 in 13465 offRoute false speed 29
+at 50.87735,-1.26766 along 12327 off 0 next 17 in 13376 offRoute false speed 29
+at 50.87712,-1.26644 along 12416 off 0 next 17 in 13287 offRoute false speed 29
+at 50.87690,-1.26522 along 12506 off 0 next 17 in 13197 offRoute false speed 29
+at 50.87667,-1.26399 along 12595 off 0 next 17 in 13108 offRoute false speed 29
+at 50.87645,-1.26277 along 12685 off 0 next 17 in 13018 offRoute false speed 29
+at 50.87621,-1.26155 along 12774 off 0 next 17 in 12929 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.87598,-1.26033 along 12863 off 0 next 17 in 12839 offRoute false speed 29
+at 50.87576,-1.25910 along 12953 off 0 next 17 in 12750 offRoute false speed 29
+at 50.87553,-1.25788 along 13042 off 0 next 17 in 12660 offRoute false speed 29
+at 50.87530,-1.25666 along 13132 off 0 next 17 in 12571 offRoute false speed 29
+at 50.87507,-1.25543 along 13221 off 0 next 17 in 12481 offRoute false speed 29
+at 50.87482,-1.25423 along 13311 off 0 next 17 in 12392 offRoute false speed 29
+at 50.87455,-1.25303 along 13400 off 0 next 17 in 12302 offRoute false speed 29
+at 50.87425,-1.25184 along 13490 off 0 next 17 in 12213 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.87394,-1.25067 along 13579 off 0 next 17 in 12124 offRoute false speed 29
+at 50.87361,-1.24951 along 13669 off 0 next 17 in 12034 offRoute false speed 29
+at 50.87325,-1.24836 along 13758 off 0 next 17 in 11945 offRoute false speed 29
+at 50.87288,-1.24723 along 13847 off 0 next 17 in 11855 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.87248,-1.24612 along 13937 off 0 next 17 in 11766 offRoute false speed 29
+at 50.87208,-1.24502 along 14026 off 0 next 17 in 11676 offRoute false speed 29
+at 50.87167,-1.24392 along 14116 off 0 next 17 in 11587 offRoute false speed 29
+at 50.87127,-1.24281 along 14205 off 0 next 17 in 11497 offRoute false speed 29
+at 50.87090,-1.24169 along 14295 off 0 next 17 in 11408 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.87054,-1.24054 along 14384 off 0 next 17 in 11318 offRoute false speed 29
+at 50.87020,-1.23939 along 14474 off 0 next 17 in 11229 offRoute false speed 29
+at 50.86988,-1.23822 along 14563 off 0 next 17 in 11140 offRoute false speed 29
+at 50.86958,-1.23704 along 14653 off 0 next 17 in 11050 offRoute false speed 29
+at 50.86930,-1.23584 along 14742 off 0 next 17 in 10961 offRoute false speed 29
+at 50.86904,-1.23463 along 14832 off 0 next 17 in 10871 offRoute false speed 29
+at 50.86881,-1.23342 along 14921 off 0 next 17 in 10782 offRoute false speed 29
+at 50.86858,-1.23219 along 15010 off 0 next 17 in 10692 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86839,-1.23095 along 15100 off 0 next 17 in 10603 offRoute false speed 29
+at 50.86821,-1.22971 along 15189 off 0 next 17 in 10513 offRoute false speed 29
+at 50.86805,-1.22846 along 15279 off 0 next 17 in 10424 offRoute false speed 29
+at 50.86791,-1.22721 along 15368 off 0 next 17 in 10334 offRoute false speed 29
+at 50.86780,-1.22594 along 15458 off 0 next 17 in 10245 offRoute false speed 29
+at 50.86770,-1.22468 along 15547 off 0 next 17 in 10155 offRoute false speed 29
+camera due id=-32181808619572 SPEED limit=80.0
+say: Speed camera ahead, limit 50 miles per hour.
+say: Speed camera ahead, limit 50 miles per hour. | voice: com.apple.voice.super-compact.en-GB.Daniel
+glow red camera SPEED 353 m limit 80 speed 107 km/h
+at 50.86763,-1.22341 along 15637 off 0 next 17 in 10066 offRoute false speed 29
+at 50.86758,-1.22214 along 15726 off 0 next 17 in 9977 offRoute false speed 29
+at 50.86754,-1.22086 along 15816 off 0 next 17 in 9887 offRoute false speed 29
+at 50.86753,-1.21959 along 15905 off 0 next 17 in 9798 offRoute false speed 29
+at 50.86754,-1.21831 along 15994 off 0 next 17 in 9708 offRoute false speed 29
+glow off
+at 50.86757,-1.21704 along 16084 off 0 next 17 in 9619 offRoute false speed 29
+at 50.86761,-1.21577 along 16173 off 0 next 17 in 9529 offRoute false speed 29
+at 50.86766,-1.21450 along 16263 off 0 next 17 in 9440 offRoute false speed 29
+at 50.86771,-1.21322 along 16352 off 0 next 17 in 9350 offRoute false speed 29
+at 50.86776,-1.21195 along 16442 off 0 next 17 in 9261 offRoute false speed 29
+at 50.86781,-1.21068 along 16531 off 0 next 17 in 9171 offRoute false speed 29
+at 50.86787,-1.20941 along 16621 off 0 next 17 in 9082 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86792,-1.20814 along 16710 off 0 next 17 in 8993 offRoute false speed 29
+at 50.86799,-1.20687 along 16800 off 0 next 17 in 8903 offRoute false speed 29
+at 50.86804,-1.20559 along 16889 off 0 next 17 in 8814 offRoute false speed 29
+at 50.86808,-1.20432 along 16979 off 0 next 17 in 8724 offRoute false speed 29
+at 50.86812,-1.20305 along 17068 off 0 next 17 in 8635 offRoute false speed 29
+at 50.86814,-1.20177 along 17157 off 0 next 17 in 8545 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86816,-1.20050 along 17247 off 0 next 17 in 8456 offRoute false speed 29
+at 50.86816,-1.19922 along 17336 off 0 next 17 in 8366 offRoute false speed 29
+at 50.86815,-1.19795 along 17426 off 0 next 17 in 8277 offRoute false speed 29
+at 50.86813,-1.19667 along 17515 off 0 next 17 in 8187 offRoute false speed 29
+at 50.86810,-1.19540 along 17605 off 0 next 17 in 8098 offRoute false speed 29
+at 50.86807,-1.19413 along 17694 off 0 next 17 in 8008 offRoute false speed 29
+at 50.86802,-1.19285 along 17784 off 0 next 17 in 7919 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86796,-1.19158 along 17873 off 0 next 17 in 7830 offRoute false speed 29
+at 50.86788,-1.19032 along 17963 off 0 next 17 in 7740 offRoute false speed 29
+at 50.86778,-1.18905 along 18052 off 0 next 17 in 7651 offRoute false speed 29
+at 50.86766,-1.18779 along 18141 off 0 next 17 in 7561 offRoute false speed 29
+at 50.86752,-1.18653 along 18231 off 0 next 17 in 7472 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86737,-1.18528 along 18320 off 0 next 17 in 7382 offRoute false speed 29
+at 50.86719,-1.18404 along 18410 off 0 next 17 in 7293 offRoute false speed 29
+at 50.86699,-1.18281 along 18499 off 0 next 17 in 7203 offRoute false speed 29
+at 50.86677,-1.18158 along 18589 off 0 next 17 in 7114 offRoute false speed 29
+at 50.86653,-1.18036 along 18678 off 0 next 17 in 7024 offRoute false speed 29
+at 50.86628,-1.17915 along 18768 off 0 next 17 in 6935 offRoute false speed 29
+at 50.86600,-1.17795 along 18857 off 0 next 17 in 6846 offRoute false speed 29
+at 50.86571,-1.17677 along 18947 off 0 next 17 in 6756 offRoute false speed 29
+at 50.86540,-1.17559 along 19036 off 0 next 17 in 6667 offRoute false speed 29
+at 50.86507,-1.17443 along 19126 off 0 next 17 in 6577 offRoute false speed 29
+at 50.86473,-1.17327 along 19215 off 0 next 17 in 6488 offRoute false speed 29
+at 50.86436,-1.17214 along 19304 off 0 next 17 in 6398 offRoute false speed 29
+at 50.86398,-1.17102 along 19394 off 0 next 17 in 6309 offRoute false speed 29
+at 50.86359,-1.16991 along 19483 off 0 next 17 in 6219 offRoute false speed 29
+camera due id=-32190808635644 SPEED limit=80.0
+glow red camera SPEED 333 m limit 80 speed 107 km/h
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86321,-1.16878 along 19573 off 0 next 17 in 6130 offRoute false speed 29
+at 50.86284,-1.16765 along 19662 off 0 next 17 in 6040 offRoute false speed 29
+at 50.86248,-1.16651 along 19752 off 0 next 17 in 5951 offRoute false speed 29
+at 50.86214,-1.16535 along 19841 off 0 next 17 in 5861 offRoute false speed 29
+glow off
+at 50.86180,-1.16419 along 19931 off 0 next 17 in 5772 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86148,-1.16303 along 20020 off 0 next 17 in 5683 offRoute false speed 29
+at 50.86118,-1.16185 along 20110 off 0 next 17 in 5593 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.86088,-1.16066 along 20199 off 0 next 17 in 5504 offRoute false speed 29
+at 50.86058,-1.15948 along 20288 off 0 next 17 in 5414 offRoute false speed 29
+at 50.86027,-1.15830 along 20378 off 0 next 17 in 5325 offRoute false speed 29
+at 50.85997,-1.15712 along 20467 off 0 next 17 in 5235 offRoute false speed 29
+at 50.85966,-1.15594 along 20557 off 0 next 17 in 5146 offRoute false speed 29
+at 50.85936,-1.15476 along 20646 off 0 next 17 in 5056 offRoute false speed 29
+at 50.85906,-1.15358 along 20736 off 0 next 17 in 4967 offRoute false speed 29
+at 50.85876,-1.15240 along 20825 off 0 next 17 in 4877 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.85847,-1.15121 along 20915 off 0 next 17 in 4788 offRoute false speed 29
+at 50.85817,-1.15003 along 21004 off 0 next 17 in 4699 offRoute false speed 29
+at 50.85787,-1.14885 along 21094 off 0 next 17 in 4609 offRoute false speed 29
+at 50.85758,-1.14766 along 21183 off 0 next 17 in 4520 offRoute false speed 29
+at 50.85731,-1.14646 along 21273 off 0 next 17 in 4430 offRoute false speed 29
+at 50.85706,-1.14525 along 21362 off 0 next 17 in 4341 offRoute false speed 29
+at 50.85683,-1.14402 along 21451 off 0 next 17 in 4251 offRoute false speed 29
+at 50.85663,-1.14279 along 21541 off 0 next 17 in 4162 offRoute false speed 29
+at 50.85645,-1.14154 along 21630 off 0 next 17 in 4072 offRoute false speed 29
+at 50.85629,-1.14030 along 21720 off 0 next 17 in 3983 offRoute false speed 29
+at 50.85616,-1.13904 along 21809 off 0 next 17 in 3893 offRoute false speed 29
+at 50.85606,-1.13777 along 21899 off 0 next 17 in 3804 offRoute false speed 29
+at 50.85598,-1.13651 along 21988 off 0 next 17 in 3714 offRoute false speed 29
+at 50.85593,-1.13524 along 22078 off 0 next 17 in 3625 offRoute false speed 29
+at 50.85590,-1.13396 along 22167 off 0 next 17 in 3536 offRoute false speed 29
+at 50.85589,-1.13269 along 22257 off 0 next 17 in 3446 offRoute false speed 29
+at 50.85590,-1.13141 along 22346 off 0 next 17 in 3357 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.85591,-1.13014 along 22435 off 0 next 17 in 3267 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.85592,-1.12886 along 22525 off 0 next 17 in 3178 offRoute false speed 29
+at 50.85594,-1.12759 along 22614 off 0 next 17 in 3088 offRoute false speed 29
+at 50.85594,-1.12632 along 22704 off 0 next 17 in 2999 offRoute false speed 29
+at 50.85592,-1.12504 along 22793 off 0 next 17 in 2909 offRoute false speed 29
+at 50.85588,-1.12377 along 22883 off 0 next 17 in 2820 offRoute false speed 29
+at 50.85582,-1.12250 along 22972 off 0 next 17 in 2730 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.85574,-1.12123 along 23062 off 0 next 17 in 2641 offRoute false speed 29
+at 50.85564,-1.11997 along 23151 off 0 next 17 in 2552 offRoute false speed 29
+at 50.85552,-1.11870 along 23241 off 0 next 17 in 2462 offRoute false speed 29
+at 50.85538,-1.11745 along 23330 off 0 next 17 in 2373 offRoute false speed 29
+at 50.85522,-1.11620 along 23420 off 0 next 17 in 2283 offRoute false speed 29
+at 50.85504,-1.11496 along 23509 off 0 next 17 in 2194 offRoute false speed 29
+at 50.85484,-1.11373 along 23598 off 0 next 17 in 2104 offRoute false speed 29
+at 50.85462,-1.11250 along 23688 off 0 next 17 in 2015 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.85437,-1.11129 along 23777 off 0 next 17 in 1925 offRoute false speed 29
+at 50.85406,-1.11011 along 23867 off 0 next 17 in 1836 offRoute false speed 29
+at 50.85369,-1.10898 along 23956 off 0 next 17 in 1746 offRoute false speed 29
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.85325,-1.10791 along 24046 off 0 next 17 in 1657 offRoute false speed 29
+at 50.85276,-1.10691 along 24135 off 0 next 17 in 1567 offRoute false speed 29
+at 50.85220,-1.10599 along 24225 off 0 next 17 in 1478 offRoute false speed 29
+at 50.85160,-1.10514 along 24314 off 0 next 17 in 1389 offRoute false speed 29
+at 50.85096,-1.10437 along 24404 off 0 next 17 in 1299 offRoute false speed 29
+at 50.85031,-1.10362 along 24493 off 0 next 17 in 1210 offRoute false speed 29
+say: In three quarters of a mile, take exit 12 toward Portsmouth
+say: In three quarters of a mile, take exit 12 toward Portsmouth | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.84966,-1.10287 along 24582 off 0 next 17 in 1120 offRoute false speed 29
+at 50.84901,-1.10212 along 24672 off 0 next 17 in 1031 offRoute false speed 29
+at 50.84836,-1.10138 along 24761 off 0 next 17 in 941 offRoute false speed 29
+at 50.84771,-1.10062 along 24851 off 0 next 17 in 852 offRoute false speed 29
+at 50.84706,-1.09987 along 24940 off 0 next 17 in 762 offRoute false speed 29
+at 50.84641,-1.09912 along 25030 off 0 next 17 in 673 offRoute false speed 29
+at 50.84578,-1.09833 along 25119 off 0 next 17 in 583 offRoute false speed 29
+at 50.84516,-1.09751 along 25209 off 0 next 17 in 494 offRoute false speed 29
+at 50.84457,-1.09665 along 25298 off 0 next 17 in 405 offRoute false speed 29
+say: In 400 yards, take exit 12 toward Portsmouth. Use the left lane
+say: In 400 yards, take exit 12 toward Portsmouth. Use the left lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.84399,-1.09576 along 25388 off 0 next 17 in 315 offRoute false speed 29
+at 50.84344,-1.09484 along 25477 off 0 next 17 in 226 offRoute false speed 29
+at 50.84290,-1.09390 along 25566 off 0 next 17 in 137 offRoute false speed 29
+say: Take exit 12 toward Portsmouth
+say: Take exit 12 toward Portsmouth | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.84245,-1.09304 along 25644 off 0 next 17 in 58 offRoute false speed 24
+banner: Merge onto M275 | type MERGE road M275 exit null lanes 0 hint null in 305 m
+at 50.84208,-1.09233 along 25709 off 0 next 18 in 305 offRoute false speed 20
+say: In 300 yards, merge onto M275
+say: In 300 yards, merge onto M275 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.84175,-1.09148 along 25781 off 0 next 18 in 233 offRoute false speed 26
+at 50.84130,-1.09046 along 25869 off 0 next 18 in 145 offRoute false speed 29
+say: Merge onto M275
+say: Merge onto M275 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.84087,-1.08938 along 25958 off 0 next 18 in 56 offRoute false speed 29
+banner: Use the lane 2nd from the left to exit at junction 2 | type RAMP_LEFT road M275 exit null lanes 0 hint null in 2936 m
+at 50.84046,-1.08828 along 26047 off 0 next 19 in 2906 offRoute false speed 29
+at 50.84009,-1.08728 along 26130 off 0 next 19 in 2824 offRoute false speed 25
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.83972,-1.08635 along 26207 off 0 next 19 in 2747 offRoute false speed 25
+at 50.83929,-1.08549 along 26283 off 0 next 19 in 2670 offRoute false speed 25
+at 50.83878,-1.08476 along 26360 off 0 next 19 in 2593 offRoute false speed 25
+at 50.83820,-1.08417 along 26437 off 0 next 19 in 2517 offRoute false speed 25
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.83756,-1.08375 along 26514 off 0 next 19 in 2440 offRoute false speed 25
+at 50.83689,-1.08349 along 26590 off 0 next 19 in 2363 offRoute false speed 25
+at 50.83621,-1.08342 along 26667 off 0 next 19 in 2286 offRoute false speed 25
+at 50.83552,-1.08351 along 26744 off 0 next 19 in 2209 offRoute false speed 25
+at 50.83485,-1.08379 along 26821 off 0 next 19 in 2133 offRoute false speed 25
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.83422,-1.08423 along 26898 off 0 next 19 in 2056 offRoute false speed 25
+at 50.83363,-1.08479 along 26974 off 0 next 19 in 1979 offRoute false speed 25
+at 50.83304,-1.08536 along 27051 off 0 next 19 in 1902 offRoute false speed 25
+at 50.83245,-1.08592 along 27128 off 0 next 19 in 1826 offRoute false speed 25
+at 50.83186,-1.08650 along 27205 off 0 next 19 in 1749 offRoute false speed 25
+at 50.83127,-1.08707 along 27282 off 0 next 19 in 1672 offRoute false speed 25
+at 50.83067,-1.08761 along 27358 off 0 next 19 in 1595 offRoute false speed 25
+at 50.83005,-1.08810 along 27435 off 0 next 19 in 1518 offRoute false speed 25
+at 50.82943,-1.08856 along 27512 off 0 next 19 in 1442 offRoute false speed 25
+at 50.82879,-1.08900 along 27589 off 0 next 19 in 1365 offRoute false speed 25
+at 50.82816,-1.08944 along 27666 off 0 next 19 in 1288 offRoute false speed 25
+at 50.82753,-1.08989 along 27742 off 0 next 19 in 1211 offRoute false speed 25
+at 50.82691,-1.09035 along 27819 off 0 next 19 in 1134 offRoute false speed 25
+at 50.82628,-1.09081 along 27896 off 0 next 19 in 1058 offRoute false speed 25
+say: In 0.6 miles, use the lane 2nd from the left to exit at junction 2
+say: In 0.6 miles, use the lane 2nd from the left to exit at junction 2 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.82565,-1.09127 along 27973 off 0 next 19 in 981 offRoute false speed 25
+at 50.82502,-1.09172 along 28050 off 0 next 19 in 904 offRoute false speed 25
+at 50.82439,-1.09214 along 28126 off 0 next 19 in 827 offRoute false speed 25
+at 50.82372,-1.09245 along 28203 off 0 next 19 in 750 offRoute false speed 25
+at 50.82305,-1.09265 along 28280 off 0 next 19 in 674 offRoute false speed 25
+at 50.82236,-1.09273 along 28357 off 0 next 19 in 597 offRoute false speed 25
+at 50.82167,-1.09270 along 28433 off 0 next 19 in 520 offRoute false speed 25
+at 50.82099,-1.09253 along 28510 off 0 next 19 in 443 offRoute false speed 25
+at 50.82032,-1.09225 along 28587 off 0 next 19 in 366 offRoute false speed 25
+at 50.81966,-1.09190 along 28664 off 0 next 19 in 290 offRoute false speed 25
+say: In 300 yards, use the lane 2nd from the left to exit at junction 2
+say: In 300 yards, use the lane 2nd from the left to exit at junction 2 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81901,-1.09154 along 28741 off 0 next 19 in 213 offRoute false speed 25
+at 50.81836,-1.09119 along 28817 off 0 next 19 in 136 offRoute false speed 25
+say: Use the lane 2nd from the left to exit at junction 2
+say: Use the lane 2nd from the left to exit at junction 2 | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81772,-1.09079 along 28893 off 0 next 19 in 60 offRoute false speed 24
+banner: 3rd exit | type ROUNDABOUT road null exit 3 lanes 0 hint null in 451 m
+at 50.81722,-1.09037 along 28958 off 0 next 20 in 451 offRoute false speed 20
+say: In 500 yards, at the roundabout, take the 3rd exit
+say: In 500 yards, at the roundabout, take the 3rd exit | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81679,-1.08982 along 29021 off 0 next 20 in 387 offRoute false speed 21
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.81634,-1.08927 along 29084 off 0 next 20 in 324 offRoute false speed 21
+at 50.81592,-1.08867 along 29148 off 0 next 20 in 261 offRoute false speed 21
+say: In 250 yards, at the roundabout, take the 3rd exit. Use the left 2 lanes
+say: In 250 yards, at the roundabout, take the 3rd exit. Use the left 2 lanes | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81551,-1.08805 along 29211 off 0 next 20 in 197 offRoute false speed 21
+at 50.81508,-1.08745 along 29274 off 0 next 20 in 134 offRoute false speed 21
+at 50.81471,-1.08692 along 29329 off 0 next 20 in 79 offRoute false speed 16
+say: At the roundabout, take the 3rd exit
+say: At the roundabout, take the 3rd exit | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81444,-1.08654 along 29370 off 0 next 20 in 38 offRoute false speed 11
+at 50.81426,-1.08630 along 29396 off 0 next 20 in 12 offRoute false speed 7
+banner: Continue onto Mile End Rd | type STRAIGHT road null exit null lanes 0 hint null in 236 m
+say: In 250 yards, continue onto Mile End Rd
+say: In 250 yards, continue onto Mile End Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81417,-1.08611 along 29414 off 0 next 21 in 224 offRoute false speed 6
+at 50.81406,-1.08574 along 29444 off 0 next 21 in 194 offRoute false speed 12
+at 50.81378,-1.08544 along 29482 off 0 next 21 in 156 offRoute false speed 12
+at 50.81346,-1.08555 along 29520 off 0 next 21 in 118 offRoute false speed 12
+at 50.81307,-1.08549 along 29564 off 0 next 21 in 74 offRoute false speed 16
+say: Continue onto Mile End Rd
+say: Continue onto Mile End Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81262,-1.08543 along 29615 off 0 next 21 in 24 offRoute false speed 16
+banner: 2nd exit | type ROUNDABOUT road Commercial Road exit 2 lanes 0 hint null in 750 m
+say: In half a mile, at the roundabout, take the 2nd exit onto Commercial Road
+say: In half a mile, at the roundabout, take the 2nd exit onto Commercial Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.81217,-1.08549 along 29666 off 0 next 23 in 716 offRoute false speed 16
+at 50.81172,-1.08561 along 29716 off 0 next 23 in 666 offRoute false speed 16
+at 50.81127,-1.08574 along 29767 off 0 next 23 in 615 offRoute false speed 16
+at 50.81082,-1.08587 along 29818 off 0 next 23 in 564 offRoute false speed 16
+at 50.81037,-1.08601 along 29868 off 0 next 23 in 514 offRoute false speed 16
+at 50.80993,-1.08617 along 29919 off 0 next 23 in 463 offRoute false speed 16
+map: 1 route cameras not in the map's own list, drawn from the route's: 1339490435 SPEED 50.7992693,-1.0957096
+at 50.80949,-1.08634 along 29970 off 0 next 23 in 412 offRoute false speed 16
+at 50.80908,-1.08662 along 30020 off 0 next 23 in 362 offRoute false speed 16
+at 50.80867,-1.08692 along 30071 off 0 next 23 in 311 offRoute false speed 16
+at 50.80826,-1.08724 along 30122 off 0 next 23 in 260 offRoute false speed 16
+say: In 250 yards, at the roundabout, take the 2nd exit onto Commercial Road. Use the left lane
+say: In 250 yards, at the roundabout, take the 2nd exit onto Commercial Road. Use the left lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80784,-1.08751 along 30172 off 0 next 23 in 210 offRoute false speed 16
+at 50.80739,-1.08766 along 30223 off 0 next 23 in 159 offRoute false speed 16
+at 50.80694,-1.08768 along 30274 off 0 next 23 in 108 offRoute false speed 16
+at 50.80651,-1.08757 along 30322 off 0 next 23 in 60 offRoute false speed 14
+say: At the roundabout, take the 2nd exit onto Commercial Road
+say: At the roundabout, take the 2nd exit onto Commercial Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80622,-1.08740 along 30356 off 0 next 23 in 26 offRoute false speed 9
+banner: 2nd exit | type ROUNDABOUT road Commercial Road exit 2 lanes 0 hint null in 47 m
+at 50.80611,-1.08717 along 30377 off 0 next 24 in 47 offRoute false speed 6
+at 50.80599,-1.08690 along 30401 off 0 next 24 in 23 offRoute false speed 9
+banner: 2nd exit | type ROUNDABOUT road Marketway exit 2 lanes 0 hint null in 250 m
+at 50.80582,-1.08686 along 30421 off 0 next 25 in 250 offRoute false speed 6
+say: In 250 yards, at the roundabout, take the 2nd exit onto Marketway. Use the right 2 lanes
+say: In 250 yards, at the roundabout, take the 2nd exit onto Marketway. Use the right 2 lanes | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80560,-1.08684 along 30445 off 0 next 25 in 226 offRoute false speed 10
+at 50.80527,-1.08681 along 30482 off 0 next 25 in 189 offRoute false speed 12
+at 50.80493,-1.08687 along 30520 off 0 next 25 in 151 offRoute false speed 12
+at 50.80460,-1.08701 along 30558 off 0 next 25 in 113 offRoute false speed 12
+at 50.80427,-1.08714 along 30596 off 0 next 25 in 75 offRoute false speed 12
+say: At the roundabout, take the 2nd exit onto Marketway
+say: At the roundabout, take the 2nd exit onto Marketway | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80394,-1.08726 along 30634 off 0 next 25 in 38 offRoute false speed 11
+at 50.80371,-1.08730 along 30659 off 0 next 25 in 12 offRoute false speed 6
+banner: 2nd exit | type ROUNDABOUT road Marketway exit 2 lanes 0 hint null in 91 m
+at 50.80355,-1.08726 along 30677 off 0 next 26 in 79 offRoute false speed 6
+at 50.80331,-1.08714 along 30707 off 0 next 26 in 49 offRoute false speed 12
+at 50.80318,-1.08749 along 30738 off 0 next 26 in 18 offRoute false speed 8
+banner: 2nd exit | type ROUNDABOUT road Marketway exit 2 lanes 0 hint null in 201 m
+say: In 200 yards, at the roundabout, take the 2nd exit onto Marketway. Use the left 2 lanes
+say: In 200 yards, at the roundabout, take the 2nd exit onto Marketway. Use the left 2 lanes | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80326,-1.08771 along 30757 off 0 next 27 in 195 offRoute false speed 6
+at 50.80336,-1.08809 along 30787 off 0 next 27 in 165 offRoute false speed 12
+at 50.80335,-1.08863 along 30825 off 0 next 27 in 127 offRoute false speed 12
+at 50.80333,-1.08917 along 30863 off 0 next 27 in 89 offRoute false speed 12
+at 50.80326,-1.08970 along 30901 off 0 next 27 in 51 offRoute false speed 12
+say: At the roundabout, take the 2nd exit onto Marketway
+say: At the roundabout, take the 2nd exit onto Marketway | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80314,-1.09010 along 30932 off 0 next 27 in 20 offRoute false speed 8
+banner: 2nd exit | type ROUNDABOUT road Marketway exit 2 lanes 0 hint null in 32 m
+at 50.80307,-1.09035 along 30951 off 0 next 28 in 26 offRoute false speed 6
+banner: Turn right onto Park Road | type TURN_RIGHT road Park Road exit null lanes 0 hint null in 814 m
+at 50.80300,-1.09058 along 30971 off 0 next 31 in 814 offRoute false speed 6
+say: In half a mile, turn right onto Park Road
+say: In half a mile, turn right onto Park Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.80303,-1.09086 along 30991 off 0 next 31 in 794 offRoute false speed 8
+at 50.80296,-1.09133 along 31025 off 0 next 31 in 759 offRoute false speed 12
+at 50.80281,-1.09182 along 31063 off 0 next 31 in 721 offRoute false speed 12
+at 50.80260,-1.09224 along 31101 off 0 next 31 in 683 offRoute false speed 12
+at 50.80233,-1.09257 along 31139 off 0 next 31 in 645 offRoute false speed 12
+at 50.80202,-1.09281 along 31177 off 0 next 31 in 607 offRoute false speed 12
+at 50.80172,-1.09307 along 31215 off 0 next 31 in 569 offRoute false speed 12
+at 50.80143,-1.09334 along 31253 off 0 next 31 in 531 offRoute false speed 12
+at 50.80114,-1.09362 along 31291 off 0 next 31 in 493 offRoute false speed 12
+at 50.80087,-1.09395 along 31329 off 0 next 31 in 455 offRoute false speed 12
+at 50.80064,-1.09434 along 31367 off 0 next 31 in 417 offRoute false speed 12
+at 50.80045,-1.09480 along 31405 off 0 next 31 in 379 offRoute false speed 12
+camera due id=1339490435 SPEED limit=48.0
+say: Speed camera ahead, limit 30 miles per hour.
+say: Speed camera ahead, limit 30 miles per hour. | voice: com.apple.voice.super-compact.en-GB.Daniel
+glow yellow camera SPEED 140 m limit 48 speed 45 km/h
+at 50.80026,-1.09523 along 31443 off 0 next 31 in 341 offRoute false speed 12
+at 50.79995,-1.09547 along 31481 off 0 next 31 in 303 offRoute false speed 12
+at 50.79962,-1.09556 along 31519 off 0 next 31 in 265 offRoute false speed 12
+say: In 250 yards, turn right onto Park Road
+say: In 250 yards, turn right onto Park Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79928,-1.09560 along 31557 off 0 next 31 in 227 offRoute false speed 12
+glow teal
+glow off
+at 50.79894,-1.09564 along 31595 off 0 next 31 in 189 offRoute false speed 12
+at 50.79860,-1.09568 along 31633 off 0 next 31 in 151 offRoute false speed 12
+at 50.79825,-1.09571 along 31671 off 0 next 31 in 113 offRoute false speed 12
+at 50.79791,-1.09573 along 31709 off 0 next 31 in 75 offRoute false speed 12
+say: Turn right onto Park Road
+say: Turn right onto Park Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79758,-1.09571 along 31746 off 0 next 31 in 39 offRoute false speed 11
+at 50.79736,-1.09569 along 31771 off 0 next 31 in 14 offRoute false speed 6
+banner: Turn slight left | type SLIGHT_LEFT road null exit null lanes 0 hint null in 605 m
+say: In half a mile, turn slight left
+say: In half a mile, turn slight left | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79723,-1.09567 along 31786 off 0 next 32 in 600 offRoute false speed 5
+at 50.79716,-1.09602 along 31813 off 0 next 32 in 573 offRoute false speed 11
+at 50.79705,-1.09653 along 31851 off 0 next 32 in 535 offRoute false speed 12
+at 50.79694,-1.09705 along 31889 off 0 next 32 in 497 offRoute false speed 12
+at 50.79683,-1.09756 along 31927 off 0 next 32 in 459 offRoute false speed 12
+at 50.79672,-1.09807 along 31965 off 0 next 32 in 421 offRoute false speed 12
+at 50.79662,-1.09859 along 32003 off 0 next 32 in 383 offRoute false speed 12
+at 50.79649,-1.09909 along 32041 off 0 next 32 in 345 offRoute false speed 12
+at 50.79636,-1.09959 along 32079 off 0 next 32 in 307 offRoute false speed 12
+at 50.79623,-1.10009 along 32117 off 0 next 32 in 269 offRoute false speed 12
+say: In 250 yards, turn slight left
+say: In 250 yards, turn slight left | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79610,-1.10059 along 32155 off 0 next 32 in 231 offRoute false speed 12
+at 50.79599,-1.10110 along 32193 off 0 next 32 in 193 offRoute false speed 12
+at 50.79589,-1.10161 along 32231 off 0 next 32 in 155 offRoute false speed 12
+at 50.79583,-1.10215 along 32269 off 0 next 32 in 117 offRoute false speed 12
+at 50.79583,-1.10269 along 32307 off 0 next 32 in 79 offRoute false speed 12
+at 50.79591,-1.10321 along 32345 off 0 next 32 in 41 offRoute false speed 12
+say: Turn slight left
+say: Turn slight left | voice: com.apple.voice.super-compact.en-GB.Daniel
+banner: Turn left | type TURN_LEFT road null exit null lanes 0 hint null in 149 m
+at 50.79602,-1.10367 along 32380 off 0 next 33 in 149 offRoute false speed 10
+say: In 150 yards, turn left
+say: In 150 yards, turn left | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79614,-1.10412 along 32414 off 0 next 33 in 115 offRoute false speed 12
+at 50.79617,-1.10463 along 32451 off 0 next 33 in 78 offRoute false speed 12
+at 50.79629,-1.10509 along 32487 off 0 next 33 in 42 offRoute false speed 11
+say: Turn left
+say: Turn left | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79645,-1.10536 along 32513 off 0 next 33 in 16 offRoute false speed 7
+banner: You have arrived | type ARRIVE road null exit null lanes 0 hint null in 191 m
+say: In 200 yards, your destination is ahead
+say: In 200 yards, your destination is ahead | voice: com.apple.voice.super-compact.en-GB.Daniel
+at 50.79657,-1.10531 along 32528 off 0 next 34 in 186 offRoute false speed 5
+at 50.79669,-1.10550 along 32549 off 0 next 34 in 165 offRoute false speed 9
+at 50.79682,-1.10596 along 32585 off 0 next 34 in 130 offRoute false speed 12
+at 50.79683,-1.10648 along 32621 off 0 next 34 in 93 offRoute false speed 12
+at 50.79678,-1.10699 along 32658 off 0 next 34 in 56 offRoute false speed 12
+say: You have arrived at Portsmouth Harbour.
+say: You have arrived at Portsmouth Harbour. | voice: com.apple.voice.super-compact.en-GB.Daniel
+test drive over: still driving
+test drive m27 took 29 min

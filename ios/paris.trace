@@ -1,0 +1,432 @@
+routes DRIVE: 3 in 5478 ms (open 2861, google 3 3954, steps 3 4601, plain 2 4601, fitted 5466, settled 5478, )
+test drive paris:km (DRIVE): 8 km, 32 min, 19 steps
+routes BIKE: 3 in 1167 ms (open 429, google 3 783, steps 3 1127, plain 1 1127, fitted 1164, settled 1165, )
+routes WALK: 2 in 1194 ms (open 450, google 2 808, steps 2 1167, plain 1 1167, fitted 1178, settled 1178, )
+zones on route (try 1, 1 s): Zone à Circulation Restreinte de la Ville de Paris, Zone Environnementale Grand Paris, Zone à Trafic Limité Paris Centre
+say: Starting route to Musée du Louvre. In 100 meters, turn right onto Rue Gandon.
+say: Starting route to Musée du Louvre. In 100 meters, turn right onto Rue Gandon. | fr: Début de l'itinéraire vers Musée du Louvre. Dans 100 mètres, tournez à droite sur Rue Gandon. | voice: com.apple.voice.super-compact.fr-FR.Thomas
+banner: Turn right onto Rue Gandon | type TURN_RIGHT road Rue Gandon exit null lanes 0 hint null in 76 m
+at 48.82050,2.36010 along 0 off 9 next 1 in 76 offRoute false speed 0
+road data along route: 0 roads, 0 with no limit, 1 cameras, 0 stretches unanswered
+at 48.82060,2.36013 along 5 off 0 next 1 in 71 offRoute false speed 5
+at 48.82065,2.36043 along 27 off 0 next 1 in 49 offRoute false speed 7
+say: Turn right onto Rue Gandon
+say: Turn right onto Rue Gandon | fr: Tournez à droite sur Rue Gandon | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.82071,2.36074 along 51 off 0 next 1 in 25 offRoute false speed 7
+banner: Turn right onto Bd Masséna | type TURN_RIGHT road Bd Masséna exit null lanes 0 hint null in 180 m
+at 48.82076,2.36098 along 69 off 0 next 2 in 180 offRoute false speed 5
+say: In 200 meters, turn right onto Bd Masséna
+say: In 200 meters, turn right onto Bd Masséna | fr: Dans 200 mètres, tournez à droite sur Bd Masséna | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.82069,2.36112 along 86 off 0 next 2 in 163 offRoute false speed 7
+at 48.82050,2.36127 along 110 off 0 next 2 in 139 offRoute false speed 7
+at 48.82030,2.36140 along 134 off 0 next 2 in 115 offRoute false speed 7
+at 48.82011,2.36152 along 158 off 0 next 2 in 91 offRoute false speed 7
+at 48.81991,2.36164 along 181 off 0 next 2 in 68 offRoute false speed 7
+at 48.81971,2.36176 along 205 off 0 next 2 in 44 offRoute false speed 7
+say: Turn right onto Bd Masséna
+say: Turn right onto Bd Masséna | fr: Tournez à droite sur Bd Masséna | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.81951,2.36187 along 229 off 0 next 2 in 20 offRoute false speed 7
+banner: Turn right onto Av. d'Italie | type TURN_RIGHT road Av. d exit null lanes 0 hint null in 185 m
+at 48.81937,2.36196 along 245 off 0 next 3 in 185 offRoute false speed 5
+say: In 200 meters, turn right onto Av. d'Italie
+say: In 200 meters, turn right onto Av. d'Italie | fr: Dans 200 mètres, tournez à droite sur Av. d'Italie | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.81931,2.36176 along 265 off 0 next 3 in 165 offRoute false speed 7
+at 48.81927,2.36142 along 291 off 0 next 3 in 139 offRoute false speed 9
+at 48.81922,2.36090 along 329 off 0 next 3 in 101 offRoute false speed 13
+at 48.81921,2.36036 along 369 off 0 next 3 in 61 offRoute false speed 13
+say: Turn right onto Av. d'Italie
+say: Turn right onto Av. d'Italie | fr: Tournez à droite sur Av. d'Italie | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.81918,2.35990 along 403 off 0 next 3 in 27 offRoute false speed 9
+at 48.81916,2.35964 along 422 off 0 next 3 in 8 offRoute false speed 5
+banner: 3e sortie | type ROUNDABOUT road Boulevard Auguste Blanqui exit 3 lanes 0 hint null in 1368 m
+at 48.81923,2.35950 along 439 off 0 next 4 in 1356 offRoute false speed 7
+at 48.81947,2.35942 along 467 off 0 next 4 in 1328 offRoute false speed 8
+at 48.81968,2.35935 along 491 off 0 next 4 in 1304 offRoute false speed 7
+at 48.81989,2.35928 along 514 off 0 next 4 in 1281 offRoute false speed 7
+at 48.82010,2.35921 along 538 off 0 next 4 in 1257 offRoute false speed 7
+at 48.82031,2.35915 along 562 off 0 next 4 in 1233 offRoute false speed 7
+at 48.82052,2.35908 along 586 off 0 next 4 in 1209 offRoute false speed 7
+at 48.82073,2.35902 along 609 off 0 next 4 in 1186 offRoute false speed 7
+at 48.82094,2.35896 along 633 off 0 next 4 in 1162 offRoute false speed 7
+at 48.82115,2.35889 along 657 off 0 next 4 in 1138 offRoute false speed 7
+at 48.82136,2.35883 along 681 off 0 next 4 in 1114 offRoute false speed 7
+at 48.82156,2.35876 along 704 off 0 next 4 in 1091 offRoute false speed 7
+at 48.82177,2.35870 along 728 off 0 next 4 in 1067 offRoute false speed 7
+at 48.82198,2.35863 along 752 off 0 next 4 in 1043 offRoute false speed 7
+at 48.82219,2.35857 along 776 off 0 next 4 in 1019 offRoute false speed 7
+at 48.82240,2.35852 along 799 off 0 next 4 in 996 offRoute false speed 7
+say: In 1 kilometer, at the roundabout, take the 3rd exit onto Boulevard Auguste Blanqui
+say: In 1 kilometer, at the roundabout, take the 3rd exit onto Boulevard Auguste Blanqui | fr: Dans 1 kilomètre, au rond-point, prenez la 3e sortie sur Boulevard Auguste Blanqui | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.82261,2.35846 along 823 off 0 next 4 in 972 offRoute false speed 7
+at 48.82282,2.35840 along 847 off 0 next 4 in 948 offRoute false speed 7
+at 48.82303,2.35834 along 871 off 0 next 4 in 924 offRoute false speed 7
+at 48.82324,2.35825 along 894 off 0 next 4 in 901 offRoute false speed 7
+at 48.82345,2.35818 along 918 off 0 next 4 in 877 offRoute false speed 7
+at 48.82366,2.35812 along 942 off 0 next 4 in 853 offRoute false speed 7
+at 48.82387,2.35805 along 966 off 0 next 4 in 829 offRoute false speed 7
+at 48.82407,2.35798 along 989 off 0 next 4 in 806 offRoute false speed 7
+at 48.82428,2.35791 along 1013 off 0 next 4 in 782 offRoute false speed 7
+at 48.82449,2.35784 along 1037 off 0 next 4 in 758 offRoute false speed 7
+at 48.82470,2.35777 along 1061 off 0 next 4 in 734 offRoute false speed 7
+at 48.82491,2.35770 along 1084 off 0 next 4 in 711 offRoute false speed 7
+at 48.82512,2.35765 along 1108 off 0 next 4 in 687 offRoute false speed 7
+at 48.82533,2.35759 along 1132 off 0 next 4 in 663 offRoute false speed 7
+at 48.82554,2.35753 along 1156 off 0 next 4 in 639 offRoute false speed 7
+at 48.82575,2.35747 along 1179 off 0 next 4 in 616 offRoute false speed 7
+at 48.82596,2.35740 along 1203 off 0 next 4 in 592 offRoute false speed 7
+at 48.82617,2.35734 along 1227 off 0 next 4 in 568 offRoute false speed 7
+at 48.82637,2.35727 along 1251 off 0 next 4 in 544 offRoute false speed 7
+at 48.82657,2.35716 along 1274 off 0 next 4 in 521 offRoute false speed 7
+at 48.82678,2.35710 along 1298 off 0 next 4 in 497 offRoute false speed 7
+at 48.82699,2.35703 along 1322 off 0 next 4 in 473 offRoute false speed 7
+at 48.82720,2.35696 along 1346 off 0 next 4 in 449 offRoute false speed 7
+at 48.82741,2.35690 along 1369 off 0 next 4 in 426 offRoute false speed 7
+at 48.82762,2.35683 along 1393 off 0 next 4 in 402 offRoute false speed 7
+at 48.82783,2.35676 along 1417 off 0 next 4 in 378 offRoute false speed 7
+at 48.82804,2.35670 along 1441 off 0 next 4 in 354 offRoute false speed 7
+at 48.82825,2.35664 along 1464 off 0 next 4 in 331 offRoute false speed 7
+at 48.82845,2.35657 along 1488 off 0 next 4 in 307 offRoute false speed 7
+at 48.82866,2.35651 along 1512 off 0 next 4 in 283 offRoute false speed 7
+at 48.82887,2.35644 along 1536 off 0 next 4 in 259 offRoute false speed 7
+say: In 250 meters, at the roundabout, take the 3rd exit onto Boulevard Auguste Blanqui. Use the left lane
+say: In 250 meters, at the roundabout, take the 3rd exit onto Boulevard Auguste Blanqui. Use the left lane | fr: Dans 250 mètres, au rond-point, prenez la 3e sortie sur Boulevard Auguste Blanqui. Prenez la voie de gauche | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.82908,2.35637 along 1559 off 0 next 4 in 236 offRoute false speed 7
+at 48.82929,2.35631 along 1583 off 0 next 4 in 212 offRoute false speed 7
+at 48.82950,2.35625 along 1607 off 0 next 4 in 188 offRoute false speed 7
+at 48.82971,2.35618 along 1631 off 0 next 4 in 164 offRoute false speed 7
+at 48.82992,2.35611 along 1654 off 0 next 4 in 141 offRoute false speed 7
+at 48.83013,2.35605 along 1678 off 0 next 4 in 117 offRoute false speed 7
+at 48.83034,2.35600 along 1702 off 0 next 4 in 93 offRoute false speed 7
+at 48.83055,2.35599 along 1726 off 0 next 4 in 69 offRoute false speed 7
+at 48.83076,2.35599 along 1749 off 0 next 4 in 46 offRoute false speed 7
+say: At the roundabout, take the 3rd exit onto Boulevard Auguste Blanqui
+say: At the roundabout, take the 3rd exit onto Boulevard Auguste Blanqui | fr: Au rond-point, prenez la 3e sortie sur Boulevard Auguste Blanqui | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83095,2.35612 along 1773 off 0 next 4 in 22 offRoute false speed 7
+banner: 3e sortie | type ROUNDABOUT road Boulevard Auguste Blanqui exit 3 lanes 0 hint null in 211 m
+at 48.83112,2.35612 along 1793 off 0 next 5 in 211 offRoute false speed 6
+at 48.83128,2.35626 along 1815 off 0 next 5 in 189 offRoute false speed 7
+at 48.83149,2.35631 along 1838 off 0 next 5 in 165 offRoute false speed 7
+at 48.83169,2.35620 along 1862 off 0 next 5 in 142 offRoute false speed 7
+at 48.83184,2.35597 along 1886 off 0 next 5 in 118 offRoute false speed 7
+at 48.83191,2.35566 along 1910 off 0 next 5 in 94 offRoute false speed 7
+at 48.83187,2.35534 along 1933 off 0 next 5 in 70 offRoute false speed 7
+at 48.83177,2.35507 along 1957 off 0 next 5 in 47 offRoute false speed 7
+say: Exit the roundabout onto Boulevard Auguste Blanqui
+say: Exit the roundabout onto Boulevard Auguste Blanqui | fr: Sortez du rond-point sur Boulevard Auguste Blanqui | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83159,2.35490 along 1981 off 0 next 5 in 23 offRoute false speed 7
+banner: Turn slightly right onto Pl. Denfert-Rochereau | type SLIGHT_RIGHT road Pl. Denfert-Rochereau exit null lanes 0 hint Use the left lane in 1722 m
+at 48.83141,2.35486 along 2001 off 0 next 7 in 1722 offRoute false speed 6
+at 48.83131,2.35467 along 2023 off 0 next 7 in 1701 offRoute false speed 7
+at 48.83122,2.35438 along 2046 off 0 next 7 in 1677 offRoute false speed 7
+at 48.83112,2.35409 along 2070 off 0 next 7 in 1653 offRoute false speed 7
+at 48.83103,2.35380 along 2094 off 0 next 7 in 1629 offRoute false speed 7
+at 48.83093,2.35351 along 2118 off 0 next 7 in 1606 offRoute false speed 7
+at 48.83085,2.35321 along 2141 off 0 next 7 in 1582 offRoute false speed 7
+at 48.83076,2.35292 along 2165 off 0 next 7 in 1558 offRoute false speed 7
+at 48.83066,2.35263 along 2189 off 0 next 7 in 1534 offRoute false speed 7
+at 48.83057,2.35233 along 2213 off 0 next 7 in 1511 offRoute false speed 7
+at 48.83048,2.35204 along 2236 off 0 next 7 in 1487 offRoute false speed 7
+at 48.83038,2.35175 along 2260 off 0 next 7 in 1463 offRoute false speed 7
+at 48.83029,2.35146 along 2284 off 0 next 7 in 1439 offRoute false speed 7
+at 48.83020,2.35117 along 2308 off 0 next 7 in 1416 offRoute false speed 7
+at 48.83010,2.35088 along 2331 off 0 next 7 in 1392 offRoute false speed 7
+at 48.83000,2.35059 along 2355 off 0 next 7 in 1368 offRoute false speed 7
+at 48.82991,2.35030 along 2379 off 0 next 7 in 1344 offRoute false speed 7
+at 48.82982,2.35000 along 2403 off 0 next 7 in 1321 offRoute false speed 7
+at 48.82974,2.34971 along 2426 off 0 next 7 in 1297 offRoute false speed 7
+at 48.82970,2.34939 along 2450 off 0 next 7 in 1273 offRoute false speed 7
+at 48.82977,2.34909 along 2474 off 0 next 7 in 1249 offRoute false speed 7
+at 48.82986,2.34879 along 2498 off 0 next 7 in 1226 offRoute false speed 7
+at 48.82994,2.34849 along 2521 off 0 next 7 in 1202 offRoute false speed 7
+at 48.83002,2.34819 along 2545 off 0 next 7 in 1178 offRoute false speed 7
+at 48.83010,2.34789 along 2569 off 0 next 7 in 1154 offRoute false speed 7
+at 48.83019,2.34759 along 2593 off 0 next 7 in 1131 offRoute false speed 7
+at 48.83027,2.34729 along 2616 off 0 next 7 in 1107 offRoute false speed 7
+at 48.83036,2.34699 along 2640 off 0 next 7 in 1083 offRoute false speed 7
+at 48.83044,2.34669 along 2664 off 0 next 7 in 1059 offRoute false speed 7
+at 48.83052,2.34639 along 2688 off 0 next 7 in 1036 offRoute false speed 7
+at 48.83059,2.34609 along 2711 off 0 next 7 in 1012 offRoute false speed 7
+say: In 1 kilometer, turn slightly right onto Pl. Denfert-Rochereau
+say: In 1 kilometer, turn slightly right onto Pl. Denfert-Rochereau | fr: Dans 1 kilomètre, tournez légèrement à droite sur Pl. Denfert-Rochereau | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83067,2.34579 along 2735 off 0 next 7 in 988 offRoute false speed 7
+at 48.83076,2.34549 along 2759 off 0 next 7 in 964 offRoute false speed 7
+at 48.83085,2.34520 along 2783 off 0 next 7 in 941 offRoute false speed 7
+at 48.83093,2.34490 along 2806 off 0 next 7 in 917 offRoute false speed 7
+at 48.83102,2.34460 along 2830 off 0 next 7 in 893 offRoute false speed 7
+at 48.83110,2.34431 along 2854 off 0 next 7 in 869 offRoute false speed 7
+at 48.83119,2.34401 along 2878 off 0 next 7 in 846 offRoute false speed 7
+at 48.83127,2.34371 along 2901 off 0 next 7 in 822 offRoute false speed 7
+at 48.83135,2.34341 along 2925 off 0 next 7 in 798 offRoute false speed 7
+at 48.83143,2.34311 along 2949 off 0 next 7 in 774 offRoute false speed 7
+at 48.83152,2.34281 along 2973 off 0 next 7 in 751 offRoute false speed 7
+at 48.83160,2.34251 along 2996 off 0 next 7 in 727 offRoute false speed 7
+at 48.83168,2.34221 along 3020 off 0 next 7 in 703 offRoute false speed 7
+at 48.83177,2.34191 along 3044 off 0 next 7 in 679 offRoute false speed 7
+at 48.83185,2.34161 along 3068 off 0 next 7 in 656 offRoute false speed 7
+at 48.83194,2.34132 along 3091 off 0 next 7 in 632 offRoute false speed 7
+at 48.83202,2.34102 along 3115 off 0 next 7 in 608 offRoute false speed 7
+at 48.83209,2.34071 along 3139 off 0 next 7 in 584 offRoute false speed 7
+at 48.83217,2.34041 along 3163 off 0 next 7 in 561 offRoute false speed 7
+at 48.83226,2.34011 along 3186 off 0 next 7 in 537 offRoute false speed 7
+at 48.83234,2.33982 along 3210 off 0 next 7 in 513 offRoute false speed 7
+at 48.83242,2.33952 along 3234 off 0 next 7 in 489 offRoute false speed 7
+at 48.83250,2.33922 along 3258 off 0 next 7 in 466 offRoute false speed 7
+at 48.83259,2.33892 along 3281 off 0 next 7 in 442 offRoute false speed 7
+at 48.83267,2.33862 along 3305 off 0 next 7 in 418 offRoute false speed 7
+at 48.83275,2.33832 along 3329 off 0 next 7 in 394 offRoute false speed 7
+at 48.83283,2.33802 along 3353 off 0 next 7 in 371 offRoute false speed 7
+at 48.83292,2.33772 along 3376 off 0 next 7 in 347 offRoute false speed 7
+at 48.83300,2.33742 along 3400 off 0 next 7 in 323 offRoute false speed 7
+at 48.83308,2.33712 along 3424 off 0 next 7 in 299 offRoute false speed 7
+at 48.83316,2.33682 along 3448 off 0 next 7 in 276 offRoute false speed 7
+at 48.83324,2.33652 along 3471 off 0 next 7 in 252 offRoute false speed 7
+say: In 250 meters, turn slightly right onto Pl. Denfert-Rochereau. Use the left lane
+say: In 250 meters, turn slightly right onto Pl. Denfert-Rochereau. Use the left lane | fr: Dans 250 mètres, tournez légèrement à droite sur Pl. Denfert-Rochereau. Prenez la voie de gauche | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83333,2.33622 along 3495 off 0 next 7 in 228 offRoute false speed 7
+at 48.83341,2.33592 along 3519 off 0 next 7 in 204 offRoute false speed 7
+at 48.83349,2.33562 along 3543 off 0 next 7 in 181 offRoute false speed 7
+at 48.83358,2.33533 along 3566 off 0 next 7 in 157 offRoute false speed 7
+at 48.83366,2.33503 along 3590 off 0 next 7 in 133 offRoute false speed 7
+at 48.83374,2.33473 along 3614 off 0 next 7 in 109 offRoute false speed 7
+at 48.83383,2.33443 along 3638 off 0 next 7 in 86 offRoute false speed 7
+at 48.83391,2.33413 along 3661 off 0 next 7 in 62 offRoute false speed 7
+at 48.83399,2.33383 along 3685 off 0 next 7 in 38 offRoute false speed 7
+say: Turn slightly right onto Pl. Denfert-Rochereau
+say: Turn slightly right onto Pl. Denfert-Rochereau | fr: Tournez légèrement à droite sur Pl. Denfert-Rochereau | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83407,2.33353 along 3709 off 0 next 7 in 14 offRoute false speed 7
+banner: Continue straight onto Boulevard Raspail | type STRAIGHT road Boulevard Raspail exit null lanes 0 hint Use the left lane in 144 m
+say: In 150 meters, continue straight onto Boulevard Raspail. Use the left lane
+say: In 150 meters, continue straight onto Boulevard Raspail. Use the left lane | fr: Dans 150 mètres, continuez tout droit sur Boulevard Raspail. Prenez la voie de gauche | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83416,2.33324 along 3733 off 0 next 8 in 129 offRoute false speed 7
+at 48.83431,2.33300 along 3756 off 0 next 8 in 105 offRoute false speed 7
+at 48.83444,2.33275 along 3780 off 0 next 8 in 81 offRoute false speed 7
+at 48.83457,2.33249 along 3804 off 0 next 8 in 57 offRoute false speed 7
+at 48.83476,2.33234 along 3828 off 0 next 8 in 34 offRoute false speed 7
+say: Continue straight onto Boulevard Raspail
+say: Continue straight onto Boulevard Raspail | fr: Continuez tout droit sur Boulevard Raspail | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83496,2.33225 along 3851 off 0 next 8 in 10 offRoute false speed 7
+banner: Turn left to stay on Pont Royal | type TURN_LEFT road Pont Royal exit null lanes 0 hint null in 3004 m
+say: Continue for 3 kilometers.
+say: Continue for 3 kilometers. | fr: Continuez sur 3 kilomètres. | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.83517,2.33215 along 3875 off 0 next 10 in 2988 offRoute false speed 7
+at 48.83537,2.33207 along 3899 off 0 next 10 in 2964 offRoute false speed 7
+at 48.83558,2.33199 along 3923 off 0 next 10 in 2940 offRoute false speed 7
+at 48.83579,2.33192 along 3946 off 0 next 10 in 2917 offRoute false speed 7
+at 48.83600,2.33184 along 3970 off 0 next 10 in 2893 offRoute false speed 7
+at 48.83620,2.33176 along 3994 off 0 next 10 in 2869 offRoute false speed 7
+at 48.83641,2.33168 along 4018 off 0 next 10 in 2845 offRoute false speed 7
+at 48.83662,2.33160 along 4041 off 0 next 10 in 2822 offRoute false speed 7
+at 48.83682,2.33152 along 4065 off 0 next 10 in 2798 offRoute false speed 7
+at 48.83703,2.33144 along 4089 off 0 next 10 in 2774 offRoute false speed 7
+at 48.83724,2.33137 along 4113 off 0 next 10 in 2750 offRoute false speed 7
+at 48.83745,2.33129 along 4136 off 0 next 10 in 2727 offRoute false speed 7
+at 48.83765,2.33122 along 4160 off 0 next 10 in 2703 offRoute false speed 7
+at 48.83786,2.33114 along 4184 off 0 next 10 in 2679 offRoute false speed 7
+at 48.83807,2.33106 along 4208 off 0 next 10 in 2655 offRoute false speed 7
+at 48.83828,2.33098 along 4231 off 0 next 10 in 2632 offRoute false speed 7
+at 48.83848,2.33091 along 4255 off 0 next 10 in 2608 offRoute false speed 7
+at 48.83869,2.33083 along 4279 off 0 next 10 in 2584 offRoute false speed 7
+at 48.83890,2.33076 along 4303 off 0 next 10 in 2560 offRoute false speed 7
+at 48.83911,2.33068 along 4326 off 0 next 10 in 2537 offRoute false speed 7
+at 48.83931,2.33059 along 4350 off 0 next 10 in 2513 offRoute false speed 7
+at 48.83952,2.33051 along 4374 off 0 next 10 in 2489 offRoute false speed 7
+at 48.83973,2.33043 along 4398 off 0 next 10 in 2465 offRoute false speed 7
+at 48.83993,2.33035 along 4421 off 0 next 10 in 2442 offRoute false speed 7
+at 48.84014,2.33028 along 4445 off 0 next 10 in 2418 offRoute false speed 7
+at 48.84035,2.33020 along 4469 off 0 next 10 in 2394 offRoute false speed 7
+at 48.84056,2.33012 along 4493 off 0 next 10 in 2370 offRoute false speed 7
+at 48.84076,2.33005 along 4516 off 0 next 10 in 2347 offRoute false speed 7
+at 48.84097,2.32997 along 4540 off 0 next 10 in 2323 offRoute false speed 7
+at 48.84118,2.32989 along 4564 off 0 next 10 in 2299 offRoute false speed 7
+at 48.84139,2.32982 along 4588 off 0 next 10 in 2275 offRoute false speed 7
+at 48.84159,2.32974 along 4611 off 0 next 10 in 2252 offRoute false speed 7
+at 48.84180,2.32973 along 4635 off 0 next 10 in 2228 offRoute false speed 7
+at 48.84201,2.32967 along 4659 off 0 next 10 in 2204 offRoute false speed 7
+at 48.84222,2.32961 along 4683 off 0 next 10 in 2180 offRoute false speed 7
+at 48.84243,2.32955 along 4706 off 0 next 10 in 2157 offRoute false speed 7
+at 48.84264,2.32950 along 4730 off 0 next 10 in 2133 offRoute false speed 7
+at 48.84285,2.32943 along 4754 off 0 next 10 in 2109 offRoute false speed 7
+at 48.84306,2.32937 along 4778 off 0 next 10 in 2085 offRoute false speed 7
+at 48.84327,2.32931 along 4801 off 0 next 10 in 2062 offRoute false speed 7
+at 48.84348,2.32925 along 4825 off 0 next 10 in 2038 offRoute false speed 7
+at 48.84369,2.32918 along 4849 off 0 next 10 in 2014 offRoute false speed 7
+at 48.84390,2.32913 along 4873 off 0 next 10 in 1990 offRoute false speed 7
+at 48.84411,2.32907 along 4896 off 0 next 10 in 1967 offRoute false speed 7
+at 48.84432,2.32901 along 4920 off 0 next 10 in 1943 offRoute false speed 7
+at 48.84453,2.32894 along 4944 off 0 next 10 in 1919 offRoute false speed 7
+at 48.84474,2.32888 along 4968 off 0 next 10 in 1895 offRoute false speed 7
+at 48.84495,2.32882 along 4991 off 0 next 10 in 1872 offRoute false speed 7
+at 48.84516,2.32877 along 5015 off 0 next 10 in 1848 offRoute false speed 7
+at 48.84537,2.32871 along 5039 off 0 next 10 in 1824 offRoute false speed 7
+at 48.84558,2.32866 along 5063 off 0 next 10 in 1800 offRoute false speed 7
+at 48.84579,2.32860 along 5086 off 0 next 10 in 1777 offRoute false speed 7
+at 48.84600,2.32854 along 5110 off 0 next 10 in 1753 offRoute false speed 7
+at 48.84621,2.32848 along 5134 off 0 next 10 in 1729 offRoute false speed 7
+at 48.84642,2.32842 along 5158 off 0 next 10 in 1705 offRoute false speed 7
+at 48.84663,2.32837 along 5181 off 0 next 10 in 1682 offRoute false speed 7
+at 48.84684,2.32830 along 5205 off 0 next 10 in 1658 offRoute false speed 7
+at 48.84705,2.32825 along 5229 off 0 next 10 in 1634 offRoute false speed 7
+at 48.84726,2.32820 along 5253 off 0 next 10 in 1610 offRoute false speed 7
+at 48.84747,2.32814 along 5276 off 0 next 10 in 1587 offRoute false speed 7
+at 48.84768,2.32807 along 5300 off 0 next 10 in 1563 offRoute false speed 7
+at 48.84789,2.32800 along 5324 off 0 next 10 in 1539 offRoute false speed 7
+at 48.84810,2.32793 along 5348 off 0 next 10 in 1515 offRoute false speed 7
+at 48.84831,2.32787 along 5371 off 0 next 10 in 1492 offRoute false speed 7
+at 48.84852,2.32781 along 5395 off 0 next 10 in 1468 offRoute false speed 7
+at 48.84873,2.32775 along 5419 off 0 next 10 in 1444 offRoute false speed 7
+at 48.84894,2.32768 along 5443 off 0 next 10 in 1420 offRoute false speed 7
+at 48.84914,2.32762 along 5466 off 0 next 10 in 1397 offRoute false speed 7
+at 48.84935,2.32756 along 5490 off 0 next 10 in 1373 offRoute false speed 7
+at 48.84956,2.32750 along 5514 off 0 next 10 in 1349 offRoute false speed 7
+at 48.84977,2.32743 along 5538 off 0 next 10 in 1325 offRoute false speed 7
+at 48.84998,2.32737 along 5561 off 0 next 10 in 1302 offRoute false speed 7
+at 48.85019,2.32731 along 5585 off 0 next 10 in 1278 offRoute false speed 7
+at 48.85040,2.32725 along 5609 off 0 next 10 in 1254 offRoute false speed 7
+at 48.85061,2.32718 along 5633 off 0 next 10 in 1230 offRoute false speed 7
+at 48.85082,2.32712 along 5656 off 0 next 10 in 1207 offRoute false speed 7
+at 48.85103,2.32706 along 5680 off 0 next 10 in 1183 offRoute false speed 7
+at 48.85124,2.32699 along 5704 off 0 next 10 in 1159 offRoute false speed 7
+at 48.85145,2.32693 along 5728 off 0 next 10 in 1135 offRoute false speed 7
+at 48.85166,2.32687 along 5751 off 0 next 10 in 1112 offRoute false speed 7
+at 48.85187,2.32682 along 5775 off 0 next 10 in 1088 offRoute false speed 7
+at 48.85208,2.32676 along 5799 off 0 next 10 in 1064 offRoute false speed 7
+at 48.85229,2.32673 along 5823 off 0 next 10 in 1040 offRoute false speed 7
+at 48.85250,2.32667 along 5846 off 0 next 10 in 1017 offRoute false speed 7
+at 48.85271,2.32661 along 5870 off 0 next 10 in 993 offRoute false speed 7
+say: In 1 kilometer, turn left to stay on Pont Royal
+say: In 1 kilometer, turn left to stay on Pont Royal | fr: Dans 1 kilomètre, tournez à gauche pour rester sur Pont Royal | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.85292,2.32655 along 5894 off 0 next 10 in 969 offRoute false speed 7
+at 48.85313,2.32649 along 5918 off 0 next 10 in 945 offRoute false speed 7
+at 48.85334,2.32643 along 5941 off 0 next 10 in 922 offRoute false speed 7
+at 48.85355,2.32637 along 5965 off 0 next 10 in 898 offRoute false speed 7
+at 48.85376,2.32630 along 5989 off 0 next 10 in 874 offRoute false speed 7
+at 48.85397,2.32624 along 6013 off 0 next 10 in 850 offRoute false speed 7
+at 48.85418,2.32618 along 6036 off 0 next 10 in 827 offRoute false speed 7
+at 48.85439,2.32612 along 6060 off 0 next 10 in 803 offRoute false speed 7
+at 48.85460,2.32606 along 6084 off 0 next 10 in 779 offRoute false speed 7
+at 48.85481,2.32599 along 6108 off 0 next 10 in 755 offRoute false speed 7
+at 48.85502,2.32593 along 6131 off 0 next 10 in 732 offRoute false speed 7
+at 48.85523,2.32587 along 6155 off 0 next 10 in 708 offRoute false speed 7
+at 48.85544,2.32581 along 6179 off 0 next 10 in 684 offRoute false speed 7
+at 48.85565,2.32575 along 6203 off 0 next 10 in 660 offRoute false speed 7
+at 48.85586,2.32572 along 6226 off 0 next 10 in 637 offRoute false speed 7
+at 48.85601,2.32593 along 6250 off 0 next 10 in 613 offRoute false speed 7
+at 48.85617,2.32615 along 6274 off 0 next 10 in 589 offRoute false speed 7
+at 48.85633,2.32636 along 6298 off 0 next 10 in 565 offRoute false speed 7
+at 48.85647,2.32659 along 6321 off 0 next 10 in 542 offRoute false speed 7
+at 48.85661,2.32684 along 6345 off 0 next 10 in 518 offRoute false speed 7
+at 48.85675,2.32709 along 6369 off 0 next 10 in 494 offRoute false speed 7
+at 48.85689,2.32733 along 6393 off 0 next 10 in 470 offRoute false speed 7
+at 48.85704,2.32757 along 6416 off 0 next 10 in 447 offRoute false speed 7
+at 48.85723,2.32771 along 6440 off 0 next 10 in 423 offRoute false speed 7
+at 48.85742,2.32786 along 6464 off 0 next 10 in 399 offRoute false speed 7
+at 48.85761,2.32799 along 6488 off 0 next 10 in 375 offRoute false speed 7
+at 48.85782,2.32806 along 6511 off 0 next 10 in 352 offRoute false speed 7
+at 48.85801,2.32820 along 6535 off 0 next 10 in 328 offRoute false speed 7
+at 48.85821,2.32833 along 6559 off 0 next 10 in 304 offRoute false speed 7
+at 48.85840,2.32847 along 6583 off 0 next 10 in 280 offRoute false speed 7
+at 48.85859,2.32861 along 6606 off 0 next 10 in 257 offRoute false speed 7
+say: In 250 meters, turn left to stay on Pont Royal, then turn right onto Avenue du Général Lemonnier
+say: In 250 meters, turn left to stay on Pont Royal, then turn right onto Avenue du Général Lemonnier | fr: Dans 250 mètres, tournez à gauche pour rester sur Pont Royal, puis tournez à droite sur Avenue du Général Lemonnier | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.85878,2.32875 along 6630 off 0 next 10 in 233 offRoute false speed 7
+at 48.85898,2.32889 along 6654 off 0 next 10 in 209 offRoute false speed 7
+at 48.85917,2.32903 along 6678 off 0 next 10 in 185 offRoute false speed 7
+at 48.85936,2.32916 along 6701 off 0 next 10 in 162 offRoute false speed 7
+at 48.85955,2.32931 along 6725 off 0 next 10 in 138 offRoute false speed 7
+at 48.85966,2.32958 along 6749 off 0 next 10 in 114 offRoute false speed 7
+at 48.85985,2.32973 along 6773 off 0 next 10 in 90 offRoute false speed 7
+at 48.86004,2.32987 along 6796 off 0 next 10 in 67 offRoute false speed 7
+at 48.86023,2.33002 along 6820 off 0 next 10 in 43 offRoute false speed 7
+say: Turn left to stay on Pont Royal, then turn right onto Avenue du Général Lemonnier
+say: Turn left to stay on Pont Royal, then turn right onto Avenue du Général Lemonnier | fr: Tournez à gauche pour rester sur Pont Royal, puis tournez à droite sur Avenue du Général Lemonnier | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86042,2.33016 along 6844 off 0 next 10 in 19 offRoute false speed 7
+banner: Turn right onto Avenue du Général Lemonnier | type TURN_RIGHT road Avenue du Général Lemonnier exit null lanes 0 hint null in 42 m
+at 48.86055,2.33026 along 6860 off 0 next 11 in 42 offRoute false speed 5
+say: Turn right onto Avenue du Général Lemonnier
+say: Turn right onto Avenue du Général Lemonnier | fr: Tournez à droite sur Avenue du Général Lemonnier | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86072,2.33022 along 6880 off 0 next 11 in 23 offRoute false speed 7
+banner: Turn right onto Place des Pyramides | type TURN_RIGHT road Place des Pyramides exit null lanes 0 hint null in 357 m
+at 48.86086,2.33010 along 6897 off 0 next 12 in 357 offRoute false speed 5
+at 48.86100,2.33007 along 6914 off 0 next 12 in 340 offRoute false speed 7
+at 48.86119,2.33022 along 6938 off 0 next 12 in 316 offRoute false speed 7
+at 48.86138,2.33036 along 6962 off 0 next 12 in 292 offRoute false speed 7
+at 48.86157,2.33051 along 6986 off 0 next 12 in 269 offRoute false speed 7
+at 48.86176,2.33065 along 7009 off 0 next 12 in 245 offRoute false speed 7
+say: In 250 meters, turn right onto Place des Pyramides, then turn left onto Rue des Pyramides
+say: In 250 meters, turn right onto Place des Pyramides, then turn left onto Rue des Pyramides | fr: Dans 250 mètres, tournez à droite sur Place des Pyramides, puis tournez à gauche sur Rue des Pyramides | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86196,2.33078 along 7033 off 0 next 12 in 221 offRoute false speed 7
+at 48.86215,2.33092 along 7057 off 0 next 12 in 197 offRoute false speed 7
+at 48.86234,2.33105 along 7081 off 0 next 12 in 174 offRoute false speed 7
+at 48.86254,2.33119 along 7104 off 0 next 12 in 150 offRoute false speed 7
+at 48.86273,2.33134 along 7128 off 0 next 12 in 126 offRoute false speed 7
+at 48.86292,2.33148 along 7152 off 0 next 12 in 102 offRoute false speed 7
+at 48.86311,2.33162 along 7176 off 0 next 12 in 79 offRoute false speed 7
+at 48.86331,2.33175 along 7199 off 0 next 12 in 55 offRoute false speed 7
+say: Turn right onto Place des Pyramides, then turn left onto Rue des Pyramides
+say: Turn right onto Place des Pyramides, then turn left onto Rue des Pyramides | fr: Tournez à droite sur Place des Pyramides, puis tournez à gauche sur Rue des Pyramides | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86350,2.33188 along 7223 off 0 next 12 in 31 offRoute false speed 7
+at 48.86367,2.33198 along 7244 off 0 next 12 in 11 offRoute false speed 5
+banner: Turn left onto Rue des Pyramides | type TURN_LEFT road Rue des Pyramides exit null lanes 0 hint null in 39 m
+say: Turn left onto Rue des Pyramides, then turn right onto Rue Saint-Honoré
+say: Turn left onto Rue des Pyramides, then turn right onto Rue Saint-Honoré | fr: Tournez à gauche sur Rue des Pyramides, puis tournez à droite sur Rue Saint-Honoré | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86380,2.33206 along 7259 off 0 next 13 in 29 offRoute false speed 5
+at 48.86395,2.33218 along 7278 off 0 next 13 in 10 offRoute false speed 5
+banner: Turn right onto Rue Saint-Honoré | type TURN_RIGHT road Rue Saint-Honoré exit null lanes 0 hint null in 73 m
+say: In 50 meters, turn right onto Rue Saint-Honoré
+say: In 50 meters, turn right onto Rue Saint-Honoré | fr: Dans 50 mètres, tournez à droite sur Rue Saint-Honoré | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86405,2.33231 along 7293 off 0 next 14 in 63 offRoute false speed 5
+at 48.86423,2.33245 along 7316 off 0 next 14 in 40 offRoute false speed 7
+say: Turn right onto Rue Saint-Honoré
+say: Turn right onto Rue Saint-Honoré | fr: Tournez à droite sur Rue Saint-Honoré | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86442,2.33259 along 7339 off 0 next 14 in 17 offRoute false speed 7
+banner: Turn right to stay on Rue Saint-Honoré | type TURN_RIGHT road Rue Saint-Honoré exit null lanes 0 hint null in 253 m
+at 48.86455,2.33268 along 7355 off 0 next 15 in 248 offRoute false speed 5
+say: In 250 meters, turn right to stay on Rue Saint-Honoré
+say: In 250 meters, turn right to stay on Rue Saint-Honoré | fr: Dans 250 mètres, tournez à droite pour rester sur Rue Saint-Honoré | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86449,2.33288 along 7374 off 0 next 15 in 229 offRoute false speed 7
+at 48.86436,2.33314 along 7398 off 0 next 15 in 205 offRoute false speed 7
+at 48.86423,2.33340 along 7422 off 0 next 15 in 181 offRoute false speed 7
+at 48.86411,2.33366 along 7446 off 0 next 15 in 157 offRoute false speed 7
+at 48.86398,2.33393 along 7469 off 0 next 15 in 134 offRoute false speed 7
+at 48.86386,2.33420 along 7493 off 0 next 15 in 110 offRoute false speed 7
+at 48.86374,2.33446 along 7517 off 0 next 15 in 86 offRoute false speed 7
+at 48.86361,2.33472 along 7541 off 0 next 15 in 62 offRoute false speed 7
+at 48.86349,2.33498 along 7564 off 0 next 15 in 39 offRoute false speed 7
+say: Turn right to stay on Rue Saint-Honoré
+say: Turn right to stay on Rue Saint-Honoré | fr: Tournez à droite pour rester sur Rue Saint-Honoré | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86338,2.33525 along 7587 off 0 next 15 in 16 offRoute false speed 7
+banner: Turn right onto Rue de Marengo | type TURN_RIGHT road Rue de Marengo exit null lanes 0 hint null in 342 m
+at 48.86337,2.33545 along 7603 off 0 next 16 in 337 offRoute false speed 5
+at 48.86319,2.33550 along 7623 off 0 next 16 in 317 offRoute false speed 7
+at 48.86311,2.33578 along 7646 off 0 next 16 in 294 offRoute false speed 7
+at 48.86303,2.33608 along 7670 off 0 next 16 in 270 offRoute false speed 7
+at 48.86296,2.33638 along 7694 off 0 next 16 in 246 offRoute false speed 7
+say: In 250 meters, turn right onto Rue de Marengo
+say: In 250 meters, turn right onto Rue de Marengo | fr: Dans 250 mètres, tournez à droite sur Rue de Marengo | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86288,2.33669 along 7718 off 0 next 16 in 222 offRoute false speed 7
+at 48.86281,2.33699 along 7741 off 0 next 16 in 199 offRoute false speed 7
+at 48.86273,2.33730 along 7765 off 0 next 16 in 175 offRoute false speed 7
+at 48.86265,2.33759 along 7789 off 0 next 16 in 151 offRoute false speed 7
+at 48.86256,2.33789 along 7813 off 0 next 16 in 127 offRoute false speed 7
+at 48.86249,2.33819 along 7836 off 0 next 16 in 104 offRoute false speed 7
+at 48.86241,2.33849 along 7860 off 0 next 16 in 80 offRoute false speed 7
+at 48.86233,2.33879 along 7884 off 0 next 16 in 56 offRoute false speed 7
+at 48.86225,2.33910 along 7908 off 0 next 16 in 32 offRoute false speed 7
+say: Turn right onto Rue de Marengo
+say: Turn right onto Rue de Marengo | fr: Tournez à droite sur Rue de Marengo | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86217,2.33936 along 7929 off 0 next 16 in 11 offRoute false speed 5
+banner: Turn right onto Rue de Rivoli | type TURN_RIGHT road Rue de Rivoli exit null lanes 0 hint null in 76 m
+say: In 100 meters, turn right onto Rue de Rivoli
+say: In 100 meters, turn right onto Rue de Rivoli | fr: Dans 100 mètres, tournez à droite sur Rue de Rivoli | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86209,2.33946 along 7944 off 0 next 17 in 66 offRoute false speed 5
+at 48.86190,2.33935 along 7966 off 0 next 17 in 44 offRoute false speed 7
+say: Turn right onto Rue de Rivoli
+say: Turn right onto Rue de Rivoli | fr: Tournez à droite sur Rue de Rivoli | voice: com.apple.voice.super-compact.fr-FR.Thomas
+at 48.86170,2.33924 along 7990 off 0 next 17 in 20 offRoute false speed 7
+banner: You have arrived | type ARRIVE road Rue de Rivoli exit null lanes 0 hint null in 63 m
+at 48.86156,2.33916 along 8007 off 0 next 18 in 63 offRoute false speed 5
+at 48.86155,2.33897 along 8026 off 0 next 18 in 43 offRoute false speed 7
+say: You have arrived at Musée du Louvre, on the left.
+say: You have arrived at Musée du Louvre, on the left. | fr: Vous êtes arrivé à Musée du Louvre, sur la gauche. | voice: com.apple.voice.super-compact.fr-FR.Thomas
+test drive over: still driving
+test drive paris:km took 17 min

@@ -1,0 +1,298 @@
+2027-01-02 12:31:05.647 Kite[57585:158723] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2027-01-02 12:31:05.693 Kite[57585:158723] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2027-01-02 12:31:07.461 Kite[57585:158725] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2027-01-02 12:31:07.749 Kite[57585:158831] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2027-01-02 12:31:18.505 Kite[57585:158502] KiteTrace: routes DRIVE: 3 in 1460 ms (google 3 1007, open 1218, steps 3 1371, plain 2 1371, fitted 1446, settled 1457, )
+2027-01-02 12:31:18.855 Kite[57585:158502] KiteTrace: zones on route (try 1, 0 s): none
+2027-01-02 12:31:19.049 Kite[57585:158502] KiteTrace: test drive town:off (DRIVE): 4 km, 17 min, 20 steps
+2027-01-02 12:31:19.369 Kite[57585:158502] KiteTrace: routes BIKE: 3 in 861 ms (open 261, google 3 617, steps 3 845, plain 1 845, fitted 849, settled 861, )
+2027-01-02 12:31:20.168 Kite[57585:158502] KiteTrace: routes WALK: 3 in 1661 ms (open 255, google 3 738, steps 3 1645, plain 1 1645, fitted 1650, settled 1659, )
+2027-01-02 12:31:21.085 Kite[57585:158502] KiteTrace: say: Starting route to Southampton General Hospital. In 100 yards, turn right onto Portland Terrace.
+2027-01-02 12:31:21.192 Kite[57585:158502] KiteVoice: say: Starting route to Southampton General Hospital. In 100 yards, turn right onto Portland Terrace. | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:31:21.209 Kite[57585:158502] KiteTrace: banner: Turn right onto Portland Terrace | type TURN_RIGHT road Portland Terrace exit null lanes 0 hint null in 105 m
+2027-01-02 12:31:21.210 Kite[57585:158502] KiteTrace: at 50.90490,-1.40430 along 0 off 31 next 1 in 105 offRoute false speed 0
+2027-01-02 12:31:22.642 Kite[57585:158502] KiteTrace: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+2027-01-02 12:31:24.213 Kite[57585:158502] KiteTrace: at 50.90468,-1.40468 along 5 off 0 next 1 in 100 offRoute false speed 5
+2027-01-02 12:31:27.364 Kite[57585:158502] KiteTrace: at 50.90464,-1.40502 along 28 off 0 next 1 in 76 offRoute false speed 8
+2027-01-02 12:31:30.450 Kite[57585:158502] KiteTrace: at 50.90459,-1.40537 along 54 off 0 next 1 in 51 offRoute false speed 8
+2027-01-02 12:31:32.498 Kite[57585:158502] KiteTrace: say: Turn right onto Portland Terrace
+2027-01-02 12:31:32.570 Kite[57585:158502] KiteVoice: say: Turn right onto Portland Terrace | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:31:33.605 Kite[57585:158502] KiteTrace: at 50.90454,-1.40572 along 79 off 0 next 1 in 26 offRoute false speed 8
+2027-01-02 12:31:36.913 Kite[57585:158502] KiteTrace: banner: 1st exit | type ROUNDABOUT road Portland Terrace exit 1 lanes 0 hint null in 90 m
+2027-01-02 12:31:36.914 Kite[57585:158502] KiteTrace: at 50.90450,-1.40598 along 98 off 0 next 2 in 90 offRoute false speed 5
+2027-01-02 12:31:36.914 Kite[57585:158502] KiteTrace: say: In 100 yards, at the roundabout, take the 1st exit onto Portland Terrace
+2027-01-02 12:31:37.030 Kite[57585:158502] KiteVoice: say: In 100 yards, at the roundabout, take the 1st exit onto Portland Terrace | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:31:40.085 Kite[57585:158502] KiteTrace: at 50.90458,-1.40611 along 115 off 0 next 2 in 73 offRoute false speed 7
+2027-01-02 12:31:43.162 Kite[57585:158502] KiteTrace: at 50.90480,-1.40619 along 140 off 0 next 2 in 48 offRoute false speed 8
+2027-01-02 12:31:44.179 Kite[57585:158502] KiteTrace: say: At the roundabout, take the 1st exit onto Portland Terrace
+2027-01-02 12:31:44.269 Kite[57585:158502] KiteVoice: say: At the roundabout, take the 1st exit onto Portland Terrace | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:31:46.302 Kite[57585:158502] KiteTrace: at 50.90502,-1.40627 along 165 off 0 next 2 in 22 offRoute false speed 8
+2027-01-02 12:31:49.387 Kite[57585:158502] KiteTrace: banner: Keep left to stay on Portland Terrace | type KEEP_LEFT road Portland Terrace exit null lanes 0 hint null in 183 m
+2027-01-02 12:31:49.387 Kite[57585:158502] KiteTrace: at 50.90518,-1.40633 along 185 off 0 next 3 in 183 offRoute false speed 6
+2027-01-02 12:31:49.388 Kite[57585:158502] KiteTrace: say: In 200 yards, keep left to stay on Portland Terrace
+2027-01-02 12:31:49.512 Kite[57585:158502] KiteVoice: say: In 200 yards, keep left to stay on Portland Terrace | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:31:52.605 Kite[57585:158502] KiteTrace: at 50.90536,-1.40634 along 208 off 0 next 3 in 160 offRoute false speed 8
+2027-01-02 12:31:55.686 Kite[57585:158502] KiteTrace: at 50.90559,-1.40640 along 233 off 0 next 3 in 135 offRoute false speed 8
+2027-01-02 12:31:58.763 Kite[57585:158502] KiteTrace: at 50.90581,-1.40646 along 258 off 0 next 3 in 109 offRoute false speed 8
+2027-01-02 12:32:01.849 Kite[57585:158502] KiteTrace: at 50.90604,-1.40652 along 284 off 0 next 3 in 84 offRoute false speed 8
+2027-01-02 12:32:05.097 Kite[57585:158502] KiteTrace: at 50.90625,-1.40662 along 309 off 0 next 3 in 59 offRoute false speed 8
+2027-01-02 12:32:08.231 Kite[57585:158502] KiteTrace: at 50.90647,-1.40671 along 334 off 0 next 3 in 33 offRoute false speed 8
+2027-01-02 12:32:08.231 Kite[57585:158502] KiteTrace: say: Keep left to stay on Portland Terrace
+2027-01-02 12:32:08.279 Kite[57585:158502] KiteVoice: say: Keep left to stay on Portland Terrace | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:32:11.355 Kite[57585:158502] KiteTrace: banner: Turn slight right | type SLIGHT_RIGHT road null exit null lanes 0 hint null in 545 m
+2027-01-02 12:32:11.356 Kite[57585:158502] KiteTrace: at 50.90669,-1.40689 along 362 off 0 next 5 in 545 offRoute false speed 10
+2027-01-02 12:32:11.356 Kite[57585:158502] KiteTrace: say: In 600 yards, turn slight right
+2027-01-02 12:32:11.430 Kite[57585:158502] KiteVoice: say: In 600 yards, turn slight right | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:32:14.478 Kite[57585:158502] KiteTrace: at 50.90685,-1.40733 along 399 off 0 next 5 in 507 offRoute false speed 12
+2027-01-02 12:32:17.519 Kite[57585:158502] KiteTrace: at 50.90689,-1.40786 along 437 off 0 next 5 in 469 offRoute false speed 12
+2027-01-02 12:32:20.560 Kite[57585:158502] KiteTrace: at 50.90692,-1.40839 along 475 off 0 next 5 in 431 offRoute false speed 12
+2027-01-02 12:32:23.601 Kite[57585:158502] KiteTrace: at 50.90696,-1.40893 along 513 off 0 next 5 in 393 offRoute false speed 12
+2027-01-02 12:32:26.789 Kite[57585:158502] KiteTrace: at 50.90699,-1.40947 along 551 off 0 next 5 in 355 offRoute false speed 12
+2027-01-02 12:32:29.829 Kite[57585:158502] KiteTrace: at 50.90703,-1.41001 along 589 off 0 next 5 in 317 offRoute false speed 12
+2027-01-02 12:32:32.867 Kite[57585:158502] KiteTrace: at 50.90710,-1.41054 along 627 off 0 next 5 in 279 offRoute false speed 12
+2027-01-02 12:32:35.903 Kite[57585:158502] KiteTrace: at 50.90713,-1.41108 along 665 off 0 next 5 in 241 offRoute false speed 12
+2027-01-02 12:32:35.903 Kite[57585:158502] KiteTrace: say: In 250 yards, turn slight right, then turn right onto A3057
+2027-01-02 12:32:35.986 Kite[57585:158502] KiteVoice: say: In 250 yards, turn slight right, then turn right onto A3057 | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:32:39.022 Kite[57585:158502] KiteTrace: at 50.90709,-1.41162 along 703 off 0 next 5 in 203 offRoute false speed 12
+2027-01-02 12:32:42.067 Kite[57585:158502] KiteTrace: at 50.90699,-1.41214 along 741 off 0 next 5 in 165 offRoute false speed 12
+2027-01-02 12:32:45.101 Kite[57585:158502] KiteTrace: at 50.90690,-1.41266 along 779 off 0 next 5 in 127 offRoute false speed 12
+2027-01-02 12:32:48.135 Kite[57585:158502] KiteTrace: at 50.90676,-1.41315 along 817 off 0 next 5 in 89 offRoute false speed 12
+2027-01-02 12:32:51.175 Kite[57585:158502] KiteTrace: at 50.90661,-1.41364 along 855 off 0 next 5 in 51 offRoute false speed 12
+2027-01-02 12:32:52.185 Kite[57585:158502] KiteTrace: say: Turn slight right, then turn right onto A3057
+2027-01-02 12:32:52.276 Kite[57585:158502] KiteVoice: say: Turn slight right, then turn right onto A3057 | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:32:54.296 Kite[57585:158502] KiteTrace: at 50.90648,-1.41412 along 892 off 0 next 5 in 15 offRoute false speed 11
+2027-01-02 12:32:55.309 Kite[57585:158502] KiteTrace: banner: Turn right onto A3057 | type TURN_RIGHT road A3057 exit null lanes 0 hint null in 71 m
+2027-01-02 12:32:55.309 Kite[57585:158502] KiteTrace: say: In 100 yards, turn right onto A3057
+2027-01-02 12:32:55.381 Kite[57585:158502] KiteVoice: say: In 100 yards, turn right onto A3057 | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:32:57.417 Kite[57585:158502] KiteTrace: at 50.90647,-1.41456 along 924 off 0 next 6 in 49 offRoute false speed 12
+2027-01-02 12:32:58.441 Kite[57585:158502] KiteTrace: say: Turn right onto A3057
+2027-01-02 12:32:58.499 Kite[57585:158502] KiteVoice: say: Turn right onto A3057 | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:33:00.553 Kite[57585:158502] KiteTrace: at 50.90651,-1.41497 along 954 off 0 next 6 in 20 offRoute false speed 8
+2027-01-02 12:33:03.780 Kite[57585:158502] KiteTrace: banner: 1st exit | type ROUNDABOUT road Shirley Road exit 1 lanes 0 hint null in 219 m
+2027-01-02 12:33:03.780 Kite[57585:158502] KiteTrace: at 50.90659,-1.41516 along 970 off 0 next 7 in 219 offRoute false speed 5
+2027-01-02 12:33:03.781 Kite[57585:158502] KiteTrace: say: In 250 yards, at the roundabout, take the 1st exit onto Shirley Road. Use the left lane
+2027-01-02 12:33:03.944 Kite[57585:158502] KiteVoice: say: In 250 yards, at the roundabout, take the 1st exit onto Shirley Road. Use the left lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:33:07.035 Kite[57585:158502] KiteTrace: at 50.90676,-1.41522 along 991 off 0 next 7 in 198 offRoute false speed 9
+2027-01-02 12:33:10.115 Kite[57585:158502] KiteTrace: at 50.90706,-1.41506 along 1027 off 0 next 7 in 161 offRoute false speed 12
+2027-01-02 12:33:13.197 Kite[57585:158502] KiteTrace: at 50.90737,-1.41512 along 1062 off 0 next 7 in 126 offRoute false speed 9
+2027-01-02 12:33:16.264 Kite[57585:158502] KiteTrace: at 50.90758,-1.41523 along 1088 off 0 next 7 in 101 offRoute false speed 8
+2027-01-02 12:33:19.347 Kite[57585:158502] KiteTrace: at 50.90780,-1.41533 along 1113 off 0 next 7 in 76 offRoute false speed 8
+2027-01-02 12:33:22.420 Kite[57585:158502] KiteTrace: at 50.90802,-1.41543 along 1138 off 0 next 7 in 50 offRoute false speed 8
+2027-01-02 12:33:24.480 Kite[57585:158502] KiteTrace: say: At the roundabout, take the 1st exit onto Shirley Road
+2027-01-02 12:33:24.557 Kite[57585:158502] KiteVoice: say: At the roundabout, take the 1st exit onto Shirley Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:33:25.574 Kite[57585:158502] KiteTrace: at 50.90824,-1.41554 along 1164 off 0 next 7 in 25 offRoute false speed 8
+2027-01-02 12:33:28.648 Kite[57585:158502] KiteTrace: banner: 1st exit | type ROUNDABOUT road Shirley Road exit 1 lanes 0 hint null in 9 m
+2027-01-02 12:33:28.648 Kite[57585:158502] KiteTrace: at 50.90840,-1.41569 along 1184 off 0 next 8 in 9 offRoute false speed 6
+2027-01-02 12:33:29.667 Kite[57585:158502] KiteTrace: banner: Turn right onto Shirley Ave | type TURN_RIGHT road Shirley Ave exit null lanes 0 hint null in 1761 m
+2027-01-02 12:33:31.697 Kite[57585:158502] KiteTrace: at 50.90846,-1.41593 along 1204 off 0 next 9 in 1747 offRoute false speed 8
+2027-01-02 12:33:34.760 Kite[57585:158502] KiteTrace: at 50.90856,-1.41625 along 1230 off 0 next 9 in 1722 offRoute false speed 8
+2027-01-02 12:33:37.825 Kite[57585:158502] KiteTrace: at 50.90875,-1.41643 along 1255 off 0 next 9 in 1697 offRoute false speed 8
+2027-01-02 12:33:40.876 Kite[57585:158502] KiteTrace: at 50.90894,-1.41662 along 1280 off 0 next 9 in 1671 offRoute false speed 8
+2027-01-02 12:33:43.949 Kite[57585:158502] KiteTrace: at 50.90920,-1.41691 along 1316 off 0 next 9 in 1636 offRoute false speed 12
+2027-01-02 12:33:47.247 Kite[57585:158502] KiteTrace: at 50.90942,-1.41733 along 1354 off 0 next 9 in 1598 offRoute false speed 12
+2027-01-02 12:33:50.306 Kite[57585:158502] KiteTrace: at 50.90961,-1.41778 along 1392 off 0 next 9 in 1560 offRoute false speed 12
+2027-01-02 12:33:53.606 Kite[57585:158502] KiteTrace: at 50.90979,-1.41824 along 1430 off 0 next 9 in 1522 offRoute false speed 12
+2027-01-02 12:33:56.973 Kite[57585:158502] KiteTrace: at 50.90998,-1.41869 along 1468 off 0 next 9 in 1484 offRoute false speed 12
+2027-01-02 12:34:00.028 Kite[57585:158502] KiteTrace: at 50.91020,-1.41910 along 1506 off 0 next 9 in 1446 offRoute false speed 12
+2027-01-02 12:34:03.085 Kite[57585:158502] KiteTrace: at 50.91048,-1.41942 along 1544 off 0 next 9 in 1408 offRoute false speed 12
+2027-01-02 12:34:06.143 Kite[57585:158502] KiteTrace: at 50.91077,-1.41970 along 1582 off 0 next 9 in 1370 offRoute false speed 12
+2027-01-02 12:34:09.201 Kite[57585:158502] KiteTrace: at 50.91107,-1.41997 along 1620 off 0 next 9 in 1332 offRoute false speed 12
+2027-01-02 12:34:12.256 Kite[57585:158502] KiteTrace: at 50.91137,-1.42021 along 1658 off 0 next 9 in 1294 offRoute false speed 12
+2027-01-02 12:34:15.323 Kite[57585:158502] KiteTrace: at 50.91170,-1.42038 along 1696 off 0 next 9 in 1256 offRoute false speed 12
+2027-01-02 12:34:18.630 Kite[57585:158502] KiteTrace: at 50.91202,-1.42056 along 1734 off 0 next 9 in 1218 offRoute false speed 12
+2027-01-02 12:34:21.683 Kite[57585:158502] KiteTrace: at 50.91231,-1.42085 along 1772 off 0 next 9 in 1180 offRoute false speed 12
+2027-01-02 12:34:24.752 Kite[57585:158502] KiteTrace: at 50.91257,-1.42120 along 1810 off 0 next 9 in 1142 offRoute false speed 12
+2027-01-02 12:34:27.815 Kite[57585:158502] KiteTrace: at 50.91284,-1.42154 along 1848 off 0 next 9 in 1104 offRoute false speed 12
+2027-01-02 12:34:30.864 Kite[57585:158502] KiteTrace: at 50.91313,-1.42182 along 1886 off 0 next 9 in 1066 offRoute false speed 12
+2027-01-02 12:34:33.915 Kite[57585:158502] KiteTrace: at 50.91342,-1.42210 along 1924 off 0 next 9 in 1028 offRoute false speed 12
+2027-01-02 12:34:36.966 Kite[57585:158502] KiteTrace: at 50.91371,-1.42239 along 1962 off 0 next 9 in 990 offRoute false speed 12
+2027-01-02 12:34:36.967 Kite[57585:158502] KiteTrace: say: In 0.6 miles, turn right onto Shirley Ave
+2027-01-02 12:34:37.049 Kite[57585:158502] KiteVoice: say: In 0.6 miles, turn right onto Shirley Avenue | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:34:40.127 Kite[57585:158502] KiteTrace: at 50.91398,-1.42272 along 2000 off 0 next 9 in 952 offRoute false speed 12
+2027-01-02 12:34:43.186 Kite[57585:158502] KiteTrace: at 50.91425,-1.42305 along 2038 off 0 next 9 in 914 offRoute false speed 12
+2027-01-02 12:34:46.239 Kite[57585:158502] KiteTrace: at 50.91452,-1.42339 along 2076 off 0 next 9 in 876 offRoute false speed 12
+2027-01-02 12:34:49.290 Kite[57585:158502] KiteTrace: at 50.91470,-1.42363 along 2102 off 0 next 9 in 849 offRoute false speed 8
+2027-01-02 12:34:52.351 Kite[57585:158502] KiteTrace: at 50.91488,-1.42386 along 2128 off 0 next 9 in 824 offRoute false speed 8
+2027-01-02 12:34:55.668 Kite[57585:158502] KiteTrace: at 50.91506,-1.42408 along 2153 off 0 next 9 in 799 offRoute false speed 8
+2027-01-02 12:34:58.716 Kite[57585:158502] KiteTrace: at 50.91523,-1.42431 along 2178 off 0 next 9 in 773 offRoute false speed 8
+2027-01-02 12:35:01.802 Kite[57585:158502] KiteTrace: at 50.91541,-1.42453 along 2204 off 0 next 9 in 748 offRoute false speed 8
+2027-01-02 12:35:04.854 Kite[57585:158502] KiteTrace: at 50.91559,-1.42476 along 2229 off 0 next 9 in 723 offRoute false speed 8
+2027-01-02 12:35:07.924 Kite[57585:158502] KiteTrace: at 50.91577,-1.42498 along 2254 off 0 next 9 in 697 offRoute false speed 8
+2027-01-02 12:35:11.329 Kite[57585:158502] KiteTrace: at 50.91595,-1.42520 along 2280 off 0 next 9 in 672 offRoute false speed 8
+2027-01-02 12:35:14.391 Kite[57585:158502] KiteTrace: at 50.91613,-1.42542 along 2305 off 0 next 9 in 647 offRoute false speed 8
+2027-01-02 12:35:17.453 Kite[57585:158502] KiteTrace: at 50.91631,-1.42565 along 2330 off 0 next 9 in 621 offRoute false speed 8
+2027-01-02 12:35:20.501 Kite[57585:158502] KiteTrace: at 50.91648,-1.42588 along 2356 off 0 next 9 in 596 offRoute false speed 8
+2027-01-02 12:35:23.567 Kite[57585:158502] KiteTrace: at 50.91666,-1.42612 along 2381 off 0 next 9 in 571 offRoute false speed 8
+2027-01-02 12:35:26.685 Kite[57585:158502] KiteTrace: at 50.91683,-1.42635 along 2406 off 0 next 9 in 545 offRoute false speed 8
+2027-01-02 12:35:29.770 Kite[57585:158502] KiteTrace: at 50.91701,-1.42658 along 2432 off 0 next 9 in 520 offRoute false speed 8
+2027-01-02 12:35:32.814 Kite[57585:158502] KiteTrace: at 50.91718,-1.42680 along 2457 off 0 next 9 in 495 offRoute false speed 8
+2027-01-02 12:35:35.859 Kite[57585:158502] KiteTrace: at 50.91733,-1.42653 along 2458 off 25 next 9 in 494 offRoute false speed 8
+2027-01-02 12:35:38.908 Kite[57585:158502] KiteTrace: at 50.91748,-1.42625 along 2458 off 50 next 9 in 494 offRoute false speed 8
+2027-01-02 12:35:39.928 Kite[57585:158502] KiteTrace: reroute from 50.917526965372524,-1.4261584682626773
+2027-01-02 12:35:39.929 Kite[57585:158502] KiteTrace: say: Rerouting.
+2027-01-02 12:35:40.001 Kite[57585:158502] KiteVoice: say: Rerouting. | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:35:40.813 Kite[57585:158502] KiteTrace: banner: Turn right onto Charlton Road | type TURN_RIGHT road Charlton Road exit null lanes 0 hint null in 337 m
+2027-01-02 12:35:40.813 Kite[57585:158502] KiteTrace: say: In 350 yards, turn right onto Charlton Road
+2027-01-02 12:35:40.889 Kite[57585:158502] KiteVoice: say: In 350 yards, turn right onto Charlton Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:35:42.034 Kite[57585:158502] KiteTrace: at 50.91762,-1.42598 along 14 off 17 next 1 in 323 offRoute false speed 8
+2027-01-02 12:35:42.184 Kite[57585:158502] KiteTrace: road data along route: 0 roads, 0 with no limit, 0 cameras, 0 stretches unanswered
+2027-01-02 12:35:45.425 Kite[57585:158502] KiteTrace: at 50.91777,-1.42570 along 36 off 22 next 1 in 301 offRoute false speed 8
+2027-01-02 12:35:48.493 Kite[57585:158502] KiteTrace: at 50.91792,-1.42542 along 60 off 28 next 1 in 276 offRoute false speed 8
+2027-01-02 12:35:51.695 Kite[57585:158502] KiteTrace: at 50.91806,-1.42515 along 89 off 33 next 1 in 247 offRoute false speed 8
+2027-01-02 12:35:51.696 Kite[57585:158502] KiteTrace: say: In 250 yards, turn right onto Charlton Road
+2027-01-02 12:35:51.763 Kite[57585:158502] KiteVoice: say: In 250 yards, turn right onto Charlton Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:35:54.832 Kite[57585:158502] KiteTrace: at 50.91844,-1.42525 along 114 off 0 next 1 in 222 offRoute false speed 8
+2027-01-02 12:35:58.339 Kite[57585:158502] KiteTrace: at 50.91860,-1.42500 along 140 off 0 next 1 in 197 offRoute false speed 8
+2027-01-02 12:36:01.395 Kite[57585:158502] KiteTrace: at 50.91876,-1.42474 along 165 off 0 next 1 in 171 offRoute false speed 8
+2027-01-02 12:36:04.456 Kite[57585:158502] KiteTrace: at 50.91892,-1.42449 along 190 off 0 next 1 in 146 offRoute false speed 8
+2027-01-02 12:36:07.685 Kite[57585:158502] KiteTrace: at 50.91909,-1.42424 along 216 off 0 next 1 in 121 offRoute false speed 8
+2027-01-02 12:36:10.767 Kite[57585:158502] KiteTrace: at 50.91925,-1.42399 along 241 off 0 next 1 in 95 offRoute false speed 8
+2027-01-02 12:36:14.063 Kite[57585:158502] KiteTrace: at 50.91942,-1.42374 along 266 off 0 next 1 in 70 offRoute false speed 8
+2027-01-02 12:36:17.273 Kite[57585:158502] KiteTrace: at 50.91958,-1.42349 along 292 off 0 next 1 in 45 offRoute false speed 8
+2027-01-02 12:36:18.291 Kite[57585:158502] KiteTrace: say: Turn right onto Charlton Road
+2027-01-02 12:36:18.367 Kite[57585:158502] KiteVoice: say: Turn right onto Charlton Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:36:20.407 Kite[57585:158502] KiteTrace: at 50.91975,-1.42325 along 317 off 0 next 1 in 20 offRoute false speed 8
+2027-01-02 12:36:23.478 Kite[57585:158502] KiteTrace: banner: Turn left onto Malmesbury Road | type TURN_LEFT road Malmesbury Road exit null lanes 0 hint null in 178 m
+2027-01-02 12:36:23.478 Kite[57585:158502] KiteTrace: at 50.91985,-1.42309 along 333 off 0 next 2 in 178 offRoute false speed 5
+2027-01-02 12:36:23.479 Kite[57585:158502] KiteTrace: say: In 200 yards, turn left onto Malmesbury Road
+2027-01-02 12:36:23.544 Kite[57585:158502] KiteVoice: say: In 200 yards, turn left onto Malmesbury Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:36:26.753 Kite[57585:158502] KiteTrace: at 50.91976,-1.42290 along 354 off 0 next 2 in 157 offRoute false speed 8
+2027-01-02 12:36:29.803 Kite[57585:158502] KiteTrace: at 50.91958,-1.42267 along 379 off 0 next 2 in 132 offRoute false speed 8
+2027-01-02 12:36:32.943 Kite[57585:158502] KiteTrace: at 50.91940,-1.42245 along 404 off 0 next 2 in 107 offRoute false speed 8
+2027-01-02 12:36:36.154 Kite[57585:158502] KiteTrace: at 50.91923,-1.42220 along 430 off 0 next 2 in 81 offRoute false speed 8
+2027-01-02 12:36:39.222 Kite[57585:158502] KiteTrace: at 50.91906,-1.42196 along 455 off 0 next 2 in 56 offRoute false speed 8
+2027-01-02 12:36:41.284 Kite[57585:158502] KiteTrace: say: Turn left onto Malmesbury Road
+2027-01-02 12:36:41.369 Kite[57585:158502] KiteVoice: say: Turn left onto Malmesbury Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:36:42.389 Kite[57585:158502] KiteTrace: at 50.91889,-1.42172 along 480 off 0 next 2 in 31 offRoute false speed 8
+2027-01-02 12:36:45.455 Kite[57585:158502] KiteTrace: at 50.91876,-1.42153 along 501 off 0 next 2 in 10 offRoute false speed 5
+2027-01-02 12:36:46.469 Kite[57585:158502] KiteTrace: banner: 1st exit | type ROUNDABOUT road St James Road exit 1 lanes 0 hint null in 174 m
+2027-01-02 12:36:46.470 Kite[57585:158502] KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto St James Road
+2027-01-02 12:36:46.569 Kite[57585:158502] KiteVoice: say: In 200 yards, at the roundabout, take the 1st exit onto Saint James Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:36:48.622 Kite[57585:158502] KiteTrace: at 50.91872,-1.42138 along 516 off 0 next 3 in 164 offRoute false speed 5
+2027-01-02 12:36:51.713 Kite[57585:158502] KiteTrace: at 50.91886,-1.42112 along 540 off 0 next 3 in 140 offRoute false speed 8
+2027-01-02 12:36:54.814 Kite[57585:158502] KiteTrace: at 50.91904,-1.42091 along 565 off 0 next 3 in 115 offRoute false speed 8
+2027-01-02 12:36:57.882 Kite[57585:158502] KiteTrace: at 50.91925,-1.42075 along 590 off 0 next 3 in 90 offRoute false speed 8
+2027-01-02 12:37:00.976 Kite[57585:158502] KiteTrace: at 50.91946,-1.42063 along 616 off 0 next 3 in 64 offRoute false speed 8
+2027-01-02 12:37:04.049 Kite[57585:158502] KiteTrace: at 50.91969,-1.42060 along 641 off 0 next 3 in 39 offRoute false speed 8
+2027-01-02 12:37:04.049 Kite[57585:158502] KiteTrace: say: At the roundabout, take the 1st exit onto St James Road
+2027-01-02 12:37:04.187 Kite[57585:158502] KiteVoice: say: At the roundabout, take the 1st exit onto Saint James Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:37:07.380 Kite[57585:158502] KiteTrace: at 50.91991,-1.42059 along 666 off 0 next 3 in 15 offRoute false speed 7
+2027-01-02 12:37:09.597 Kite[57585:158502] KiteTrace: banner: Turn right onto Winchester Road | type TURN_RIGHT road Winchester Road exit null lanes 0 hint null in 1176 m
+2027-01-02 12:37:10.622 Kite[57585:158502] KiteTrace: at 50.92006,-1.42059 along 684 off 0 next 4 in 1170 offRoute false speed 6
+2027-01-02 12:37:13.687 Kite[57585:158502] KiteTrace: at 50.92024,-1.42080 along 709 off 0 next 4 in 1145 offRoute false speed 8
+2027-01-02 12:37:16.745 Kite[57585:158502] KiteTrace: at 50.92043,-1.42100 along 734 off 0 next 4 in 1120 offRoute false speed 8
+2027-01-02 12:37:20.071 Kite[57585:158502] KiteTrace: at 50.92062,-1.42119 along 759 off 0 next 4 in 1095 offRoute false speed 8
+2027-01-02 12:37:23.127 Kite[57585:158502] KiteTrace: at 50.92081,-1.42139 along 785 off 0 next 4 in 1069 offRoute false speed 8
+2027-01-02 12:37:26.451 Kite[57585:158502] KiteTrace: at 50.92100,-1.42159 along 810 off 0 next 4 in 1044 offRoute false speed 8
+2027-01-02 12:37:29.545 Kite[57585:158502] KiteTrace: at 50.92119,-1.42178 along 835 off 0 next 4 in 1019 offRoute false speed 8
+2027-01-02 12:37:32.612 Kite[57585:158502] KiteTrace: at 50.92138,-1.42198 along 861 off 0 next 4 in 993 offRoute false speed 8
+2027-01-02 12:37:32.613 Kite[57585:158502] KiteTrace: say: In 0.6 miles, turn right onto Winchester Road
+2027-01-02 12:37:32.705 Kite[57585:158502] KiteVoice: say: In 0.6 miles, turn right onto Winchester Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:37:35.772 Kite[57585:158502] KiteTrace: at 50.92157,-1.42218 along 886 off 0 next 4 in 968 offRoute false speed 8
+2027-01-02 12:37:38.852 Kite[57585:158502] KiteTrace: at 50.92176,-1.42238 along 911 off 0 next 4 in 943 offRoute false speed 8
+2027-01-02 12:37:41.912 Kite[57585:158502] KiteTrace: at 50.92195,-1.42259 along 937 off 0 next 4 in 917 offRoute false speed 8
+2027-01-02 12:37:44.975 Kite[57585:158502] KiteTrace: at 50.92214,-1.42279 along 962 off 0 next 4 in 892 offRoute false speed 8
+2027-01-02 12:37:48.039 Kite[57585:158502] KiteTrace: at 50.92232,-1.42301 along 987 off 0 next 4 in 867 offRoute false speed 8
+2027-01-02 12:37:51.151 Kite[57585:158502] KiteTrace: at 50.92250,-1.42323 along 1013 off 0 next 4 in 841 offRoute false speed 8
+2027-01-02 12:37:54.223 Kite[57585:158502] KiteTrace: at 50.92268,-1.42346 along 1038 off 0 next 4 in 816 offRoute false speed 8
+2027-01-02 12:37:57.282 Kite[57585:158502] KiteTrace: at 50.92285,-1.42369 along 1063 off 0 next 4 in 791 offRoute false speed 8
+2027-01-02 12:38:00.357 Kite[57585:158502] KiteTrace: at 50.92303,-1.42392 along 1089 off 0 next 4 in 765 offRoute false speed 8
+2027-01-02 12:38:03.555 Kite[57585:158502] KiteTrace: at 50.92320,-1.42416 along 1114 off 0 next 4 in 740 offRoute false speed 8
+2027-01-02 12:38:06.619 Kite[57585:158502] KiteTrace: at 50.92336,-1.42441 along 1139 off 0 next 4 in 715 offRoute false speed 8
+2027-01-02 12:38:09.691 Kite[57585:158502] KiteTrace: at 50.92352,-1.42467 along 1165 off 0 next 4 in 689 offRoute false speed 8
+2027-01-02 12:38:12.764 Kite[57585:158502] KiteTrace: at 50.92366,-1.42495 along 1190 off 0 next 4 in 664 offRoute false speed 8
+2027-01-02 12:38:15.822 Kite[57585:158502] KiteTrace: at 50.92380,-1.42524 along 1215 off 0 next 4 in 639 offRoute false speed 8
+2027-01-02 12:38:18.899 Kite[57585:158502] KiteTrace: at 50.92394,-1.42552 along 1241 off 0 next 4 in 613 offRoute false speed 8
+2027-01-02 12:38:22.000 Kite[57585:158502] KiteTrace: at 50.92408,-1.42581 along 1266 off 0 next 4 in 588 offRoute false speed 8
+2027-01-02 12:38:25.049 Kite[57585:158502] KiteTrace: at 50.92422,-1.42609 along 1291 off 0 next 4 in 563 offRoute false speed 8
+2027-01-02 12:38:28.100 Kite[57585:158502] KiteTrace: at 50.92436,-1.42639 along 1317 off 0 next 4 in 537 offRoute false speed 8
+2027-01-02 12:38:31.162 Kite[57585:158502] KiteTrace: at 50.92449,-1.42668 along 1342 off 0 next 4 in 512 offRoute false speed 8
+2027-01-02 12:38:34.225 Kite[57585:158502] KiteTrace: at 50.92462,-1.42698 along 1367 off 0 next 4 in 487 offRoute false speed 8
+2027-01-02 12:38:37.298 Kite[57585:158502] KiteTrace: at 50.92474,-1.42728 along 1393 off 0 next 4 in 461 offRoute false speed 8
+2027-01-02 12:38:40.356 Kite[57585:158502] KiteTrace: at 50.92490,-1.42754 along 1418 off 0 next 4 in 436 offRoute false speed 8
+2027-01-02 12:38:43.422 Kite[57585:158502] KiteTrace: at 50.92510,-1.42772 along 1443 off 0 next 4 in 411 offRoute false speed 8
+2027-01-02 12:38:46.500 Kite[57585:158502] KiteTrace: at 50.92530,-1.42787 along 1469 off 0 next 4 in 385 offRoute false speed 8
+2027-01-02 12:38:49.572 Kite[57585:158502] KiteTrace: at 50.92551,-1.42803 along 1494 off 0 next 4 in 360 offRoute false speed 8
+2027-01-02 12:38:52.697 Kite[57585:158502] KiteTrace: at 50.92571,-1.42818 along 1519 off 0 next 4 in 335 offRoute false speed 8
+2027-01-02 12:38:55.762 Kite[57585:158502] KiteTrace: at 50.92593,-1.42830 along 1545 off 0 next 4 in 309 offRoute false speed 8
+2027-01-02 12:38:58.834 Kite[57585:158502] KiteTrace: at 50.92615,-1.42841 along 1570 off 0 next 4 in 284 offRoute false speed 8
+2027-01-02 12:39:01.921 Kite[57585:158502] KiteTrace: at 50.92636,-1.42852 along 1595 off 0 next 4 in 259 offRoute false speed 8
+2027-01-02 12:39:03.964 Kite[57585:158502] KiteTrace: say: In 250 yards, turn right onto Winchester Road
+2027-01-02 12:39:04.059 Kite[57585:158502] KiteVoice: say: In 250 yards, turn right onto Winchester Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:39:05.084 Kite[57585:158502] KiteTrace: at 50.92657,-1.42865 along 1621 off 0 next 4 in 233 offRoute false speed 8
+2027-01-02 12:39:08.153 Kite[57585:158502] KiteTrace: at 50.92679,-1.42878 along 1646 off 0 next 4 in 208 offRoute false speed 8
+2027-01-02 12:39:11.220 Kite[57585:158502] KiteTrace: at 50.92698,-1.42896 along 1671 off 0 next 4 in 183 offRoute false speed 8
+2027-01-02 12:39:14.284 Kite[57585:158502] KiteTrace: at 50.92718,-1.42915 along 1697 off 0 next 4 in 157 offRoute false speed 8
+2027-01-02 12:39:17.356 Kite[57585:158502] KiteTrace: at 50.92737,-1.42934 along 1722 off 0 next 4 in 132 offRoute false speed 8
+2027-01-02 12:39:20.437 Kite[57585:158502] KiteTrace: at 50.92757,-1.42952 along 1747 off 0 next 4 in 107 offRoute false speed 8
+2027-01-02 12:39:23.519 Kite[57585:158502] KiteTrace: at 50.92776,-1.42971 along 1773 off 0 next 4 in 81 offRoute false speed 8
+2027-01-02 12:39:26.581 Kite[57585:158502] KiteTrace: at 50.92796,-1.42989 along 1798 off 0 next 4 in 56 offRoute false speed 8
+2027-01-02 12:39:28.618 Kite[57585:158502] KiteTrace: say: Turn right onto Winchester Road
+2027-01-02 12:39:28.693 Kite[57585:158502] KiteVoice: say: Turn right onto Winchester Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:39:29.717 Kite[57585:158502] KiteTrace: at 50.92816,-1.43008 along 1823 off 0 next 4 in 31 offRoute false speed 8
+2027-01-02 12:39:32.795 Kite[57585:158502] KiteTrace: at 50.92831,-1.43023 along 1844 off 0 next 4 in 10 offRoute false speed 5
+2027-01-02 12:39:33.824 Kite[57585:158502] KiteTrace: banner: Turn left onto Dale Road | type TURN_LEFT road Dale Road exit null lanes 2 hint null in 128 m
+2027-01-02 12:39:33.824 Kite[57585:158502] KiteTrace: say: In 150 yards, turn left onto Dale Road. Use the left lane
+2027-01-02 12:39:33.904 Kite[57585:158502] KiteVoice: say: In 150 yards, turn left onto Dale Road. Use the left lane | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:39:36.184 Kite[57585:158502] KiteTrace: at 50.92841,-1.43021 along 1859 off 0 next 5 in 118 offRoute false speed 5
+2027-01-02 12:39:39.582 Kite[57585:158502] KiteTrace: at 50.92854,-1.42989 along 1886 off 0 next 5 in 91 offRoute false speed 11
+2027-01-02 12:39:42.630 Kite[57585:158502] KiteTrace: at 50.92873,-1.42943 along 1924 off 0 next 5 in 53 offRoute false speed 12
+2027-01-02 12:39:43.642 Kite[57585:158502] KiteTrace: say: Turn left onto Dale Road
+2027-01-02 12:39:43.700 Kite[57585:158502] KiteVoice: say: Turn left onto Dale Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:39:45.733 Kite[57585:158502] KiteTrace: at 50.92887,-1.42906 along 1954 off 0 next 5 in 22 offRoute false speed 8
+2027-01-02 12:39:48.784 Kite[57585:158502] KiteTrace: banner: 1st exit | type ROUNDABOUT road Dale Road exit 1 lanes 0 hint null in 243 m
+2027-01-02 12:39:48.785 Kite[57585:158502] KiteTrace: at 50.92896,-1.42886 along 1972 off 0 next 6 in 243 offRoute false speed 5
+2027-01-02 12:39:48.785 Kite[57585:158502] KiteTrace: say: In 250 yards, at the roundabout, take the 1st exit onto Dale Road
+2027-01-02 12:39:48.895 Kite[57585:158502] KiteVoice: say: In 250 yards, at the roundabout, take the 1st exit onto Dale Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:39:51.950 Kite[57585:158502] KiteTrace: at 50.92908,-1.42893 along 1989 off 0 next 6 in 226 offRoute false speed 7
+2027-01-02 12:39:54.995 Kite[57585:158502] KiteTrace: at 50.92933,-1.42917 along 2021 off 0 next 6 in 193 offRoute false speed 12
+2027-01-02 12:39:58.046 Kite[57585:158502] KiteTrace: at 50.92962,-1.42945 along 2059 off 0 next 6 in 155 offRoute false speed 12
+2027-01-02 12:40:01.097 Kite[57585:158502] KiteTrace: at 50.92992,-1.42973 along 2097 off 0 next 6 in 117 offRoute false speed 12
+2027-01-02 12:40:04.313 Kite[57585:158502] KiteTrace: at 50.93021,-1.43001 along 2135 off 0 next 6 in 79 offRoute false speed 12
+2027-01-02 12:40:07.371 Kite[57585:158502] KiteTrace: at 50.93050,-1.43029 along 2173 off 0 next 6 in 41 offRoute false speed 12
+2027-01-02 12:40:07.372 Kite[57585:158502] KiteTrace: say: At the roundabout, take the 1st exit onto Dale Road
+2027-01-02 12:40:07.446 Kite[57585:158502] KiteVoice: say: At the roundabout, take the 1st exit onto Dale Road | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:40:10.493 Kite[57585:158502] KiteTrace: at 50.93072,-1.43047 along 2200 off 0 next 6 in 14 offRoute false speed 7
+2027-01-02 12:40:12.514 Kite[57585:158502] KiteTrace: banner: 1st exit | type ROUNDABOUT road Tremona Road exit 1 lanes 0 hint null in 174 m
+2027-01-02 12:40:12.515 Kite[57585:158502] KiteTrace: say: In 200 yards, at the roundabout, take the 1st exit onto Tremona Road, then turn right
+2027-01-02 12:40:12.641 Kite[57585:158502] KiteVoice: say: In 200 yards, at the roundabout, take the 1st exit onto Tremona Road, then turn right | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:40:13.666 Kite[57585:158502] KiteTrace: at 50.93087,-1.43057 along 2218 off 0 next 7 in 168 offRoute false speed 6
+2027-01-02 12:40:16.757 Kite[57585:158502] KiteTrace: at 50.93111,-1.43075 along 2248 off 0 next 7 in 138 offRoute false speed 12
+2027-01-02 12:40:19.837 Kite[57585:158502] KiteTrace: at 50.93143,-1.43097 along 2286 off 0 next 7 in 100 offRoute false speed 12
+2027-01-02 12:40:22.924 Kite[57585:158502] KiteTrace: at 50.93164,-1.43138 along 2324 off 0 next 7 in 62 offRoute false speed 12
+2027-01-02 12:40:23.962 Kite[57585:158502] KiteTrace: say: At the roundabout, take the 1st exit onto Tremona Road, then turn right
+2027-01-02 12:40:24.092 Kite[57585:158502] KiteVoice: say: At the roundabout, take the 1st exit onto Tremona Road, then turn right | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:40:26.153 Kite[57585:158502] KiteTrace: at 50.93178,-1.43182 along 2359 off 0 next 7 in 27 offRoute false speed 10
+2027-01-02 12:40:29.258 Kite[57585:158502] KiteTrace: banner: Turn right | type TURN_RIGHT road null exit null lanes 0 hint null in 59 m
+2027-01-02 12:40:29.258 Kite[57585:158502] KiteTrace: at 50.93188,-1.43208 along 2381 off 0 next 8 in 59 offRoute false speed 6
+2027-01-02 12:40:32.285 Kite[57585:158502] KiteTrace: at 50.93179,-1.43230 along 2401 off 0 next 8 in 39 offRoute false speed 8
+2027-01-02 12:40:32.285 Kite[57585:158502] KiteTrace: say: Turn right, then turn left
+2027-01-02 12:40:32.353 Kite[57585:158502] KiteVoice: say: Turn right, then turn left | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:40:35.440 Kite[57585:158502] KiteTrace: at 50.93162,-1.43252 along 2425 off 0 next 8 in 14 offRoute false speed 6
+2027-01-02 12:40:37.464 Kite[57585:158502] KiteTrace: banner: Turn left | type TURN_LEFT road null exit null lanes 0 hint null in 69 m
+2027-01-02 12:40:38.475 Kite[57585:158502] KiteTrace: at 50.93157,-1.43267 along 2440 off 0 next 9 in 64 offRoute false speed 5
+2027-01-02 12:40:41.515 Kite[57585:158502] KiteTrace: at 50.93173,-1.43296 along 2467 off 0 next 9 in 37 offRoute false speed 11
+2027-01-02 12:40:41.516 Kite[57585:158502] KiteTrace: say: Turn left
+2027-01-02 12:40:41.580 Kite[57585:158502] KiteVoice: say: Turn left | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:40:44.604 Kite[57585:158502] KiteTrace: at 50.93187,-1.43321 along 2491 off 0 next 9 in 13 offRoute false speed 6
+2027-01-02 12:40:46.622 Kite[57585:158502] KiteTrace: banner: Turn right | type TURN_RIGHT road null exit null lanes 0 hint null in 147 m
+2027-01-02 12:40:46.622 Kite[57585:158502] KiteTrace: say: In 150 yards, turn right
+2027-01-02 12:40:46.693 Kite[57585:158502] KiteVoice: say: In 150 yards, turn right | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:40:47.704 Kite[57585:158502] KiteTrace: at 50.93190,-1.43337 along 2506 off 0 next 10 in 142 offRoute false speed 5
+2027-01-02 12:40:50.730 Kite[57585:158502] KiteTrace: at 50.93176,-1.43360 along 2529 off 0 next 10 in 119 offRoute false speed 8
+2027-01-02 12:40:53.762 Kite[57585:158502] KiteTrace: at 50.93160,-1.43385 along 2553 off 0 next 10 in 95 offRoute false speed 8
+2027-01-02 12:40:56.797 Kite[57585:158502] KiteTrace: at 50.93153,-1.43416 along 2577 off 0 next 10 in 71 offRoute false speed 8
+2027-01-02 12:40:59.829 Kite[57585:158502] KiteTrace: at 50.93162,-1.43446 along 2601 off 0 next 10 in 47 offRoute false speed 8
+2027-01-02 12:41:00.835 Kite[57585:158502] KiteTrace: say: Turn right
+2027-01-02 12:41:00.900 Kite[57585:158502] KiteVoice: say: Turn right | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:41:02.920 Kite[57585:158502] KiteTrace: at 50.93175,-1.43472 along 2625 off 0 next 10 in 23 offRoute false speed 8
+2027-01-02 12:41:05.948 Kite[57585:158502] KiteTrace: banner: You have arrived | type ARRIVE road null exit null lanes 0 hint null in 87 m
+2027-01-02 12:41:05.949 Kite[57585:158502] KiteTrace: at 50.93187,-1.43488 along 2643 off 0 next 11 in 87 offRoute false speed 5
+2027-01-02 12:41:05.949 Kite[57585:158502] KiteTrace: say: In 100 yards, your destination is on the left
+2027-01-02 12:41:06.012 Kite[57585:158502] KiteVoice: say: In 100 yards, your destination is on the left | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:41:09.175 Kite[57585:158502] KiteTrace: at 50.93198,-1.43474 along 2660 off 0 next 11 in 70 offRoute false speed 7
+2027-01-02 12:41:12.207 Kite[57585:158502] KiteTrace: at 50.93214,-1.43452 along 2684 off 0 next 11 in 46 offRoute false speed 8
+2027-01-02 12:41:15.235 Kite[57585:158502] KiteTrace: say: You have arrived at Southampton General Hospital, on the left.
+2027-01-02 12:41:15.316 Kite[57585:158502] KiteVoice: say: You have arrived at Southampton General Hospital, on the left. | voice: com.apple.voice.super-compact.en-GB.Daniel
+2027-01-02 12:41:16.321 Kite[57585:158502] KiteTrace: test drive over: still driving
+2027-01-02 12:41:16.321 Kite[57585:158502] KiteTrace: test drive town:off took 9 min

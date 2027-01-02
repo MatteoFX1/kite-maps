@@ -1,0 +1,19 @@
+11:42:00 regression set on 88f53cd into /Users/runner/work/kite-maps/kite-maps/out
+11:48:17 ios: KiteTest 76F46624-595C-4B52-BEA1-EC56D355F6E3, Kite 88f53cd installed
+11:48:18 ios town started
+11:59:50 ios town: finished after 360 s
+11:59:56 ios m27 started
+12:30:58 ios m27: finished after 1200 s
+12:31:03 ios offroute started
+12:41:43 ios offroute: finished after 450 s
+12:41:47 ios paris started
+13:00:51 ios paris: finished after 750 s
+13:01:00 ios berlin started
+13:17:13 ios berlin: finished after 720 s
+13:17:16 ios madrida6 started
+13:29:39 ios madrida6: finished after 550 s
+13:29:42 ios a9 started
+13:42:54 ios a9: cap reached after 600 s
+13:42:59 ios versailles-card started
+13:46:06 ios versailles-card: cap reached after 170 s
+13:46:07 done: 0 flag(s). Screenshots and traces in /Users/runner/work/kite-maps/kite-maps/out
