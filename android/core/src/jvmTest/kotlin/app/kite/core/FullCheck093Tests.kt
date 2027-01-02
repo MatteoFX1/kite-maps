@@ -13,7 +13,7 @@ class FullCheck093Tests {
     @Test fun roadsNamedAfterAFerry() {
         for (t in listOf("Turn left onto Ferry Road", "Turn left onto Queensferry Rd/A90", "Take the exit toward Ferrybridge/Pontefract",
             "Take the exit toward Woolwich ferry", "Take the slip road to Hull Ferry", "Continue onto Ferry Ln", "Take the 2nd exit onto Ferry Rd",
-            "Take the ramp to Ferry", "At the roundabout, take the 1st exit onto Ferry Lane", "Take Ferry Rd to A90")) assertFalse(ferry(t), t)
+            "Take the ramp to Ferry", "Take the A554 to Seacombe Ferry", "At the roundabout, take the 1st exit onto Ferry Lane", "Take Ferry Rd to A90")) assertFalse(ferry(t), t)
         for (t in listOf("Take the Stena Line ferry to Dublin", "Take the Holyhead, UK - Dublin, IE ferry", "Take the ferry", "Take the Woolwich Ferry",
             "Take the Portsmouth - Fishbourne ferry", "Take the ferry to Calais")) assertTrue(ferry(t), t)
         assertTrue(ferry("Continue", "Holyhead, UK - Dublin, IE"))
@@ -60,6 +60,12 @@ class FullCheck093Tests {
         DirectionsParser.collectSteps(Json.parse("""[[[0,"<step maneuver='TURN' meters='158'>Turn left</step>",[158,"0.1 mi",3],[37,"37 sec"]]],
             [[0,"",[27,"30 yd",3],[6,"6 sec"]]]]"""), g)
         assertEquals(listOf<Double?>(37.0, 6.0), g.map { it.seconds })
+        // As Google sends the Torpoint and Fishbourne ferries (2 January 2027), and the car train, which isn't one.
+        g.clear()
+        DirectionsParser.collectSteps(Json.parse("""[[[0,"<step maneuver='FERRY' meters='640'>Take the <roadlist><road lang='en'>Torpoint - Devonport</road></roadlist> ferry</step>",[640,"0.4 mi",3],[600,"10 min"]]],
+            [[0,"",[11000,"7 mi",3],[2700,"45 min"],null,null,null,[[2,["Take the "]],[2,["Fishbourne - Portsmouth",1]],[2,[" ferry"]]]],null,["x","dir-tt dir-tt-ferry"]],
+            [[0,"",[11000,"7 mi",3],[2700,"45 min"]],null,["x","dir-tt dir-tt-ferry-train"]]]"""), g)
+        assertEquals(listOf(true, true, false), g.map { it.ferry })
     }
 
     private fun walk(speed: Double, seconds: Int): Double {
@@ -93,7 +99,7 @@ class FullCheck093Tests {
         assertTrue(has(isles, 53.27, -9.05), "Galway")
         assertTrue(OfflineMath.pieces(51.3, -8.7, 54.0, -5.9).isNotEmpty())
         // No part fetched twice.
-        val all = OfflineMath.landPieces.map { it.second }
+        val all = (OfflineMath.ukPieces + OfflineMath.neighbours).map { it.second }
         val extra = all.drop(OfflineMath.ukPieces.size)
         for (e in extra) for (o in all) if (e !== o) assertFalse(minOf(e[2], o[2]) - maxOf(e[0], o[0]) > 1e-9 && minOf(e[3], o[3]) - maxOf(e[1], o[1]) > 1e-9,
             "${e.toList()} and ${o.toList()}")
@@ -103,11 +109,12 @@ class FullCheck093Tests {
 
     @Test fun oldHalfMadeDownloadsCanStillFinish() {
         val whole = listOf(49.8, -8.3, 61.0, 2.0)
-        val now = OfflineMath.pieces(whole[0], whole[1], whole[2], whole[3]).size
-        assertEquals(now, OfflineMath.piecesOf(whole, now)?.size)
-        // 43 pieces before the neighbours were added.
-        assertEquals(43, OfflineMath.piecesOf(whole, 43)?.size)
-        assertNull(OfflineMath.piecesOf(whole, 7))
+        // 43 pieces before the neighbours were added: still the first 43, all of them Britain's, so an old
+        // download's missing ones are found, and an update only has to add what comes after.
+        val now = OfflineMath.pieces(whole[0], whole[1], whole[2], whole[3])
+        assertTrue(now.size > 43)
+        fun near(b: DoubleArray) = OfflineMath.neighbours.any { (_, p) -> b[0] >= p[0] && b[1] >= p[1] && b[2] <= p[2] && b[3] <= p[3] }
+        assertTrue(now.take(43).none(::near)); assertTrue(now.drop(43).all(::near))
     }
 
     @Test fun congestionZoneToItsEdge() {
@@ -149,6 +156,11 @@ class FullCheck093Tests {
         assertNotNull(entrance(near, box(13, 51.5253, -0.1364, 1, """"building":"yes","name":"Main Building"""")))
         assertEquals(true, ArrivalHelp.sameName("University College Hospital", "University College Hospital Elizabeth Garrett Anderson Wing"))
         assertEquals(false, ArrivalHelp.sameName("University College Hospital", "Lewis Building"))
+        for ((p, b) in listOf("St Thomas' Hospital" to "St John's House", "St Mary's Hospital" to "St Mary's Church", "Guy's Hospital" to "King's Court",
+            "Royal London Hospital" to "London Hotel", "London Bridge Station" to "London Bridge Hospital", "Victoria and Albert Museum" to "Victoria House"))
+            assertNotEquals(true, ArrivalHelp.sameName(p, b), "$p / $b")
+        assertNull(ArrivalHelp.sameName("University College Hospital", "College"))
+        assertEquals(true, ArrivalHelp.sameName("St Thomas' Hospital", "St Thomas\u2019 Hospital North Wing"))
     }
 
     @Test fun goneDeparturesLeaveTheBoard() {

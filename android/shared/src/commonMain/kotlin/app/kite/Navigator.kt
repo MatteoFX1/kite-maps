@@ -565,7 +565,11 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             for ((i, part) in Roundabouts.miniParts(r).withIndex()) {
                 val withMinis = retried { Roundabouts.addMinisOrFail(r.deep(), part) }
                 if (route.id != r.id) return@launch
-                if (withMinis != null && route.maneuvers.size == r.maneuvers.size) useSteps(withMinis.maneuvers)
+                if (withMinis != null && route.maneuvers.size == r.maneuvers.size) {
+                    useSteps(withMinis.maneuvers)
+                    // Lane counts that came in while this was asked for, put back.
+                    Roundabouts.withEntryLanes(route.maneuvers, entryLanes)?.let { route = route.copy(maneuvers = it) }
+                }
                 r = route
                 if (i == 0) draw()
             }
@@ -822,7 +826,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val ahead = Geo.slice(line, max(at - 200, 0.0), at + 40_000)
         scope.launch {
             // Each given up on after a while: one that never answered would stop the reports for the rest of the drive.
-            val closures = async { runCatching { withTimeoutOrNull(WAZE_WAIT) { Waze.alongRoute(if (window.size >= 2) window else line) } }.getOrNull() }
+            val closures = async { runCatching { Waze.alongRoute(if (window.size >= 2) window else line, WAZE_WAIT) }.getOrNull() }
             val live = runCatching { withTimeoutOrNull(WAZE_WAIT) { WazeLive.shared.alongRoute(if (ahead.size >= 2) ahead else line, here) } }.getOrNull()
             val found = closures.await()
             wazeLoading = false

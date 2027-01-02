@@ -35,7 +35,7 @@ fun takesFerry(route: Route): Boolean = route.maneuvers.any {
  * Google's step for boarding one: "Take the Stena Line ferry to Dublin". The word alone isn't enough: plenty of
  * roads and places are named after one ("Turn left onto Ferry Road", "Take the exit toward Woolwich ferry").
  */
-private val ferryStep = Regex("""^(then )?take (the )?((?!.*\b(exit|ramp|slip|road|lanes?|toward|towards|onto)\b.*\bferry\b).+ )?ferry( (to|from|for|towards?) .+)?$""", RegexOption.IGNORE_CASE)
+private val ferryStep = Regex("""^(then )?take (the )?((?!.*\b(exit|ramp|slip|road|lanes?|toward|towards|onto|to)\b.*\bferry\b).+ )?ferry( (to|from|for|towards?) .+)?$""", RegexOption.IGNORE_CASE)
 
 /** Google names a crossing by its two ports: "Holyhead, UK - Dublin, IE". */
 private val ferryLine = Regex(""".+, [A-Z]{2} - .+, [A-Z]{2}""")
@@ -198,6 +198,7 @@ object DirectionsParser {
         m.type = mapType(token.ifEmpty { null }, side, severity)
         m.road = road
         if (text.isBlank()) m.instruction = phrase(m.type)
+        m.ferry = kind == "ferry"
         return m
     }
 
@@ -264,6 +265,7 @@ object DirectionsParser {
             m.sideUnknown = true
         }
         if (m.type == ManeuverType.ROUNDABOUT) m.exit = exitNumber(m.instruction)
+        m.ferry = token.equals("FERRY", ignoreCase = true)
         return m
     }
 

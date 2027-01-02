@@ -299,7 +299,8 @@ fun DepartureBoard(place: Place) {
                         }
                     }
                 }
-                if (failed) Text(app.kite.core.tr("These times may have changed: not updated since %s.", Fmt.time(freshAt)), fontSize = KType.caption, color = Vela.closed)
+                // One missed refresh is nothing; a couple of minutes without is worth saying.
+                if (failed && now - freshAt > 100_000) Text(app.kite.core.tr("These times may have changed: not updated since %s.", Fmt.time(freshAt)), fontSize = KType.caption, color = Vela.closed)
                 else Text("Live times in green · from Transitous", fontSize = KType.caption, color = secondaryText)
             }
             loaded && failed -> Text("Couldn't load departures. Trying again soon.", fontSize = KType.subheadline, color = secondaryText)

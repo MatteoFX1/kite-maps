@@ -515,11 +515,14 @@ object OfflineMaps {
             // One being removed is never filled back in (that brought a removed map back).
             if (g in making || g in healed || g in AppSettings.offlineRemoving) continue
             healed.add(g)
-            val first = list.firstOrNull { it.parts > 0 && it.whole != null } ?: continue
+            // The most any piece says: an update adds land the first download left out ([updateAll]).
+            val first = list.filter { it.parts > 0 && it.whole != null }.maxByOrNull { it.parts } ?: continue
             // Counted by piece: an update under way holds two copies of some.
             if (list.map { it.id }.distinct().size >= first.parts) continue
             val w = first.whole!!
-            val boxes = OfflineMath.piecesOf(w, first.parts) ?: continue
+            // One from before 0.9.3 has fewer: the same pieces, without the neighbours' land after them.
+            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3]).take(first.parts)
+            if (boxes.size != first.parts) continue
             val have = list.map { it.id }.toSet()
             boxes.forEachIndexed { i, b ->
                 val id = "$g-$i"
@@ -764,6 +767,26 @@ object OfflineMaps {
         else a[0].copy(id = key, south = a.minOf { it.south }, west = a.minOf { it.west }, north = a.maxOf { it.north }, east = a.maxOf { it.east })
     }
 
+    /**
+     * A big area downloaded before 0.9.3 left out Dublin, the Isle of Man and the French coast: an update
+     * fetches them with the rest, as more pieces of the same area.
+     */
+    private suspend fun addNeighbours(st: OfflineStorage, updated: List<Row>, issue: String) {
+        for ((g, list) in updated.map { it.area }.filter { it.group != null }.groupBy { it.group!! }) {
+            if (g in AppSettings.offlineRemoving || updated.none { it.area.group == g && !gone(it) }) continue
+            val a = list.filter { it.parts > 0 && it.whole != null }.maxByOrNull { it.parts } ?: continue
+            val w = a.whole!!
+            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3])
+            for (i in a.parts until boxes.size) {
+                val b = boxes[i]
+                val more = a.copy(id = "$g-$i", south = b[0], west = b[1], north = b[2], east = b[3], tiles = issue, madeAt = nowMillis(),
+                    parts = boxes.size, firstAt = a.since)
+                runCatching { val pack = st.create(definition(more), more.encode()); resumed.add(pack); st.resume(pack) }
+                    .onFailure { if (it is CancellationException) throw it }
+            }
+        }
+    }
+
     /** Fetches every download again in the newest issue. Null when it began, else what went wrong. */
     suspend fun updateAll(): String? {
         val st = storage ?: return notReady()
@@ -782,6 +805,7 @@ object OfflineMaps {
                     if (gone(row)) continue
                     runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
                 }
+                addNeighbours(st, all, issue)
             } finally { renewing = false }
             val kept = all.filter { !gone(it) }
             if (made == 0) return if (kept.isEmpty()) null else "The update couldn't start. Try again in a moment."

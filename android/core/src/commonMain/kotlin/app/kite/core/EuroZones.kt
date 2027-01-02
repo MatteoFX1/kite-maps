@@ -44,6 +44,8 @@ object EuroZones {
 
     /** Stretches of road already answered for, so asking again (or about a route sharing them) only asks for the rest. */
     private var checked: Set<String> = emptySet()
+    /** One for all checks: two routes looked at together mustn't lose each other's zones. */
+    private val lock = Mutex()
 
     /** Zones the route goes into, from those already heard about. */
     fun on(line: List<LatLng>): List<RoadCharge> {
@@ -85,12 +87,12 @@ object EuroZones {
         // minute each when the map servers are busy) still says something within a minute or two.
         val n = all.size
         // What the deadline leaves out is asked for by the next try, which skips the stretches already answered.
-        fun key(piece: List<LatLng>) = fmt("%.4f,%.4f,%.4f,%.4f,%d", piece.first().lat, piece.first().lng, piece.last().lat, piece.last().lng, piece.size)
+        fun key(piece: List<LatLng>) = fmt("%.5f,%.5f,%d,", piece.first().lat, piece.first().lng, piece.size) +
+            piece.fold(0L) { h, p -> h * 31 + (p.lat * 1e5).toLong() * 1_000_003 + (p.lng * 1e5).toLong() }
         val had = checked
         val order = abroad.sortedBy { (i, _) -> minOf(i, n - 1 - i) }.map { it.value }.filter { key(it) !in had }
         var answered = order.size < abroad.size
         var done = 0
-        val lock = Mutex()
         val gate = Semaphore(AT_ONCE)
         withTimeoutOrNull(deadlineMillis) {
             coroutineScope {

@@ -82,16 +82,16 @@ And 15 more from a full check of the whole app:
   when Kite is opened from a map link. On a real drive, your position and the roads you're on are
   no longer written to the phone's own log.
 - **Offline maps:** a big area that takes in Dublin, the Isle of Man or the French coast now really
-  includes them. An area with only sea in it says so.
+  includes them (one you already have gets them at its next update). An area with only sea says so.
 - **Walks** are counted in the trip summary (they came out at 0), and so is creeping in a queue.
 - **Ferries:** "Ferry Road" or "Queensferry" no longer counts as taking a ferry.
-- **Congestion Charge:** warned about right up to the edge of the zone, not only 300 m inside it.
+- **Congestion Charge:** warned about near the edge of the zone too, not only 300 m inside it.
 - **Low emission zones abroad:** no warning where the zone has a gap that doesn't count, and very
   long trips (over 2,400 km) are checked all the way.
 - **Long drives:** roundabouts far into the drive get their real picture, and mini-roundabouts are
   named, all the way to the end.
 - **Waze reports** could stop for the rest of a drive when Waze was busy. Now they carry on.
-- **Main entrance:** never a neighbouring building's door.
+- **Main entrance:** this place's own door first, and not one the map says is a neighbour's.
 - **Departures:** with no signal the times keep counting down, buses that have gone leave the
   board, and it says how old the times are.
 - **Large text:** the "More" button on a place is no longer cut off at the edge.

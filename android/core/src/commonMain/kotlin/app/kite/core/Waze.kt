@@ -7,6 +7,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlin.io.encoding.Base64
 import kotlin.math.*
@@ -198,15 +199,17 @@ object Waze {
     }
 
     /** Reports along a route, one box per ~15 km piece. Null when every box failed. */
-    suspend fun alongRoute(line: List<LatLng>): List<WazeAlert>? {
+    suspend fun alongRoute(line: List<LatLng>, /** How long all of it may take: what has come in by then is used. */ within: Long = 90_000): List<WazeAlert>? {
         if (line.size < 2) return emptyList()
         val found = LinkedHashMap<String, WazeAlert>()
         var answered = false
-        for (piece in Overpass.pieces(line, 15_000.0)) {
-            val pad = 0.004
-            val list = alerts(piece.minOf { it.lat } - pad, piece.minOf { it.lng } - pad, piece.maxOf { it.lat } + pad, piece.maxOf { it.lng } + pad) ?: continue
-            answered = true
-            for (a in list) found[a.id] = a
+        withTimeoutOrNull(within) {
+            for (piece in Overpass.pieces(line, 15_000.0)) {
+                val pad = 0.004
+                val list = alerts(piece.minOf { it.lat } - pad, piece.minOf { it.lng } - pad, piece.maxOf { it.lat } + pad, piece.maxOf { it.lng } + pad) ?: continue
+                answered = true
+                for (a in list) found[a.id] = a
+            }
         }
         return if (answered) found.values.toList() else null
     }

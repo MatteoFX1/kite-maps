@@ -74,18 +74,31 @@ object ArrivalHelp {
     /** Words that say what a place is, not which one: "Main Building" could be anyone's. */
     private val plainWords = setOf("the", "main", "building", "block", "wing", "hospital", "station", "railway", "university", "college", "school",
         "centre", "center", "shopping", "mall", "museum", "airport", "terminal", "stadium", "arena", "north", "south", "east", "west", "of", "and",
-        "entrance", "reception", "department", "house", "a", "b", "c", "d", "e", "1", "2", "3", "4", "5")
+        "entrance", "reception", "department", "st", "saint")
 
-    private fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    /** What sort of place a name says it is: two different sorts are two different places. */
+    private val placeKinds = setOf("hospital", "station", "university", "college", "school", "museum", "airport", "stadium", "arena",
+        "church", "hotel", "house", "court", "theatre", "library")
+
+    /** A name's own words: "St Thomas' Hospital" is "thomas". */
+    private fun ownWords(s: String) = s.lowercase().replace(Regex("['\u2018\u2019]s?(?=\\P{L}|$)"), "").split(Regex("[^\\p{L}\\p{N}]+"))
+        .filter { it.length > 1 && it !in plainWords }.toSet()
+    private fun kinds(s: String) = s.lowercase().split(Regex("[^\\p{L}]+")).filter { it in placeKinds }.toSet()
 
     /** Whether a building called [building] is (part of) the place called [place]: true, false, or null when its name doesn't say. */
     internal fun sameName(place: String, building: String): Boolean? {
-        val p = words(place); val b = words(building)
-        if (b.isEmpty() || p.isEmpty()) return null
-        if (b.containsAll(p) || p.containsAll(b)) return true
-        val own = b.filter { it !in plainWords }
-        if (own.isEmpty()) return null
-        return own.any { it in p }
+        fun flat(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString(" ", " ", " ")
+        // The whole name, perhaps with a wing's after it.
+        if (flat(place).trim().count { it == ' ' } >= 1 && flat(place) in flat(building)) return true
+        val p = ownWords(place); val b = ownWords(building)
+        if (b.isEmpty()) return null
+        // "London Bridge Hospital" isn't London Bridge Station.
+        val pk = kinds(place); val bk = kinds(building)
+        if (pk.isNotEmpty() && bk.isNotEmpty() && pk.none { it in bk }) return false
+        if (p.isEmpty()) return false
+        if (b.containsAll(p)) return true
+        // Only part of the place's name: a shop or a church can carry that much of it too.
+        return if (p.containsAll(b)) null else false
     }
 
     private fun inside(r: List<LatLng>, p: LatLng): Boolean {
@@ -113,13 +126,14 @@ object ArrivalHelp {
                 listOf("name", "name:en", "alt_name", "official_name").mapNotNull { tags[it] as? String },
                 (tags["building"] as? String) in setOf("house", "apartments", "residential", "terrace", "detached", "hotel", "garage"))
         }
-        // 2: this place's own, 1: can't tell, 0: another building's.
+        // 3: in the building the pin is in, 2: this place's own by name, 1: can't tell, 0: another building's.
         fun whose(id: Long?): Int {
             val own = buildings.filter { id != null && id in it.nodes }
             if (own.isEmpty()) return 1
             val said = own.flatMap { it.names }.mapNotNull { sameName(name, it) }
             return when {
-                own.any { inside(it.outline, near) } || true in said -> 2
+                own.any { inside(it.outline, near) } -> 3
+                true in said -> 2
                 false in said || own.all { it.home } -> 0
                 else -> 1
             }
