@@ -229,20 +229,6 @@ class FullCheck093Tests {
         } finally { EuroZones.reset() }
     }
 
-    @Test fun aServerMissingItsRoadsIsntBelieved() = runBlocking {
-        val none = """{"elements":[]}""".encodeToByteArray()
-        val lights = """{"elements":[{"type":"node","id":1}]}""".encodeToByteArray()
-        val roads = """{"elements":[{"type":"way","id":2}]}""".encodeToByteArray()
-        suspend fun servers(sure: Boolean, vararg a: ByteArray) = Overpass.believed(sure) { valid -> a.firstOrNull { valid(it) } }
-        assertSame(roads, servers(true, none, roads))
-        assertSame(roads, servers(true, lights, roads))
-        assertSame(lights, servers(true, lights))
-        assertNull(servers(true, none))
-        // Two that agree are believed (a road with nothing mapped), and a short stretch needs no proof.
-        assertSame(none, servers(true, none, none, roads))
-        assertSame(none, servers(false, none, roads))
-    }
-
     @Test fun germanLocationWording() {
         val was = I18n.lang
         try {

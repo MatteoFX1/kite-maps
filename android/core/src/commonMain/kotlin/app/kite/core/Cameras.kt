@@ -174,9 +174,7 @@ object Overpass {
             crossings += parseLevelCrossings(data)
             RoadCache.shared.add(w, found, lights)
             // This stretch's answer is the whole truth about its cameras: one the map has dropped goes.
-            // Not from an answer with nothing in it: that can be a server missing its data.
-            if (w.isNotEmpty() || found.isNotEmpty() || lights.isNotEmpty())
-                RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
+            RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
         }
         return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line))
     }
@@ -220,28 +218,7 @@ object Overpass {
         parts.add("node[\"highway\"=\"traffic_signals\"](around:50,$c);")
         parts.add("node[\"railway\"=\"level_crossing\"](around:15,$c);")
         val q = "[out:json][timeout:40];(" + parts.joinToString("") + ");out body geom 8000;"
-        // Some of a few kilometres of road always has a limit mapped. A server that says there's none is missing
-        // its data: every test drive of 1 and 2 January 2027 was told "0 roads", believed it, and had no limits.
-        val sure = limits && Geo.cumulative(line).last() > 3_000
-        return believed(sure) { valid -> firstAnswer(q) { parse(it) != null && valid(it) } }
-    }
-
-    /**
-     * What [ask] gives. When [sure] there must be roads in it, an answer without any is passed over for another
-     * server's, and only taken when a second one agrees. One with something else in it (cameras, lights) is still
-     * better than none; one with nothing at all counts as no answer (null), to be asked for again later.
-     */
-    internal suspend fun believed(sure: Boolean, ask: suspend (valid: (ByteArray) -> Boolean) -> ByteArray?): ByteArray? {
-        if (!sure) return ask { true }
-        var without = 0
-        var partly: ByteArray? = null
-        return ask { d ->
-            val kinds = Json.obj(d)?.get("elements").asMaps().orEmpty().map { it["type"] }
-            when {
-                "way" in kinds -> true
-                else -> { if (kinds.isNotEmpty()) partly = d; ++without >= 2 }
-            }
-        } ?: partly
+        return firstAnswer(q) { parse(it) != null }
     }
 
     /**

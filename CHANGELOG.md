@@ -74,7 +74,7 @@ And about 30 bug fixes from a hunt through the whole app:
 - Small: the map no longer swings round the world when driving across the 180° line, and the
   saved road data no longer grows without end.
 
-And 16 more from a full check of the whole app:
+And 15 more from a full check of the whole app:
 
 - **Time left:** the arrival time now knows which part of the trip is slow. It was worked out from
   distance alone, so after the town part of a trip it could be 10 minutes too long.
@@ -91,8 +91,6 @@ And 16 more from a full check of the whole app:
 - **Long drives:** roundabouts far into the drive get their real picture, and mini-roundabouts are
   named, all the way to the end.
 - **Waze reports** could stop for the rest of a drive when Waze was busy. Now they carry on.
-- **Speed limits** could be missing for a whole drive when a map server answered with nothing in
-  it. Kite now asks another one.
 - **Main entrance:** this place's own door first, and not one the map says is a neighbour's.
 - **Departures:** with no signal the times keep counting down, buses that have gone leave the
   board, and it says how old the times are.
