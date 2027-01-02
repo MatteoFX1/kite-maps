@@ -103,5 +103,8 @@ internal object TrPt {
         "Car\u0001Carro",
         "Folder\u0001Pasta",
         "Folders for %s\u0001Pastas de %s",
+        "There's only sea here. Move the map over some land.\u0001Aqui só há mar. Mova o mapa para uma zona de terra.",
+        "These times may have changed: not updated since %s.\u0001Estes horários podem ter mudado: sem atualização desde as %s.",
+        "Couldn't load departures. Trying again soon.\u0001Não foi possível carregar as partidas. Nova tentativa em breve.",
     ).joinToString("\u0002")
 }

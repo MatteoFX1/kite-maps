@@ -133,7 +133,11 @@ object WazeWeb {
         """
         // A second try a few seconds on: the page's pass may only just be on its way.
         for (attempt in 0 until 2) {
-            if (attempt == 1) delay(4000)
+            if (attempt == 1) {
+                delay(4000)
+                // Another piece's request closed this page while we waited: nothing to ask in.
+                if (web !== w) return@withContext null
+            }
             val text = w.run(js, mapOf("u" to url), 20_000)
             when {
                 text == null -> note = "page: no answer"
@@ -142,8 +146,10 @@ object WazeWeb {
                 else -> { note = "page: ok, ${text.length} chars"; return@withContext text.encodeToByteArray() }
             }
         }
-        // Still turned away: open the page afresh next time, for a new pass.
-        reset()
+        // Still turned away: open the page afresh next time, for a new pass. Only if it's still this page:
+        // closing one another request had just opened left that request waiting for good, and the reports
+        // stopped for the rest of the drive.
+        if (web === w) reset()
         null
     }
 
@@ -167,6 +173,14 @@ object WazeWeb {
         web?.close()
         web = null
         ready = false
+        // Nobody may be left waiting for a page that's gone.
+        letGo()
+    }
+
+    private fun letGo() {
+        val w = waiting
+        waiting = mutableListOf()
+        w.forEach { if (it.isActive) it.resume(Unit) }
     }
 
     private suspend fun openPage() {
@@ -198,9 +212,6 @@ object WazeWeb {
     private fun finish(ok: Boolean) {
         if (ready && waiting.isEmpty()) return
         if (ok) ready = true
-        val w = waiting
-        waiting = mutableListOf()
-        w.forEach { if (it.isActive) it.resume(Unit) }
-        if (!ok && !ready) reset()
+        if (!ok && !ready) reset() else letGo()
     }
 }

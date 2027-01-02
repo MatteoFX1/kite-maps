@@ -27,6 +27,8 @@ data class LimitDrop(val kmh: Double, val meters: Double)
 
 /** How long the faster route card waits before taking the route by itself. */
 const val FASTER_WAIT_MS = 10_000L
+/** How long the live Waze reports along the route may take before this round is given up on. */
+private const val WAZE_WAIT = 90_000L
 
 /** The speaker button's three choices, like Waze. */
 enum class VoiceMode(val title: String, val detail: String) {
@@ -419,7 +421,8 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
             val m = p.nextIndex?.let { route.maneuvers.getOrNull(it) }
             klog("KiteTrace", "banner: ${app.kite.ui.Banner.headline(m)} | type ${m?.type} road ${m?.road} exit ${m?.exit} lanes ${m?.lanes?.size ?: 0} hint ${m?.laneHint} in ${p.distanceToNext.toInt()} m")
         }
-        if (since(tracedAt) >= 3) {
+        // Only on a test drive: on a real one the phone's log must not say where you are.
+        if (DemoScript.active && since(tracedAt) >= 3) {
             tracedAt = now()
             klog("KiteTrace", fmt("at %.5f,%.5f along %d off %d next %d in %d offRoute %b speed %d",
                 loc.lat, loc.lng, p.alongMeters.toInt(), p.offsetMeters.toInt(), p.nextIndex ?: -1, p.distanceToNext.toInt(), p.offRoute, speedMps.toInt()))
@@ -539,18 +542,34 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
                 }
                 return null
             }
-            retried { Roundabouts.addMinisOrFail(r.deep()) }?.let { withMinis ->
-                if (route.id == r.id) { useSteps(withMinis.maneuvers); r = route }
+            // The next few dozen pictures not asked for yet; false once there are none left.
+            val asked = HashSet<LatLng>()
+            suspend fun draw(): Boolean {
+                val part = Roundabouts.spots(r).filter { it !in asked }.take(Roundabouts.SPOTS)
+                if (part.isEmpty()) return false
+                asked += part
+                val drawn = retried { Roundabouts.applyOrFail(r.deep(), part) }
+                if (route.id != r.id) return false
+                if (drawn == null || route.maneuvers.size != drawn.maneuvers.size) { r = route; return true }
+                val steps = route.maneuvers.mapIndexed { i, m -> m.copy(roundabout = drawn.maneuvers[i].roundabout) }.toMutableList()
+                // Only the pictures change, not the steps: the tracker keeps its place on the route,
+                // like the iPhone's (a new one could snap to the wrong part of a route that loops back).
+                route = route.copy(maneuvers = steps)
+                // The road matcher's lane counts, where OpenStreetMap's layout came without them.
+                Roundabouts.withEntryLanes(route.maneuvers, entryLanes)?.let { route = route.copy(maneuvers = it) }
+                r = route
+                return true
             }
-            if (r.maneuvers.none { it.type == ManeuverType.ROUNDABOUT }) return@launch
-            val drawn = retried { Roundabouts.applyOrFail(r.deep()) } ?: return@launch
-            if (route.id != r.id || route.maneuvers.size != drawn.maneuvers.size) return@launch
-            val steps = route.maneuvers.mapIndexed { i, m -> m.copy(roundabout = drawn.maneuvers[i].roundabout) }.toMutableList()
-            // Only the pictures change, not the steps: the tracker keeps its place on the route,
-            // like the iPhone's (a new one could snap to the wrong part of a route that loops back).
-            route = route.copy(maneuvers = steps)
-            // The road matcher's lane counts, where OpenStreetMap's layout came without them.
-            Roundabouts.withEntryLanes(route.maneuvers, entryLanes)?.let { route = route.copy(maneuvers = it) }
+            // A long drive is asked about a stretch at a time, the start first, its pictures straight after;
+            // one question for the whole way used to leave out every roundabout late in the drive.
+            for ((i, part) in Roundabouts.miniParts(r).withIndex()) {
+                val withMinis = retried { Roundabouts.addMinisOrFail(r.deep(), part) }
+                if (route.id != r.id) return@launch
+                if (withMinis != null && route.maneuvers.size == r.maneuvers.size) useSteps(withMinis.maneuvers)
+                r = route
+                if (i == 0) draw()
+            }
+            while (draw()) { }
         }
     }
 
@@ -802,8 +821,9 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
         val here = progress?.let { Geo.point(line, it.alongMeters) } ?: line[0]
         val ahead = Geo.slice(line, max(at - 200, 0.0), at + 40_000)
         scope.launch {
-            val closures = async { runCatching { Waze.alongRoute(if (window.size >= 2) window else line) }.getOrNull() }
-            val live = runCatching { WazeLive.shared.alongRoute(if (ahead.size >= 2) ahead else line, here) }.getOrNull()
+            // Each given up on after a while: one that never answered would stop the reports for the rest of the drive.
+            val closures = async { runCatching { withTimeoutOrNull(WAZE_WAIT) { Waze.alongRoute(if (window.size >= 2) window else line) } }.getOrNull() }
+            val live = runCatching { withTimeoutOrNull(WAZE_WAIT) { WazeLive.shared.alongRoute(if (ahead.size >= 2) ahead else line, here) } }.getOrNull()
             val found = closures.await()
             wazeLoading = false
             if (route.id != id) return@launch
@@ -1242,7 +1262,7 @@ class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private
     }
 
     private fun reroute(loc: Fix, quiet: Boolean = false, adding: Place? = null) {
-        klog("KiteTrace", "reroute from ${loc.lat},${loc.lng}")
+        klog("KiteTrace", "reroute" + if (DemoScript.active) " from ${loc.lat},${loc.lng}" else "")
         rerouting = true
         lastReroute = now()
         if (!Connectivity.online) {

@@ -23,12 +23,44 @@ object Roundabouts {
 
     /** [apply], and whether OpenStreetMap didn't answer at all (worth asking again), as against having nothing. */
     suspend fun applyOrFail(route: Route): Pair<Route?, Boolean> {
-        val spots = route.maneuvers.filter { it.type == ManeuverType.ROUNDABOUT && !it.leavesRoundabout }.map { it.location }
-        if (spots.isEmpty()) return null to false
-        val data = fetch(spots) ?: return null to true
+        var r: Route? = null
+        var failed = false
+        for (part in spots(route).chunked(SPOTS)) {
+            val (drawn, silent) = applyOrFail(r ?: route, part)
+            if (drawn != null) r = drawn
+            failed = failed || silent
+        }
+        return r to failed
+    }
+
+    /** Roundabouts asked about at once: a long drive can have hundreds, and one question for all of them times out. */
+    const val SPOTS = 40
+
+    /** Where the route goes into each roundabout, in driving order. */
+    fun spots(route: Route): List<LatLng> =
+        route.maneuvers.filter { it.type == ManeuverType.ROUNDABOUT && !it.leavesRoundabout }.map { it.location }
+
+    /** [applyOrFail] for only the roundabouts at [part] (up to [SPOTS] of [spots]); the others stay as they are. */
+    suspend fun applyOrFail(route: Route, part: List<LatLng>): Pair<Route?, Boolean> {
+        if (part.isEmpty()) return null to false
+        val data = fetch(part) ?: return null to true
         val ways = parse(data)
         if (ways.isEmpty()) return null to false
-        return applyWays(route, ways, null) to false
+        return drawPart(route, part, ways) to false
+    }
+
+    /** The pictures [ways] give the roundabouts at [part]. Null when none changes. */
+    fun drawPart(route: Route, part: List<LatLng>, ways: List<Way>): Route? {
+        val drawn = applyWays(route, ways, null) ?: return null
+        val at = part.toSet()
+        var changed = false
+        val steps = route.maneuvers.mapIndexed { i, m ->
+            val own = if (m.leavesRoundabout) route.maneuvers.getOrNull(i - 1)?.location else m.location
+            if (own !in at || m.type != ManeuverType.ROUNDABOUT) return@mapIndexed m
+            changed = true
+            m.copy(roundabout = drawn.maneuvers[i].roundabout, exit = drawn.maneuvers[i].exit)
+        }.toMutableList()
+        return if (changed) route.copy(maneuvers = steps) else null
     }
 
     /** [clockwise] null: each roundabout's own side of the road (a trip from Kent into France changes over). */
@@ -401,11 +433,29 @@ object Roundabouts {
 
     /** [addMinis], and whether OpenStreetMap didn't answer at all (worth asking again). */
     suspend fun addMinisOrFail(route: Route): Pair<Route?, Boolean> {
-        if (route.mode != TravelMode.DRIVE || route.polyline.size < 2) return null to false
+        var r: Route? = null
+        var failed = false
+        for (part in miniParts(route)) {
+            val (found, silent) = addMinisOrFail(r ?: route, part)
+            if (found != null) r = found
+            failed = failed || silent
+        }
+        return r to failed
+    }
+
+    /** The route's line in stretches short enough to ask about one at a time, in driving order, each starting where the last ended. */
+    fun miniParts(route: Route): List<List<LatLng>> {
+        if (route.mode != TravelMode.DRIVE || route.polyline.size < 2) return emptyList()
         val line = mutableListOf(route.polyline[0])
         for (p in route.polyline.drop(1)) if (line.last().distanceTo(p) >= 40) line.add(p)
         line.add(route.polyline.last())
-        val coords = line.take(3000).joinToString(",") { fmt("%.5f,%.5f", it.lat, it.lng) }
+        return (0 until line.size - 1 step MINI_POINTS).map { line.subList(it, minOf(it + MINI_POINTS + 1, line.size)).toList() }
+    }
+    private const val MINI_POINTS = 2000
+
+    /** [addMinisOrFail] for only the stretch [part] of the route. */
+    suspend fun addMinisOrFail(route: Route, part: List<LatLng>): Pair<Route?, Boolean> {
+        val coords = part.joinToString(",") { fmt("%.5f,%.5f", it.lat, it.lng) }
         val q = "[out:json][timeout:25];node[\"highway\"=\"mini_roundabout\"](around:15,$coords)->.m;.m out;" +
             "way(bn.m)[\"highway\"][\"highway\"!~\"^(footway|cycleway|path|pedestrian|steps|bridleway|corridor|construction|proposed|platform)$\"];out geom;"
         val data = Overpass.query(q) ?: return null to true
@@ -501,7 +551,7 @@ object Roundabouts {
     }
 
     suspend fun fetch(spots: List<LatLng>): ByteArray? {
-        val around = spots.take(40).joinToString("") {
+        val around = spots.take(SPOTS).joinToString("") {
             fmt("way[\"junction\"~\"^(roundabout|circular)$\"](around:35,%.6f,%.6f);", it.lat, it.lng)
         }
         // A big roundabout is often mapped as ten or more short pieces, and only the ones near the way in

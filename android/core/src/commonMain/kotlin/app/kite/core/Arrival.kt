@@ -28,7 +28,9 @@ object ArrivalHelp {
         "[out:json][timeout:25];nwr[\"amenity\"=\"parking\"](around:$radius,${near.lat.plain()},${near.lng.plain()});out center tags 60;"
 
     fun entranceQuery(near: LatLng, radius: Int = 350) =
-        "[out:json][timeout:25];node[\"entrance\"=\"main\"](around:$radius,${near.lat.plain()},${near.lng.plain()});out 30;"
+        "[out:json][timeout:25];node[\"entrance\"=\"main\"](around:$radius,${near.lat.plain()},${near.lng.plain()})->.d;.d out 30;" +
+            // The buildings the doors are in, to tell this place's own door from a neighbour's.
+            "way(bn.d)[\"building\"];out body geom 60;"
 
     /**
      * A name to show: the one in Kite's language if the map has it, else the plain name, unless that's in
@@ -64,21 +66,79 @@ object ArrivalHelp {
         return out.sortedBy { it.meters + if (it.name == null && (it.spaces ?: 0) < 20) 250.0 else 0.0 }.take(limit)
     }
 
-    /** The main entrance nearest the pin, if there's one at least 40 m from it (any closer and the pin is fine). */
-    fun parseEntrance(data: ByteArray, near: LatLng): LatLng? {
+    private class Building(val nodes: Set<Long>, val outline: List<LatLng>, val names: List<String>, val home: Boolean)
+
+    /** How far a door may be when nothing says whose it is: closer than one in the place's own building. */
+    private const val UNSURE = 150.0
+
+    /** Words that say what a place is, not which one: "Main Building" could be anyone's. */
+    private val plainWords = setOf("the", "main", "building", "block", "wing", "hospital", "station", "railway", "university", "college", "school",
+        "centre", "center", "shopping", "mall", "museum", "airport", "terminal", "stadium", "arena", "north", "south", "east", "west", "of", "and",
+        "entrance", "reception", "department", "house", "a", "b", "c", "d", "e", "1", "2", "3", "4", "5")
+
+    private fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+    /** Whether a building called [building] is (part of) the place called [place]: true, false, or null when its name doesn't say. */
+    internal fun sameName(place: String, building: String): Boolean? {
+        val p = words(place); val b = words(building)
+        if (b.isEmpty() || p.isEmpty()) return null
+        if (b.containsAll(p) || p.containsAll(b)) return true
+        val own = b.filter { it !in plainWords }
+        if (own.isEmpty()) return null
+        return own.any { it in p }
+    }
+
+    private fun inside(r: List<LatLng>, p: LatLng): Boolean {
+        var inside = false
+        var j = r.size - 1
+        for (i in r.indices) {
+            val a = r[i]; val b = r[j]
+            if ((a.lat > p.lat) != (b.lat > p.lat) && p.lng < (b.lng - a.lng) * (p.lat - a.lat) / (b.lat - a.lat) + a.lng) inside = !inside
+            j = i
+        }
+        return inside
+    }
+
+    /**
+     * The main entrance of the place called [name] at [near], if it's at least 40 m from the pin (any closer
+     * and the pin is fine). A door in the building the pin is in, or one with the place's name, comes first;
+     * one in a neighbour's building never counts, however near; one nobody has tied to a building only close by.
+     */
+    fun parseEntrance(data: ByteArray, near: LatLng, name: String = ""): LatLng? {
         val elements = Json.obj(data)?.get("elements").asMaps() ?: return null
-        val doors = elements.mapNotNull { e ->
+        val buildings = elements.filter { it["type"] == "way" }.map { e ->
+            val tags = e["tags"].asMap() ?: emptyMap()
+            Building(e["nodes"].asList().orEmpty().mapNotNull { it.long() }.toSet(),
+                e["geometry"].asMaps().orEmpty().mapNotNull { g -> LatLng(g["lat"].num() ?: return@mapNotNull null, g["lon"].num() ?: return@mapNotNull null) },
+                listOf("name", "name:en", "alt_name", "official_name").mapNotNull { tags[it] as? String },
+                (tags["building"] as? String) in setOf("house", "apartments", "residential", "terrace", "detached", "hotel", "garage"))
+        }
+        // 2: this place's own, 1: can't tell, 0: another building's.
+        fun whose(id: Long?): Int {
+            val own = buildings.filter { id != null && id in it.nodes }
+            if (own.isEmpty()) return 1
+            val said = own.flatMap { it.names }.mapNotNull { sameName(name, it) }
+            return when {
+                own.any { inside(it.outline, near) } || true in said -> 2
+                false in said || own.all { it.home } -> 0
+                else -> 1
+            }
+        }
+        val doors = elements.filter { it["type"] != "way" }.mapNotNull { e ->
             @Suppress("UNCHECKED_CAST") val tags = e["tags"] as? Map<String, Any?> ?: emptyMap()
             if ((tags["access"] as? String)?.lowercase() in setOf("private", "no")) return@mapNotNull null
             val lat = e["lat"].num() ?: return@mapNotNull null
             val lng = e["lon"].num() ?: return@mapNotNull null
-            LatLng(lat, lng)
+            val at = LatLng(lat, lng)
+            val whose = whose(e["id"].long())
+            if (whose == 0 || (whose == 1 && at.distanceTo(near) > UNSURE)) null else whose to at
         }
-        val door = doors.minByOrNull { it.distanceTo(near) } ?: return null
+        val best = doors.maxOfOrNull { it.first } ?: return null
+        val door = doors.filter { it.first == best }.map { it.second }.minBy { it.distanceTo(near) }
         return if (door.distanceTo(near) >= 40) door else null
     }
 
     suspend fun parking(near: LatLng): List<CarPark>? = Overpass.query(parkingQuery(near))?.let { parseParking(it, near) }
 
-    suspend fun mainEntrance(near: LatLng): LatLng? = Overpass.query(entranceQuery(near))?.let { parseEntrance(it, near) }
+    suspend fun mainEntrance(near: LatLng, name: String): LatLng? = Overpass.query(entranceQuery(near))?.let { parseEntrance(it, near, name) }
 }

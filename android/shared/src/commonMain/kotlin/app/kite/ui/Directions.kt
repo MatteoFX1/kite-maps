@@ -687,7 +687,7 @@ fun RouteCharges(route: Route) {
                     val u = withContext(Dispatchers.IO) { Valhalla.usesMotorwayOrToll(part) }
                     if (u != false) { uses = u; break }
                 }
-                klog("KiteTrace", "vignette ${v.name} (${km.toInt()} km in it, Avoid tolls ${AppSettings.avoidTolls}): motorways ${uses ?: "no answer"}")
+                if (DemoScript.active) klog("KiteTrace", "vignette ${v.name} (${km.toInt()} km in it, Avoid tolls ${AppSettings.avoidTolls}): motorways ${uses ?: "no answer"}")
                 uses == false
             }.map { it.name }
             if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }
@@ -699,8 +699,8 @@ fun RouteCharges(route: Route) {
             if (attempt > 0) kotlinx.coroutines.delay(20_000L * attempt)
             val t0 = nowMillis()
             var whole = true
-            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) { whole = it } }
-            klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
+            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries, complete = { whole = it }) }
+            if (DemoScript.active) klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
                 (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers") + if (abroad != null && !whole) " (only part of the route answered)" else "")
             if (abroad != null) {
                 // Show what came in now. Part of a long route left unchecked: say so (a half-done check
@@ -1046,7 +1046,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
     var showParks by remember { mutableStateOf(false) }
     LaunchedEffect(place.id) {
         val found = async(Dispatchers.IO) { ArrivalHelp.parking(place.location) }
-        if (ArrivalHelp.isBigPlace(place.category)) door = withContext(Dispatchers.IO) { ArrivalHelp.mainEntrance(place.location) }
+        if (ArrivalHelp.isBigPlace(place.category)) door = withContext(Dispatchers.IO) { ArrivalHelp.mainEntrance(place.location, place.name) }
         // In the order ArrivalHelp ranks them: nearest first, but a tiny unnamed lot doesn't beat a real car park.
         parks = found.await() ?: emptyList()
     }

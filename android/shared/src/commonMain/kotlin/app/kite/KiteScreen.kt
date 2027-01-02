@@ -54,6 +54,7 @@ import org.maplibre.compose.overlay.attributions
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Kite's start-up, the same on both phones; each phone's own shell calls [start] first thing. */
@@ -314,6 +315,10 @@ fun KiteMapEffects(model: AppModel, kiteMap: KiteMap) {
                 s.welcomed, s.noGoogle, s.surveillanceCameras,
                 s.liveCams, s.liveRoadCams, s.liveWebcams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
         }.collect { kiteMap.render() }
+    }
+    // The welcome page's choice made: the cameras it was waiting for, without having to move the map first.
+    LaunchedEffect(Unit) { 
+        if (!s.welcomed) { snapshotFlow { s.welcomed }.first { it }; kiteMap.cameraIdle(); model.openHeldLink() }
     }
 }
 

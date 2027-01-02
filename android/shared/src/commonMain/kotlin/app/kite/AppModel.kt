@@ -403,7 +403,12 @@ class AppModel {
     }
 
     /** A pasted Google Maps, Waze or Apple Maps link (or coordinates): show the spot it points at. */
+    /** A link that came in while the welcome page was up: opened once the choice about Google is made, never before. */
+    private var heldLink: String? = null
+    fun openHeldLink() { heldLink?.let { heldLink = null; openLink(it) } }
+
     fun openLink(text: String) {
+        if (!settings.welcomed) { heldLink = text; return }
         searchTask?.cancel()
         suggestTask?.cancel()
         suggestions = SuggestParser.Result()

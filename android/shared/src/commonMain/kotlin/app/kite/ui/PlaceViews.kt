@@ -139,7 +139,10 @@ private fun PlaceActions(model: AppModel, place: Place, driveSeconds: Double?, m
     val ctx = Phone
     val dark = LocalDark.current
     var more by remember { mutableStateOf(false) }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // On to a second line when they don't fit: in a row that slides sideways, "More" was cut off at the edge
+    // with large text, and nothing showed there was more to slide to.
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically) {
         driveSeconds?.let {
             Row(Modifier.height(52.dp).border(1.dp, secondaryText.copy(alpha = 0.35f), CircleShape).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -262,24 +265,33 @@ fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String)
 fun DepartureBoard(place: Place) {
     var board by remember(place.id) { mutableStateOf<Transitous.Board?>(null) }
     var loaded by remember(place.id) { mutableStateOf(false) }
+    /** When the times shown last came in, and whether the newest ask for them failed. */
+    var freshAt by remember(place.id) { mutableStateOf(0L) }
+    var failed by remember(place.id) { mutableStateOf(false) }
+    var now by remember(place.id) { mutableStateOf(nowMillis()) }
     LaunchedEffect(place.id) {
         while (true) {
-            val b = runCatching { Transitous.departures(place.location) }.getOrNull()
-            if (b != null || !loaded) board = b
+            val (b, silent) = try { Transitous.departuresOrFail(place.location) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null to true }
+            // No answer: the times already here stay, counting down, and the board says how old they are.
+            if (!silent) { board = b; freshAt = nowMillis() }
+            failed = silent
             loaded = true
+            now = nowMillis()
             delay(30_000)
         }
     }
+    // The countdown goes on by itself, whether or not new times come in.
+    LaunchedEffect(place.id) { while (true) { delay(10_000); now = nowMillis() } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Departures", fontSize = KType.headline, fontWeight = FontWeight.SemiBold, color = primaryText)
-        val b = board
+        val left = board?.left(now).orEmpty()
         when {
-            b != null -> {
-                for (d in b.departures.take(8)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            left.isNotEmpty() -> {
+                for (d in left.take(8)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     LineChip(TransitLeg(isWalk = false, mode = d.mode, line = d.line, color = d.color, textColor = d.textColor))
                     Text(d.headsign, fontSize = KType.subheadline, color = primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(countdown(d.time), fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold,
+                        Text(countdown(d.time, now), fontSize = KType.subheadline, fontWeight = FontWeight.SemiBold,
                             color = if (d.delayMinutes != null) Vela.open else primaryText)
                         d.delayMinutes?.takeIf { it != 0 }?.let { late ->
                             Text(if (late > 0) "$late min late" else "${-late} min early", fontSize = KType.caption2,
@@ -287,8 +299,10 @@ fun DepartureBoard(place: Place) {
                         }
                     }
                 }
-                Text("Live times in green · from Transitous", fontSize = KType.caption, color = secondaryText)
+                if (failed) Text(app.kite.core.tr("These times may have changed: not updated since %s.", Fmt.time(freshAt)), fontSize = KType.caption, color = Vela.closed)
+                else Text("Live times in green · from Transitous", fontSize = KType.caption, color = secondaryText)
             }
+            loaded && failed -> Text("Couldn't load departures. Trying again soon.", fontSize = KType.subheadline, color = secondaryText)
             loaded -> Text("No departures found here.", fontSize = KType.subheadline, color = secondaryText)
             else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -298,8 +312,8 @@ fun DepartureBoard(place: Place) {
     }
 }
 
-private fun countdown(t: Long): String {
-    val mins = ((t - nowMillis()) / 60_000.0).roundToInt()
+private fun countdown(t: Long, now: Long): String {
+    val mins = ((t - now) / 60_000.0).roundToInt()
     if (mins <= 0) return "Now"
     if (mins < 60) return "$mins min"
     return Fmt.time(t)

@@ -450,6 +450,7 @@ object OfflineMaps {
     suspend fun download(name: String, south: Double, west: Double, north: Double, east: Double): String? {
         roomProblem(OfflineMath.bytes(south, west, north, east))?.let { return it }
         val boxes = OfflineMath.pieces(south, west, north, east)
+        if (boxes.isEmpty()) return "There's only sea here. Move the map over some land."
         val at = nowMillis()
         val group = if (boxes.size > 1) "g$at" else null
         val whole = listOf(south, west, north, east)
@@ -518,8 +519,7 @@ object OfflineMaps {
             // Counted by piece: an update under way holds two copies of some.
             if (list.map { it.id }.distinct().size >= first.parts) continue
             val w = first.whole!!
-            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3])
-            if (boxes.size != first.parts) continue
+            val boxes = OfflineMath.piecesOf(w, first.parts) ?: continue
             val have = list.map { it.id }.toSet()
             boxes.forEachIndexed { i, b ->
                 val id = "$g-$i"

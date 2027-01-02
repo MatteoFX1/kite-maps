@@ -81,9 +81,19 @@ object OfflineMath {
     /**
      * The boxes to fetch for a frame (south, west, north, east each). A small frame is one box. A big
      * one is cut in halves until each part is a manageable piece; parts in the UK's waters keep only
-     * what overlaps the land pieces in [ukPieces], so open sea isn't fetched tile by tile.
+     * what overlaps the land pieces in [landPieces], so open sea isn't fetched tile by tile.
+     * Empty only for a frame with nothing but open sea in it.
      */
-    fun pieces(south: Double, west: Double, north: Double, east: Double): List<DoubleArray> {
+    fun pieces(south: Double, west: Double, north: Double, east: Double): List<DoubleArray> = pieces(south, west, north, east, landPieces)
+
+    /**
+     * The boxes of a download already listed as [parts] pieces, to fill in the ones it's missing. One begun
+     * before the neighbours' land was added (0.9.3) was cut from [ukPieces] alone. Null when neither fits.
+     */
+    fun piecesOf(whole: List<Double>, parts: Int): List<DoubleArray>? =
+        listOf(landPieces, ukPieces).map { pieces(whole[0], whole[1], whole[2], whole[3], it) }.firstOrNull { it.size == parts }
+
+    private fun pieces(south: Double, west: Double, north: Double, east: Double, land: List<Pair<String, DoubleArray>>): List<DoubleArray> {
         if (tiles(south, west, north, east) <= mostTiles) return listOf(doubleArrayOf(south, west, north, east))
         val cells = ArrayList<DoubleArray>()
         fun cut(b: DoubleArray) {
@@ -97,7 +107,7 @@ object OfflineMath {
         for (c in cells) {
             val inUkWaters = c[0] >= ukRegion[0] && c[1] >= ukRegion[1] && c[2] <= ukRegion[2] && c[3] <= ukRegion[3]
             if (!inUkWaters) { out.add(c); continue }
-            for ((_, p) in ukPieces) {
+            for ((_, p) in land) {
                 val s = maxOf(c[0], p[0]); val w = maxOf(c[1], p[1]); val n = minOf(c[2], p[2]); val e = minOf(c[3], p[3])
                 if (s < n && w < e) out.add(doubleArrayOf(s, w, n, e))
             }
@@ -160,6 +170,22 @@ object OfflineMath {
         "Orkney and Shetland" to doubleArrayOf(58.70, -3.50, 60.90, -0.70),
         "Northern Ireland" to doubleArrayOf(54.00, -8.20, 55.35, -5.40),
     )
+
+    /**
+     * [ukPieces] and the neighbours' land in the same waters: a frame that holds Dublin, the Isle of Man or
+     * Calais must come with them, or the map is blank there with no signal and nothing says so.
+     */
+    val landPieces: List<Pair<String, DoubleArray>> by lazy { ukPieces + listOf(
+        "Isle of Man" to doubleArrayOf(54.00, -4.90, 54.45, -4.25),
+        "Republic of Ireland" to doubleArrayOf(51.35, -10.70, 54.00, -5.90),
+        "West of Ireland" to doubleArrayOf(54.00, -10.30, 55.45, -8.20),
+        "North Donegal" to doubleArrayOf(55.35, -8.20, 55.45, -7.70),
+        "Cherbourg" to doubleArrayOf(49.50, -2.00, 49.75, -1.05),
+        "Upper Normandy" to doubleArrayOf(49.50, 0.05, 50.10, 2.20),
+        "Picardy" to doubleArrayOf(50.10, 1.40, 50.70, 2.20),
+        // West of it, the South East's own box already reaches across to Boulogne.
+        "Calais" to doubleArrayOf(50.70, 1.80, 51.10, 2.20),
+    ) }
 
     const val planet = "https://tiles.openfreemap.org/planet"
     fun tileUrl(issue: String) = "$planet/$issue/{z}/{x}/{y}.pbf"

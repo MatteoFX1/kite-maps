@@ -103,5 +103,8 @@ internal object TrFr {
         "Car\u0001Voiture",
         "Folder\u0001Dossier",
         "Folders for %s\u0001Dossiers de %s",
+        "There's only sea here. Move the map over some land.\u0001Il n'y a que la mer ici. Déplacez la carte vers la terre.",
+        "These times may have changed: not updated since %s.\u0001Ces horaires ont pu changer : pas de mise à jour depuis %s.",
+        "Couldn't load departures. Trying again soon.\u0001Impossible de charger les départs. Nouvel essai dans un instant.",
     ).joinToString("\u0002")
 }

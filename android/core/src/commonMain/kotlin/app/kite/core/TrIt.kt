@@ -103,5 +103,8 @@ internal object TrIt {
         "Car\u0001Auto",
         "Folder\u0001Cartella",
         "Folders for %s\u0001Cartelle di %s",
+        "There's only sea here. Move the map over some land.\u0001Qui c'è solo mare. Sposta la mappa sulla terraferma.",
+        "These times may have changed: not updated since %s.\u0001Questi orari potrebbero essere cambiati: ultimo aggiornamento alle %s.",
+        "Couldn't load departures. Trying again soon.\u0001Impossibile caricare le partenze. Nuovo tentativo tra poco.",
     ).joinToString("\u0002")
 }

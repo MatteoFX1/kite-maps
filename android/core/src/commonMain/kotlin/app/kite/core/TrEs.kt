@@ -103,5 +103,8 @@ internal object TrEs {
         "Car\u0001Coche",
         "Folder\u0001Carpeta",
         "Folders for %s\u0001Carpetas de %s",
+        "There's only sea here. Move the map over some land.\u0001Aquí solo hay mar. Mueve el mapa hasta una zona de tierra.",
+        "These times may have changed: not updated since %s.\u0001Estos horarios pueden haber cambiado: sin actualizar desde las %s.",
+        "Couldn't load departures. Trying again soon.\u0001No se han podido cargar las salidas. Se volverá a intentar enseguida.",
     ).joinToString("\u0002")
 }

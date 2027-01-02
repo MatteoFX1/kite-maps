@@ -150,6 +150,7 @@ object OSRM {
             val mergeSides = mutableMapOf<Int, String>()
             val nameOnly = mutableSetOf<Int>()
             var along = 0.0
+            val times = mutableListOf<Pair<Double, Double?>>()
             val roads = LinkedHashMap<String, Double>()
             var leftMotorway: String? = null
             val legs = r["legs"].asMaps() ?: emptyList()
@@ -159,6 +160,7 @@ object OSRM {
                     val m = step["maneuver"].asMap() ?: emptyMap()
                     val type = m["type"] as? String ?: ""
                     val dist = step["distance"].num() ?: 0.0
+                    times.add(dist to step["duration"].num())
                     if ((type == "arrive" && li < legs.size - 1) || (type == "depart" && li > 0)) {
                         maneuvers.lastOrNull()?.let { it.distanceMeters += dist }
                         along += dist
@@ -218,7 +220,7 @@ object OSRM {
             maneuvers = keepLaneThroughMerges(maneuvers, mergeSides)
             maneuvers.lastOrNull()?.alongMeters = cum.last()
             val via = roads.maxByOrNull { it.value }?.key
-            val route = Route(mode, line, distance, duration, null, via, maneuvers, source = "osm")
+            val route = Route(mode, line, distance, duration, null, via, maneuvers, source = "osm", pace = Route.paceOf(times, cum.last()))
             route.speedLimits = speedLimits(legs, cum)
             route
         }

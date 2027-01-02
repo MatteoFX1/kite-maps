@@ -850,7 +850,8 @@ class KiteMap(private val model: AppModel) {
         // Matteo's iPhone, 19 Dec, warned of a camera (glow, banner) that wasn't drawn.
         val warned = WazeRail.cameras(model.nav?.routeCameras?.map { it.camera }.orEmpty())
         val missing = CameraAlerts.notOnMap(listed, warned)
-        if (missing.isNotEmpty()) klog("KiteTrace", "map: ${missing.size} route cameras not in the map's own list, drawn from the route's: " + missing.joinToString { "${it.id} ${it.kind} ${it.location.lat},${it.location.lng}" })
+        if (missing.isNotEmpty()) klog("KiteTrace", "map: ${missing.size} route cameras not in the map's own list, drawn from the route's" +
+            if (DemoScript.active) ": " + missing.joinToString { "${it.id} ${it.kind} ${it.location.lat},${it.location.lng}" } else "")
         val shown = (listed + missing).let { if (tidy) onePinPerSpot(it) else it }
         val cum = if (line.size >= 2) measure(line) else null
         // Thousands of cameras against a long route: only those that could be beside it are measured.
@@ -1067,6 +1068,9 @@ class KiteMap(private val model: AppModel) {
     /** Waze's speed cameras for what's on screen, once zoomed in to a town; each piece of its map once a week. */
     fun loadWazeCameras(m: MapHandle) {
         val s = model.settings
+        // Nothing of Google's or Waze's before the welcome page's choice, even with the map already on
+        // screen behind it (location allowed earlier, or Kite opened from a map link).
+        if (!s.welcomed) return
         WazeCameras.enabled = s.wazeCamerasOn; WazeCameras.allowed = { AppSettings.wazeCamerasOn }
         if (!s.speedCameras || m.cameraPosition.zoom < 13 || wazeCameraFetch != null || DemoScript.mapNoCameras) return
         val b = m.visibleBounds ?: return

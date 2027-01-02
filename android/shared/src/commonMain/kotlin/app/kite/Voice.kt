@@ -71,7 +71,8 @@ object Voice {
         val said = SpokenText.forVoice(text)
         // Logged even when silent, so a test drive can be checked afterwards.
         // Test drives (always silent) also log which voice it would be said in; real drives skip that look-up.
-        klog("KiteVoice", "say: $said" + (if (app.kite.core.I18n.lang == "en") "" else " | ${app.kite.core.I18n.lang}: ${app.kite.core.I18n.spoken(said)}") +
+        // Never on a real drive: what's said names the roads you're on.
+        if (silent || DemoScript.active) klog("KiteVoice", "say: $said" + (if (app.kite.core.I18n.lang == "en") "" else " | ${app.kite.core.I18n.lang}: ${app.kite.core.I18n.spoken(said)}") +
             if (silent) " | voice: ${runCatching { Speech.voiceInUse }.getOrDefault("?")}" else "")
         if (silent) return
         Speech.speak(said, urgent)
