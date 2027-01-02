@@ -231,7 +231,8 @@ class NavGlide {
             if (fixCourse >= 0) want = moved(fixCoord, ahead, fixCourse)
             val from = shownCoord ?: want
             coordNow = if (from.distanceTo(want) > 200) want
-            else LatLng(from.lat + (want.lat - from.lat) * k, from.lng + (want.lng - from.lng) * k)
+            // The short way round in longitude, so crossing the 180° line (Fiji) doesn't swing the map round the world.
+            else LatLng(from.lat + (want.lat - from.lat) * k, Geo.wrapLng(from.lng + Geo.dLng(want.lng, from.lng) * k))
         }
         shownCoord = coordNow
         var turn = (bearingTarget - shownBearing) % 360
@@ -291,6 +292,6 @@ class NavGlide {
         val r = bearing * PI / 180
         val dLat = meters * cos(r) / 111_320
         val dLng = meters * sin(r) / (111_320 * max(0.2, cos(c.lat * PI / 180)))
-        return LatLng(c.lat + dLat, c.lng + dLng)
+        return LatLng(c.lat + dLat, Geo.wrapLng(c.lng + dLng))
     }
 }

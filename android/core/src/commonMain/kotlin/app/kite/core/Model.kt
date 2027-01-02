@@ -1,5 +1,7 @@
 package app.kite.core
 
+import kotlin.math.max
+
 
 data class AboutSection(val title: String, val items: List<String>)
 
@@ -43,7 +45,10 @@ data class Place(
     val shareUrl: String
         get() {
             placeId?.let {
-                return "https://www.google.com/maps/search/?api=1&query=" + enc(name) + "&query_place_id=" + enc(it)
+                // The spot rides along (Google itself goes by the place id) so another Kite opens this
+                // very place, not the nearest branch with the same name.
+                return "https://www.google.com/maps/search/?api=1&query=" + enc(name) + "&query_place_id=" + enc(it) +
+                    "&center=${location.lat.plain()},${location.lng.plain()}"
             }
             return "https://www.google.com/maps/search/?api=1&query=${location.lat.plain()},${location.lng.plain()}"
         }
@@ -97,10 +102,15 @@ data class Maneuver(
     var sideUnknown: Boolean = false,
     /** The step is a ferry crossing. */
     var ferry: Boolean = false,
+    /** How long the step takes without traffic, when the router said. */
+    var seconds: Double? = null,
 )
 
 /** The posted limit from [startMeters] on, in km/h; null where it isn't mapped. */
 data class SpeedLimit(val startMeters: Double, val kmh: Double?)
+
+/** How a route's time is spread along it: by [far] (0 to 1) of the way, [time] (0 to 1) of the trip's time has gone. */
+data class Pace(val far: Double, val time: Double)
 
 /** A congested stretch of the route: level 1 slow, 2 heavy, 3 stopped. */
 data class TrafficSpan(val level: Int, val startMeters: Double, val lengthMeters: Double)
@@ -122,8 +132,24 @@ data class Route(
     var source: String,
     /** False when Google left steps out (it folds long motorway stretches away), so the turns can't be placed. */
     var stepsComplete: Boolean = true,
+    /** Where the time goes: slow streets and fast motorways, from the router's own steps. Empty when it didn't say. */
+    var pace: List<Pace> = emptyList(),
     val id: String = newId(),
 ) {
+    /**
+     * The share of the trip's time still to go once [far] (0 to 1) of the way is behind. Town streets at the
+     * start of a trip take far more of it than the same miles of motorway, so distance alone is only the fallback.
+     */
+    fun timeLeft(far: Double): Double {
+        val f = far.coerceIn(0.0, 1.0)
+        val i = pace.indexOfFirst { it.far >= f }
+        if (i < 0) return 1 - f
+        val b = pace[i]
+        val a = pace.getOrNull(i - 1) ?: return 1 - b.time
+        val t = if (b.far > a.far) (f - a.far) / (b.far - a.far) else 1.0
+        return 1 - (a.time + (b.time - a.time) * t)
+    }
+
     val durationSeconds: Double get() = trafficSeconds ?: typicalSeconds
 
     /** The limit at [meters] along the route. */
@@ -153,6 +179,26 @@ data class Route(
 
     /** A copy whose steps can be changed without touching this one (Swift structs copy on assignment). */
     fun deep(): Route = copy(maneuvers = maneuvers.map { it.copy() }.toMutableList())
+
+    companion object {
+        /**
+         * [Route.pace] from each step's metres and seconds. Empty when a step has no time, when the steps
+         * don't cover the route's [total] metres, or when they would have the car go impossibly fast.
+         */
+        fun paceOf(steps: List<Pair<Double, Double?>>, total: Double): List<Pace> {
+            val meters = steps.sumOf { it.first }
+            val seconds = steps.sumOf { it.second ?: 0.0 }
+            if (steps.any { (m, s) -> (s == null && m > 0) || m < 0 || (s ?: 0.0) < 0 }) return emptyList()
+            if (meters <= 0 || seconds <= 0 || meters < total * 0.85 || meters > total * 1.15 + 50) return emptyList()
+            if (steps.any { (m, s) -> m > 500 && m / max(s ?: 0.0, 0.1) > 70 }) return emptyList()
+            val out = mutableListOf(Pace(0.0, 0.0))
+            var m = 0.0
+            var s = 0.0
+            for ((dm, ds) in steps) { m += dm; s += ds ?: 0.0; out.add(Pace(m / meters, s / seconds)) }
+            out[out.size - 1] = Pace(1.0, 1.0)
+            return out
+        }
+    }
 }
 
 fun String.capitalizedFirst(): String = if (isEmpty()) this else substring(0, 1).uppercase() + substring(1)

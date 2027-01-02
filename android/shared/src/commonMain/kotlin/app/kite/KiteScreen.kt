@@ -54,6 +54,7 @@ import org.maplibre.compose.overlay.attributions
 import org.maplibre.compose.map.LocalMapState
 import org.maplibre.compose.map.StyleLoadState
 import org.maplibre.spatialk.geojson.Position
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Kite's start-up, the same on both phones; each phone's own shell calls [start] first thing. */
@@ -69,6 +70,8 @@ object Kite {
         KeyValue.store = SavedValues
         RoadCache.defaultFile = cacheDir() + "/roads.json"
         WazeCameraStore.defaultFile = cacheDir() + "/waze-cameras.json"
+        // Which of Waze's kind 3 markers are railway crossings (GitHub #109), asked of OpenStreetMap once per spot.
+        app.kite.core.WazeRail.file = cacheDir() + "/waze-rail.json"
         OfficialCameras.file = cacheDir() + "/official-cameras.json"
         val budget = runCatching { OfflineMaps.cacheBudget() }.getOrNull()
         if (budget != null) { OfflineMaps.budgetRaised(); klog("KiteTrace", "offline: starting with room for leftovers (${budget / 1048576} MB)") }
@@ -112,6 +115,10 @@ object Kite {
         foregrounds++
         LocationService.visible = true
         LocationService.refreshPermission()
+        // iPhone "Allow Once" runs out while Kite is in the background (or "Ask Next Time" was picked in
+        // Settings): the phone says "not decided" again, so ask again on coming back, or the blue dot is
+        // gone with no card and no question. (Only asks when the iPhone itself would: never decided yet.)
+        if (isIos && AppSettings.welcomed && !AppSettings.needsWazeChoice && !LocationService.authorized && !LocationService.denied) LocationService.ask()
         Fmt.h24 = LocalFormat.is24Hour
     }
 
@@ -163,7 +170,11 @@ private enum class Over(val page: Boolean = false) { MAP, ROUTE, DRIVE, CRUISE, 
 fun KiteScreen(model: AppModel = Kite.model) {
     val s = AppSettings
     // On the car's screen (Android Auto): the map is drawn there, so the phone shows a simple card instead.
-    if (model.onCar) { OnCarScreen(model); return }
+    if (model.onCar) {
+        // The drive moved to the car: the phone's own screen may sleep again (it was kept on for the drive).
+        LaunchedEffect(Unit) { keepScreenOn(false) }
+        OnCarScreen(model); return
+    }
     val kiteMap = remember { Kite.mapFor(model) }
     val dark = LocalDark.current
 
@@ -245,6 +256,9 @@ fun KiteScreen(model: AppModel = Kite.model) {
         }
     }
 
+    // "Which folders?" after saving a place from its card (0.9.4).
+    model.folderPickFor?.let { p -> app.kite.ui.FolderPickSheet(p, firstSave = true, close = { model.folderPickFor = null }) }
+
     model.surveillanceInfo?.let { cam ->
         // Each line translated on its own: joined first, two or more lines were looked up as one and stayed English.
         val tr = { p: String, v: String -> app.kite.core.tr(p, v) }
@@ -301,6 +315,10 @@ fun KiteMapEffects(model: AppModel, kiteMap: KiteMap) {
                 s.welcomed, s.noGoogle, s.surveillanceCameras,
                 s.liveCams, s.liveRoadCams, s.liveWebcams, LiveCamStore.version, model.cruise, model.routeReports, OfflineMaps.cameraVersion)
         }.collect { kiteMap.render() }
+    }
+    // The welcome page's choice made: the cameras it was waiting for, without having to move the map first.
+    LaunchedEffect(Unit) { 
+        if (!s.welcomed) { snapshotFlow { s.welcomed }.first { it }; kiteMap.cameraIdle(); model.openHeldLink() }
     }
 }
 

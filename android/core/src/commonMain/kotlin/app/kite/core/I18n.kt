@@ -161,8 +161,12 @@ object I18n {
 
     /** [match], with how many fixed letters the pattern had. */
     private fun scored(s: String, depth: Int, minLiteral: Int = 0): Pair<String, Int>? {
+        val far = distanceFirst.containsMatchIn(s)
         for (p in patterns()) {
             if (p.literal < minLiteral) break
+            // "In 200 meters, Station Rd turns right and becomes High St": the distance isn't part of the
+            // street's name, so a pattern that starts with the street waits for the rest of the line.
+            if (p.startsBlank && far) continue
             val m = p.regex.matchEntire(s) ?: continue
             val caps = m.groupValues.drop(1)
             // A short pattern that starts with its blank ("%s left") takes only a blank Kite is sure of:
@@ -189,6 +193,7 @@ object I18n {
         return null
     }
 
+    private val distanceFirst = Regex("""^In (\d|a |an |half |three )[^,]{0,20}, """)
     private val atDay = Regex("""(Opens|Closes) (\d{1,2}(?::\d{2})?(?:[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?)?) (Mon|Tue|Wed|Thu|Fri|Sat|Sun)""")
     private val opensAt = Regex("""Opens (\d{1,2}(?::\d{2})?[\s\u202F\u00A0]?[AaPp]\.?[Mm]\.?) (\S+)""")
 

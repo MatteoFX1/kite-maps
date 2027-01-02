@@ -99,6 +99,8 @@ object WazeCameras {
      * though 6 of the 30 Welsh speed cameras Kite lacked were among them. Kind 3 counts as a speed
      * camera all the same (Matteo's call, 2026-12-12): better warned at an empty box than not at a live one.
      * It carries no limit. The real ones come first in the list, so a dummy beside one is seen as its double.
+     * Most kind 3 rows turned out to be Waze's railway crossing markers, not cameras (GitHub #109): those on a
+     * railway are left out where the cameras are read from the phone's store ([WazeCameraStore.known], [WazeRail]).
      */
     fun cameras(s: ByteArray): List<RoadCamera>? {
         val n = u32(s, 0); val bits = u32(s, 4)
@@ -126,13 +128,16 @@ object WazeCameras {
             // Only a speed, dummy or red light camera, and only where the piece itself is: anything else isn't one.
             if (kind !in 2..4 || lat < south - 0.001 || lat > south + 0.011 || lng < west - 0.001 || lng > west + 0.011) continue
             out.add(RoadCamera(-(tile.toLong() * 100_000 + number + 1), if (kind == 4) RoadCamera.Kind.RED_LIGHT else RoadCamera.Kind.SPEED,
-                LatLng(lat, lng), maxspeedKmh = if (kind == 2 && kmh > 0) kmh.toDouble() else null))
+                LatLng(lat, lng), maxspeedKmh = if (kind == 2 && kmh > 0) kmh.toDouble() else null, dummy = kind == 3))
             if (kind == 3) dummies.add(out.last().id)
         }
         return out.sortedBy { it.id in dummies }
     }
 
     // Mixing with OpenStreetMap's
+
+    /** The piece of Waze's map a camera of Waze's was read from (its number says), or null for another's. */
+    fun tileOf(c: RoadCamera): Int? = if (c.id < 0 && -c.id <= Int.MAX_VALUE.toLong() * 100_000) ((-c.id - 1) / 100_000).toInt() else null
 
     /** Whether a camera came from Waze's map (OpenStreetMap's numbers are all above zero). */
     fun isWaze(c: RoadCamera) = c.id < 0
@@ -146,21 +151,54 @@ object WazeCameras {
         if (waze.isEmpty()) return base
         val out = base.toMutableList()
         val have = base.mapTo(HashSet()) { it.id }
-        val mapped = base.filter { it.kind == RoadCamera.Kind.SPEED && !isWaze(it) }
+        val mapped = base.filter { it.kind == RoadCamera.Kind.SPEED && !isWaze(it) }.toMutableList()
         val added = base.filter { isWaze(it) }.toMutableList()
+        // One end of an average speed check (Spain's official list) dropped as another camera's double:
+        // the one kept becomes that end, or the check would lose an end and no longer be found.
+        fun takeAverage(list: MutableList<RoadCamera>, kept: RoadCamera) {
+            if (kept.average) return
+            val now = kept.copy(average = true)
+            list[list.indexOf(kept)] = now
+            out.indexOf(kept).takeIf { it >= 0 }?.let { out[it] = now }
+        }
         // Speed cameras first, so a red light camera standing by one of Waze's own speed cameras is seen as its double.
         for (c in waze.sortedBy { if (it.kind != RoadCamera.Kind.SPEED) 2 else if (it.maxspeedKmh == null) 1 else 0 }) {
             if (c.id in have) continue
-            if (mapped.any { abs(it.location.lat - c.location.lat) < 0.001 && it.location.distanceTo(c.location) < 60 }) continue
+            mapped.firstOrNull { abs(it.location.lat - c.location.lat) < 0.001 && it.location.distanceTo(c.location) < 60 && !acrossFrom(it, c) }?.let {
+                if (c.average) takeAverage(mapped, it)
+                continue
+            }
             val red = c.kind == RoadCamera.Kind.RED_LIGHT
             // One with no limit (a dummy, or a red light camera) gives way to a speed camera within 60 m.
             val lesser = red || c.maxspeedKmh == null
-            if (added.any { abs(it.location.lat - c.location.lat) < 0.001 &&
-                    it.location.distanceTo(c.location) < (if (lesser && it.kind == RoadCamera.Kind.SPEED && (red || it.maxspeedKmh != null)) 60 else if (red == (it.kind == RoadCamera.Kind.RED_LIGHT)) 12 else 0) }) continue
-            added.add(c)
-            out.add(c)
+            added.firstOrNull { abs(it.location.lat - c.location.lat) < 0.001 &&
+                    it.location.distanceTo(c.location) < (if (lesser && it.kind == RoadCamera.Kind.SPEED && (red || it.maxspeedKmh != null)) 60 else if (red == (it.kind == RoadCamera.Kind.RED_LIGHT)) 12 else 0) }?.let {
+                if (c.average && it.kind == RoadCamera.Kind.SPEED) takeAverage(added, it)
+                continue
+            }
+            // Kept beside OpenStreetMap's one-way camera because it stands across the road: it checks the other way.
+            val facing = mapped.firstOrNull { abs(it.location.lat - c.location.lat) < 0.001 && it.location.distanceTo(c.location) < 60 && acrossFrom(it, c) }
+            val kept = if (facing != null) c.copy(directions = listOf((facing.directions!!.first() + 180) % 360)) else c
+            added.add(kept)
+            out.add(kept)
         }
         return out
+    }
+
+    /**
+     * Whether Waze's [c] stands on the other carriageway from OpenStreetMap's one-way [m]: on the side
+     * the oncoming traffic uses, well clear of [m]'s own road. Then it is that side's camera, not [m]'s
+     * double, and is kept (else a dual carriageway mapped on one side only loses your side's warning).
+     */
+    fun acrossFrom(m: RoadCamera, c: RoadCamera): Boolean {
+        val d = m.directions?.takeIf { it.size == 1 }?.first() ?: return false
+        val dist = m.location.distanceTo(c.location)
+        val rel = ((Geo.bearing(m.location, c.location) - d + 540) % 360) - 180
+        val side = dist * kotlin.math.sin(rel * kotlin.math.PI / 180)
+        // Right of the way traffic goes is the oncoming side where cars keep left, left of it where they keep right.
+        val oncoming = if (Geo.drivesOnLeft(m.location)) side else -side
+        // Past a wide central reservation too, so Waze's copy of the same camera put on the verge isn't kept.
+        return oncoming > 22
     }
 
     // Asking Waze
@@ -176,6 +214,7 @@ object WazeCameras {
             // Spain's own camera list joins Waze's (see OfficialCameras): read it first when the route is there.
             runCatching { OfficialCameras.ensure(line) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             val ok = load(tileIds(line).take(maxRouteTiles), line[0])
+            railCheckNear(line)
             val found = shared.known(line)
             if (ok || found.isNotEmpty()) found else null
         }
@@ -219,14 +258,51 @@ object WazeCameras {
             val before = OfficialCameras.known().size
             runCatching { OfficialCameras.ensure(south, west, north, east) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             if (OfficialCameras.known().size != before) shared.bump()
-            val ids = shared.stale(tileIds(south, west, north, east))
-            if (ids.isEmpty()) false else load(ids, LatLng((south + north) / 2, (west + east) / 2))
+            val all = tileIds(south, west, north, east)
+            val ids = shared.stale(all)
+            val fresh = ids.isNotEmpty() && load(ids, LatLng((south + north) / 2, (west + east) / 2))
+            // The pieces already on the phone too: a spot not yet asked about (no signal last time) is asked now.
+            railCheck(all)
+            fresh
         }
     }
 
     /** True when every piece asked for is now known (or already was). */
     suspend fun load(ids: List<Int>, near: LatLng): Boolean {
         if (!on) return false
+        val ok = loadTiles(ids, near)
+        // Waze's kind 3 markers in these pieces: which are railway crossings (asked once per spot, see WazeRail).
+        railCheck(ids)
+        return ok
+    }
+
+    /** Off in tests that count requests to Waze alone. */
+    @Volatile var railCheck = true
+
+    /**
+     * Which of the kind 3 markers in pieces [ids] are railway crossings: asked of OpenStreetMap in the
+     * background for the spots not yet known, so cameras and limits never wait for it. What it finds
+     * shows as soon as it comes ([WazeRail.version] redraws the map; warnings check [WazeRail.onRail]).
+     */
+    fun railCheck(ids: List<Int>) {
+        if (railCheck) WazeRail.checkLater(shared.inTiles(ids))
+    }
+
+    /** For a route: its own few markers are asked about first, waiting at most [railWaitMillis], so it starts right. */
+    private suspend fun railCheckNear(line: List<LatLng>) {
+        if (!railCheck) return
+        val near = shared.knownAll(line).filter { it.dummy }
+        if (near.isEmpty()) return
+        try {
+            kotlinx.coroutines.withTimeoutOrNull(railWaitMillis) { WazeRail.check(near) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+        }
+    }
+    const val railWaitMillis = 6_000L
+
+    private suspend fun loadTiles(ids: List<Int>, near: LatLng): Boolean {
         val want = shared.stale(ids)
         if (want.isEmpty()) return true
         val got = try {
@@ -263,8 +339,14 @@ class WazeCameraStore(private val file: String? = defaultFile) {
         const val maxTiles = 8_000
     }
 
-    /** Goes up whenever new pieces come in, so the map knows to draw again. */
-    val version: Int get() = lock.locked { changes }
+    /** Goes up whenever new pieces come in (or some turn out to be railway crossings), so the map knows to draw again. */
+    val version: Int get() = lock.locked { changes } + WazeRail.version
+
+    /** Whether piece [id] is on the phone (fresh or not). */
+    fun has(id: Int): Boolean = lock.locked { loaded()[id] != null }
+
+    /** Every camera in pieces [ids] that are on the phone, railway crossing markers too. */
+    fun inTiles(ids: List<Int>): List<RoadCamera> = lock.locked { val t = loaded(); ids.flatMap { t[it]?.cameras ?: emptyList() } }
 
     private fun loaded(): LinkedHashMap<Int, Tile> {
         tiles?.let { return it }
@@ -273,15 +355,19 @@ class WazeCameraStore(private val file: String? = defaultFile) {
             val f = file
             val bytes = f?.let { Disk.read(it) }
             // A file from before every kind of camera was kept (an older "v", or none) is read again from Waze.
+            // One from before Waze's kind 3 was marked as such (v3) is kept, but as due to be read again: its cameras
+            // still show (with no signal too) until each piece is fresh and its railway crossings can be found.
             val root = bytes?.let { Json.obj(it) }
-            if (root != null && root["v"].int() == 3) {
+            val v = root?.get("v").int()
+            if (root != null && (v == 4 || v == 3)) {
                 for (m in root["tiles"].asMaps() ?: emptyList()) {
                     val id = m["id"].int() ?: continue
                     val cams = (m["cams"].asMaps() ?: emptyList()).mapNotNull { c ->
                         RoadCamera(c["id"].long() ?: return@mapNotNull null, if (c["red"].int() == 1) RoadCamera.Kind.RED_LIGHT else RoadCamera.Kind.SPEED,
-                            LatLng(c["lat"].num() ?: return@mapNotNull null, c["lng"].num() ?: return@mapNotNull null), maxspeedKmh = c["kmh"].num())
+                            LatLng(c["lat"].num() ?: return@mapNotNull null, c["lng"].num() ?: return@mapNotNull null), maxspeedKmh = c["kmh"].num(),
+                            dummy = c["d"].int() == 1)
                     }
-                    t[id] = Tile(m["at"].long() ?: 0, cams)
+                    t[id] = Tile(if (v == 3) 0 else m["at"].long() ?: 0, cams)
                 }
             }
         } catch (e: Exception) {
@@ -320,10 +406,10 @@ class WazeCameraStore(private val file: String? = defaultFile) {
         lock.locked {
             saving = false
             val t = tiles ?: return
-            text = Json.write(mapOf("v" to 3, "tiles" to t.map { (id, tile) ->
+            text = Json.write(mapOf("v" to 4, "tiles" to t.map { (id, tile) ->
                 mapOf("id" to id, "at" to tile.at, "cams" to tile.cameras.map {
                     mapOf("id" to it.id, "lat" to it.location.lat, "lng" to it.location.lng, "kmh" to it.maxspeedKmh,
-                        "red" to if (it.kind == RoadCamera.Kind.RED_LIGHT) 1 else 0)
+                        "red" to if (it.kind == RoadCamera.Kind.RED_LIGHT) 1 else 0, "d" to if (it.dummy) 1 else 0)
                 })
             }))
         }
@@ -332,16 +418,19 @@ class WazeCameraStore(private val file: String? = defaultFile) {
     }
 
     /** Every Waze camera on the phone, with the official lists' (Spain's) for the phone's own store. */
-    fun known(): List<RoadCamera> = lock.locked { loaded().values.flatMap { it.cameras } } +
+    fun known(): List<RoadCamera> = WazeRail.cameras(lock.locked { loaded().values.flatMap { it.cameras } }) +
         (if (file != null && file == defaultFile) OfficialCameras.known() else emptyList())
 
     /** The map draws again (an official list just came in). */
     fun bump() { lock.locked { changes++ } }
 
     /** Those within [meters] of a route. */
-    fun known(line: List<LatLng>, meters: Double = 150.0): List<RoadCamera> {
+    fun known(line: List<LatLng>, meters: Double = 150.0): List<RoadCamera> = WazeRail.cameras(knownAll(line, meters))
+
+    /** Those within [meters] of a route, Waze's railway crossing markers too. */
+    fun knownAll(line: List<LatLng>, meters: Double = 150.0): List<RoadCamera> {
         if (line.size < 2) return emptyList()
-        val all = known()
+        val all = lock.locked { loaded().values.flatMap { it.cameras } } + (if (file != null && file == defaultFile) OfficialCameras.known() else emptyList())
         if (all.isEmpty()) return emptyList()
         val pad = 0.004
         val s0 = line.minOf { it.lat } - pad; val n0 = line.maxOf { it.lat } + pad

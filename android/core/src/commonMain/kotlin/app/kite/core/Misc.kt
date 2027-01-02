@@ -300,7 +300,7 @@ class RouteTracker(val route: Route) {
         val toNext = next?.let { route.maneuvers[it].alongMeters - along } ?: (total - along)
         val remaining = max(0.0, total - along)
         return Progress(snapped, along, best.dist, routeBearing, next, max(0.0, toNext), remaining,
-            if (total > 0) route.durationSeconds * remaining / total else 0.0,
+            if (total > 0) route.durationSeconds * route.timeLeft(along / total) else 0.0,
             offCount >= 3 || wrongWayCount >= 4, remaining < 25 && best.dist < limit)
     }
 

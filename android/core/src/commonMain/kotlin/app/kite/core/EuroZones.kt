@@ -19,7 +19,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 object EuroZones {
     class Zone(val id: Long, val name: String, val country: String?, val ztl: Boolean, val rings: List<List<LatLng>>, val charged: Boolean = false,
         /** Its names by language ("name", "name:de", "name:en"), so the note can use the phone's language. */
-        val names: Map<String, String> = emptyMap()) {
+        val names: Map<String, String> = emptyMap(),
+        /** Parts cut out of the middle, where the zone doesn't apply. */
+        val holes: List<List<LatLng>> = emptyList()) {
         /** "Umweltzone Berlin" on a German phone, "Berlin Environmental Zone" on an English one. */
         fun localName(): String = names["name:${I18n.lang}"]
             ?: (if (I18n.lang == "en") names["name:en"] else names["name"]) ?: name
@@ -33,12 +35,17 @@ object EuroZones {
         fun contains(p: LatLng, depth: Double = 40.0): Boolean {
             if (p.lat <= minLat || p.lat >= maxLat || p.lng <= minLng || p.lng >= maxLng) return false
             val ring = rings.firstOrNull { inRing(it, p) } ?: return false
-            return Geo.project(p, ring).offset > depth
+            return Geo.project(p, ring).offset > depth && holes.none { inRing(it, p) || Geo.project(p, it).offset <= depth }
         }
     }
 
     // Swapped whole, never changed in place: [on] runs on other threads while [load] adds.
     private var known: Map<Long, Zone> = emptyMap()
+
+    /** Stretches of road already answered for, so asking again (or about a route sharing them) only asks for the rest. */
+    private var checked: Set<String> = emptySet()
+    /** One for all checks: two routes looked at together mustn't lose each other's zones. */
+    private val lock = Mutex()
 
     /** Zones the route goes into, from those already heard about. */
     fun on(line: List<LatLng>): List<RoadCharge> {
@@ -64,11 +71,12 @@ object EuroZones {
      */
     suspend fun load(line: List<LatLng>, countries: List<String>, deadlineMillis: Long = DEADLINE,
         /** Told false when the deadline or a busy server left some of the route unchecked. */
-        complete: ((Boolean) -> Unit)? = null): List<RoadCharge>? {
+        complete: ((Boolean) -> Unit)? = null,
+        ask: suspend (String) -> ByteArray? = { q -> Overpass.firstAnswer(q) { Json.obj(it) != null } }): List<RoadCharge>? {
         if (line.size < 2) return emptyList()
         if (countries.none { it != "GB" }) return emptyList()
         // Only the stretches abroad.
-        val all = Overpass.pieces(line, 40_000.0).take(60)
+        val all = Overpass.pieces(line, 40_000.0)
         val abroad = all.withIndex().filterNot { (_, piece) ->
             val mid = piece[piece.size / 2]
             Countries.at(piece.first()) == "GB" && Countries.at(mid) == "GB" && Countries.at(piece.last()) == "GB"
@@ -78,22 +86,28 @@ object EuroZones {
         // rest; a few at once; and a deadline, so a long trip (London to Rome is 47 pieces, about a
         // minute each when the map servers are busy) still says something within a minute or two.
         val n = all.size
-        val order = abroad.sortedBy { (i, _) -> minOf(i, n - 1 - i) }.map { it.value }
-        var answered = false
+        // What the deadline leaves out is asked for by the next try, which skips the stretches already answered.
+        fun key(piece: List<LatLng>) = fmt("%.5f,%.5f,%d,", piece.first().lat, piece.first().lng, piece.size) +
+            piece.fold(0L) { h, p -> h * 31 + (p.lat * 1e5).toLong() * 1_000_003 + (p.lng * 1e5).toLong() }
+        val had = checked
+        val order = abroad.sortedBy { (i, _) -> minOf(i, n - 1 - i) }.map { it.value }.filter { key(it) !in had }
+        var answered = order.size < abroad.size
         var done = 0
-        val lock = Mutex()
         val gate = Semaphore(AT_ONCE)
         withTimeoutOrNull(deadlineMillis) {
             coroutineScope {
                 for (piece in order) launch {
                     val data = gate.withPermit {
-                        Overpass.firstAnswer(query(Overpass.thinTo(piece, 200), piece.first(), piece.last())) { Json.obj(it) != null }
+                        ask(query(Overpass.thinTo(piece, 200), piece.first(), piece.last()))
                     } ?: return@launch
                     val found = parse(data)
                     lock.withLock {
                         answered = true
                         done++
-                        known = (known + found.associateBy { it.id }).let { m -> if (m.size > 300) m.entries.drop(m.size - 300).associate { it.toPair() } else m }
+                        val zones = known + found.associateBy { it.id }
+                        // Too many to keep: the oldest go, and with them what was answered, so they can be asked for again.
+                        checked = (if (zones.size > 1_000) emptySet() else checked) + key(piece)
+                        known = if (zones.size > 1_000) zones.entries.drop(zones.size - 1_000).associate { it.toPair() } else zones
                     }
                 }
             }
@@ -133,6 +147,8 @@ object EuroZones {
                 else -> emptyList()
             }
             if (rings.isEmpty()) return@mapNotNull null
+            val holes = if (type != "relation") emptyList() else joinRings(e["members"].asMaps().orEmpty()
+                .filter { it["type"] == "way" && it["role"] == "inner" }.map { geom(it["geometry"]) }.filter { it.size >= 2 })
             val name = (tags["name:en"] as? String) ?: (tags["name"] as? String)
                 ?: if (kind == "limited_traffic_zone") "Limited traffic zone (ZTL)" else "Low emission zone"
             // Milan's Area C is mapped as a low emission zone, but it's a ZTL by name (alt_name:en
@@ -144,7 +160,7 @@ object EuroZones {
             // zone: older cars are banned, other cars drive in freely. Only the charged one is a ZTL to warn about.
             val ztl = kind == "limited_traffic_zone" || (charged && ("ztl" in words || "traffico limitato" in words || "limited traffic" in words))
             val names = tags.entries.mapNotNull { (k, v) -> (k as? String)?.takeIf { it == "name" || it.startsWith("name:") }?.let { kk -> (v as? String)?.let { kk to it } } }.toMap()
-            Zone(id, name, Countries.at(rings[0][0]), ztl, rings, charged, names)
+            Zone(id, name, Countries.at(rings[0][0]), ztl, rings, charged, names, holes)
         }
     }
 
@@ -203,5 +219,5 @@ object EuroZones {
     }
 
     /** Forgets every zone (Settings > clear data). */
-    fun reset() { known = emptyMap() }
+    fun reset() { known = emptyMap(); checked = emptySet() }
 }

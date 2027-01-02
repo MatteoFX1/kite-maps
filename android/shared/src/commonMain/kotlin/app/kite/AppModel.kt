@@ -150,6 +150,10 @@ class AppModel {
     var picking by mutableStateOf<PickKind?>(null)
     /** The "My drives" list is open on the Saved page. */
     var showDrives by mutableStateOf(false)
+    /** The folder open on the Saved page (0.9.4), by id. */
+    var openFolder by mutableStateOf<String?>(null)
+    /** A place just saved from its card, whose "which folders?" sheet is open (kept here, not on the card, so it survives the card's place being swapped for a fuller copy). */
+    var folderPickFor by mutableStateOf<Place?>(null)
     var showSteps by mutableStateOf(false)
     /** Test runs only ("-demo tripsheet" / "endtrip"): opens that sheet of the driving screen as if tapped. */
     var demoSheet by mutableStateOf<String?>(null)
@@ -178,6 +182,16 @@ class AppModel {
     /** Closed with the ✕: stays closed until the car next stops for a while. */
     private var cruiseClosed = false
     private var cruiseClosedStill: Long? = null
+    /** The search box is open (keyboard up) on the map: the driving view must not cut in while you type. */
+    var searchFocused by mutableStateOf(false)
+    /** When the search box was opened: left open and empty, it stops holding the driving view off after 30 s. */
+    var searchFocusedAt = 0L
+    /** Voice search is listening: the same. */
+    var dictating by mutableStateOf(false)
+    /** Set by the driving view's search button: the map opens with the search box ready to type in. */
+    var openSearch by mutableStateOf(false)
+    /** Closes the search box from outside the map page (the test drives). */
+    var closeSearch by mutableStateOf(false)
 
     var map: MapHandle? = null
         set(v) { field = v; glide.map = v }
@@ -204,7 +218,8 @@ class AppModel {
         settings.forgetGoogleAiKey()
         // A drive cut short (the app closed, the phone restarted): offer it again, for two hours.
         settings.trip?.let { t ->
-            if (!DemoScript.active && nowMillis() - t.atMillis < 2 * 3600_000L) resumeOffer = t else settings.trip = null
+            // A test run leaves it for its own steps ("carryon" picks it up, the others clear it).
+            if (DemoScript.active) Unit else if (nowMillis() - t.atMillis < 2 * 3600_000L) resumeOffer = t else settings.trip = null
         }
     }
 
@@ -388,7 +403,12 @@ class AppModel {
     }
 
     /** A pasted Google Maps, Waze or Apple Maps link (or coordinates): show the spot it points at. */
+    /** A link that came in while the welcome page was up: opened once the choice about Google is made, never before. */
+    private var heldLink: String? = null
+    fun openHeldLink() { heldLink?.let { heldLink = null; openLink(it) } }
+
     fun openLink(text: String) {
+        if (!settings.welcomed) { heldLink = text; return }
         searchTask?.cancel()
         suggestTask?.cancel()
         suggestions = SuggestParser.Result()
@@ -417,7 +437,11 @@ class AppModel {
                     target.near?.let { n -> map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(n.lat, n.lng), 14.0)) }
                     search(target.text)
                 }
-                null -> {
+                // Shared text with no map link in it at all ("10 Downing Street, London SW1A 2AA"):
+                // look it up like a typed search.
+                null -> if (MapLinks.link(text) == null && !text.contains("://") && text.isNotBlank() && text.length <= 200) {
+                    search(text.trim().replace(Regex("\\s+"), " "))
+                } else {
                     query = ""
                     notice = Connectivity.explain("Couldn't find a location in that link.")
                 }
@@ -448,7 +472,9 @@ class AppModel {
     /** The wish as a plain search plus filters: by the phone's own AI where there is one, else by word rules. */
     private fun phoneSmartSearch(q: String, again: Boolean) {
         fun run(plan: Wish.Plan) {
-            search(plan.search, title = q, again = again)
+            search(plan.search, title = q, again = true)
+            // Kept as a wish, so tapping it in Recent asks again with its filters, not a plain search.
+            if (!again) settings.addRecent(q, smart = true)
             openNowOnly = plan.openNow
             rating4Only = plan.topRated
         }
@@ -680,6 +706,7 @@ class AppModel {
         val d = directions ?: return
         if (d.stops.size >= 8) return
         edit { it.copy(stops = it.stops + p) }
+        stopOrderNote = null
         reloadRoutes()
     }
 
@@ -687,7 +714,77 @@ class AppModel {
         val d = directions ?: return
         if (i !in d.stops.indices) return
         edit { it.copy(stops = it.stops.filterIndexed { j, _ -> j != i }) }
+        stopOrderNote = null
         reloadRoutes()
+    }
+
+    /**
+     * The trip's places in the order they're visited: the stops, then where it ends (GitHub #110).
+     * The place as first picked, not its entrance or car park, so it can move like the others.
+     */
+    fun tripPlaces(d: DirectionsState): List<Place> = d.stops + (d.original ?: d.destination)
+
+    /**
+     * Moves one of the trip's places from [from] to [to] in [tripPlaces]: a stop earlier or later, or
+     * the destination into the middle, so a stop becomes where the trip ends.
+     */
+    fun moveStop(from: Int, to: Int) {
+        val d = directions ?: return
+        if (d.reversed || d.transit) return
+        val places = tripPlaces(d)
+        val moved = StopOrder.move(places, from, to)
+        if (moved === places) return
+        setTripPlaces(moved)
+    }
+
+    /** A new order for the whole trip: everything but the last is a stop, the last is where it ends. */
+    private fun setTripPlaces(places: List<Place>) {
+        val d = directions ?: return
+        if (places.isEmpty()) return
+        val end = places.last()
+        val sameEnd = end.id == (d.original ?: d.destination).id
+        // A new end loses the old one's entrance or car park, which belonged to that place.
+        edit { it.copy(stops = places.dropLast(1), destination = if (sameEnd) it.destination else end,
+            original = if (sameEnd) it.original else null, endNote = if (sameEnd) it.endNote else null) }
+        stopOrderNote = null
+        if (DemoScript.active) klog("KiteTrace", "stop order now ${tripPlaces(directions ?: return).joinToString(" > ") { it.name }}")
+        reloadRoutes()
+    }
+
+    /** Working out the quickest order of the stops. */
+    var stopOrderBusy by mutableStateOf(false); private set
+    /** A word on the last "Best order": already the quickest, say. */
+    var stopOrderNote by mutableStateOf<String?>(null)
+    private var stopOrderAsk = 0
+
+    /** Puts the stops in the quickest order from the start, keeping where the trip ends (GitHub #110). */
+    fun bestStopOrder() {
+        val d = directions ?: return
+        if (d.reversed || d.transit || d.stops.size < 2 || stopOrderBusy) return
+        val start = d.origin?.location ?: userLatLng ?: return
+        val stops = d.stops
+        val end = d.original ?: d.destination
+        val ask = ++stopOrderAsk
+        stopOrderBusy = true
+        stopOrderNote = null
+        scope.launch {
+            val order = runCatching { StopOrder.bestOrder(start, stops.map { it.location }, end.location, d.mode) }.getOrNull()
+            stopOrderBusy = false
+            val now = directions ?: return@launch
+            // The trip changed while this was worked out (a stop added, moved or removed): the answer is for another trip.
+            if (ask != stopOrderAsk || now.stops.map { it.id } != stops.map { it.id } || (now.original ?: now.destination).id != end.id ||
+                now.origin?.id != d.origin?.id || now.mode != d.mode || now.reversed || now.transit) return@launch
+            if (order == null) {
+                stopOrderNote = tr("Couldn't work out the quickest order just now")
+                return@launch
+            }
+            if (order == stops.indices.toList()) {
+                stopOrderNote = tr("Your stops are already in the quickest order")
+                return@launch
+            }
+            setTripPlaces(order.map { stops[it] } + end)
+            stopOrderNote = tr("Stops put in the quickest order")
+        }
     }
 
     /** 0 leave now, 1 depart at, 2 arrive by. */
@@ -809,7 +906,10 @@ class AppModel {
             val why = if (location.denied) LOCATION_OFF_TEXT
                 else if (location.systemOff) "Location is off on this phone. Turn it on in Settings to get directions from where you are."
                 else "Waiting for your location…"
-            edit { it.copy(errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
+            // Any routes or trips still on their way are from the old start: they mustn't land now.
+            routesRequest++
+            transitRequest++
+            edit { it.copy(loading = emptySet(), errors = TravelMode.entries.associateWith { why }, tripsError = why, trips = emptyList()) }
             if (!location.denied) {
                 location.start()
                 scope.launch {
@@ -1117,7 +1217,12 @@ class AppModel {
             } else cruiseClosedStill = null
             return
         }
-        if (!settings.autoDrive || tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null) {
+        // Searching (box open, a search running or voice listening) holds it off too: after
+        // ending a trip on the move it used to jump in mid-search (Matteo, 2026-12-29).
+        // A box tapped open by mistake and left empty stops counting after 30 s, so it can't keep it away forever.
+        val boxBusy = searchFocused && (query.isNotBlank() || f.timeMillis - searchFocusedAt < 30_000 || searchFocusedAt == 0L)
+        val searchBusy = boxBusy || dictating || openSearch || searching || OfflineMaps.picking
+        if (!settings.autoDrive || tab != AppTab.MAP || directions != null || selected != null || results.isNotEmpty() || picking != null || searchBusy) {
             movingSince = null
             return
         }
@@ -1157,6 +1262,18 @@ class AppModel {
         glide.cruise(f, max(240.0 * settings.mapZoom.scale, trip.across * 1.3), trip.pitch, jump)
     }
 
+    /**
+     * The driving view's search button: back to the map with the search box open and the keyboard up.
+     * Not like the ✕: the driving view comes back by itself if you back out of search and keep driving.
+     */
+    fun searchFromCruise() {
+        if (cruise == null) return
+        tab = AppTab.MAP
+        // The offline area picker covers the map page: no search box to open under it.
+        if (!OfflineMaps.picking) openSearch = true
+        endCruise()
+    }
+
     /** Back to the map; [closed] is the ✕, which keeps it away until the next stop. */
     fun endCruise(closed: Boolean = false) {
         val c = cruise ?: return
@@ -1191,7 +1308,10 @@ class AppModel {
     private fun tripCheck(n: Navigator) {
         if (n.arrived) {
             if (settings.trip != null) settings.trip = null
-        } else if (nowMillis() - tripSavedAt > 60_000 || settings.trip?.stops?.size != n.stops.size) {
+        } else if (nowMillis() - tripSavedAt > 60_000 || settings.trip?.stops?.map { it.id } != n.stops.map { it.id } ||
+            settings.trip?.destination?.id != n.destination.id) {
+            // A stop reached, or the order changed on the way: "Carry on" after a restart keeps the new order.
+            if (settings.trip?.destination?.id != n.destination.id) DriveSession.rename(n.destination.name)
             rememberTrip(n)
         }
     }

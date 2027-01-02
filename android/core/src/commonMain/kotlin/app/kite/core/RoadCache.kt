@@ -26,6 +26,9 @@ class RoadCache(private val file: String? = defaultFile) {
 
         /** About a county's worth of roads; past that the oldest-added half goes. */
         const val maxWays = 40_000
+        /** Far more than any one country holds along the roads a person drives (Britain: about 8,000 mapped cameras). */
+        const val maxCameras = 30_000
+        const val maxSignals = 60_000
     }
 
     private fun loaded(): Store {
@@ -66,13 +69,17 @@ class RoadCache(private val file: String? = defaultFile) {
         var start: Boolean
         lock.locked {
             val s = loaded()
-            for (w in ways) if (w.id != 0L) s.ways[w.id] = w
-            for (c in cameras) if (c.id != 0L) s.cameras[c.id] = c.copy(quiet = false)
-            for (g in signals) if (g.id != 0L) s.signals[g.id] = g.at
+            for (w in ways) if (w.id != 0L) { s.ways.remove(w.id); s.ways[w.id] = w }
+            // Each one seen again moves to the newest end, so trimming drops roads not driven lately, not your everyday ones.
+            for (c in cameras) if (c.id != 0L) { s.cameras.remove(c.id); s.cameras[c.id] = c.copy(quiet = false) }
+            for (g in signals) if (g.id != 0L) { s.signals.remove(g.id); s.signals[g.id] = g.at }
             if (s.ways.size > maxWays) {
                 // The map keeps the order roads were first remembered in: the oldest half goes.
                 for (id in s.ways.keys.take(s.ways.size - maxWays / 2)) s.ways.remove(id)
             }
+            // Cameras and traffic lights the same way, or every road ever driven stays in the file.
+            if (s.cameras.size > maxCameras) for (id in s.cameras.keys.take(s.cameras.size - maxCameras / 2)) s.cameras.remove(id)
+            if (s.signals.size > maxSignals) for (id in s.signals.keys.take(s.signals.size - maxSignals / 2)) s.signals.remove(id)
             start = !saving && file != null
             if (start) saving = true
         }

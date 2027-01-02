@@ -70,6 +70,29 @@ object OSRM {
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
     }
 
+    /**
+     * Travel times in seconds between every two of [points] (a trip's start, stops and end), by [mode],
+     * in one question to the open router; [a][b] is null where it can't get from a to b.
+     * Null when the router didn't answer. Used to put a trip's stops in the quickest order.
+     */
+    suspend fun durations(points: List<LatLng>, mode: TravelMode): List<List<Double?>>? {
+        if (points.size < 2) return null
+        val coords = points.joinToString(";") { fmt("%.6f,%.6f", it.lng, it.lat) }
+        val url = "https://routing.openstreetmap.de/${mode.osrmBackend}/table/v1/${mode.osrmProfile}/$coords?annotations=duration"
+        return try {
+            val r = Http.get(url, mapOf("User-Agent" to userAgent), client)
+            if (r.code == 200) parseDurations(r.body, points.size) else null
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+    }
+
+    fun parseDurations(data: ByteArray, n: Int): List<List<Double?>>? {
+        val root = Json.obj(data) ?: return null
+        if (root["code"] != "Ok") return null
+        val d = root["durations"].asList()?.map { row -> row.asList()?.map { it.num() } ?: return null } ?: return null
+        if (d.size != n || d.any { it.size != n }) return null
+        return d
+    }
+
     fun parseDetours(data: ByteArray, n: Int): List<Double?>? {
         val root = Json.obj(data) ?: return null
         if (root["code"] != "Ok") return null
@@ -127,6 +150,7 @@ object OSRM {
             val mergeSides = mutableMapOf<Int, String>()
             val nameOnly = mutableSetOf<Int>()
             var along = 0.0
+            val times = mutableListOf<Pair<Double, Double?>>()
             val roads = LinkedHashMap<String, Double>()
             var leftMotorway: String? = null
             val legs = r["legs"].asMaps() ?: emptyList()
@@ -136,6 +160,7 @@ object OSRM {
                     val m = step["maneuver"].asMap() ?: emptyMap()
                     val type = m["type"] as? String ?: ""
                     val dist = step["distance"].num() ?: 0.0
+                    times.add(dist to step["duration"].num())
                     if ((type == "arrive" && li < legs.size - 1) || (type == "depart" && li > 0)) {
                         maneuvers.lastOrNull()?.let { it.distanceMeters += dist }
                         along += dist
@@ -195,7 +220,7 @@ object OSRM {
             maneuvers = keepLaneThroughMerges(maneuvers, mergeSides)
             maneuvers.lastOrNull()?.alongMeters = cum.last()
             val via = roads.maxByOrNull { it.value }?.key
-            val route = Route(mode, line, distance, duration, null, via, maneuvers, source = "osm")
+            val route = Route(mode, line, distance, duration, null, via, maneuvers, source = "osm", pace = Route.paceOf(times, cum.last()))
             route.speedLimits = speedLimits(legs, cum)
             route
         }

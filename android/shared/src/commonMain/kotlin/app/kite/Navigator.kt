@@ -27,6 +27,8 @@ data class LimitDrop(val kmh: Double, val meters: Double)
 
 /** How long the faster route card waits before taking the route by itself. */
 const val FASTER_WAIT_MS = 10_000L
+/** How long the live Waze reports along the route may take before this round is given up on. */
+private const val WAZE_WAIT = 90_000L
 
 /** The speaker button's three choices, like Waze. */
 enum class VoiceMode(val title: String, val detail: String) {
@@ -54,11 +56,16 @@ private fun String.lowercasedFirst(): String {
     return if (first in instructionWords) substring(0, 1).lowercase() + substring(1) else this
 }
 
+/** When busy map servers are asked for the route's road data again: less often each time. */
+private val roadDataWaits = listOf(60_000L, 120_000L, 240_000L, 480_000L)
+
 /**
  * One drive, walk or ride: follows the user along the route, speaks the turns, and reroutes
  * when they leave it. The same rules as the iPhone app, line for line.
  */
-class Navigator(route0: Route, val destination: Place, stops0: List<Place>, private val scope: CoroutineScope) {
+class Navigator(route0: Route, destination0: Place, stops0: List<Place>, private val scope: CoroutineScope) {
+    /** Where the trip ends. Changes only when the stops are put in another order on the way (GitHub #110). */
+    var destination by mutableStateOf(destination0); private set
     var route by mutableStateOf(route0); private set
     var progress by mutableStateOf<RouteTracker.Progress?>(null); private set
     var rerouting by mutableStateOf(false); private set
@@ -114,6 +121,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     var cameraAhead by mutableStateOf<CameraAlert?>(null); private set
     /** How far along the route the card's camera is. */
     private var cameraAheadAt = 0.0
+    /** The card's camera is likely the other side's (shown, never warned): it doesn't hold back yours. */
+    private var cameraAheadQuiet = false
     var wazeAhead by mutableStateOf<WazeAhead?>(null); private set
     /** The camera or police report just driven past, so the screen's glow can fade after it ([AlertGlow]). */
     var glowPassed by mutableStateOf<AlertGlow.Passed?>(null); private set
@@ -412,7 +421,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             val m = p.nextIndex?.let { route.maneuvers.getOrNull(it) }
             klog("KiteTrace", "banner: ${app.kite.ui.Banner.headline(m)} | type ${m?.type} road ${m?.road} exit ${m?.exit} lanes ${m?.lanes?.size ?: 0} hint ${m?.laneHint} in ${p.distanceToNext.toInt()} m")
         }
-        if (since(tracedAt) >= 3) {
+        // Only on a test drive: on a real one the phone's log must not say where you are.
+        if (DemoScript.active && since(tracedAt) >= 3) {
             tracedAt = now()
             klog("KiteTrace", fmt("at %.5f,%.5f along %d off %d next %d in %d offRoute %b speed %d",
                 loc.lat, loc.lng, p.alongMeters.toInt(), p.offsetMeters.toInt(), p.nextIndex ?: -1, p.distanceToNext.toInt(), p.offRoute, speedMps.toInt()))
@@ -434,15 +444,74 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
 
     /** A stop picked on the way (search along the route): go there first, then on. */
     fun addStop(p: Place) {
+        // At most 8, as when planning: the quickest order is worked out from every order of them.
+        if (stops.size >= 8 || arrived || stopped) return
         stops = listOf(p) + stops
+        unrouted += p.id
         speak("Adding a stop at ${p.name}.")
         lastFix?.let { reroute(it, quiet = true, adding = p) }
     }
 
+    /** Stops added on the way that the route on screen doesn't go to yet: they can't be "reached" on it. */
+    private var unrouted = setOf<String>()
+
+    /** Asking for the route in a new order of the stops (the route on screen is still the old order's). */
+    var reordering by mutableStateOf(false); private set
+    /** The order the route on screen was made for, while one in a new order is asked for: put back if none comes. */
+    private var reorderFrom: Pair<List<Place>, Place>? = null
+    /** A word for the trip sheet when the new order couldn't be driven (no signal, say). */
+    var reorderFailed by mutableStateOf<String?>(null)
+
+    /**
+     * The places still ahead in a new order, the last being where the trip now ends (GitHub #110,
+     * Matteo 2026-12-29: on the way too, not just before setting off). The route from here is asked
+     * for at once; until it comes the old route stays, and if none comes the old order comes back.
+     */
+    fun reorder(places: List<Place>) {
+        if (places.isEmpty() || arrived || stopped) return
+        val now = stops + destination
+        if (places.map { it.id } == now.map { it.id }) return
+        // Only the same places in another order: none added or dropped here.
+        if (places.map { it.id }.sorted() != now.map { it.id }.sorted()) return
+        val loc = lastFix ?: return
+        // Moved again before the last new order's route came: the one to go back to is still the one on screen.
+        if (reorderFrom == null) reorderFrom = stops to destination
+        // Other routes on the map, or a faster way on its card, were worked out for the old order: gone with it.
+        closeChoices()
+        fasterOffer = null
+        fasterRoute = null
+        stops = places.dropLast(1)
+        destination = places.last()
+        reorderFailed = null
+        reordering = true
+        if (DemoScript.active) klog("KiteTrace", "drive order now ${(stops + destination).joinToString(" > ") { it.name }}")
+        reroute(loc, quiet = true)
+    }
+
+    /** The stops still ahead in the quickest order from here, keeping where the trip ends. */
+    suspend fun quickestOrder(): List<Place>? {
+        val loc = lastFix ?: return null
+        val ahead = stops
+        if (ahead.size < 2) return null
+        val end = destination
+        val order = runCatching { StopOrder.bestOrder(loc.coord, ahead.map { it.location }, end.location, route.mode) }.getOrNull() ?: return null
+        // A stop reached (or the order changed) while it was worked out: the answer is for another trip.
+        if (stops.map { it.id } != ahead.map { it.id } || destination.id != end.id) return null
+        return order.map { ahead[it] } + end
+    }
+
+    private var stopCum = DoubleArray(0)
+    private var stopCumFor: String? = null
+
     private fun checkStops(p: RouteTracker.Progress) {
+        // The route on screen is still the one for the old order: its stops aren't where this one's are.
+        if (reordering) return
         val next = stops.firstOrNull() ?: return
-        val at = Geo.project(next.location, route.polyline)
-        if (at.offset >= 150 || p.alongMeters < at.along - 40) return
+        if (next.id in unrouted) return
+        val line = route.polyline
+        val cum = stopCum.takeIf { stopCumFor == route.id && it.size == line.size } ?: Geo.cumulative(line).also { stopCum = it; stopCumFor = route.id }
+        val at = StopPoint.along(next.location, line, cum, p.alongMeters) ?: return
+        if (p.alongMeters < at - 40) return
         stops = stops.drop(1)
         speak("You've reached ${next.name}. Continuing to ${stops.firstOrNull()?.name ?: destination.name}.")
     }
@@ -473,18 +542,38 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                 }
                 return null
             }
-            retried { Roundabouts.addMinisOrFail(r.deep()) }?.let { withMinis ->
-                if (route.id == r.id) { useSteps(withMinis.maneuvers); r = route }
+            // The next few dozen pictures not asked for yet; false once there are none left.
+            val asked = HashSet<LatLng>()
+            suspend fun draw(): Boolean {
+                val part = Roundabouts.spots(r).filter { it !in asked }.take(Roundabouts.SPOTS)
+                if (part.isEmpty()) return false
+                asked += part
+                val drawn = retried { Roundabouts.applyOrFail(r.deep(), part) }
+                if (route.id != r.id) return false
+                if (drawn == null || route.maneuvers.size != drawn.maneuvers.size) { r = route; return true }
+                val steps = route.maneuvers.mapIndexed { i, m -> m.copy(roundabout = drawn.maneuvers[i].roundabout) }.toMutableList()
+                // Only the pictures change, not the steps: the tracker keeps its place on the route,
+                // like the iPhone's (a new one could snap to the wrong part of a route that loops back).
+                route = route.copy(maneuvers = steps)
+                // The road matcher's lane counts, where OpenStreetMap's layout came without them.
+                Roundabouts.withEntryLanes(route.maneuvers, entryLanes)?.let { route = route.copy(maneuvers = it) }
+                r = route
+                return true
             }
-            if (r.maneuvers.none { it.type == ManeuverType.ROUNDABOUT }) return@launch
-            val drawn = retried { Roundabouts.applyOrFail(r.deep()) } ?: return@launch
-            if (route.id != r.id || route.maneuvers.size != drawn.maneuvers.size) return@launch
-            val steps = route.maneuvers.mapIndexed { i, m -> m.copy(roundabout = drawn.maneuvers[i].roundabout) }.toMutableList()
-            // Only the pictures change, not the steps: the tracker keeps its place on the route,
-            // like the iPhone's (a new one could snap to the wrong part of a route that loops back).
-            route = route.copy(maneuvers = steps)
-            // The road matcher's lane counts, where OpenStreetMap's layout came without them.
-            Roundabouts.withEntryLanes(route.maneuvers, entryLanes)?.let { route = route.copy(maneuvers = it) }
+            // A long drive is asked about a stretch at a time, the start first, its pictures straight after;
+            // one question for the whole way used to leave out every roundabout late in the drive.
+            for ((i, part) in Roundabouts.miniParts(r).withIndex()) {
+                val withMinis = retried { Roundabouts.addMinisOrFail(r.deep(), part) }
+                if (route.id != r.id) return@launch
+                if (withMinis != null && route.maneuvers.size == r.maneuvers.size) {
+                    useSteps(withMinis.maneuvers)
+                    // Lane counts that came in while this was asked for, put back.
+                    Roundabouts.withEntryLanes(route.maneuvers, entryLanes)?.let { route = route.copy(maneuvers = it) }
+                }
+                r = route
+                if (i == 0) draw()
+            }
+            while (draw()) { }
         }
     }
 
@@ -588,12 +677,20 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
                     result = Overpass.alongRoute(line, speed, plate, limits)
                 }
             }
-            // OpenStreetMap never answered: Waze's cameras, read in the meantime, still show.
-            val found = result ?: run {
+            if (result == null) {
+                // OpenStreetMap hasn't answered yet: Waze's cameras, read in the meantime, still show.
                 if (route.id == id) useKnown()
-                WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() }
-                return@launch
+                scope.launch { WazeCameras.loadRest(line, going = { !stopped && route.id == id && !fullRoadData }) { useKnown() } }
+                // Its servers can be busy for minutes on end: asked again now and then for the rest of a while,
+                // less often each time, or one bad moment at the start leaves the whole drive without its data.
+                for (wait in roadDataWaits) {
+                    delay(wait)
+                    if (stopped || arrived || route.id != id) return@launch
+                    result = Overpass.alongRoute(line, speed, plate, limits)
+                    if (result != null) break
+                }
             }
+            var found = result ?: return@launch
             if (route.id != id) return@launch
             klog("KiteTrace", "road data along route: ${found.ways.size} roads, ${found.ways.count { (it.kmh ?: 0.0) >= Overpass.NO_LIMIT_FROM }} with no limit, " +
                 "${found.cameras.size} cameras, ${found.missed} stretches unanswered")
@@ -604,30 +701,76 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             routeSignals = found.signals
             routeCrossings = found.crossings
             camerasTick++
+            var official = emptyList<RoadCamera>()
+            // Some stretches of a long drive went unanswered: asked for again now and then, only those,
+            // or the miles past the first ones would have no cameras or limits for the whole drive.
+            if (found.missed > 0) scope.launch {
+                for ((turn, wait) in roadDataWaits.withIndex()) {
+                    delay(wait)
+                    if (stopped || arrived || route.id != id) return@launch
+                    val more = Overpass.fillIn(found, line, speed, plate, limits, progress?.let { Geo.point(line, it.alongMeters) }, turn)
+                    if (route.id != id) return@launch
+                    if (more === found) continue
+                    found = more
+                    klog("KiteTrace", "road data filled in: ${more.cameras.size} cameras, ${more.missed} stretches unanswered")
+                    val extra = if (!speed) emptyList() else if (WazeCameras.enabled) WazeCameras.shared.known(line) else official
+                    val all = withContext(Dispatchers.Default) { CameraAlerts.project(WazeCameras.merge(more.cameras, extra).filter(::wanted), line) }
+                    if (route.id != id) return@launch
+                    routeCameras = onOurSide(all)
+                    if (!matchedLimits) setLimits(Overpass.speedLimits(more.ways, line))
+                    zones = CameraAlerts.merge(more.zones, CameraAlerts.averageZones(routeCameras))
+                    routeSignals = more.signals
+                    routeCrossings = more.crossings
+                    camerasTick++
+                    if (more.missed == 0) return@launch
+                }
+            }
             // Spain's official cameras, with Waze on or off (with it on, Waze's list below holds them too).
             if (speed && !WazeCameras.enabled) {
-                val official = withContext(Dispatchers.IO) { OfficialCameras.along(line) }
+                official = withContext(Dispatchers.IO) { OfficialCameras.along(line) }
                 if (official.isNotEmpty() && route.id == id) {
                     routeCameras = onOurSide(withContext(Dispatchers.Default) {
                         CameraAlerts.project(WazeCameras.merge(found.cameras, official).filter(::wanted), line)
                     })
+                    // Spain's average speed sections are among them: found from their two ends.
+                    zones = CameraAlerts.merge(found.zones, CameraAlerts.averageZones(routeCameras))
                     camerasTick++
                 }
             }
             // A long drive: Waze's cameras past the first couple of hundred miles come in as you go.
             WazeCameras.loadRest(line, going = { !stopped && route.id == id }) {
-                val all = withContext(Dispatchers.Default) {
-                    CameraAlerts.project(WazeCameras.merge(found.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
-                }
+                var all: List<PlacedCamera>
+                do {
+                    // Worked out again if the road data was filled in meanwhile: older cameras never replace newer.
+                    val base = found
+                    all = withContext(Dispatchers.Default) {
+                        CameraAlerts.project(WazeCameras.merge(base.cameras, WazeCameras.shared.known(line)).filter(::wanted), line)
+                    }
+                } while (base !== found)
                 if (route.id != id) return@loadRest
                 routeCameras = onOurSide(all)
+                // A long drive's later average speed checks (Spain's, from Waze's list) come with them.
+                zones = CameraAlerts.merge(found.zones, CameraAlerts.averageZones(routeCameras))
                 camerasTick++
             }
         }
     }
 
+    /** The [WazeRail.version] the route's cameras were last checked against. */
+    private var railSeen = -1
+
     private fun checkCameras(p: RouteTracker.Progress) {
         if (demoAlerts) return
+        // Waze's railway crossing markers found since the route's cameras came (asked in the background): not cameras (GitHub #109).
+        if (railSeen != WazeRail.version) {
+            railSeen = WazeRail.version
+            val kept = routeCameras.filter { WazeRail.onRail(it.camera) != true }
+            if (kept.size != routeCameras.size) {
+                routeCameras = kept
+                if (cameraAhead != null && kept.none { abs(it.along - cameraAheadAt) < 1 }) cameraAhead = null
+                camerasTick++
+            }
+        }
         val meters = routeCameras.map { it.along }
         // Keep the card up, counting down, until its own camera is passed.
         cameraAhead?.let { ahead ->
@@ -641,8 +784,10 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val spoken = routeCameras.indices.filter { spokenCameras.contains(routeCameras[it].camera.id) }.toSet()
         val i = CameraAlerts.due(meters, p.alongMeters, speedMps, spoken) ?: return
         val cam = routeCameras[i].camera
-        // A speed camera's card stays up until it's passed: a plate camera just after it waits its turn.
-        if (cam.kind != RoadCamera.Kind.SPEED && cameraAhead?.kind == RoadCamera.Kind.SPEED) return
+        // A speed camera's card stays up until it's passed: the next camera (a plate camera just after it, or
+        // another speed camera a few hundred metres on, at motorway speed) waits its turn, so the card, the
+        // glow and the trip summary's count stay on the camera you meet first.
+        if (cameraAhead?.kind == RoadCamera.Kind.SPEED && !cameraAheadQuiet && cameraAheadAt > p.alongMeters) return
         if (cam.quiet) spokenCameras.add(cam.id)
         // Only the same kind, though: a number plate camera just before a speed camera mustn't use up its warning.
         else meters.forEachIndexed { j, m ->
@@ -652,6 +797,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val limit = if (cam.kind == RoadCamera.Kind.SPEED) (cam.maxspeedKmh ?: route.speedLimit(meters[i]))?.takeIf { it < Overpass.NO_LIMIT_FROM } else null
         cameraAhead = CameraAlert(cam.kind, ahead, max(ahead, 1.0), limit)
         cameraAheadAt = meters[i]
+        cameraAheadQuiet = cam.quiet
         // Test drives: which camera (Spain's official ones have ids from OfficialCameras.ID_BASE down).
         if (DemoScript.active) klog("KiteTrace", "camera due id=${cam.id} ${cam.kind} limit=$limit")
         // The same posted limit, not the same figure (a camera's own 70 mph and the road's mapped 70 can differ
@@ -679,8 +825,9 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val here = progress?.let { Geo.point(line, it.alongMeters) } ?: line[0]
         val ahead = Geo.slice(line, max(at - 200, 0.0), at + 40_000)
         scope.launch {
-            val closures = async { runCatching { Waze.alongRoute(if (window.size >= 2) window else line) }.getOrNull() }
-            val live = runCatching { WazeLive.shared.alongRoute(if (ahead.size >= 2) ahead else line, here) }.getOrNull()
+            // Each given up on after a while: one that never answered would stop the reports for the rest of the drive.
+            val closures = async { runCatching { Waze.alongRoute(if (window.size >= 2) window else line, WAZE_WAIT) }.getOrNull() }
+            val live = runCatching { withTimeoutOrNull(WAZE_WAIT) { WazeLive.shared.alongRoute(if (ahead.size >= 2) ahead else line, here) } }.getOrNull()
             val found = closures.await()
             wazeLoading = false
             if (route.id != id) return@launch
@@ -848,13 +995,22 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     }
     var demoManeuver by mutableStateOf<Maneuver?>(null); private set
 
-    fun showDemoRoundabout(first: Boolean = false) {
-        // 0.9.2: a 1st exit well round to the left on a 3-lane road (Stoneham Lane, Eastleigh): the
-        // picture must point left and only the left lane light up.
+    fun showDemoRoundabout(first: Boolean = false, bend: Boolean = false) {
+        // 0.9.3: M271 to the A35 at Redbridge, as OpenStreetMap has it. The exit meets the circle
+        // straight across, then the slip road heads off right: the arrow leaves straight across and
+        // curves right, like the map, and the right lane lights up.
+        if (bend) {
+            demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 2nd exit onto A35", LatLng(50.9226, -1.4697), 0.0, 600.0,
+                road = "A35", exit = 2, roundabout = RoundaboutShape(exits = listOf(246.0, 20.0, 115.0, 161.0), taken = 1,
+                    entriesOnly = listOf(216.0, 316.0, 90.0), clockwise = true, complete = true, entryLanes = 2, outHead = 103.0))
+            return
+        }
+        // 0.9.2: a 1st exit round to the left on a 3-lane road (Stoneham Lane, Eastleigh): the picture
+        // leaves the circle on the left, then points the way the road goes, and only the left lane lights up.
         if (first) {
             demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 1st exit onto Stoneham Lane", LatLng(50.9591, -1.3718), 0.0, 300.0,
-                road = "Stoneham Lane", exit = 1, roundabout = RoundaboutShape(exits = listOf(233.0, 345.0, 75.0), taken = 0,
-                    clockwise = true, complete = true, entryLanes = 3))
+                road = "Stoneham Lane", exit = 1, roundabout = RoundaboutShape(exits = listOf(281.0, 38.0, 156.0), taken = 0,
+                    entriesOnly = listOf(228.0, 7.0, 120.0), clockwise = true, complete = true, entryLanes = 3, outHead = 357.0))
             return
         }
         demoManeuver = Maneuver(ManeuverType.ROUNDABOUT, "At the roundabout, take the 6th exit onto M27", LatLng(50.87, -1.27), 0.0, 400.0,
@@ -955,7 +1111,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             val fresh = r?.routes?.firstOrNull() ?: return@launch
             val nowP = progress ?: return@launch
             // Arrived (or ended) while asking: no new route, and no "Found a faster route" in the car park.
-            if (stopped || arrived || route.id != id || rerouting || planned <= 0 || fresh.trafficSeconds == null) return@launch
+            if (stopped || arrived || route.id != id || rerouting || reordering || planned <= 0 || fresh.trafficSeconds == null) return@launch
             val current = nowP.remainingSeconds
             val saving = current - fresh.durationSeconds
             val sameWay = abs(fresh.distanceMeters - nowP.remainingMeters) < max(300.0, nowP.remainingMeters * 0.03)
@@ -1031,7 +1187,8 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     fun takeChoice(i: Int) {
         val fresh = choices?.getOrNull(i)
         closeChoices()
-        if (fresh == null || stopped || arrived) return
+        // Worked out for the order the stops were in before: the route for the new one is on its way.
+        if (fresh == null || stopped || arrived || reordering) return
         adopt(fresh)
         following = true
         sayNewRoute()
@@ -1048,7 +1205,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
         val fresh = fasterRoute
         fasterOffer = null
         fasterRoute = null
-        if (fresh == null || stopped || arrived) return
+        if (fresh == null || stopped || arrived || reordering) return
         adopt(fresh)
     }
 
@@ -1109,7 +1266,7 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
     }
 
     private fun reroute(loc: Fix, quiet: Boolean = false, adding: Place? = null) {
-        klog("KiteTrace", "reroute from ${loc.lat},${loc.lng}")
+        klog("KiteTrace", "reroute" + if (DemoScript.active) " from ${loc.lat},${loc.lng}" else "")
         rerouting = true
         lastReroute = now()
         if (!Connectivity.online) {
@@ -1141,11 +1298,28 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             if (stopped || req != rerouteRequest) return@launch
             rerouting = false
             // Parked at the destination while the new route was loading: the trip is over, keep it that way.
-            if (arrived) return@launch
+            if (arrived) {
+                // Arrived on the old order's route: that order is the one the trip ended in.
+                reorderFrom?.let { stops = it.first; destination = it.second }
+                reorderFrom = null
+                reordering = false
+                return@launch
+            }
             val fresh = r?.routes?.firstOrNull()
+            val back = reorderFrom
+            if (fresh == null && back != null) {
+                // The new order couldn't be routed: back to the order the route on screen was made for.
+                reorderFrom = null
+                reordering = false
+                stops = back.first
+                destination = back.second
+                reorderFailed = if (Connectivity.online) "Couldn't find a route in that order" else "No signal: the order stays as it was"
+                return@launch
+            }
             if (fresh == null) {
                 // The stop just added couldn't be routed to: say so, and don't keep it as if it were on the way.
                 val i = if (adding != null) stops.indexOfFirst { it.id == adding.id } else -1
+                if (adding != null) unrouted -= adding.id
                 if (adding != null && i >= 0) {
                     // Only the one just added (at the front), not the same place planned earlier.
                     stops = stops.toMutableList().also { it.removeAt(i) }
@@ -1178,6 +1352,11 @@ class Navigator(route0: Route, val destination: Place, stops0: List<Place>, priv
             ZoneCarry(e.time, max(0.0, p.alongMeters - e.along), Geo.slice(route.polyline, p.alongMeters, e.end), now(), e.kmh) else null
         route = fresh
         tracker = RouteTracker(fresh)
+        // Every new route is asked for in the order the stops are in now: a new order has its route.
+        unrouted = emptySet()
+        reorderFrom = null
+        reordering = false
+        reorderFailed = null
         // A slow answer starts where the car was when it was asked for: a few seconds to join it,
         // rather than a second reroute (and the same words spoken twice) straight away.
         lastReroute = max(lastReroute, now() - 4000)

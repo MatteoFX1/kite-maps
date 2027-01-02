@@ -1,0 +1,151 @@
+name: Regression drives (only when asked)
+
+# The saved set of long test drives (tools/regression, the same as on the Mac) on GitHub's own
+# machines: UK commute, M27, leaving the route, Paris, Berlin, Madrid and the A9, in their own
+# languages, on a simulated iPhone and an Android emulator. They take about an hour, so start them
+# only when you want them:
+#   - on a pull request, add the label  regression  (take it off and add it again to run once more)
+#   - or Actions > Regression drives (only when asked) > Run workflow, and pick the branch.
+# Results (FLAGS.txt, summary.txt, a trace of everything Kite showed and said, and screenshots every
+# 2 minutes) land on the regression-ios and regression-android branches.
+# Nothing here builds a release, so it never sends anything to TestFlight or F-Droid. Silent: Kite's
+# -demo launches never play sound.
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Regression drives (iPhone simulator)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'regression'
+    permissions:
+      contents: write
+    runs-on: xcode-27
+    timeout-minutes: 180
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Set up Java (for the shared app's build)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Build the shared app (the same code as Android)
+        run: .github/ios/shared-app.sh sim
+      - name: Make the Xcode project
+        run: xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Kite.xcodeproj -scheme Kite -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/regression-derived CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 build > build.log 2>&1 \
+            || { grep -E "error:" build.log | sort -u | head -40; tail -n 20 build.log; exit 1; }
+      - name: Drive
+        run: |
+          # A simulator called KiteTest, as run.sh expects: the newest iPhone Pro this Xcode has.
+          # The newest iOS, and the newest iPhone Pro that iOS supports (the full device list also has old
+          # phones like the iPhone 11 Pro that a new iOS can't run: "Incompatible device").
+          # Some machines list a newest iOS with no iPhone Pro it can run: then the newest one that has some.
+          xcrun simctl list runtimes -j > /tmp/runtimes.json
+          python3 - > /tmp/sim.txt <<'PY'
+          import json
+          runtimes = [r for r in json.load(open('/tmp/runtimes.json'))['runtimes'] if r['platform'] == 'iOS' and r['isAvailable']]
+          for r in runtimes:
+              print('iOS', r['version'], 'phones:', ', '.join(d['name'] for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone')), file=__import__('sys').stderr)
+          picks = []
+          for ends in ('Pro', ''):
+              for r in reversed(runtimes):
+                  phones = [d for d in r.get('supportedDeviceTypes', []) if d['name'].startswith('iPhone') and d['name'].endswith(ends)]
+                  if phones: picks.append((phones[0]['identifier'], r['identifier']))
+          print(*picks[0])
+          PY
+          read -r TY RT < /tmp/sim.txt
+          xcrun simctl create KiteTest "$TY" "$RT"
+          bash tools/regression/run.sh --ios-only out || echo failed > out/RESULT
+          cp ~/Library/Logs/DiagnosticReports/Kite* out/ios/ 2>/dev/null || true
+          cat out/FLAGS.txt out/summary.txt || true
+      - name: Save results to the regression-ios branch
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true
+        run: |
+          cd out
+          for f in ios/*.png; do sips -s format jpeg -s formatOptions 70 -Z 1200 "$f" --out "${f%.png}.jpg" >/dev/null; done
+          rm -f ios/*.png
+          echo "${{ github.sha }}" > COMMIT
+          git init -q -b regression-ios
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Regression drives (iPhone) for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" regression-ios
+      - name: Anything flagged fails the run
+        run: test ! -f out/RESULT || { cat out/FLAGS.txt; exit 1; }
+
+  android:
+    name: Regression drives (Android emulator)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'regression'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon
+      - name: Let the emulator use the processor's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Drive
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/regression/run.sh --android-only out || echo failed > out/RESULT
+      - name: Show flags
+        if: always()
+        run: cat out/FLAGS.txt out/summary.txt || true
+      - name: Save results to the regression-android branch
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true
+        run: |
+          cd out
+          for f in android/*.png; do convert "$f" -resize 1200x1200 -quality 70 "${f%.png}.jpg" && rm "$f"; done
+          echo "${{ github.sha }}" > COMMIT
+          git init -q -b regression-android
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Regression drives (Android) for ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" regression-android
+      - name: Anything flagged fails the run
+        run: test ! -f out/RESULT || { cat out/FLAGS.txt; exit 1; }

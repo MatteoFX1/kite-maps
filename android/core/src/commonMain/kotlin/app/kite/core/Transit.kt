@@ -94,30 +94,37 @@ object Transitous {
         val vehicle get() = TransitLeg.Vehicle.of(mode)
     }
 
-    data class Board(val stop: String, val departures: List<Departure>)
+    data class Board(val stop: String, val departures: List<Departure>) {
+        /** Those not gone yet: a bus due up to a minute ago may still be at the stop. */
+        fun left(now: Long): List<Departure> = departures.filter { it.time > now - 60_000 }
+    }
 
     /** The departure board for the stop nearest [point] (its parent station, so every platform is on one board). */
-    suspend fun departures(point: LatLng, radius: Double = 150.0): Board? {
+    suspend fun departures(point: LatLng, radius: Double = 150.0): Board? = departuresOrFail(point, radius).first
+
+    /** [departures], and whether the server didn't answer (no signal, or busy), as against having nothing to show. */
+    suspend fun departuresOrFail(point: LatLng, radius: Double = 150.0): Pair<Board?, Boolean> {
         val dLat = radius / 111_320
         val dLng = radius / (111_320 * cos(point.lat * PI / 180))
-        val r = Http.getOrNull("$base/api/v1/map/stops?min=${(point.lat - dLat).plain()},${(point.lng - dLng).plain()}&max=${(point.lat + dLat).plain()},${(point.lng + dLng).plain()}", headers, client) ?: return null
-        val stops = Json.parse(r.body).asMaps() ?: return null
+        val r = Http.getOrNull("$base/api/v1/map/stops?min=${(point.lat - dLat).plain()},${(point.lng - dLng).plain()}&max=${(point.lat + dLat).plain()},${(point.lng + dLng).plain()}", headers, client) ?: return null to true
+        val stops = Json.parse(r.body).asMaps() ?: return null to true
         data class S(val name: String, val id: String, val d: Double)
         val nearest = stops.mapNotNull { s ->
             val id = (s["parentId"] as? String) ?: (s["stopId"] as? String) ?: return@mapNotNull null
             val p = point(s) ?: return@mapNotNull null
             S(s["name"] as? String ?: "", id, p.distanceTo(point))
         }.sortedBy { it.d }
-        val first = nearest.firstOrNull() ?: return null
+        val first = nearest.firstOrNull() ?: return null to false
         val ids = nearest.filter { it.name == first.name || it.d - first.d < 25 }.map { it.id }.distinct().take(4)
         val all = mutableListOf<Departure>()
+        var failed = false
         for (id in ids) {
-            val d = Http.getOrNull("$base/api/v1/stoptimes?stopId=${urlEnc(id)}&n=30", headers, client) ?: continue
+            val d = Http.getOrNull("$base/api/v1/stoptimes?stopId=${urlEnc(id)}&n=30", headers, client) ?: run { failed = true; null } ?: continue
             all += parseStopTimes(d.body, first.name)
         }
-        if (all.isEmpty()) return null
+        if (all.isEmpty()) return null to failed
         val seen = HashSet<String>()
-        return Board(first.name, all.sortedBy { it.time }.filter { seen.add("${it.line}|${it.headsign}|${it.time}") })
+        return Board(first.name, all.sortedBy { it.time }.filter { seen.add("${it.line}|${it.headsign}|${it.time}") }) to false
     }
 
     fun parseStopTimes(data: ByteArray, stopName: String = ""): List<Departure> {

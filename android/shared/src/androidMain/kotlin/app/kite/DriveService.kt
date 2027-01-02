@@ -145,6 +145,8 @@ class DriveService : Service() {
 
 actual object DriveSession {
     actual fun start(destination: String, quiet: Boolean) = DriveService.start(AndroidHost.app, quiet)
+    // Android's drive notification shows the next turn, not the place: nothing to change.
+    actual fun rename(destination: String) {}
     actual fun show(state: TurnState) = DriveService.show(AndroidHost.app, state.title, state.text, state.type)
     actual fun stop() = DriveService.stop(AndroidHost.app)
 }

@@ -42,6 +42,8 @@ data class Drive(
 class DriveMeter(private val startMillis: Long, private val to: String, private val mode: Int) {
     private var last: LatLng? = null
     private var lastAt = 0L
+    /** Where the distance was last counted from. */
+    private var from: LatLng? = null
     var meters = 0.0; private set
     private var stoppedMillis = 0L
     private var moved = false
@@ -55,13 +57,17 @@ class DriveMeter(private val startMillis: Long, private val to: String, private 
             val d = prev.distanceTo(at)
             // Faster than 70 m/s (about 155 mph) between fixes is the GPS jumping, not the car.
             if (dt > 0 && d / dt < 70) {
-                if (d >= 2) meters += d
+                // Counted once it adds up to a real move: on foot, or creeping in a queue, one fix is under
+                // 2 m from the last. Standing still, the GPS wanders a few metres and mustn't add up.
+                val step = (from ?: prev).distanceTo(at)
+                if (step >= STEP) { meters += step; from = at }
                 val v = speed ?: (d / dt)
                 if (v > 2) moved = true
                 // Gaps longer than a minute are the phone asleep or a tunnel, not a queue.
                 if (moved && v < 1.5 && dt < 60) stoppedMillis += (dt * 1000).toLong()
-            }
+            } else if (dt > 0) from = at
         }
+        if (from == null) from = at
         last = at; lastAt = timeMillis
     }
 
@@ -71,5 +77,10 @@ class DriveMeter(private val startMillis: Long, private val to: String, private 
     fun finish(endMillis: Long, arrived: Boolean): Drive? {
         if (meters < 200 || endMillis - startMillis < 60_000) return null
         return Drive(startMillis, endMillis, meters, to, mode, cameras, camerasOver, (stoppedMillis / 1000).toInt(), arrived)
+    }
+
+    private companion object {
+        /** Metres moved before they count: more than a parked phone's fixes wander about. */
+        const val STEP = 8.0
     }
 }

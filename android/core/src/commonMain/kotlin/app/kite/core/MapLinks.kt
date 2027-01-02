@@ -28,6 +28,24 @@ data class Link(val raw: String) {
             return out
         }
 
+    /**
+     * The query's items decoded the way map sites write them: '+' is a space and "%2B" a real '+'
+     * (a plus code "GV4C+CV" stays one), first of each name kept.
+     */
+    val formItems: Map<String, String>
+        get() {
+            val out = LinkedHashMap<String, String>()
+            for (part in (query ?: return out).split('&')) {
+                if (part.isEmpty() || !part.contains('=')) continue
+                val k = form(part.substringBefore('='))
+                if (k !in out) out[k] = form(part.substringAfter('='))
+            }
+            return out
+        }
+
+    /** The path's pieces, each decoded like [formItems] ('+' a space, "%2B" a '+'). */
+    val formSegments: List<String> get() = rawPath.split('/').filter { it.isNotEmpty() }.map { form(it) }
+
     val absolute: String get() = raw
 
     /** [loc] (a redirect's Location) resolved against this link. */
@@ -43,6 +61,9 @@ data class Link(val raw: String) {
             if (!s.contains('%')) return s
             return try { formDec(s.replace("+", "%2B")) } catch (e: Exception) { s }
         }
+
+        /** Form decoding ('+' a space), a bad escape left as it is. */
+        fun form(s: String): String = try { formDec(s) } catch (e: Exception) { s.replace('+', ' ') }
     }
 }
 
@@ -57,7 +78,7 @@ object MapLinks {
     }
 
     private val linkRe = Regex(
-        "(https?://)?[A-Za-z0-9.-]*(google\\.[a-z.]+/maps|maps\\.google\\.[a-z.]+|goo\\.gl|share\\.google|waze\\.com|maps\\.apple\\.com)[^\\s]*",
+        "(https?://)?[A-Za-z0-9.-]*(google\\.[a-z.]+/maps|maps\\.google\\.[a-z.]+|goo\\.gl|share\\.google|waze\\.com|maps\\.apple\\.com|maps\\.apple/)[^\\s]*",
         RegexOption.IGNORE_CASE,
     )
 
@@ -80,12 +101,24 @@ object MapLinks {
 
     /** Plain coordinates typed or pasted: "51.50072, -0.12462" or "51.5 -0.12". */
     fun coordinates(text: String): LatLng? {
+        decimalComma(text)?.let { return it }
         val parts = text.trim().split(',', ' ').filter { it.isNotEmpty() }
         if (parts.size != 2) return null
         val lat = parts[0].toDoubleOrNull() ?: return null
         val lng = parts[1].toDoubleOrNull() ?: return null
         // "52, -1.5" is fine with its comma; without one both need a decimal point, so "M27 5" isn't a place.
         if (!text.contains(',') && !parts.all { it.contains('.') }) return null
+        return valid(lat, lng)
+    }
+
+    /** "51,5072 -0,1276" or "51,5072; -0,1276": decimal commas, as written in most of Europe. */
+    private fun decimalComma(text: String): LatLng? {
+        val t = text.trim()
+        if (t.contains('.')) return null
+        val parts = t.split(';', ' ').map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.size != 2 || !parts.all { it.count { c -> c == ',' } == 1 }) return null
+        val lat = parts[0].replace(',', '.').toDoubleOrNull() ?: return null
+        val lng = parts[1].replace(',', '.').toDoubleOrNull() ?: return null
         return valid(lat, lng)
     }
 
@@ -108,38 +141,41 @@ object MapLinks {
         if (url.scheme?.lowercase() == "geo") return parseGeo(url.raw)
         val host = url.host?.lowercase() ?: ""
         val q = url.queryItems
+        val f = url.formItems
         if (depth < 4) for (key in listOf("continue", "link", "url")) {
             val inner = q[key] ?: continue
             val u = Link(inner)
             if (u.host != null && u.raw != url.raw) parse(u, depth + 1)?.let { return it }
         }
-        if (host.contains("waze.com")) return parseWaze(url, q)
-        if (host.contains("maps.apple.com")) return parseApple(q)
-        if (host.contains("google.")) return parseGoogle(url, q)
+        if (host.contains("waze.com")) return parseWaze(url, f)
+        if (host == "maps.apple.com" || host.endsWith(".maps.apple.com") || host == "maps.apple") return parseApple(f)
+        if (host.contains("google.")) return parseGoogle(url, f)
         return null
     }
 
     fun parseGoogle(url: Link, q: Map<String, String>): Target? {
-        val path = Link.pct(url.path)
+        val path = url.path
         val full = Link.pct(url.raw)
-        val segments = path.split('/').filter { it.isNotEmpty() }
+        val segments = url.formSegments
         var name: String? = null
         val pi = segments.indexOf("place")
-        if (pi >= 0 && pi + 1 < segments.size && !segments[pi + 1].startsWith("@")) name = segments[pi + 1].replace("+", " ")
+        if (pi >= 0 && pi + 1 < segments.size && !segments[pi + 1].startsWith("@")) name = segments[pi + 1]
         // A directions link has a pin for each end: the destination is the last.
         match(full, "!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)", last = "dir" in segments)?.let { m ->
             valid(m.first, m.second)?.let { return Target.Spot(it, name?.let { n -> nameIfNotCoordinates(n) }) }
         }
         val at = match(path, "@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)")?.let { valid(it.first, it.second) }
         for (key in listOf("q", "query", "daddr", "destination")) {
-            val v = q[key]?.replace("+", " ")
+            val v = q[key]?.trim()?.removePrefix("loc:")?.trim()
             if (v.isNullOrEmpty()) continue
             (coordinates(v) ?: latLngPair(v))?.let { return Target.Spot(it, null) }
+            // Kite's own share link: the place's name, its Google id and where it is.
+            if (q["query_place_id"] != null) q["center"]?.let { latLngPair(it) }?.let { return Target.Spot(it, v) }
             return Target.Search(v, at ?: q["ll"]?.let { latLngPair(it) } ?: q["center"]?.let { latLngPair(it) })
         }
         val si = segments.indexOf("search")
         if (si >= 0 && si + 1 < segments.size && !segments[si + 1].startsWith("@")) {
-            val v = segments[si + 1].replace("+", " ")
+            val v = segments[si + 1]
             (coordinates(v) ?: latLngPair(v))?.let { return Target.Spot(it, null) }
             return Target.Search(v, at)
         }
@@ -147,7 +183,7 @@ object MapLinks {
         if (di >= 0) {
             val last = segments.drop(di + 1).lastOrNull { !it.startsWith("@") && !it.startsWith("data=") && it.isNotEmpty() }
             if (last != null) {
-                val v = last.replace("+", " ")
+                val v = last
                 (coordinates(v) ?: latLngPair(v))?.let { return Target.Spot(it, null) }
                 return Target.Search(v, at)
             }
@@ -189,13 +225,14 @@ object MapLinks {
     }
 
     fun parseGeo(s: String): Target? {
-        val body = Link.pct(s.drop(4))
-        val parts = body.split("?", limit = 2)
-        val head = parts.firstOrNull()?.let { latLngPair(it.split(";").first()) }
+        val parts = s.drop(4).split("?", limit = 2)
+        // "geo:51.5,-0.1,30": a height may follow; only the first two numbers are the spot.
+        val head = parts.firstOrNull()?.let { h -> Link.pct(h).split(";").first().split(",").take(2).joinToString(",") }?.let { latLngPair(it) }
         if (parts.size > 1) {
+            // Split before decoding, so "Fish %26 Chips" keeps its '&'.
             val qv = parts[1].split("&").firstOrNull { it.startsWith("q=") }
             if (qv != null) {
-                var v = qv.drop(2).replace("+", " ")
+                var v = Link.form(qv.drop(2)).trim()
                 var label: String? = null
                 val open = v.indexOf('(')
                 if (open >= 0 && v.endsWith(")")) {
@@ -259,7 +296,7 @@ object MapLinks {
 
     private val noRedirects = Http.client(10, followRedirects = false)
 
-    private val linkSites = listOf("goo.gl", "share.google", "g.co", "waze.com", "apple.com")
+    private val linkSites = listOf("goo.gl", "share.google", "g.co", "waze.com", "apple.com", "maps.apple")
     private val googleSite = Regex("""(^|\.)google\.(com|[a-z]{2}|com?\.[a-z]{2})$""")
 
     /**

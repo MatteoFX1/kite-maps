@@ -450,6 +450,7 @@ object OfflineMaps {
     suspend fun download(name: String, south: Double, west: Double, north: Double, east: Double): String? {
         roomProblem(OfflineMath.bytes(south, west, north, east))?.let { return it }
         val boxes = OfflineMath.pieces(south, west, north, east)
+        if (boxes.isEmpty()) return "There's only sea here. Move the map over some land."
         val at = nowMillis()
         val group = if (boxes.size > 1) "g$at" else null
         val whole = listOf(south, west, north, east)
@@ -514,11 +515,13 @@ object OfflineMaps {
             // One being removed is never filled back in (that brought a removed map back).
             if (g in making || g in healed || g in AppSettings.offlineRemoving) continue
             healed.add(g)
-            val first = list.firstOrNull { it.parts > 0 && it.whole != null } ?: continue
+            // The most any piece says: an update adds land the first download left out ([updateAll]).
+            val first = list.filter { it.parts > 0 && it.whole != null }.maxByOrNull { it.parts } ?: continue
             // Counted by piece: an update under way holds two copies of some.
             if (list.map { it.id }.distinct().size >= first.parts) continue
             val w = first.whole!!
-            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3])
+            // One from before 0.9.3 has fewer: the same pieces, without the neighbours' land after them.
+            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3]).take(first.parts)
             if (boxes.size != first.parts) continue
             val have = list.map { it.id }.toSet()
             boxes.forEachIndexed { i, b ->
@@ -620,6 +623,8 @@ object OfflineMaps {
             // The map on screen still asks for the old issue, whose copies go now: tie it to the new one.
             runCatching { onIssueChanged?.invoke(only) }
         }
+        // A big area from before 0.9.3 without its neighbours' land: an update is offered, which adds it.
+        if (newest.values.map { it.second }.filter { it.group != null }.groupBy { it.group }.values.any { missingLand(it) != null }) needsUpdate = true
         var replaced = 0
         for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
         if (replaced > 0) {
@@ -764,13 +769,41 @@ object OfflineMaps {
         else a[0].copy(id = key, south = a.minOf { it.south }, west = a.minOf { it.west }, north = a.maxOf { it.north }, east = a.maxOf { it.east })
     }
 
+    /**
+     * A big area downloaded before 0.9.3 left out Dublin, the Isle of Man and the French coast: an update
+     * fetches them with the rest, as more pieces of the same area.
+     */
+    private suspend fun addNeighbours(st: OfflineStorage, updated: List<Row>, issue: String): Int {
+        var made = 0
+        for ((g, list) in updated.filter { it.area.group != null }.groupBy { it.area.group!! }) {
+            if (g in AppSettings.offlineRemoving || list.all { gone(it) }) continue
+            val (a, boxes) = missingLand(list.map { it.area }) ?: continue
+            for (i in a.parts until boxes.size) {
+                val b = boxes[i]
+                val more = a.copy(id = "$g-$i", south = b[0], west = b[1], north = b[2], east = b[3], tiles = issue, madeAt = nowMillis(),
+                    parts = boxes.size, firstAt = a.since)
+                runCatching { val pack = st.create(definition(more), more.encode()); resumed.add(pack); st.resume(pack); made++ }
+                    .onFailure { if (it is CancellationException) throw it }
+            }
+        }
+        return made
+    }
+
+    /** For a big download's pieces: one of them, and every box it should have, when it has fewer. Null when none is missing. */
+    private fun missingLand(pieces: List<OfflineArea>): Pair<OfflineArea, List<DoubleArray>>? {
+        val a = pieces.filter { it.parts > 0 && it.whole != null }.maxByOrNull { it.parts } ?: return null
+        val w = a.whole!!
+        return OfflineMath.pieces(w[0], w[1], w[2], w[3]).takeIf { it.size > a.parts }?.let { a to it }
+    }
+
     /** Fetches every download again in the newest issue. Null when it began, else what went wrong. */
     suspend fun updateAll(): String? {
         val st = storage ?: return notReady()
         listed()?.let { return it }
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         val all = toRenew(issue)
-        if (all.isEmpty()) { needsUpdate = false; return null }
+        val now = newest(rows)
+        if (all.isEmpty() && now.groupBy { it.area.group }.none { (g, list) -> g != null && missingLand(list.map { it.area }) != null }) { needsUpdate = false; return null }
         // The old copies stay until the new ones are done, so both must fit.
         roomProblem(bytesOf(all))?.let { return it }
         try {
@@ -782,6 +815,7 @@ object OfflineMaps {
                     if (gone(row)) continue
                     runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
                 }
+                made += addNeighbours(st, now, issue)
             } finally { renewing = false }
             val kept = all.filter { !gone(it) }
             if (made == 0) return if (kept.isEmpty()) null else "The update couldn't start. Try again in a moment."
@@ -880,14 +914,14 @@ object OfflineMaps {
 
     private fun encodeCameras(list: List<RoadCamera>): ByteArray = Json.write(list.map { c ->
         mapOf("id" to c.id, "kind" to c.kind.name, "lat" to c.location.lat, "lng" to c.location.lng, "op" to c.operatorName,
-            "kmh" to c.maxspeedKmh, "avg" to c.average, "dirs" to c.directions)
+            "kmh" to c.maxspeedKmh, "avg" to c.average, "dirs" to c.directions, "d" to if (c.dummy) 1 else null)
     }).encodeToByteArray()
 
     private fun decodeCameras(bytes: ByteArray): List<RoadCamera> = (Json.parse(bytes).asMaps() ?: emptyList()).mapNotNull { c ->
         RoadCamera(c["id"].long() ?: return@mapNotNull null,
             RoadCamera.Kind.entries.firstOrNull { it.name == c["kind"] } ?: RoadCamera.Kind.SPEED,
             LatLng(c["lat"].num() ?: return@mapNotNull null, c["lng"].num() ?: return@mapNotNull null),
-            c["op"].text(), c["kmh"].num(), c["avg"] == true, c["dirs"].asList()?.mapNotNull { it.num() })
+            c["op"].text(), c["kmh"].num(), c["avg"] == true, c["dirs"].asList()?.mapNotNull { it.num() }, dummy = c["d"].int() == 1)
     }
 
     /** Reads the cameras inside a new download and keeps them with it. Quiet: a miss is tried again next launch. */
@@ -919,6 +953,8 @@ object OfflineMaps {
             // Waze's map is asked for gently, a batch a minute, like a long route's cameras.
             delay(60_000)
         }
+        // Waze's kind 3 markers in the area: which are railway crossings is asked first, so they aren't kept as cameras.
+        runCatching { WazeRail.check(WazeCameras.shared.inTiles(ids)) }
         val waze = withContext(Dispatchers.Default) { WazeCameras.shared.known().filter { a.contains(it.location) } }
         waze.forEach { found[it.id] = it }
         if (found.isNotEmpty()) { withContext(Dispatchers.Default) { Disk.write(cameraFile(a.id), encodeCameras(found.values.toList())) }; loadCameras() }

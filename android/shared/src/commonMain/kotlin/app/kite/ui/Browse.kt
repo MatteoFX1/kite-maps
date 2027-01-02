@@ -60,6 +60,12 @@ fun BrowseOverlay(model: AppModel) {
     val focus = LocalFocusManager.current
     val hasSheet = model.selected != null || model.results.isNotEmpty()
     val idle = !hasSheet && !focused
+    // Tell the model while the search box is open, so the driving view waits; and open it when asked
+    // (the driving view's search button).
+    LaunchedEffect(focused) { model.searchFocused = focused; if (focused) model.searchFocusedAt = nowMillis() }
+    LaunchedEffect(model.openSearch) { if (model.openSearch) { focused = true; model.openSearch = false } }
+    LaunchedEffect(model.closeSearch) { if (model.closeSearch) { focus.clearFocus(); focused = false; model.closeSearch = false } }
+    DisposableEffect(Unit) { onDispose { model.searchFocused = false } }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val full = maxHeight
@@ -156,7 +162,7 @@ fun BrowseOverlay(model: AppModel) {
     }
     // The back button closes things one at a time, like the iPhone's back arrows.
     // Screenshot run only: the search box open, to check nothing sits on its panel.
-    if (DemoScript.step == "searchfocus" || DemoScript.step == "smartask" || DemoScript.step == "smartbutton") LaunchedEffect(Unit) {
+    if (DemoScript.step == "searchfocus" || DemoScript.step == "huntrecents" || DemoScript.step == "smartask" || DemoScript.step == "smartbutton") LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(8000); if (DemoScript.step == "smartbutton") model.smartMode = true; focused = true
     }
     androidx.compose.ui.backhandler.BackHandler(enabled = focused || hasSheet) {
@@ -212,7 +218,8 @@ fun SearchBar(model: AppModel, focused: Boolean, onFocus: (Boolean) -> Unit, unf
     val requester = remember { FocusRequester() }
     LaunchedEffect(focused) { if (focused) runCatching { requester.requestFocus() } }
     var listening by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { Dictation.stop() } }
+    DisposableEffect(Unit) { onDispose { Dictation.stop(); model.dictating = false } }
+    LaunchedEffect(listening) { model.dictating = listening }
     // With very big text, the bar's words stop growing at 1.2x so "Where to?" still fits beside the buttons.
     val scale = LocalDensity.current.fontScale
     val barText = 19.sp * (minOf(scale, 1.2f) / scale)
@@ -367,7 +374,16 @@ fun SuggestionsPanel(model: AppModel, done: () -> Unit) {
                 s.recents.filter { q -> shown.none { it.name == q } }.take(6).forEach { q ->
                     var menu by remember(q) { mutableStateOf(false) }
                     Box {
-                        IconRow(Icons.Filled.Search, q, name = true, onLongClick = { menu = true }) { done(); model.search(q) }
+                        // A category tap is kept by its (English) label: shown translated, searched as the category.
+                        val cat = (Category.all + Category.british + Category.american).firstOrNull { it.label == q }
+                        IconRow(Icons.Filled.Search, q, name = cat == null, onLongClick = { menu = true }) {
+                            done()
+                            when {
+                                cat != null -> model.search(cat.query, title = cat.label)
+                                q in s.smartRecents -> model.smartSearch(q)
+                                else -> model.search(q)
+                            }
+                        }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(text = { Text("Remove from recents") }, leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                 onClick = { menu = false; s.recents = s.recents.filter { it != q } })

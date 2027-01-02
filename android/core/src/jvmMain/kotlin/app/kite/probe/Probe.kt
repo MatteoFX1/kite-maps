@@ -22,6 +22,11 @@ private suspend fun run(args: Array<String>) {
     when (args.firstOrNull()) {
         "uk" -> ukRoutes()
         "rb" -> rbAudit(args.getOrNull(1))
+        "break" -> breakCheck()
+        "trcheck" -> trCheck(args[1])
+        "offodd" -> offlineOdd()
+        "lccheck" -> lcCheck(args.getOrNull(1))
+        "camsalong" -> camsAlong(args[1], LatLng(args[2].toDouble(), args[3].toDouble()), LatLng(args[4].toDouble(), args[5].toDouble()))
         "audit" -> navAudit()
         "turns" -> turnAudit(args.getOrNull(1)?.toIntOrNull())
         "merges" -> mergeCheck()

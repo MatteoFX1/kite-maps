@@ -12,6 +12,7 @@ while [ $# -gt 0 ]; do case $1 in
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 OUT=${OUT:-$ROOT/build/regression/$SHA-$(date +%Y%m%d-%H%M)}
 mkdir -p "$OUT/ios" "$OUT/android"
+OUT=$(cd "$OUT" && pwd) # a full path: the simulator can't open its log file from a short one, and Kite then never starts
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 # A Java 17 for Gradle: $JAVA_HOME, else the Mac's own, else Android Studio's, else the GitHub runner's.
 if [ -z "${JAVA_HOME:-}" ]; then
@@ -31,9 +32,9 @@ flag() { echo "$*" >> "$OUT/FLAGS.txt"; log "FLAG $*"; }
 SET="town|long:town|en|en_GB|900|arrive
 m27|long:m27|en|en_GB|2100|arrive
 offroute|long:town:off|en|en_GB|900|route
-paris|long:paris:km|fr|fr_FR|1200|arrive
-berlin|long:berlin:km|de|de_DE|1200|arrive
-madrida6|long:madrida6:km|es|es_ES|840|arrive
+paris|long:paris:km|fr|fr_FR|1500|arrive
+berlin|long:berlin:km|de|de_DE|1500|arrive
+madrida6|long:madrida6:km|es|es_ES|1500|arrive
 a9|long:a9:km|de|de_DE|600|cap
 versailles-card|card:versailles:km|fr|fr_FR|170|card"
 want() { [ -z "$ONLY" ] || [[ "$ONLY" == *",$1,"* ]]; }

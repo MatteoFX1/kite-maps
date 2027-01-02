@@ -85,16 +85,35 @@ actual object GpsHardware {
         if (on) {
             this.onHeading = onHeading
             manager.headingFilter = 2.0
-            manager.headingOrientation = when (UIDevice.currentDevice.orientation) {
-                UIDeviceOrientation.UIDeviceOrientationLandscapeLeft -> CLDeviceOrientationLandscapeLeft
-                UIDeviceOrientation.UIDeviceOrientationLandscapeRight -> CLDeviceOrientationLandscapeRight
-                else -> CLDeviceOrientationPortrait
-            }
+            followTurns()
             manager.startUpdatingHeading()
         } else {
             this.onHeading = null
             manager.stopUpdatingHeading()
         }
+    }
+
+    private var turnWatch: Any? = null
+
+    /**
+     * The compass reads the phone's top edge as "ahead": turned on its side, the cone was 90° out until
+     * GPS restarted. So the heading follows the phone round, and flat on a table it keeps the last way up.
+     */
+    private fun followTurns() {
+        fun apply() {
+            when (UIDevice.currentDevice.orientation) {
+                UIDeviceOrientation.UIDeviceOrientationLandscapeLeft -> manager.headingOrientation = CLDeviceOrientationLandscapeLeft
+                UIDeviceOrientation.UIDeviceOrientationLandscapeRight -> manager.headingOrientation = CLDeviceOrientationLandscapeRight
+                UIDeviceOrientation.UIDeviceOrientationPortrait -> manager.headingOrientation = CLDeviceOrientationPortrait
+                // Upside down: the iPhone's screen doesn't turn that way, so the top edge stays "ahead".
+                else -> {}
+            }
+        }
+        if (turnWatch == null) {
+            UIDevice.currentDevice.beginGeneratingDeviceOrientationNotifications()
+            turnWatch = NSNotificationCenter.defaultCenter.addObserverForName(UIDeviceOrientationDidChangeNotification, null, NSOperationQueue.mainQueue) { _ -> apply() }
+        }
+        apply()
     }
 
     actual fun openSettings() {

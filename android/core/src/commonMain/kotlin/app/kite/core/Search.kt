@@ -123,7 +123,7 @@ object PlaceSearch {
                     val top = places.first()
                     if (top.location.distanceTo(center) > farMeters) {
                         val osm = photonOrNothing(q, center)
-                        val near = osm.filter { it.location.distanceTo(center) < nearMeters }
+                        val near = osm.filter { it.location.distanceTo(center) < nearMeters && namesMatch(q, it.name) }
                         if (near.isNotEmpty()) return Result(near + places)
                     }
                     return Result(places)
@@ -146,6 +146,27 @@ object PlaceSearch {
         throw e
     } catch (e: Exception) {
         emptyList()
+    }
+
+    /**
+     * Whether [name] really is what was typed: every word of [query] (2 letters or more) starts a word
+     * of the name. OpenStreetMap's search answers loosely, and put "Old Lands" ahead of Land's End and
+     * "King John's Palace" ahead of John o' Groats when Google's real answer was far away.
+     */
+    fun namesMatch(query: String, name: String): Boolean {
+        fun words(s: String): List<String> {
+            val out = mutableListOf<String>(); val w = StringBuilder()
+            for (c in Place.fold(s)) when {
+                c.isLetterOrDigit() -> w.append(c)
+                c == '\'' || c == '\u2019' -> {}
+                w.isNotEmpty() -> { out.add(w.toString()); w.clear() }
+            }
+            if (w.isNotEmpty()) out.add(w.toString())
+            return out
+        }
+        val have = words(name)
+        val want = words(query).filter { it.length >= 2 }
+        return want.isNotEmpty() && want.all { w -> have.any { it.startsWith(w) } }
     }
 
     /** Results within 100 km keep Google's order but go ahead of any more than 300 km away. */

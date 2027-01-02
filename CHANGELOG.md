@@ -3,6 +3,100 @@
 Every version of Kite Maps, newest first. The small number goes up for fixes and polish, and
 the middle number for big milestones.
 
+## 0.9.3 (iPhone and Android)
+
+- **Choose the order of stops** (GitHub #110): drag a stop by its handle, the destination too, or
+  tap **Best order** to put them in the quickest order. Works on the way as well: open the trip
+  sheet and drag or tap the arrow; with no signal the order stays as it was and Kite says so.
+- **Level crossings are no longer warned as speed cameras** (GitHub #109): Waze marks many railway
+  crossings with the same kind of entry as a dummy camera. Kite now checks those against the
+  railway map and drops the ones on a railway (in France 90 to 100% of them); real dummy cameras
+  away from railways, like the Welsh GoSafe sites, stay.
+- **Saved tab:** your own folders, shown as tiles, and a tidier list.
+- **Just driving:** a search button on its bar, and it no longer cuts in while you're searching.
+- **Every roundabout arrow points the way you actually go:** the arrow leaves the circle where your
+  exit really is, then curves the way the road heads off. UK roads leave roundabouts at a slant, and
+  arrows used to point about 30 degrees too far left; at motorway junctions the slip road often
+  bends hard (M271 to the A35 at Redbridge looked straight on while the road turns right). Checked
+  on 191 real roundabouts: arrows well off the road went from about 1 in 7 to about 1 in 60.
+- **Slip roads that skip the circle** (a left-turn lane before the give-way line, like M27 J9) are
+  the 1st exit, not drawn all the way round; huge oval gyratories (Telford) no longer point the
+  wrong way.
+- **Lanes:** the right lane for exits to the right, including one just past 12 o'clock that then
+  bears right; the left lane for a 2nd exit that carries straight on. Painted lane arrows are
+  matched to the way you actually go. Checked on 115 real roundabouts.
+- **Tidier pictures:** the way in comes from where your route really joins the circle, slip roads
+  side by side are drawn apart, and faint one-way roads in are left out where they'd sit on top of
+  another road.
+- **Real layout even when the counts differ:** where Google and the map count exits differently,
+  Kite still draws the real layout (it used to fall back on a rough sketch), with Google's number.
+- **Search:** typing a far-away place (Land's End, John o' Groats) no longer puts a loosely named
+  place nearby above it ("Old Lands", "King John's Palace").
+
+And about 30 bug fixes from a hunt through the whole app:
+
+- **Trips with stops:** a later stop beside a road you already drove (a petrol station near home,
+  passed on the way out) is no longer "reached" straight after the first stop, and a stop whose pin
+  sits well off the road (a big site like Stonehenge) is now reached, so a reroute doesn't send you
+  back to it and the trip still ends at the destination.
+- **Speed cameras:** two cameras a few hundred metres apart on a fast road no longer swap the card
+  to the second one before you pass the first (the count in the trip summary is right again).
+  A camera on your carriageway is no longer lost when the map only has the one on the other side.
+- **Average speed checks:** no made-up check when your route only passes under the check's road
+  twice; Spain's official sections are found on long drives and with Waze off, and keep both ends
+  when another camera stands next to one.
+- **Links:** a place shared from Kite opens that very place in another Kite (not the nearest shop
+  with the same name). Links with "&" in a name, plus codes ("GV4C+CV"), Apple Maps and Waze links
+  with "+" for spaces, `geo:` links with a height, old `loc:` links, Apple's short `maps.apple`
+  links and coordinates written with commas ("51,5072 -0,1276") all work. Sharing plain text such
+  as an address into Kite searches for it.
+- **Recent searches:** a category (Petrol, Cash machines...) is shown in your language and searches
+  that category again; a Smart search runs as a Smart search again, with its filters.
+- **Backups:** putting one back also resets settings the other phone had left at their defaults,
+  as the page says. Folder names cut at 30 letters no longer break an emoji in half.
+- **iPhone:** after "Allow Once" runs out, Kite asks for your location again instead of showing no
+  blue dot; the compass cone follows the phone when it's turned on its side; voice search during a
+  call no longer risks closing Kite.
+- **Android:** the phone's screen may sleep again once the drive moves to Android Auto, and a camera
+  chime no longer lets the music come back up just before the warning is spoken.
+- **Directions:** a swapped trip lists its stops in the order you visit them, routes from an old
+  start can't land after you go back to "Your location", and "Get off at" in train and bus steps is
+  in your language.
+- **Layers:** no Traffic button with "Use Kite without Google" on, where it did nothing.
+- **New folder:** the keyboard's Done key, or a tap on the page, puts the keyboard away (it covered
+  "Make folder" on iPhone).
+- **Busy map servers:** when a free map server says it's busy, Kite leaves it alone for a
+  while and uses the others, instead of asking again and being shut out for longer.
+  If they were busy when you set off, it asks again later in the drive for whatever is missing,
+  so a long drive keeps its cameras and speed limits all the way.
+- **Voice in other languages:** "In 200 meters, … turns slightly right and becomes …" no longer
+  starts in English.
+- Small: the map no longer swings round the world when driving across the 180° line, and the
+  saved road data no longer grows without end.
+
+And 15 more from a full check of the whole app:
+
+- **Time left:** the arrival time now knows which part of the trip is slow. It was worked out from
+  distance alone, so after the town part of a trip it could be 10 minutes too long.
+- **Privacy:** nothing is asked of Waze or Google before you've chosen on the welcome page, even
+  when Kite is opened from a map link. On a real drive, your position and the roads you're on are
+  no longer written to the phone's own log.
+- **Offline maps:** a big area that takes in Dublin, the Isle of Man or the French coast now really
+  includes them (one you already have gets them at its next update). An area with only sea says so.
+- **Walks** are counted in the trip summary (they came out at 0), and so is creeping in a queue.
+- **Ferries:** "Ferry Road" or "Queensferry" no longer counts as taking a ferry.
+- **Congestion Charge:** warned about near the edge of the zone too, not only 300 m inside it.
+- **Low emission zones abroad:** no warning where the zone has a gap that doesn't count, and very
+  long trips (over 2,400 km) are checked all the way.
+- **Long drives:** roundabouts far into the drive get their real picture, and mini-roundabouts are
+  named, all the way to the end.
+- **Waze reports** could stop for the rest of a drive when Waze was busy. Now they carry on.
+- **Main entrance:** this place's own door first, and not one the map says is a neighbour's.
+- **Departures:** with no signal the times keep counting down, buses that have gone leave the
+  board, and it says how old the times are.
+- **Large text:** the "More" button on a place is no longer cut off at the edge.
+- **German:** clearer wording for why Kite asks for your location.
+
 ## 0.9.2 (iPhone and Android)
 
 - **Roundabouts drawn as they really are:** each exit is shown where it meets the circle, so a

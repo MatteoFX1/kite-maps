@@ -19,6 +19,8 @@ data class RoadCamera(
     val directions: List<Double>? = null,
     /** Along a route: likely the other side's camera, shown without a chime or voice. */
     val quiet: Boolean = false,
+    /** Waze's kind 3: a camera its editors call a dummy, or one of its railway crossing markers ([WazeRail]). */
+    val dummy: Boolean = false,
 ) {
     /** RED_LIGHT: a camera at traffic lights (from Waze's map); shown and warned about more quietly than a speed camera. */
     enum class Kind { SPEED, PLATE, RED_LIGHT }
@@ -65,11 +67,12 @@ object Overpass {
     val endpoints = listOf(
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
+        // (overpass.private.coffee is this same server under another name: not asked twice.)
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-        "https://overpass.private.coffee/api/interpreter",
     )
 
     private val client = Http.client(45)
+    private val rest = ServerRest()
     private const val UA = "Kite-Maps-Android (https://github.com/matteofx1/kite-maps)"
 
     /** A mapped road with a posted limit (OSM `maxspeed`), in km/h, and its shape. */
@@ -80,8 +83,10 @@ object Overpass {
     data class AlongRoute(val cameras: List<RoadCamera>, val ways: List<LimitWay>, val zones: List<AverageSpeedZone>, val signals: List<LatLng>,
         /** Where the route crosses a railway on the level. */
         val crossings: List<LatLng> = emptyList(),
-        /** Stretches no map server answered for (no limits or cameras known there yet). */
-        val missed: Int = 0)
+        /** Stretches no map server answered for (no limits or cameras known there yet): see [fillIn]. */
+        val missing: List<List<LatLng>> = emptyList()) {
+        val missed: Int get() = missing.size
+    }
 
     /** Cameras in a box. Null when every mirror failed, so the caller can retry later. */
     suspend fun cameras(south: Double, west: Double, north: Double, east: Double, speed: Boolean, plate: Boolean): List<RoadCamera>? {
@@ -101,14 +106,35 @@ object Overpass {
         mapped?.copy(cameras = WazeCameras.merge(mapped.cameras, extra))
     }
 
+    /**
+     * [had], with the stretches it was [AlongRoute.missing] asked for again (only those). Unchanged
+     * when the map servers are still busy; what it already held always stays. The stretch nearest [car]
+     * is asked first, a later one on each [turn]: one the servers choke on never holds up the others.
+     */
+    suspend fun fillIn(had: AlongRoute, line: List<LatLng>, speed: Boolean, plate: Boolean, limits: Boolean = true,
+        car: LatLng? = null, turn: Int = 0): AlongRoute {
+        val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
+        for (piece in askOrder(had.missing, car, turn)) alongQuery(piece, speed, plate, limits)?.let { stretches.add(piece to it) }
+        if (stretches.isEmpty()) return had
+        val done = stretches.map { it.first }
+        val failed = had.missing.filter { m -> done.none { it === m } }
+        val more = gather(stretches, line, speed, plate)
+        val (waze, mapped) = had.cameras.partition { WazeCameras.isWaze(it) }
+        return AlongRoute(
+            WazeCameras.merge((mapped + more.cameras).distinctBy { it.id }, waze), had.ways + more.ways,
+            CameraAlerts.merge(had.zones, more.zones), signalsOnRoute(had.signals + more.signals, line),
+            crossingsOnRoute(had.crossings + more.crossings, line), failed)
+    }
+
+    internal fun askOrder(missing: List<List<LatLng>>, car: LatLng?, turn: Int): List<List<LatLng>> {
+        if (missing.size < 2) return missing
+        val near = if (car == null) 0 else missing.indices.minBy { i -> missing[i].minOf { it.distanceTo(car) } }
+        val from = (near + turn) % missing.size
+        return missing.drop(from) + missing.take(from)
+    }
+
     private suspend fun alongRouteMapped(line: List<LatLng>, speed: Boolean, plate: Boolean, limits: Boolean): AlongRoute? {
         if (line.size < 2) return AlongRoute(emptyList(), emptyList(), emptyList(), emptyList())
-        val cams = LinkedHashMap<Long, RoadCamera>()
-        val ways = mutableListOf<LimitWay>()
-        val zones = mutableListOf<AverageSpeedZone>()
-        val signals = mutableListOf<LatLng>()
-        val crossings = mutableListOf<LatLng>()
-        var answered = false
         // A 40 km stretch a busy server gives up on ("timed out") is asked again as two halves.
         val stretches = mutableListOf<Pair<List<LatLng>, ByteArray>>()
         val failed = mutableListOf<List<LatLng>>()
@@ -121,12 +147,23 @@ object Overpass {
         // A busy server (504s) often answers a moment later: the stretches it missed are asked once more,
         // so a stretch of motorway isn't left with no speed limit at all.
         if (failed.isNotEmpty() && stretches.isNotEmpty()) {
-            delay(10_000)
+            // Resting servers are waited for (not for ever: the rest of the answer is ready to be shown).
+            delay(rest.soonest(endpoints).coerceIn(10_000, 45_000) + 50)
             val still = failed.toList(); failed.clear()
             for (piece in still) alongQuery(piece, speed, plate, limits)?.let { stretches.add(piece to it) } ?: failed.add(piece)
         }
+        if (stretches.isEmpty()) return null
+        return gather(stretches, line, speed, plate).copy(missing = failed.toList())
+    }
+
+    /** What the answers for these stretches of [line] hold, all together. */
+    private fun gather(stretches: List<Pair<List<LatLng>, ByteArray>>, line: List<LatLng>, speed: Boolean, plate: Boolean): AlongRoute {
+        val cams = LinkedHashMap<Long, RoadCamera>()
+        val ways = mutableListOf<LimitWay>()
+        val zones = mutableListOf<AverageSpeedZone>()
+        val signals = mutableListOf<LatLng>()
+        val crossings = mutableListOf<LatLng>()
         for ((piece, data) in stretches) {
-            answered = true
             val found = parse(data) ?: emptyList()
             val w = parseWays(data)
             val lights = parseSignalNodes(data)
@@ -139,8 +176,7 @@ object Overpass {
             // This stretch's answer is the whole truth about its cameras: one the map has dropped goes.
             RoadCache.shared.forgetCameras(piece, found.map { it.id }.toSet(), speed, plate)
         }
-        if (!answered) return null
-        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line), failed.size)
+        return AlongRoute(cams.values.toList(), ways, CameraAlerts.merge(zones, emptyList()), signalsOnRoute(signals, line), crossingsOnRoute(crossings, line))
     }
 
     /** [line] cut into runs of about [meters], each sharing its first point with the last run's end. */
@@ -187,11 +223,30 @@ object Overpass {
 
     /**
      * Asks the mirrors one after another, but without waiting out a slow one: each next mirror is
-     * asked [stagger] seconds after the last, and the first good answer wins.
+     * asked [stagger] seconds after the last, and the first good answer wins. One that lately said
+     * "busy" or "too many requests" is left out at first; when the others don't answer either, the first
+     * to be free again is waited for (not for long: past that it's a failure, and the caller tries
+     * again later). Each is asked once.
      */
-    suspend fun firstAnswer(q: String, stagger: Double = 8.0, valid: (ByteArray) -> Boolean): ByteArray? = coroutineScope {
-        val results = Channel<ByteArray?>(endpoints.size)
-        val jobs = endpoints.mapIndexed { i, ep ->
+    suspend fun firstAnswer(q: String, stagger: Double = 8.0, valid: (ByteArray) -> Boolean): ByteArray? {
+        var left = endpoints
+        while (left.isNotEmpty()) {
+            val open = left.filter { !rest.resting(it) }
+            if (open.isEmpty()) {
+                val soonest = rest.soonest(left)
+                if (soonest > 20_000) return null
+                delay(soonest + 50)
+                continue
+            }
+            firstOf(open, q, stagger, valid)?.let { return it }
+            left = left - open.toSet()
+        }
+        return null
+    }
+
+    private suspend fun firstOf(open: List<String>, q: String, stagger: Double, valid: (ByteArray) -> Boolean): ByteArray? = coroutineScope {
+        val results = Channel<ByteArray?>(maxOf(open.size, 1))
+        val jobs = open.mapIndexed { i, ep ->
             launch {
                 if (i > 0) delay((i * stagger * 1000).toLong())
                 val r = fetch(ep, q)
@@ -199,7 +254,7 @@ object Overpass {
             }
         }
         var answer: ByteArray? = null
-        repeat(endpoints.size) {
+        repeat(open.size) {
             val r = results.receive()
             if (r != null && answer == null) {
                 answer = r
@@ -220,24 +275,55 @@ object Overpass {
             if (e["type"] != "relation") continue
             val tags = e.tags()
             if (tags["enforcement"] != "average_speed") continue
-            val pts = mutableListOf<LatLng>()
+            // Its camera points (where it starts and ends), and the roads it covers, whichever are mapped.
+            val ends = mutableListOf<LatLng>()
+            val roads = mutableListOf<List<LatLng>>()
             for (m in e["members"].asMaps() ?: emptyList()) {
                 val lat = m["lat"].num()
                 val lon = m["lon"].num()
-                if (lat != null && lon != null) pts.add(LatLng(lat, lon))
-                for (g in m["geometry"].asMaps() ?: emptyList()) {
+                if (lat != null && lon != null) ends.add(LatLng(lat, lon))
+                val road = (m["geometry"].asMaps() ?: emptyList()).mapNotNull { g ->
                     val a = g["lat"].num()
                     val b = g["lon"].num()
-                    if (a != null && b != null) pts.add(LatLng(a, b))
+                    if (a != null && b != null) LatLng(a, b) else null
                 }
+                if (road.size >= 2) roads.add(road) else ends.addAll(road)
             }
-            val along = pts.map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }
-            val a = along.minOrNull() ?: continue
-            val b = along.maxOrNull() ?: continue
-            if (b - a <= 300) continue
-            out.add(AverageSpeedZone(a, b, maxspeedKmh(tags["maxspeed"])))
+            fun onRoute(pts: List<LatLng>) = pts.map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }
+            val limit = maxspeedKmh(tags["maxspeed"])
+            val found = mutableListOf<AverageSpeedZone>()
+            val marks = onRoute(ends)
+            val a = marks.minOrNull()
+            val b = marks.maxOrNull()
+            // From its first camera to its last. With its roads mapped as well, not when the route wanders
+            // off a long way in between (its roads below say which part is really driven).
+            if (a != null && b != null && b - a > 300 &&
+                (roads.isEmpty() || b - a < 1.5 * Geo.point(line, a, cum).distanceTo(Geo.point(line, b, cum)))) found.add(AverageSpeedZone(a, b, limit))
+            if (roads.isNotEmpty()) for ((s, t) in alongRoads(line, cum, roads)) found.add(AverageSpeedZone(s, t, limit))
+            out += CameraAlerts.merge(found, emptyList())
         }
         return out.sortedBy { it.startMeters }
+    }
+
+    /**
+     * The stretches of [line] (from, to) that run along [roads]: within 60 m of one, gaps under 500 m
+     * joined, at least 300 m long. Only passing under or over the road at a bridge is far too short to count.
+     */
+    private fun alongRoads(line: List<LatLng>, cum: DoubleArray, roads: List<List<LatLng>>): List<Pair<Double, Double>> {
+        val marks = roads.flatten().map { Geo.project(it, line, cum) }.filter { it.offset < 60 }.map { it.along }
+        val from = marks.minOrNull() ?: return emptyList()
+        val to = marks.maxOrNull() ?: return emptyList()
+        val boxed = roads.map { r -> Pair(r, doubleArrayOf(r.minOf { it.lat } - 0.001, r.maxOf { it.lat } + 0.001, r.minOf { it.lng } - 0.002, r.maxOf { it.lng } + 0.002)) }
+        val steps = max(1, ceil((to - from) / 100).toInt())
+        val runs = mutableListOf<Pair<Double, Double>>()
+        for (i in 0..steps) {
+            val m = from + (to - from) * i / steps
+            val p = Geo.point(line, m, cum)
+            if (boxed.none { (r, b) -> p.lat in b[0]..b[1] && p.lng in b[2]..b[3] && Geo.project(p, r).offset < 60 }) continue
+            val last = runs.lastOrNull()
+            if (last != null && m - last.second <= 500) runs[runs.size - 1] = last.first to m else runs.add(m to m)
+        }
+        return runs.filter { it.second - it.first > 300 }
     }
 
     fun parseSignalNodes(data: ByteArray): List<SignalNode> {
@@ -434,9 +520,10 @@ object Overpass {
     }
 
     /** One request to one mirror. A POST, since a route's query is too long for a URL. Null on a network error. */
-    suspend fun fetch(endpoint: String, query: String): Pair<ByteArray, Int>? = try {
+    suspend fun fetch(endpoint: String, query: String): Pair<ByteArray, Int>? = if (rest.resting(endpoint)) null else try {
         val r = Http.post(endpoint, ("data=" + urlEnc(query)).encodeToByteArray(), "application/x-www-form-urlencoded",
             mapOf("User-Agent" to UA), client)
+        rest.answered(endpoint, r.code, r.headers["Retry-After"])
         r.body to r.code
     } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 

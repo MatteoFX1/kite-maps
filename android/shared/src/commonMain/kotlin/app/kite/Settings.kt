@@ -35,6 +35,12 @@ object AppSettings {
     /** Not part of a backup: the half-driven trip belongs to this phone and this moment. */
     private val notBackedUp = setOf("trip", "geminiKey", "smartGoogle", "offlineIssue", "offlineIssueGone", "offlineAreas", "offlineRemoving", "offlineTidiedDay", "offlineKeptMb", "offlineRelabelled", "offlineCompleted", "offlineShown")
 
+    /**
+     * Kept when a backup leaves them out: places, history, the one-time welcome and Waze questions, and
+     * the answers to those (a restore must not quietly bring Google back, or drop Waze and never ask again).
+     */
+    private val keptIfMissing = setOf("home", "work", "parking", "saved", "folders", "folderMembers", "recents", "smartRecents", "recentPlaces", "welcomed", "wazeAsked", "noGoogle", "waze")
+
     /** Every saved setting as it is stored (Boolean, Int, String or a Set of Strings), for the backup file. */
     fun exportValues(): Map<String, Any?> {
         val out = linkedMapOf<String, Any?>()
@@ -59,6 +65,8 @@ object AppSettings {
      */
     fun importValues(values: Map<String, Any>) {
         val mine = saved
+        val mineFolders = folders
+        val mineMembers = folderMembers
         val known = all.map { it.key }.toSet()
         for ((key, v) in values) {
             if (key !in known || key in notBackedUp) continue
@@ -69,9 +77,18 @@ object AppSettings {
                 v is Set<*> && kinds[key] == 'S' -> d.putStringSet(key, v.filterIsInstance<String>().toSet())
             }
         }
+        // A setting the backup's phone never changed isn't in the file: it was at its default there, so
+        // it goes back to the default here too ("Settings on this phone change to the backup's").
+        // Places, history and "already asked" marks are this phone's own and stay.
+        if (values.keys.any { it in known && it !in notBackedUp }) {
+            for (key in known) if (key !in values && key !in notBackedUp && key !in keptIfMissing) d.remove(key)
+        }
         all.forEach { it.reload() }
         val theirs = saved
         saved = theirs + mine.filter { m -> theirs.none { it.matchesNearby(m) } }
+        // Folders join up the same way: theirs and mine, never one swapped for the other.
+        val (f, m) = SavedFolders.merge(mineFolders, mineMembers, mine, folders, folderMembers, saved)
+        folders = f; folderMembers = m
     }
 
     /** Adds [places] to Saved, skipping any already there. Says how many were new. */
@@ -211,8 +228,17 @@ object AppSettings {
     var defaultMode: TravelMode by Pref("defaultMode", { p -> TravelMode.entries.firstOrNull { it.raw == p.getInt("defaultMode", 0) } ?: TravelMode.DRIVE },
         { e, v -> e.putInt("defaultMode", v.raw) }).also { kinds["defaultMode"] = 'i' }
     var saved: List<Place> by places("saved")
+    /** The person's own folders for saved places (0.9.4), in the order they show. */
+    var folders: List<SavedFolder> by Pref("folders", { p -> SavedFolders.decode(p.getString("folders")) },
+        { e, v -> e.putString("folders", SavedFolders.encode(v)) })
+    /** Which folders each saved place is in: place id to folder ids. */
+    var folderMembers: Map<String, List<String>> by Pref("folderMembers", { p -> SavedFolders.decodeMembers(p.getString("folderMembers")) },
+        { e, v -> e.putString("folderMembers", SavedFolders.encodeMembers(v)) })
     var recents: List<String> by Pref("recents", { p -> p.getString("recents")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
         { e, v -> e.putString("recents", Json.write(v)) })
+    /** Which of [recents] were Smart searches (a wish, replayed as one). */
+    var smartRecents: List<String> by Pref("smartRecents", { p -> p.getString("smartRecents")?.let { (Json.parse(it) as? List<*>)?.filterIsInstance<String>() } ?: emptyList() },
+        { e, v -> e.putString("smartRecents", Json.write(v)) })
     /** Places you opened lately, newest first. */
     var recentPlaces: List<Place> by places("recentPlaces")
 
@@ -241,7 +267,70 @@ object AppSettings {
     fun isSaved(p: Place) = saved.any { it.matchesNearby(p) }
 
     fun toggleSaved(p: Place) {
-        saved = if (isSaved(p)) saved.filterNot { it.matchesNearby(p) } else listOf(p) + saved
+        if (isSaved(p)) unsave(p) else saved = listOf(p) + saved
+    }
+
+    /** The saved copy of [p] (its id can differ from a fresh search's). */
+    fun savedCopy(p: Place): Place? = saved.firstOrNull { it.id == p.id } ?: saved.firstOrNull { it.matchesNearby(p) }
+
+    /**
+     * Takes [p] out of Saved (from its card: the same place by name and spot). Which folders it was in is
+     * kept, so saving it again by mistake-and-back puts it straight back in them; nothing shows a place
+     * that isn't saved.
+     */
+    fun unsave(p: Place) {
+        saved = saved.filterNot { it.matchesNearby(p) }
+    }
+
+    /** Takes exactly this saved entry out (the Saved page's Remove), keeping its folders for Undo. */
+    fun unsaveId(id: String) {
+        saved = saved.filter { it.id != id }
+    }
+
+    fun foldersOf(placeId: String): List<String> = folderMembers[placeId].orEmpty()
+
+    /** The saved places in a folder, in the order they were saved (newest first). */
+    fun placesIn(folderId: String): List<Place> = saved.filter { folderId in foldersOf(it.id) }
+
+    /** Saved places in no folder. */
+    val unfiled: List<Place> get() = saved.filter { foldersOf(it.id).none { f -> folders.any { it.id == f } } }
+
+    fun setFolders(placeId: String, ids: List<String>) {
+        val keep = ids.filter { f -> folders.any { it.id == f } }.distinct()
+        folderMembers = if (keep.isEmpty()) folderMembers - placeId else folderMembers + (placeId to keep)
+    }
+
+    /** Makes a folder and says its id. */
+    fun addFolder(name: String, color: Int, icon: String): String? {
+        val n = SavedFolders.cleanName(name)
+        if (n.isEmpty()) return null
+        val id = SavedFolders.newId(folders, nowMillis())
+        folders = folders + SavedFolder(id, n, color.coerceIn(0, SavedFolders.colors.size - 1), icon)
+        return id
+    }
+
+    fun editFolder(id: String, name: String, color: Int, icon: String) {
+        val n = SavedFolders.cleanName(name)
+        if (n.isEmpty()) return
+        folders = folders.map { if (it.id == id) it.copy(name = n, color = color, icon = icon) else it }
+    }
+
+    /** Deletes a folder; its places stay saved. Gives back what Undo needs: the folder, where it was, and its places. */
+    fun removeFolder(id: String): Triple<SavedFolder, Int, List<String>>? {
+        val i = folders.indexOfFirst { it.id == id }
+        if (i < 0) return null
+        val f = folders[i]
+        val had = folderMembers.filterValues { id in it }.keys.toList()
+        folders = folders.filter { it.id != id }
+        folderMembers = folderMembers.mapValues { (_, v) -> v - id }.filterValues { it.isNotEmpty() }
+        return Triple(f, i, had)
+    }
+
+    /** Undo for [removeFolder]: only that folder comes back, leaving any change made since. */
+    fun restoreFolder(f: SavedFolder, index: Int, places: List<String>) {
+        if (folders.any { it.id == f.id }) return
+        folders = folders.toMutableList().apply { add(index.coerceIn(0, size), f) }
+        folderMembers = folderMembers.toMutableMap().apply { for (p in places) this[p] = (this[p].orEmpty() + f.id).distinct() }
     }
 
     fun renameSaved(id: String, name: String) {
@@ -256,8 +345,10 @@ object AppSettings {
         recentPlaces = (listOf(slim) + recentPlaces.filter { it.id != p.id && it.name != p.name }).take(15)
     }
 
-    fun addRecent(q: String) {
+    fun addRecent(q: String, smart: Boolean = false) {
         recents = (listOf(q) + recents.filterNot { it.equals(q, ignoreCase = true) }).take(12)
+        val wishes = smartRecents.filterNot { it.equals(q, ignoreCase = true) } + (if (smart) listOf(q) else emptyList())
+        smartRecents = wishes.filter { w -> recents.any { it == w } }
     }
 }
 

@@ -106,29 +106,49 @@ fun EndpointsCard(model: AppModel, state: DirectionsState) {
         // the trip's time and Go under it.
         val maxH = with(LocalDensity.current) { (androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height * 0.4f).toDp() }
         Column(Modifier.weight(1f).heightIn(max = maxH.coerceAtLeast(200.dp)).verticalScroll(rememberScrollState())) {
-            if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
-            state.stops.forEachIndexed { i, stop ->
+            if (state.reversed || state.transit) {
+                // From the place back to you (or trains and buses): the stops as they are, no reordering.
+                if (state.reversed) Endpoint(Icons.Outlined.Circle, Vela.tealLight, state.destination.name) else OriginRow(model, state)
+                // Swapped, the stops are visited last to first (the route goes through them reversed).
+                val order = if (state.reversed) state.stops.indices.reversed() else state.stops.indices
+                order.forEachIndexed { n, i ->
+                    HorizontalDivider(Modifier.padding(start = 30.dp))
+                    StopRow(n, state.stops[i].name, last = false, remove = { model.removeStop(i) }, handle = null)
+                }
                 HorizontalDivider(Modifier.padding(start = 30.dp))
-                Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(18.dp).clip(CircleShape).background(secondaryText), contentAlignment = Alignment.Center) {
-                        Text("${i + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                    }
-                    Text(stop.name, fontSize = KType.body, fontWeight = FontWeight.Medium, color = primaryText, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), name = true)
-                    Box(Modifier.size(46.dp).clip(CircleShape).tap { model.removeStop(i) }, contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
+                if (state.reversed) OriginRow(model, state) else Endpoint(Icons.Filled.Place, Vela.closed, state.destination.name)
+            } else {
+                OriginRow(model, state)
+                // The stops and where the trip ends, in visiting order: drag any of them by its grip,
+                // the destination too, so a stop can become where the trip ends (GitHub #110).
+                val places = model.tripPlaces(state)
+                ReorderColumn(places.map { it.id }, { from, to -> model.moveStop(from, to) }) { i, handle, _ ->
+                    Column {
+                        HorizontalDivider(Modifier.padding(start = 30.dp))
+                        val last = i == places.size - 1
+                        // The end keeps the name it's shown by (its entrance or car park, when picked).
+                        StopRow(i, if (last) state.destination.name else places[i].name, last = last,
+                            remove = if (last) null else ({ model.removeStop(i) }), handle = if (places.size > 1) handle else null)
                     }
                 }
             }
-            HorizontalDivider(Modifier.padding(start = 30.dp))
-            if (state.reversed) OriginRow(model, state) else Endpoint(Icons.Filled.Place, Vela.closed, state.destination.name)
             if (!state.transit && state.stops.size < 8) {
                 HorizontalDivider(Modifier.padding(start = 30.dp))
-                Row(Modifier.fillMaxWidth().height(44.dp).tap { model.addingStop = true }, verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Filled.Add, null, tint = Vela.accentText(dark), modifier = Modifier.size(18.dp))
-                    Text("Add stop", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).height(44.dp).tap { model.addingStop = true }, verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(Icons.Filled.Add, null, tint = Vela.accentText(dark), modifier = Modifier.size(18.dp))
+                        Text("Add stop", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Vela.accentText(dark), maxLines = 1)
+                    }
+                    if (!state.reversed && state.stops.size >= 2) BestOrderButton(model.stopOrderBusy) { model.bestStopOrder() }
                 }
+            } else if (!state.transit && !state.reversed && state.stops.size >= 2) {
+                HorizontalDivider(Modifier.padding(start = 30.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { BestOrderButton(model.stopOrderBusy) { model.bestStopOrder() } }
+            }
+            model.stopOrderNote?.let { note ->
+                LaunchedEffect(note) { kotlinx.coroutines.delay(6000); if (model.stopOrderNote == note) model.stopOrderNote = null }
+                Text(note, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = secondaryText, modifier = Modifier.padding(start = 30.dp, bottom = 4.dp))
             }
         }
         Box(Modifier.size(48.dp).clip(CircleShape).background(Vela.chip(dark)).tap { model.reverseDirections() }, contentAlignment = Alignment.Center) {
@@ -237,6 +257,21 @@ fun viaText(s: String): String = if (I18n.lang == "en") s else s.replace(" and "
 fun avoidNames(list: List<String>): String {
     val seen = list.distinct()
     return if (seen.size <= 2) seen.joinToString(tr(" and ")) else tr("%s and %s more", seen[0], seen.size - 1)
+}
+
+/** One stop (numbered) or the trip's end (the red pin) in the from/to box, with ✕ to remove a stop and the grip to move it. */
+@Composable
+private fun StopRow(i: Int, name: String, last: Boolean, remove: (() -> Unit)?, handle: Modifier?) {
+    // Two lines for a long name: with the ✕ and the grip beside it, one line cut "Twyford Station" to "Twyford ...".
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StopMarker(i, last)
+        Text(name, fontSize = if (last) 18.sp else 17.sp, fontWeight = if (last) FontWeight.SemiBold else FontWeight.Medium, color = primaryText, maxLines = 2,
+            lineHeight = 20.sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(vertical = 4.dp), name = true)
+        if (remove != null) Box(Modifier.size(width = 40.dp, height = 46.dp).clip(CircleShape).tap(remove), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Close, "Remove stop", tint = secondaryText, modifier = Modifier.size(20.dp))
+        }
+        if (handle != null) DragGrip(handle)
+    }
 }
 
 @Composable
@@ -652,20 +687,20 @@ fun RouteCharges(route: Route) {
                     val u = withContext(Dispatchers.IO) { Valhalla.usesMotorwayOrToll(part) }
                     if (u != false) { uses = u; break }
                 }
-                klog("KiteTrace", "vignette ${v.name} (${km.toInt()} km in it, Avoid tolls ${AppSettings.avoidTolls}): motorways ${uses ?: "no answer"}")
+                if (DemoScript.active) klog("KiteTrace", "vignette ${v.name} (${km.toInt()} km in it, Avoid tolls ${AppSettings.avoidTolls}): motorways ${uses ?: "no answer"}")
                 uses == false
             }.map { it.name }
             if (notNeeded.isNotEmpty()) { home = home.filter { it.name !in notNeeded }; charges = home }
         }
         // Zones abroad come from the road map: asked once for this route, added when they arrive.
-        // The map servers are often busy: no answer is asked again twice, a little later.
+        // The map servers are often busy: no answer is asked again a few times, later each time.
         var abroad: List<RoadCharge>? = null
-        for (attempt in 0 until 3) {
+        for (attempt in 0 until 5) {
             if (attempt > 0) kotlinx.coroutines.delay(20_000L * attempt)
             val t0 = nowMillis()
             var whole = true
-            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries) { whole = it } }
-            klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
+            abroad = withContext(Dispatchers.IO) { EuroZones.load(route.polyline, countries, complete = { whole = it }) }
+            if (DemoScript.active) klog("KiteTrace", "zones on route (try ${attempt + 1}, ${(nowMillis() - t0) / 1000} s): " +
                 (abroad?.let { z -> if (z.isEmpty()) "none" else z.joinToString { it.name } } ?: "no answer from the map servers") + if (abroad != null && !whole) " (only part of the route answered)" else "")
             if (abroad != null) {
                 // Show what came in now. Part of a long route left unchecked: say so (a half-done check
@@ -674,7 +709,7 @@ fun RouteCharges(route: Route) {
                 if (got.isNotEmpty() && RouteChargesDemo.charges.isEmpty()) charges = home + got
                 if (whole) { unchecked = false; break }
                 if (RouteChargesDemo.charges.isEmpty()) unchecked = true
-            }
+            } else if (attempt == 2 && charges.size == home.size) unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }
         }
         if (abroad == null && charges.size == home.size)
             unchecked = RouteChargesDemo.charges.isEmpty() && countries.any { it !in setOf("GB", "US", "CA", "MX") }
@@ -944,7 +979,7 @@ fun TransitSteps(trip: TransitTrip) {
                         }
                         Text(times(leg.depart, leg.fromName), fontSize = KType.subheadline, color = primaryText)
                         Text("Ride ${leg.stops} stop${if (leg.stops == 1) "" else "s"} · ${Fmt.duration(leg.durationSeconds)}", fontSize = KType.caption, color = secondaryText)
-                        Text(times(leg.arrive, "Get off at ${leg.toName}"), fontSize = KType.caption, color = secondaryText)
+                        Text(times(leg.arrive, tr("Get off at %s", leg.toName)), fontSize = KType.caption, color = secondaryText)
                     }
                 }
             }
@@ -1011,7 +1046,7 @@ fun ArrivalRows(model: AppModel, state: DirectionsState) {
     var showParks by remember { mutableStateOf(false) }
     LaunchedEffect(place.id) {
         val found = async(Dispatchers.IO) { ArrivalHelp.parking(place.location) }
-        if (ArrivalHelp.isBigPlace(place.category)) door = withContext(Dispatchers.IO) { ArrivalHelp.mainEntrance(place.location) }
+        if (ArrivalHelp.isBigPlace(place.category)) door = withContext(Dispatchers.IO) { ArrivalHelp.mainEntrance(place.location, place.name) }
         // In the order ArrivalHelp ranks them: nearest first, but a tiny unnamed lot doesn't beat a real car park.
         parks = found.await() ?: emptyList()
     }

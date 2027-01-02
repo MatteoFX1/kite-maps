@@ -128,7 +128,7 @@ object Geo {
         return d
     }
 
-    internal fun wrapLng(l: Double): Double = if (l > 180) l - 360 else if (l < -180) l + 360 else l
+    fun wrapLng(l: Double): Double = if (l > 180) l - 360 else if (l < -180) l + 360 else l
 
     /** Cumulative distance at each vertex. */
     fun cumulative(line: List<LatLng>): DoubleArray {

@@ -172,7 +172,7 @@ class Cruise(private val scope: CoroutineScope) {
             return
         }
         warned.moved(f.coord) { cameras[it]?.location }
-        val found = CruiseCameras.ahead(cameras.values.toList(), f.coord, f.course, f.speed)
+        val found = CruiseCameras.ahead(WazeRail.cameras(cameras.values.toList()), f.coord, f.course, f.speed)
         if (found == null) { cameraAhead = null; cameraId = null; return }
         val (cam, meters) = found
         val first = cameraId != cam.id

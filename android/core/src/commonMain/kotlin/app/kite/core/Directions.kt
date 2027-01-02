@@ -28,8 +28,14 @@ object RouteAvoid {
 
 /** Whether [route] takes a ferry: a step the router marked as one, or Google's own ferry step. */
 fun takesFerry(route: Route): Boolean = route.maneuvers.any {
-    it.ferry || it.instruction.contains("ferry", ignoreCase = true) || (it.road?.let { r -> ferryLine.matches(r) } == true)
+    it.ferry || ferryStep.containsMatchIn(it.instruction) || (it.road?.let { r -> ferryLine.matches(r) } == true)
 }
+
+/**
+ * Google's step for boarding one: "Take the Stena Line ferry to Dublin". The word alone isn't enough: plenty of
+ * roads and places are named after one ("Turn left onto Ferry Road", "Take the exit toward Woolwich ferry").
+ */
+private val ferryStep = Regex("""^(then )?take (the )?((?!.*\b(exit|ramp|slip|road|lanes?|toward|towards|onto|to)\b.*\bferry\b).+ )?ferry( (to|from|for|towards?) .+)?$""", RegexOption.IGNORE_CASE)
 
 /** Google names a crossing by its two ports: "Holyhead, UK - Dublin, IE". */
 private val ferryLine = Regex(""".+, [A-Z]{2} - .+, [A-Z]{2}""")
@@ -112,7 +118,8 @@ object DirectionsParser {
         }.sortedBy { it.startMeters }
         val steps = mutableListOf<Maneuver>()
         collectSteps(route, steps)
-        val r = Route(mode, line, distance, typical, traffic, gstr(at(summary, 1)), place(steps, line), spans, source = "google")
+        val pace = Route.paceOf(steps.filter { it.type != ManeuverType.ARRIVE }.map { it.distanceMeters to it.seconds }, Geo.length(line))
+        val r = Route(mode, line, distance, typical, traffic, gstr(at(summary, 1)), place(steps, line), spans, source = "google", pace = pace)
         val stepTotal = steps.sumOf { if (it.type == ManeuverType.ARRIVE) 0.0 else it.distanceMeters }
         r.stepsComplete = stepTotal >= Geo.length(line) * 0.85
         return r
@@ -142,7 +149,7 @@ object DirectionsParser {
         if (n is List<*>) {
             val node = n.firstOrNull() as? List<*>
             if (node != null) {
-                foldedStep(node, gstr(at(n, 2, 1)))?.let { out.add(it); return }
+                foldedStep(node, gstr(at(n, 2, 1)))?.let { it.seconds = gdbl(at(node, 3, 0)); out.add(it); return }
                 val s = gstr(at(node, 1))
                 if (s != null && s.contains("<step ") && node.size > 2) {
                     val m = parseStep(s)
@@ -151,6 +158,7 @@ object DirectionsParser {
                         if (icon.contains("-left")) { m.type = ManeuverType.RAMP_LEFT; m.sideUnknown = false }
                         else if (icon.contains("-right")) { m.type = ManeuverType.RAMP_RIGHT; m.sideUnknown = false }
                     }
+                    m.seconds = gdbl(at(node, 3, 0))
                     out.add(m)
                     return
                 }
@@ -190,6 +198,7 @@ object DirectionsParser {
         m.type = mapType(token.ifEmpty { null }, side, severity)
         m.road = road
         if (text.isBlank()) m.instruction = phrase(m.type)
+        m.ferry = kind == "ferry"
         return m
     }
 
@@ -256,6 +265,7 @@ object DirectionsParser {
             m.sideUnknown = true
         }
         if (m.type == ManeuverType.ROUNDABOUT) m.exit = exitNumber(m.instruction)
+        m.ferry = token.equals("FERRY", ignoreCase = true)
         return m
     }
 

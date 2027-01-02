@@ -107,13 +107,30 @@ object RoadCharges {
         return inside
     }
 
-    /** The Inner Ring Road, clockwise from Edgware Road. The ring itself is free; inside it is charged. */
-    private val congestionZone = listOf(
-        LatLng(51.5203, -0.1700), LatLng(51.5238, -0.1440), LatLng(51.5304, -0.1238), LatLng(51.5322, -0.1058),
-        LatLng(51.5257, -0.0876), LatLng(51.5240, -0.0775), LatLng(51.5100, -0.0730), LatLng(51.5075, -0.0745),
-        LatLng(51.4950, -0.0850), LatLng(51.4946, -0.1000), LatLng(51.4862, -0.1230), LatLng(51.4950, -0.1440),
-        LatLng(51.5027, -0.1527), LatLng(51.5131, -0.1589), LatLng(51.5203, -0.1700),
-    )
+    /**
+     * The edge of the charged area as OpenStreetMap maps it (relation 3045928, 2027-01-02, to within 8 m), just
+     * inside the Inner Ring Road: the ring itself is free. Latitude less 51.48 and longitude, in 1/100000 degree.
+     */
+    private val congestionZone: List<LatLng> by lazy {
+        ("4357,-13731 4455,-13480 4548,-13572 4837,-12767 4970,-12426 5044,-12271 5049,-12195 5029,-12111 4851,-11956 4863,-11911 " +
+            "4833,-11887 4842,-11847 4873,-11863 4933,-11565 4973,-11567 5003,-11546 5060,-11479 5045,-11447 5093,-11333 5133,-11343 " +
+            "5132,-11172 5156,-11096 5174,-10977 5185,-10640 5171,-10572 4980,-10262 4983,-10240 5077,-10169 4852,-9304 4804,-9162 " +
+            "4806,-9135 4736,-8883 4689,-8832 4599,-8791 4560,-8691 4615,-8491 4614,-8428 4593,-8348 4512,-8196 4466,-8205 4465,-8100 " +
+            "4431,-8040 4358,-8044 4363,-7932 4289,-7810 4269,-7750 4094,-7522 4010,-7460 3847,-7461 3536,-7206 3526,-7208 3445,-7421 " +
+            "3390,-7365 3344,-7346 3141,-7310 3129,-7325 3126,-7490 3113,-7519 3021,-7500 2982,-7465 2972,-7474 2920,-7402 2711,-7446 " +
+            "2605,-7527 2599,-7563 2578,-7545 2536,-7574 2531,-7607 2511,-7589 2296,-7721 2289,-7738 2306,-7838 2297,-7857 2236,-7764 " +
+            "1759,-8006 1643,-8252 1578,-8327 1487,-8475 1511,-8605 1498,-8617 1510,-8638 1438,-8670 1434,-8868 1451,-8888 1437,-8918 " +
+            "1447,-8931 1431,-8953 1429,-9026 1455,-9035 1468,-9080 1467,-9093 1448,-9090 1447,-9114 1429,-9116 1422,-9421 1528,-9971 " +
+            "1564,-9973 1573,-10098 1527,-10158 1453,-10095 1360,-10089 1279,-10126 1143,-10330 1084,-10608 988,-10815 906,-11078 " +
+            "746,-11225 704,-11327 699,-11517 713,-11533 711,-11609 697,-11609 629,-12070 632,-12285 706,-12557 887,-12932 883,-12957 " +
+            "1415,-14060 1521,-14165 1640,-14243 1652,-14160 1734,-14179 1769,-14213 1792,-14269 1822,-14418 1833,-14517 1829,-14676 " +
+            "1841,-14702 1994,-14842 2166,-15104 2182,-15114 2192,-15092 2235,-14964 2309,-14956 2337,-15005 2341,-15078 2402,-15098 " +
+            "2507,-15067 2552,-15082 2886,-15449 3054,-15666 3337,-15815 3347,-15864 3335,-15999 3456,-16201 3808,-16717 3926,-16563 " +
+            "3942,-16583 3991,-16571 4052,-16533 4070,-16493 4159,-15963 4040,-15913 4086,-15684 4198,-15737 4216,-15652 4297,-15207 " +
+            "4305,-15058 4339,-14793 4293,-14732 4281,-14613 4316,-14529 4387,-14502 4391,-14446 4343,-14426 4338,-14397 4378,-14320 " +
+            "4469,-13820 4357,-13731")
+            .split(" ").map { p -> val (a, b) = p.split(","); LatLng((5_148_000 + a.toInt()) / 1e5, b.toInt() / 1e5) }
+    }
     private val congestion = RoadCharge("London Congestion Charge zone", "Charged in the daytime. Pay online.")
 
     /** The charges a route runs into, in the order above. Empty for nearly every route. */
@@ -129,14 +146,28 @@ object RoadCharges {
             val k = cum ?: Geo.cumulative(line).also { cum = it }
             if (c.at.any { near(it) && Geo.project(it, line, k).offset < c.radius }) found.add(RoadCharge(c.name, c.note, price = c.price))
         }
-        if (line.any { insideCongestionZone(it) }) found.add(congestion)
+        if (entersCongestionZone(line)) found.add(congestion)
         if (line.any { insideManhattanZone(it) }) found.add(manhattan)
         return found
     }
 
-    /** Well inside the zone (300 m from its edge), so driving the ring road round it never counts. */
+    /** Every point of the route, and the road between points far apart (a straight road is only drawn at its ends). */
+    private fun entersCongestionZone(line: List<LatLng>): Boolean {
+        for (i in line.indices) {
+            if (insideCongestionZone(line[i])) return true
+            val a = line[i]; val b = line.getOrNull(i + 1) ?: break
+            if (maxOf(a.lat, b.lat) < 51.486 || minOf(a.lat, b.lat) > 51.532 || maxOf(a.lng, b.lng) < -0.168 || minOf(a.lng, b.lng) > -0.072) continue
+            val n = (a.distanceTo(b) / 40).toInt()
+            for (k in 1 until n) if (insideCongestionZone(LatLng(a.lat + (b.lat - a.lat) * k / n, a.lng + (b.lng - a.lng) * k / n))) return true
+        }
+        return false
+    }
+
+    private fun nearCongestionZone(p: LatLng) = p.lat > 51.486 && p.lat < 51.532 && p.lng > -0.168 && p.lng < -0.072
+
+    /** Inside the zone, more than 60 m from its edge: the ring road's own junctions reach up to 50 m in (Old Street), and are free. */
     fun insideCongestionZone(p: LatLng): Boolean {
-        if (p.lat <= 51.486 || p.lat >= 51.533 || p.lng <= -0.171 || p.lng >= -0.072) return false
+        if (!nearCongestionZone(p)) return false
         val ring = congestionZone
         var inside = false
         var j = ring.size - 1
@@ -145,6 +176,6 @@ object RoadCharges {
             if ((a.lat > p.lat) != (b.lat > p.lat) && p.lng < (b.lng - a.lng) * (p.lat - a.lat) / (b.lat - a.lat) + a.lng) inside = !inside
             j = i
         }
-        return inside && Geo.project(p, ring).offset > 300
+        return inside && Geo.project(p, ring).offset > 60
     }
 }
