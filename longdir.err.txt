@@ -1,0 +1,8 @@
+2027-01-02 07:36:19.683 Kite[76992:198329] [Info] maplibre-compose: Created the MapLibre runtime on maplibre-compose-runtime
+2027-01-02 07:36:19.736 Kite[76992:198329] [Debug] maplibre-compose: Ambient cache size set to 52428800 bytes
+2027-01-02 07:36:20.906 Kite[76992:198330] [Info] maplibre-compose: Rendered the first map frame with Metal on maplibre-compose-render, extent MapExtent(logical=402x874, physical=1206x2622, scale=3.0)
+2027-01-02 07:36:21.094 Kite[76992:198359] [Warning] maplibre-compose: [General] Invalid geometry in line layer
+2027-01-02 07:36:30.237 Kite[76992:198273] KiteTrace: routes DRIVE: 0 in 2161 ms (google 0 1197, open 2160, )
+2027-01-02 07:36:31.500 Kite[76992:198273] KiteTrace: waze browse: both failed (Waze: nothing; page: fetch HTTP 403 · pass no, page asked 1× (403) key 6Lf4Wd api)
+2027-01-02 07:36:32.069 Kite[76992:198273] KiteTrace: routes BIKE: 0 in 1831 ms (google 0 157, open 1829, )
+2027-01-02 07:36:33.261 Kite[76992:198273] KiteTrace: routes WALK: 0 in 3023 ms (google 0 153, open 3022, )
