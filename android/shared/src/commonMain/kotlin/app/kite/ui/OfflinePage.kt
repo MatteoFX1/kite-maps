@@ -315,6 +315,8 @@ fun OfflinePicker(model: AppModel) {
     var box by remember { mutableStateOf<DoubleArray?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // What was wrong was about the old frame.
+    LaunchedEffect(box?.toList()?.map { (it * 1000).toInt() }) { error = null }
     val statusTop = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this).toDp() }
     val navBottom = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
 

@@ -623,6 +623,8 @@ object OfflineMaps {
             // The map on screen still asks for the old issue, whose copies go now: tie it to the new one.
             runCatching { onIssueChanged?.invoke(only) }
         }
+        // A big area from before 0.9.3 without its neighbours' land: an update is offered, which adds it.
+        if (newest.values.map { it.second }.filter { it.group != null }.groupBy { it.group }.values.any { missingLand(it) != null }) needsUpdate = true
         var replaced = 0
         for ((id, copies) in byArea) for (c in copies) if (c !== newest[id]) { runCatching { st.delete(c.first) }; replaced++ }
         if (replaced > 0) {
@@ -771,20 +773,27 @@ object OfflineMaps {
      * A big area downloaded before 0.9.3 left out Dublin, the Isle of Man and the French coast: an update
      * fetches them with the rest, as more pieces of the same area.
      */
-    private suspend fun addNeighbours(st: OfflineStorage, updated: List<Row>, issue: String) {
-        for ((g, list) in updated.map { it.area }.filter { it.group != null }.groupBy { it.group!! }) {
-            if (g in AppSettings.offlineRemoving || updated.none { it.area.group == g && !gone(it) }) continue
-            val a = list.filter { it.parts > 0 && it.whole != null }.maxByOrNull { it.parts } ?: continue
-            val w = a.whole!!
-            val boxes = OfflineMath.pieces(w[0], w[1], w[2], w[3])
+    private suspend fun addNeighbours(st: OfflineStorage, updated: List<Row>, issue: String): Int {
+        var made = 0
+        for ((g, list) in updated.filter { it.area.group != null }.groupBy { it.area.group!! }) {
+            if (g in AppSettings.offlineRemoving || list.all { gone(it) }) continue
+            val (a, boxes) = missingLand(list.map { it.area }) ?: continue
             for (i in a.parts until boxes.size) {
                 val b = boxes[i]
                 val more = a.copy(id = "$g-$i", south = b[0], west = b[1], north = b[2], east = b[3], tiles = issue, madeAt = nowMillis(),
                     parts = boxes.size, firstAt = a.since)
-                runCatching { val pack = st.create(definition(more), more.encode()); resumed.add(pack); st.resume(pack) }
+                runCatching { val pack = st.create(definition(more), more.encode()); resumed.add(pack); st.resume(pack); made++ }
                     .onFailure { if (it is CancellationException) throw it }
             }
         }
+        return made
+    }
+
+    /** For a big download's pieces: one of them, and every box it should have, when it has fewer. Null when none is missing. */
+    private fun missingLand(pieces: List<OfflineArea>): Pair<OfflineArea, List<DoubleArray>>? {
+        val a = pieces.filter { it.parts > 0 && it.whole != null }.maxByOrNull { it.parts } ?: return null
+        val w = a.whole!!
+        return OfflineMath.pieces(w[0], w[1], w[2], w[3]).takeIf { it.size > a.parts }?.let { a to it }
     }
 
     /** Fetches every download again in the newest issue. Null when it began, else what went wrong. */
@@ -793,7 +802,8 @@ object OfflineMaps {
         listed()?.let { return it }
         val issue = issueNow() ?: return Connectivity.explain("The map server didn't answer. Try again in a moment.")
         val all = toRenew(issue)
-        if (all.isEmpty()) { needsUpdate = false; return null }
+        val now = newest(rows)
+        if (all.isEmpty() && now.groupBy { it.area.group }.none { (g, list) -> g != null && missingLand(list.map { it.area }) != null }) { needsUpdate = false; return null }
         // The old copies stay until the new ones are done, so both must fit.
         roomProblem(bytesOf(all))?.let { return it }
         try {
@@ -805,7 +815,7 @@ object OfflineMaps {
                     if (gone(row)) continue
                     runCatching { renew(st, row, issue); made++ }.onFailure { if (it is CancellationException) throw it }
                 }
-                addNeighbours(st, all, issue)
+                made += addNeighbours(st, now, issue)
             } finally { renewing = false }
             val kept = all.filter { !gone(it) }
             if (made == 0) return if (kept.isEmpty()) null else "The update couldn't start. Try again in a moment."
